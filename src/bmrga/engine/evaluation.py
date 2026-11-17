@@ -1,0 +1,194 @@
+"""Validation-locked test evaluation and exclusive, attributable result artifacts."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import logging
+import math
+from pathlib import Path
+
+from sklearn import metrics as sklearn_metrics
+
+from ..data.loader import make_loader
+from ..data.schema import fingerprint
+from ..models.encoders import load_processors
+from ..models.network import BMRGANet
+from ..utils.config import output_dir, validate_evaluation_settings, validate_data_paths
+from ..utils.io import dump_yaml, write_csv
+from ..utils.runtime import init_runtime, progress, resolve_device
+from .checkpoint import _differences, environment_identity, validate_resume
+from .metrics import report_and_metrics
+
+
+def validate_evaluation_config(cfg, saved):
+    """Lock all inference semantics, including geometry and data protocol."""
+    def signature(value):
+        model=copy.deepcopy(value['model'])
+        for key in ('cache_dir','local_files_only','freeze_text','freeze_vision',
+                    'gradient_checkpointing','checkpoint_use_reentrant'):
+            model.pop(key,None)
+        return {'project':value['project'],'data':value['data'],'model':model,
+                'geometry':value['geometry'],
+                'numerics':{key:value['training'][key] for key in ('precision','tf32')}}
+    differences=_differences(signature(cfg),signature(saved))
+    if differences:
+        raise ValueError('Evaluation configuration differs from checkpoint at: '+', '.join(differences))
+
+
+def _hash_checkpoint(path, cfg):
+    digest=hashlib.sha256()
+    with path.open('rb') as handle, progress(None,cfg,total=path.stat().st_size,
+            desc='Hash selected checkpoint',unit='B',unit_scale=True) as bar:
+        while chunk:=handle.read(cfg['evaluation']['hash_chunk_bytes']):
+            digest.update(chunk)
+            bar.update(len(chunk))
+    return digest.hexdigest()
+
+
+def _file_identity(path):
+    value=path.stat()
+    return (value.st_ino,value.st_size,value.st_mtime_ns)
+
+
+def comparison_identity(cfg):
+    """Equal IDs imply the same declared paired-seed ablation budget/protocol.
+
+    This is a declaration check, not proof of matched measured FLOPs or data
+    integrity. The evaluation manifest additionally records actual byte hashes.
+    """
+    value=copy.deepcopy(cfg)
+    value.pop('logging',None);value.pop('environment',None);value.pop('evaluation',None)
+    for key in ('run_name','output_dir'):
+        value['project'].pop(key,None)
+    for key in ('geometry_mode','cache_dir','local_files_only'):
+        value['model'].pop(key,None)
+    value['training']['checkpoint'].pop('resume',None)
+    return hashlib.sha256(json.dumps(value,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')).hexdigest()
+
+
+def _split_identity(loader,cfg,split):
+    digest=hashlib.sha256()
+    for row in progress(loader.dataset.rows,cfg,desc=f'Fingerprint TEST {split}',unit='row'):
+        metadata=json.dumps(row,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')
+        digest.update(len(metadata).to_bytes(8,'big')+metadata)
+        digest.update(fingerprint(row).encode('ascii'))
+    return {'samples':len(loader.dataset.rows),'sha256':digest.hexdigest()}
+
+
+def _summary_metrics(metrics,labels):
+    class_metrics=('precision','recall','f1_score','support')
+    source_keys={f'{label}_{metric}' for label in labels for metric in class_metrics}
+    result={key:value for key,value in metrics.items() if key not in source_keys}
+    for index,label in enumerate(labels):
+        result.update({f'class_{index}_{metric}':metrics[f'{label}_{metric}'] for metric in class_metrics})
+    return result
+
+
+def evaluate(cfg, *, batches, load_checkpoint):
+    validate_evaluation_settings(cfg)
+    validate_data_paths(cfg)
+    run=output_dir(cfg).resolve()
+    dest=(run/cfg['evaluation']['output_subdir']).resolve()
+    if not dest.is_relative_to(run) or dest==run:
+        raise ValueError('Evaluation output must remain inside the configured run directory')
+    if dest.exists():
+        raise FileExistsError(f'Evaluation output already exists; choose a fresh evaluation.output_subdir: {dest}')
+    best_only=cfg['evaluation']['test_only_best_checkpoint']
+    path=run/('best.pt' if best_only else 'last.pt')
+    if not path.is_file():
+        raise FileNotFoundError(f'Cannot evaluate without the configured checkpoint: {path}')
+    print(f'Validating selected checkpoint: {path.name}; test thresholds will not be tuned',flush=True)
+    before=_file_identity(path)
+    checksum=_hash_checkpoint(path,cfg)
+    checkpoint=load_checkpoint(path)
+    if not isinstance(checkpoint,dict) or not isinstance(checkpoint.get('config'),dict):
+        raise ValueError('Evaluation requires a complete project checkpoint with saved configuration')
+    saved=checkpoint['config']
+    validate_evaluation_config(cfg,saved)
+    # Validate internal format/history/threshold/selection association without
+    # reopening training data or requiring a GPU training environment for CPU test.
+    validate_resume(checkpoint,saved,checkpoint.get('data_fingerprints'),
+                    checkpoint.get('total_steps'),checkpoint.get('versions'))
+    if best_only and checkpoint['epoch']!=checkpoint['best_epoch']:
+        raise ValueError('best.pt is not the validation-selected best epoch')
+    threshold=float(checkpoint['threshold'])
+    if not math.isfinite(threshold) or checkpoint['threshold_source']!='validation':
+        raise ValueError('Test threshold must be the saved finite validation threshold')
+    if before!=_file_identity(path):
+        raise RuntimeError('Selected checkpoint changed while it was being loaded')
+
+    # Exclusive reservation prevents concurrent writers and any seed/checkpoint/
+    # ablation mix. A failed run leaves an explicitly incomplete manifest.
+    dest.mkdir(parents=True,exist_ok=False)
+    runtime_cfg=copy.deepcopy(cfg)
+    runtime_cfg['logging']['log_file']=str(Path(cfg['evaluation']['output_subdir'])/cfg['evaluation']['log_file'])
+    init_runtime(runtime_cfg,'TEST')
+    device=resolve_device(cfg)
+    versions=environment_identity(device)
+    identity={'project':cfg['project']['name'],'dataset':cfg['data']['dataset'],
+              'run_name':cfg['project']['run_name'],'seed':cfg['project']['seed'],
+              'comparison_id':comparison_identity(cfg),
+              'geometry_mode':cfg['model']['geometry_mode'],'checkpoint':str(path),
+              'checkpoint_kind':'best' if best_only else 'last','checkpoint_sha256':checksum,
+              'checkpoint_epoch':checkpoint['epoch'],'checkpoint_best_epoch':checkpoint['best_epoch'],
+              'selection_metric':saved['training']['early_stopping']['metric'],
+              'selection_score':checkpoint['best_score'],'threshold':threshold,
+              'checkpoint_validation_score':checkpoint['history'][-1][saved['training']['early_stopping']['metric']],
+              'threshold_source':'validation',
+              'label_mapping':json.dumps(dict(enumerate(cfg['data']['labels'])),ensure_ascii=False)}
+    token=json.dumps(identity,sort_keys=True,ensure_ascii=False).encode('utf8')
+    identity['evaluation_id']=hashlib.sha256(token).hexdigest()
+    manifest={'format_version':1,'status':'running','identity':identity,
+              'training_versions':checkpoint['versions'],'evaluation_versions':versions,
+              'train_validation_fingerprints':checkpoint['data_fingerprints'],
+              'test_fingerprints':{}}
+    dump_yaml(dest/'evaluation_config.yaml',cfg)
+    dump_yaml(dest/'evaluation_manifest.yaml',manifest)
+    logging.info('Loading exactly %s with its validation threshold %.8g; no test tuning',path,threshold)
+    tokenizer,processor=load_processors(cfg)
+    model=BMRGANet(cfg).to(device)
+    model.load_state_dict(checkpoint['model'],strict=True)
+    model.eval()
+    counts={'parameters_total':sum(value.numel() for value in model.parameters()),
+            'parameters_trainable':sum(value.numel() for value in model.parameters() if value.requires_grad),
+            'parameters_geometry':sum(value.numel() for value in model.geometry.parameters())}
+    summary=[]
+    files=[]
+    labels=cfg['data']['labels']
+    for split in progress(cfg['data']['test_splits'],cfg,desc='Compute test metrics/reports',unit='split'):
+        loader=make_loader(cfg,split,tokenizer,processor,False)
+        manifest['test_fingerprints'][split]=_split_identity(loader,cfg,split)
+        true,proba,ids,loss=batches(model,loader,cfg,device,f'TEST {split}')
+        pred,_,metrics,cm=report_and_metrics(true,proba,labels,threshold,cfg['evaluation']['classification_digits'])
+        print(f'\n=== TEST classification_report | split {split} | threshold={threshold:.6f} ===',flush=True)
+        print(sklearn_metrics.classification_report(true,pred,labels=list(range(len(labels))),
+              target_names=labels,digits=cfg['evaluation']['classification_digits'],zero_division=0),flush=True)
+        logging.info('TEST %s | samples=%d | loss=%.6f | macro F1=%.6f',split,len(ids),loss,metrics['macro_f1'])
+        summary.append({**identity,'split':split,'test_loss':loss,**counts,**_summary_metrics(metrics,labels)})
+        if cfg['evaluation']['save_predictions']:
+            rows=[]
+            for index,(sample,target,prediction) in enumerate(zip(ids,true,pred)):
+                row={**identity,'id':sample,'split':split,'target':int(target),'target_label':labels[target],
+                     'prediction':int(prediction),'prediction_label':labels[prediction]}
+                row.update({f'prob_{value}':float(proba[index,value]) for value in range(len(labels))})
+                rows.append(row)
+            files.append((f'predictions_{split}.csv',rows))
+        if cfg['evaluation']['save_confusion_matrix']:
+            files.append((f'confusion_matrix_{split}.csv',[
+                {**identity,'split':split,'target':index,'target_label':label,
+                 **{f'pred_{column}':int(cm[index,column]) for column in range(len(labels))}}
+                for index,label in enumerate(labels)]))
+    if before!=_file_identity(path):
+        raise RuntimeError('Selected checkpoint changed during evaluation; results are not committed')
+    fields=list(summary[0])
+    if any(list(row)!=fields for row in summary):
+        raise ValueError('Evaluation split summaries have inconsistent columns')
+    # All direct sklearn reports above finish before any result table is saved.
+    for filename,rows in progress(files,cfg,desc='Serialize test predictions/confusion',unit='file'):
+        write_csv(dest/filename,progress(rows,cfg,desc=f'Write {filename}',unit='row'))
+    write_csv(dest/'summary.csv',progress(summary,cfg,desc='Serialize summary.csv',unit='split'),fieldnames=fields)
+    manifest.update(status='complete',summary_rows=len(summary),parameter_counts=counts)
+    dump_yaml(dest/'evaluation_manifest.yaml',manifest)
+    logging.info('Completed exclusive evaluation artifacts: %s',dest)
+    return {'output_dir':str(dest),'summary':summary,'manifest':manifest}

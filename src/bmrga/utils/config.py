@@ -1,0 +1,376 @@
+"""Strict YAML loading, project-root path resolution, validated configuration."""
+from __future__ import annotations
+import copy
+import os
+import math
+from numbers import Real
+from pathlib import Path
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+
+OFFICIAL_SPLITS = {
+    'mirage_news': ['train', 'validation', 'test1_nyt_mj', 'test2_bbc_dalle',
+                    'test3_cnn_dalle', 'test4_bbc_sdxl', 'test5_cnn_sdxl'],
+    'mm_health': ['train', 'validation', 'test'],
+}
+
+GEOMETRY_MODES = ('bmrga', 'static', 'no_joint', 'text_to_vision',
+                  'image_to_text', 'no_preservation', 'no_relation',
+                  'independent', 'conditional_gating')
+
+
+def validate_log_filename(value,field):
+    if (not isinstance(value,str) or not value.strip() or Path(value).name!=value
+            or any(char in value for char in ('/','\\',':'))
+            or Path(value).suffix.lower()!='.log'):
+        raise ValueError(f'{field} must be a confined filename ending in .log')
+
+
+def validate_geometry_settings(params: dict) -> None:
+    """Preserve convexity, feasible boxes and a finite, explicit solver policy."""
+    if type(params['qp_steps']) is not int or params['qp_steps'] < 1:
+        raise ValueError('geometry.qp_steps must be a positive integer')
+    if params['qp_step_policy'] not in ('lipschitz', 'fixed'):
+        raise ValueError('geometry.qp_step_policy must be lipschitz or fixed')
+    positive = ('qp_step_size', 'qp_lipschitz_floor', 'qp_stationarity_tolerance',
+                'prototype_softmin_temperature', 'metric_epsilon', 'prototype_init_std')
+    nonnegative = ('proximal_strength', 'preservation_strength', 'margin_tolerance',
+                   'margin_stability_threshold', 'trust_radius', 'relational_scale',
+                   'relation_regularizer', 'base_weight_offset')
+    for key in positive + nonnegative + ('qp_step_safety', 'base_weight_init'):
+        value = params[key]
+        if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
+            raise ValueError(f'geometry.{key} must be a finite real number')
+        if key in positive and value <= 0:
+            raise ValueError(f'geometry.{key} must be positive')
+        if key in nonnegative and value < 0:
+            raise ValueError(f'geometry.{key} must be nonnegative')
+    if not 0 < params['qp_step_safety'] <= 1:
+        raise ValueError('geometry.qp_step_safety must be in (0,1]')
+
+
+def validate_training_settings(cfg: dict) -> None:
+    """Reject invalid optimization, selection and persistence settings early.
+
+    This utility intentionally has no engine dependency. Metric functions also
+    validate standalone threshold calls; this check protects YAML/direct train
+    entrypoints before model construction or result files can be changed.
+    """
+    training = cfg['training']
+
+    def finite(value, field):
+        if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
+            raise ValueError(f'{field} must be a finite real number')
+        return float(value)
+
+    for key in ('epochs', 'batch_size', 'eval_batch_size', 'accumulation_steps',
+                'prefetch_factor', 'max_cpu_threads', 'worker_pool_budget'):
+        if type(training[key]) is not int or training[key] < 1:
+            raise ValueError(f'training.{key} must be a positive integer')
+    for key in ('learning_rate', 'head_learning_rate', 'max_grad_norm'):
+        if finite(training[key], f'training.{key}') <= 0:
+            raise ValueError(f'training.{key} must be positive')
+    if finite(training['weight_decay'], 'training.weight_decay') < 0:
+        raise ValueError('training.weight_decay must be nonnegative')
+    if not 0 <= finite(training['warmup_ratio'], 'training.warmup_ratio') < 1:
+        raise ValueError('training.warmup_ratio must be in [0,1)')
+    if type(training['use_fused_adamw']) is not bool:
+        raise ValueError('training.use_fused_adamw must be boolean')
+
+    classes = cfg['model']['num_classes']
+    weights = training['class_weights']
+    if weights is not None and not (isinstance(weights, str) and weights == 'auto'):
+        if not isinstance(weights, list) or len(weights) != classes:
+            raise ValueError('training.class_weights must be auto, null, or a list matching num_classes')
+        if any(finite(value, 'training.class_weights entry') <= 0 for value in weights):
+            raise ValueError('training.class_weights entries must be positive')
+
+    early = training['early_stopping']
+    if type(early['enabled']) is not bool:
+        raise ValueError('training.early_stopping.enabled must be boolean')
+    if early['metric'] not in ('macro_f1', 'weighted_f1', 'accuracy', 'val_loss'):
+        raise ValueError('Invalid training.early_stopping.metric')
+    if early['mode'] not in ('min', 'max'):
+        raise ValueError('training.early_stopping.mode must be min or max')
+    if type(early['patience']) is not int or early['patience'] < 1:
+        raise ValueError('training.early_stopping.patience must be a positive integer')
+    if finite(early['min_delta'], 'training.early_stopping.min_delta') < 0:
+        raise ValueError('training.early_stopping.min_delta must be nonnegative')
+
+    threshold = training['threshold']
+    if type(threshold['enabled']) is not bool:
+        raise ValueError('training.threshold.enabled must be boolean')
+    if threshold['enabled'] and classes != 2:
+        raise ValueError('Threshold tuning is binary-only; disable for multiclass')
+    if threshold['objective'] not in ('macro_f1', 'f1', 'balanced_accuracy'):
+        raise ValueError('training.threshold.objective must be macro_f1, f1 or balanced_accuracy')
+    low = finite(threshold['min'], 'training.threshold.min')
+    high = finite(threshold['max'], 'training.threshold.max')
+    if not 0 <= low <= high <= 1:
+        raise ValueError('training.threshold range requires 0 <= min <= max <= 1')
+    if type(threshold['num_steps']) is not int or threshold['num_steps'] < 2:
+        raise ValueError('training.threshold.num_steps must be an integer >=2')
+    if threshold['tie_break'] not in ('closest_to_0.5', 'lowest', 'highest'):
+        raise ValueError('training.threshold.tie_break must be closest_to_0.5, lowest or highest')
+    if classes == 2 and (type(cfg['data']['positive_label']) is not int or cfg['data']['positive_label'] != 1):
+        raise ValueError('Binary classification currently requires data.positive_label: 1')
+
+    checkpoint = training['checkpoint']
+    for key in ('save_best', 'save_last', 'resume'):
+        if type(checkpoint[key]) is not bool:
+            raise ValueError(f'training.checkpoint.{key} must be boolean')
+    if checkpoint['resume'] and not checkpoint['save_last']:
+        raise ValueError('Checkpoint resume requires save_last: true')
+    if type(cfg['evaluation']['test_only_best_checkpoint']) is not bool:
+        raise ValueError('evaluation.test_only_best_checkpoint must be boolean')
+    if cfg['evaluation']['test_only_best_checkpoint'] and not checkpoint['save_best']:
+        raise ValueError('Best-checkpoint evaluation requires training.checkpoint.save_best: true')
+
+    logging = cfg['logging']
+    validate_log_filename(logging['log_file'],'logging.log_file')
+    if type(logging['log_every_steps']) is not int or logging['log_every_steps'] < 1:
+        raise ValueError('logging.log_every_steps must be a positive integer')
+    for key in ('save_history_csv', 'tqdm'):
+        if type(logging[key]) is not bool:
+            raise ValueError(f'logging.{key} must be boolean')
+    if finite(logging['tqdm_mininterval'], 'logging.tqdm_mininterval') < 0:
+        raise ValueError('logging.tqdm_mininterval must be nonnegative')
+    seed = cfg['project']['seed']
+    if type(seed) is not int or not 0 <= seed <= 2**32 - 1:
+        raise ValueError('project.seed must be an integer in [0,2**32-1]')
+    if type(cfg['project']['deterministic']) is not bool:
+        raise ValueError('project.deterministic must be boolean')
+
+
+def validate_evaluation_settings(cfg: dict) -> None:
+    settings=cfg['evaluation']
+    for key in ('save_predictions','save_confusion_matrix','test_only_best_checkpoint'):
+        if type(settings[key]) is not bool:
+            raise ValueError(f'evaluation.{key} must be boolean')
+    digits=settings['classification_digits']
+    if type(digits) is not int or digits<0:
+        raise ValueError('evaluation.classification_digits must be a nonnegative integer')
+    value=settings['output_subdir']
+    if not isinstance(value,str) or not value.strip() or Path(value).is_absolute() or ':' in value or '\\' in value:
+        raise ValueError('evaluation.output_subdir must be a confined relative directory')
+    if any(part in ('','.','..') for part in value.split('/')):
+        raise ValueError('evaluation.output_subdir cannot contain empty/dot/parent components')
+    validate_log_filename(settings['log_file'],'evaluation.log_file')
+    if type(settings['hash_chunk_bytes']) is not int or settings['hash_chunk_bytes']<1:
+        raise ValueError('evaluation.hash_chunk_bytes must be a positive integer')
+
+
+def path_of(relative_or_absolute: str) -> Path:
+    path = Path(relative_or_absolute).expanduser()
+    return (path if path.is_absolute() else ROOT / path).resolve()
+
+
+def dataset_path(cfg: dict, value: str, description: str = 'path') -> Path:
+    """Resolve a data path without permitting dataset, symlink or junction escapes."""
+    data = cfg['data']
+    dataset = data['dataset']
+    if dataset not in OFFICIAL_SPLITS:
+        raise ValueError(f'Unsupported data.dataset: {dataset!r}')
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f'{description} must be a nonempty YAML path')
+    if not isinstance(data['storage_root'],str) or not data['storage_root'].strip():
+        raise ValueError('data.storage_root must be a nonempty YAML path')
+    storage = path_of(data['storage_root'])
+    root = path_of(data['root'])
+    if not root.is_relative_to(storage) or root == storage:
+        raise ValueError(f'data.root must be a dataset directory under data.storage_root {storage}: {root}')
+    directory = root.relative_to(storage).parts[0].casefold().replace('-','_')
+    if directory != dataset:
+        raise ValueError(f'Dataset directory {directory!r} does not match data.dataset {dataset!r}')
+    resolved = path_of(value)
+    if not resolved.is_relative_to(root):
+        raise ValueError(f'{description} must remain under data.root {root}: {resolved}')
+    return resolved
+
+
+def validate_data_paths(cfg: dict) -> None:
+    """Check all configured preprocessing paths before any writes or extraction."""
+    data = cfg['data']
+    official = OFFICIAL_SPLITS.get(data['dataset'])
+    if official is None or data['required_splits'] != official or data['test_splits'] != official[2:]:
+        raise ValueError('Dataset adapters require the exact official split lists and order')
+    keys = ['root', 'raw_dir', 'prepared_dir', 'image_dir', 'prepare_log']
+    if data['dataset'] == 'mirage_news':
+        keys.append('parquet_dir')
+    else:
+        keys.extend(['raw_json', 'extracted_image_root'])
+    paths = {key: dataset_path(cfg, data[key], f'data.{key}') for key in keys}
+    raw, prepared = paths['raw_dir'], paths['prepared_dir']
+    flat_source = raw == paths['root'] and prepared != raw and prepared.is_relative_to(raw)
+    if raw.is_relative_to(prepared) or (prepared.is_relative_to(raw) and not flat_source):
+        raise ValueError('Raw/prepared trees must be disjoint, or raw_dir must equal the dataset root with a separate prepared subdirectory')
+    for key in ('image_dir', 'prepare_log'):
+        if not paths[key].is_relative_to(prepared) or paths[key] == prepared:
+            raise ValueError(f'data.{key} must be inside data.prepared_dir')
+    if paths['prepare_log'].suffix.lower()!='.log':
+        raise ValueError('data.prepare_log must end in .log and cannot collide with a manifest/image')
+    inputs = [paths[key] for key in ('parquet_dir', 'raw_json', 'extracted_image_root') if key in paths]
+    if data['dataset'] == 'mm_health':
+        for key in ('archives', 'image_search_roots'):
+            if not isinstance(data[key], list):
+                raise ValueError(f'data.{key} must be a list of YAML paths')
+            if not data[key] and (key == 'image_search_roots' or data['auto_extract_archives']):
+                raise ValueError(f'data.{key} cannot be empty when required for image resolution/extraction')
+            inputs.extend(dataset_path(cfg, p, f'data.{key}') for p in data[key])
+    if any(not path.is_relative_to(raw) for path in inputs):
+        raise ValueError('All source metadata, Parquet, archive and image-search paths must be inside data.raw_dir')
+    if any(path.is_relative_to(prepared) for path in inputs):
+        raise ValueError('Source inputs must not be located inside data.prepared_dir')
+
+
+def read_config(path: str) -> dict:
+    filename = path_of(path)
+    if not filename.is_file():
+        raise FileNotFoundError(f"Missing YAML config: {filename}")
+    with filename.open(encoding="utf8") as handle:
+        config = yaml.safe_load(handle)
+    if not isinstance(config, dict):
+        raise ValueError(f"YAML must be a mapping: {filename}")
+    mandatory = ['project','data','model','geometry','training','environment','evaluation','logging']
+    if any(key not in config for key in mandatory):
+        raise ValueError(f"Missing config sections: {[x for x in mandatory if x not in config]}")
+    for key in ('num_classes','embed_dim','metric_rank','subprototypes_per_class'):
+        if type(config['model'][key]) is not int:
+            raise ValueError(f'model.{key} must be an integer')
+    if config['model']['embed_dim'] < 2:
+        raise ValueError('model.embed_dim must be >=2')
+    if config['model']['num_classes'] != len(config['data']['labels']):
+        raise ValueError('model.num_classes must match data.labels length')
+    if config['model']['num_classes'] not in (2,3,4):
+        raise ValueError('BMRGA starter supports 2-4 single-label classes only')
+    data=config['data']
+    labels=data['labels']
+    if any(not isinstance(label,str) or not label.strip() for label in labels) or len({s.lower() for s in labels})!=len(labels):
+        raise ValueError('data.labels must contain unique nonempty class names')
+    required=data['required_splits'];tests=data['test_splits']
+    for key,values in (('required_splits',required),('test_splits',tests)):
+        if not isinstance(values,list) or not values or any(not isinstance(s,str) or not s or Path(s).name!=s or '/' in s or '\\' in s or s in ('.','..') for s in values):
+            raise ValueError(f'data.{key} must be a nonempty list of safe split names')
+        if len(set(values))!=len(values):raise ValueError(f'data.{key} has duplicate split names')
+    if not {'train','validation'}.issubset(required) or not set(tests).issubset(required) or {'train','validation'}.intersection(tests):
+        raise ValueError('Required splits must include train/validation and disjoint configured tests')
+    official=OFFICIAL_SPLITS.get(data['dataset'])
+    if official is None or required!=official or tests!=official[2:]:
+        raise ValueError('Dataset adapters require the exact official split lists and order; no benchmark splits may be omitted')
+    maximum=data['max_samples_per_split']
+    if maximum is not None and (type(maximum) is not int or maximum<1):
+        raise ValueError('data.max_samples_per_split must be null or a positive integer')
+    for key in ('reject_cross_split_duplicates','reject_cross_split_source_ids'):
+        if type(data[key]) is not bool:raise ValueError(f'data.{key} must be boolean')
+    if data['image_format']!='JPEG' or type(data['image_quality']) is not int or not 1<=data['image_quality']<=100:
+        raise ValueError('Prepared images require image_format: JPEG and integer quality in [1,100]')
+    if data['dataset']=='mirage_news':
+        if labels!=['real','fake']:raise ValueError('MiRAGeNews source indices require labels: [real, fake]')
+        if type(data['parquet_batch_size']) is not int or data['parquet_batch_size']<1:
+            raise ValueError('data.parquet_batch_size must be a positive integer')
+    elif data['dataset']=='mm_health':
+        if type(data['auto_extract_archives']) is not bool:
+            raise ValueError('data.auto_extract_archives must be boolean')
+        if data['pairing_protocol']!='single_variant':raise ValueError('Only explicit single_variant MM-Health pairing is implemented')
+        if type(data['image_index']) is not int or data['image_index']<0:raise ValueError('data.image_index must be a nonnegative integer')
+        if data['text_variant']!='original' or data['image_variant']!='original':
+            raise ValueError('The supported MM-Health protocol requires original/original variants')
+        if data['labels']!=['reliable','unreliable']:
+            raise ValueError('MM-Health Task 1 requires labels: [reliable, unreliable]')
+        if type(data['allow_basename_fallback']) is not bool:
+            raise ValueError('data.allow_basename_fallback must be boolean')
+        if type(data['metadata_read_chunk_bytes']) is not int or data['metadata_read_chunk_bytes']<1:
+            raise ValueError('data.metadata_read_chunk_bytes must be a positive integer')
+        if type(data['max_smoke_metadata_bytes']) is not int or data['max_smoke_metadata_bytes']<1:
+            raise ValueError('data.max_smoke_metadata_bytes must be a positive integer')
+        if not isinstance(data['archives'],list) or any(not isinstance(p,str) or not p for p in data['archives']):
+            raise ValueError('data.archives must be a list of archive paths')
+        mapping=data['raw_label_mapping']
+        if mapping is not None and (not isinstance(mapping,dict) or not mapping or any(type(k) is not str or v not in labels for k,v in mapping.items())):
+            raise ValueError('data.raw_label_mapping must be null or a mapping of quoted source labels to configured class names')
+    else:raise ValueError(f'Unsupported data.dataset: {data["dataset"]}')
+    if config['training']['threshold']['enabled'] and config['model']['num_classes'] != 2:
+        raise ValueError('Threshold tuning is binary-only; disable for multiclass')
+    if config['model']['geometry_mode'] not in GEOMETRY_MODES:
+        raise ValueError(f'model.geometry_mode must be one of {GEOMETRY_MODES}')
+    m=config['model'];g=config['geometry']
+    if not (1 <= m['metric_rank'] <= m['embed_dim']):
+        raise ValueError('metric_rank must be within [1, embed_dim]')
+    if not (2 <= m['subprototypes_per_class'] <= 16):
+        raise ValueError('subprototypes_per_class must be in [2,16]')
+    validate_geometry_settings(g)
+    if config['training']['early_stopping']['metric'] not in ('macro_f1','weighted_f1','accuracy','val_loss'):
+        raise ValueError('Invalid early_stopping.metric')
+    if config['training']['early_stopping']['mode'] not in ('min','max'):
+        raise ValueError('Invalid early_stopping.mode')
+    if config['geometry']['qp_steps'] < 1:
+        raise ValueError('geometry.qp_steps must be > 0')
+    if m['image_processor_backend'] not in ('auto','siglip'):
+        raise ValueError('model.image_processor_backend must be auto or siglip')
+    for key in ('text_max_length','image_size'):
+        if type(m[key]) is not int or m[key]<1:
+            raise ValueError(f'model.{key} must be a positive integer')
+    for key in ('local_files_only','text_tokenizer_use_fast','image_processor_use_fast',
+                'checkpoint_use_reentrant','freeze_text','freeze_vision','gradient_checkpointing','trust_remote_code'):
+        if type(m[key]) is not bool:raise ValueError(f'model.{key} must be boolean')
+    for key in ('text_revision','vision_revision','cache_dir'):
+        if not isinstance(m[key],str) or not m[key].strip():raise ValueError(f'model.{key} must be a nonempty string')
+    if config['training']['device'] not in ('auto','cpu','cuda'):
+        raise ValueError('training.device must be auto, cpu or cuda')
+    if config['training']['precision'] not in ('fp32','fp16','bf16'):
+        raise ValueError('training.precision must be fp32, fp16 or bf16')
+    if type(config['training']['non_blocking_transfer']) is not bool:
+        raise ValueError('training.non_blocking_transfer must be boolean')
+    if config['training']['cublas_workspace_config'] not in (':4096:8',':16:8'):
+        raise ValueError('training.cublas_workspace_config must be :4096:8 or :16:8')
+    for key in ('batch_size','eval_batch_size','accumulation_steps','prefetch_factor','max_cpu_threads'):
+        if type(config['training'][key]) is not int or config['training'][key]<1:
+            raise ValueError(f'training.{key} must be a positive integer')
+    selected=config['training']['num_workers']
+    if selected!='auto' and (type(selected) is not int or selected<0):
+        raise ValueError('training.num_workers must be auto or a nonnegative integer')
+    if type(config['training']['max_workers']) is not int or config['training']['max_workers']<0:
+        raise ValueError('training.max_workers must be a nonnegative integer')
+    selected=config['training']['cpu_threads']
+    if selected!='auto' and (type(selected) is not int or selected<1):
+        raise ValueError('training.cpu_threads must be auto or a positive integer')
+    for key in ('pin_memory','persistent_workers','tf32'):
+        if type(config['training'][key]) is not bool:raise ValueError(f'training.{key} must be boolean')
+    env=config['environment']
+    validate_log_filename(env['log_file'],'environment.log_file')
+    for key in ('requirements_file','log_file'):
+        if not isinstance(env[key],str) or not env[key].strip():raise ValueError(f'environment.{key} must be a nonempty path')
+    if type(env['check_imports']) is not bool:raise ValueError('environment.check_imports must be boolean')
+    if type(env['cuda_probe_size']) is not int or not 1<=env['cuda_probe_size']<=64:
+        raise ValueError('environment.cuda_probe_size must be an integer in [1,64]')
+    validate_training_settings(config)
+    validate_evaluation_settings(config)
+    validate_data_paths(config)
+    return copy.deepcopy(config)
+
+
+def output_dir(cfg: dict) -> Path:
+    p = path_of(cfg['project']['output_dir']) / cfg['project']['run_name']
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def available_cpus() -> int:
+    return max(1,len(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else (os.cpu_count() or 1))
+
+
+def cpu_threads(cfg: dict) -> int:
+    selected=cfg['training']['cpu_threads']
+    return max(1,min(cfg['training']['max_cpu_threads'],available_cpus()//4)) if selected=='auto' else int(selected)
+
+
+def num_workers(cfg: dict) -> int:
+    selected = cfg['training']['num_workers']
+    if selected == 'auto':
+        # Train and validation can retain simultaneous persistent worker pools.
+        # Reserve main-process compute threads, then divide the remaining CPU
+        # capacity across the YAML-declared concurrent pool budget.
+        capacity=max(0,available_cpus()-cpu_threads(cfg))
+        return min(capacity//cfg['training']['worker_pool_budget'],int(cfg['training']['max_workers']))
+    return int(selected)

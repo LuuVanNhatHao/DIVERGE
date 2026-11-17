@@ -1,0 +1,71 @@
+"""Torch dataset backed by prepared manifests, strict image decode."""
+from __future__ import annotations
+import logging
+from PIL import Image,ImageOps
+import torch
+from torch.utils.data import Dataset,DataLoader
+from ..utils.io import read_jsonl
+from ..utils.config import dataset_path,num_workers,validate_data_paths
+from ..utils.runtime import worker_seed,resolve_device
+from .schema import label_index,validate_records
+
+
+class ImageTextDataset(Dataset):
+    def __init__(self,cfg:dict,split:str,tokenizer,image_processor):
+        self.cfg=cfg;self.split=split;self.tokenizer=tokenizer
+        self.processor=image_processor
+        validate_data_paths(cfg)
+        if split not in cfg['data']['required_splits']:raise ValueError(f'Unknown configured split: {split!r}')
+        logging.info('Loading and validating %s manifest',split)
+        manifest=dataset_path(cfg,str(dataset_path(cfg,cfg['data']['prepared_dir'])/f'{split}.jsonl'),f'{split} manifest')
+        self.rows=read_jsonl(manifest)
+        validate_records(self.rows,cfg,split)
+
+    def __len__(self):return len(self.rows)
+
+    def __getitem__(self,index):
+        item=self.rows[index]
+        path=dataset_path(self.cfg,item['image_path'],f'image {item["id"]}')
+        try:
+            with Image.open(path) as im:
+                image=ImageOps.exif_transpose(im).convert('RGB')
+                size=int(self.cfg['model']['image_size'])
+                # Explicit YAML size, with shape assertion so processor cannot silently override it.
+                # The configured processor performs its published resize/resampling.
+                px=self.processor(images=image,return_tensors='pt')['pixel_values'][0]
+                if px.ndim!=3 or tuple(px.shape)!=(3,size,size):
+                    raise ValueError(f'Preprocessor emitted {tuple(px.shape[-2:])}, YAML image_size={size}. '
+                                     'Use a matching image processor/backbone configuration.')
+                if not px.is_floating_point() or not torch.isfinite(px).all():
+                    raise ValueError('Image processor must produce finite floating-point pixels')
+        except Exception as exc:
+            raise RuntimeError(f'Image decode failed for {item["id"]}: {path}') from exc
+        encoded=self.tokenizer(item['text'],max_length=self.cfg['model']['text_max_length'],
+                               truncation=True,padding='max_length',return_tensors='pt')
+        expected=(1,self.cfg['model']['text_max_length'])
+        for key in ('input_ids','attention_mask'):
+            if key not in encoded or tuple(encoded[key].shape)!=expected:
+                raise ValueError(f'Tokenizer {key} must have shape {expected} for {item["id"]}')
+        if encoded['input_ids'].dtype not in (torch.int32,torch.int64):
+            raise ValueError(f'Tokenizer input_ids must contain integers for {item["id"]}')
+        if not ((encoded['attention_mask']==0)|(encoded['attention_mask']==1)).all():
+            raise ValueError(f'Tokenizer attention_mask must contain only 0/1 for {item["id"]}')
+        return {'input_ids':encoded['input_ids'][0],
+                'attention_mask':encoded['attention_mask'][0],
+                'pixel_values':px,
+                'labels':torch.tensor(label_index(item['label'],self.cfg['data']['labels']),dtype=torch.long),
+                'id':str(item['id'])}
+
+
+def make_loader(cfg:dict,split:str,tokenizer,processor,train:bool):
+    ds=ImageTextDataset(cfg,split,tokenizer,processor)
+    nw=num_workers(cfg)
+    opts={'batch_size':cfg['training']['batch_size'] if train else cfg['training']['eval_batch_size'],
+          'shuffle':train,'num_workers':nw,'pin_memory':bool(cfg['training']['pin_memory'] and resolve_device(cfg).type=='cuda'),
+          'worker_init_fn':worker_seed,'drop_last':False}
+    if nw>0:
+        opts['prefetch_factor']=cfg['training']['prefetch_factor']
+        opts['persistent_workers']=cfg['training']['persistent_workers']
+    logging.info('DataLoader %s | samples=%d | workers=%d | pin=%s | prefetch=%s | persistent=%s',
+                 split,len(ds),nw,opts['pin_memory'],opts.get('prefetch_factor'),opts.get('persistent_workers',False))
+    return DataLoader(ds,**opts)

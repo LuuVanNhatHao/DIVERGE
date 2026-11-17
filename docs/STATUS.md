@@ -1,0 +1,335 @@
+# Implementation status and scientific honesty (v0.1)
+
+## Task 6 final integration verdict, 2026-11-17
+
+**PASS: local engineering integration. FAIL: current deployment environment.
+UNVERIFIED: actual pretrained/GPU execution. BLOCKED: scientific benchmark
+readiness.** The organized repository connects every production stage; it is
+ready for controlled GPU validation, not certified for a full research run.
+The authoritative pass/fail matrix, changed files and exact test selection are
+in [FINAL_AUDIT.md](FINAL_AUDIT.md).
+
+Verified evidence:
+
+- One connected raw-Parquet-to-summary test passed in **18.062s**, with two
+  samples per all seven official MiRAGeNews splits, one epoch/train batch/update,
+  one validation batch, completed-epoch state/RNG resume and one five-split test
+  pass. All six sklearn reports precede summary publication. Actual DualEncoders,
+  projections, BMRGANet and geometry were used; pretrained loading alone was
+  replaced by tiny local test backbones/processors.
+- Final selected regression: **105 cases in 34.673s, 103 passed, two skipped**
+  (Windows symlink privilege / CUDA unavailable). The connected case and three
+  older separate training/evaluation cases were excluded to preserve this
+  stage's one-epoch/one-evaluation budget. Seven focused final-audit checks then
+  passed in **7.610s**, including the added resolved-CPU identity invariant.
+- **18 modules imported; 34 Python files compiled.** All four scripts accept
+  exactly one YAML argument and reject missing/extra arguments. Direct external
+  imports are covered by requirements; no graph/GNN/generative architecture,
+  placeholder implementation or silent exception handler was found.
+- Unsafe train/environment/preparation log paths are now rejected before opening
+  files; resolved runtime containment prevents checkpoint/manifest corruption.
+  Encoder sizes/trust flags validate early. Auto workers account for main Torch
+  threads and `training.worker_pool_budget: 2` simultaneous persistent pools.
+  Resolved CPU thread count/affinity are included in strict resume identity.
+- Official splits and production seed42/epochs12/batch16/eval32/accumulation2,
+  BF16/dimension256/BMRGA/best-checkpoint defaults remain intact. No real dataset
+  was processed. Temporary datasets, YAMLs, checkpoints, outputs, logs, caches and
+  IDE metadata were removed; actual user data/research outputs were preserved.
+
+Current environment is **not deployment-ready**: actual one-YAML check_env
+returned1 for Transformers4.48.3 versus >=4.49,<5, and Torch2.8.0+cpu cannot
+execute CUDA. `pip check` returned1 for pre-existing global mumin versus
+pandas/Torch and typer versus Click conflicts. No dependencies were installed.
+Train/evaluate do not run dependency preflight automatically; the explicit
+successful check_env step below is mandatory before deployment execution.
+
+Remaining scientific assumptions/issues:
+
+- MM-Health numeric polarity is unaudited (`raw_label_mapping: null` intentionally
+  refuses numeric labels), article identity/count discrepancies and selected
+  original/original first-image semantics remain unresolved. The single-variant
+  protocol differs from full official pairing. MiRAGeNews still needs complete
+  real image/label/overlap auditing. D1 is open.
+- Real target pretrained weights and supported-version execution, CUDA
+  BF16/FP16/backward/scaler/fused optimizer, worker/pinning throughput, peak VRAM,
+  Blackwell kernels and multi-epoch GPU resume remain unverified.
+- The default ten-step PG solver is approximate; stationarity and identification
+  on trained models remain scientific risks. Binary gating/relation bypass,
+  equal-compute controls, >=3 paired seeds, corruption/intervention effects and
+  statistical performance comparisons remain unmeasured. Static/no-joint are
+  equivalent; matching parameter counts does not prove equal compute/capacity.
+
+### GPU deployment commands (conditional, not executed locally)
+
+Use Linux x86_64 with a compatible NVIDIA driver and Python3.11. The following
+is a **candidate isolated stack**, not a tested combined dependency lock. Official
+[PyTorch wheel instructions](https://pytorch.org/get-started/previous-versions/)
+and the [CUDA12.8 wheel index](https://download.pytorch.org/whl/cu128/torch/)
+provide Torch2.8.0+cu128 CPython3.11 Linux wheels (manylinux/glibc>=2.28).
+[PyTorch2.7](https://pytorch.org/blog/pytorch-2-7/) introduced Blackwell/CUDA12.8
+support; the [NVIDIA compatibility guide](https://docs.nvidia.com/cuda/blackwell-compatibility-guide/)
+explains native/PTX compatibility. An architecture list or nvidia-smi alone is
+not proof of successful kernels.
+
+Run from BMRGA-Net, with raw datasets in sibling `../data/Mirage-news` and
+`../data/MM-Health` using exact case. Recreate prepared manifests on Linux;
+Windows-generated manifests contain absolute image paths. Set
+`training.device: cuda` in the server copies of both existing production YAMLs.
+Keep BF16 only when the actual device supports it. `auto` can legitimately select
+CPU and therefore cannot certify GPU deployment.
+
+```bash
+set -euo pipefail
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 \
+  "torch==2.8.0+cu128" "transformers==4.49.0" -r requirements.txt
+python -m pip check
+nvidia-smi
+python scripts/check_env.py config/mirage_news.yaml
+python scripts/check_env.py config/mm_health.yaml
+```
+
+Install once in the fresh environment; do not install during training. These
+commands stop on preflight failure. Default slow Siglip preprocessing does not
+require torchvision/torchaudio. Other platforms/wheels/Transformers versions
+require separate verification, and real encoder loading remains the next gate.
+
+For the **server-only real-pretrained smoke**, create a separate tiny preparation
+and run. `max_samples_per_split` limits preprocessing; it does not truncate an
+existing DataLoader manifest. Pointing a limited YAML at full prepared manifests
+would still run the full split. The following derivative leaves raw membership
+and production YAML values intact:
+
+```bash
+python - <<'PY'
+from pathlib import Path
+import yaml
+target=Path('config/mirage_news_gpu_smoke.yaml')
+if target.exists(): raise FileExistsError(target)
+cfg=yaml.safe_load(Path('config/mirage_news.yaml').read_text())
+cfg['project']['run_name']='gpu_smoke_seed42'
+cfg['data']['max_samples_per_split']=2
+cfg['data']['prepared_dir']=cfg['data']['root']+'/prepared_gpu_smoke'
+cfg['data']['image_dir']=cfg['data']['prepared_dir']+'/images'
+cfg['data']['prepare_log']=cfg['data']['prepared_dir']+'/preparation.log'
+cfg['training'].update(device='cuda',epochs=1,batch_size=2,eval_batch_size=2,
+    accumulation_steps=1,num_workers=0,class_weights=None)
+cfg['training']['checkpoint']['resume']=False
+target.write_text(yaml.safe_dump(cfg,sort_keys=False))
+PY
+python scripts/check_env.py config/mirage_news_gpu_smoke.yaml
+python scripts/prepare_data.py config/mirage_news_gpu_smoke.yaml
+```
+
+Only two official records per split are prepared. Class weights are disabled for
+this compatibility probe because a prefix need not contain both classes. Labels
+are never inferred. Leave model IDs/revisions/dimensions/precision/trainability
+unchanged. This probe intentionally loads real pretrained weights on the server;
+HF may download the pinned checkpoints into the YAML cache if absent. It has not
+been run locally.
+
+The following developer measurement block performs the **single** smoke training
+epoch through the unchanged one-YAML entrypoint and records actual peak allocated
+and reserved VRAM in its log. It supplies no extra production CLI arguments:
+
+```bash
+python - <<'PY'
+import logging, os, runpy, sys
+from pathlib import Path
+import yaml
+name='config/mirage_news_gpu_smoke.yaml'
+cfg=yaml.safe_load(Path(name).read_text())
+if cfg['project']['deterministic']:
+    os.environ['CUBLAS_WORKSPACE_CONFIG']=cfg['training']['cublas_workspace_config']
+import torch
+if cfg['training']['device']!='cuda' or not torch.cuda.is_available():
+    raise RuntimeError('A real CUDA probe is required')
+torch.cuda.reset_peak_memory_stats()
+sys.argv=['scripts/train.py',name]
+runpy.run_path(sys.argv[0],run_name='__main__')
+torch.cuda.synchronize()
+logging.info('Real-pretrained smoke peak allocated=%d bytes; reserved=%d bytes',
+    torch.cuda.max_memory_allocated(),torch.cuda.max_memory_reserved())
+PY
+python scripts/evaluate.py config/mirage_news_gpu_smoke.yaml
+```
+
+Require finite real encoder/projection/geometry forward/backward, a successful
+optimizer update, valid checkpoint/threshold, five reports before summary and
+recorded VRAM. Validate encoder gradients and native precision behavior, not just
+the tiny check_env matmul. Remove only this explicitly created disposable smoke
+YAML/prepared/run directory after inspecting its logs; preserve official raw
+data, trained research outputs and legitimate shared model caches.
+
+### Required full-data validation before production runs
+
+1. Record source release revisions/checksums, exact shard/archive inventory and
+   expected official split counts. Preserve all seven MiRAGeNews splits; exclude
+   duplicate generic test shards. Resolve MM's reported total discrepancy from
+   actual metadata rather than choosing a convenient number.
+2. Audit actual labels from both classes, IDs and text/image references in each
+   official split. Verify MM numeric polarity from source/evaluator evidence and
+   actual records before setting raw_label_mapping; explicitly establish article
+   identity scope and the original/original/image-index evaluation unit. Record
+   the restricted-protocol decision; do not claim full official reproduction.
+3. On the server, run full preparation with max_samples_per_split:null and fresh
+   YAML output paths. Inspect class counts, full image decoding, label/ID checks,
+   within-split duplicates, source-article and paired-content leakage before
+   manifest publication. Treat failures as audit findings; do not drop rows,
+   disable checks or change official membership to force success.
+4. Archive the preparation log, source provenance/manifests, checksums, resolved
+   configuration and environment lock. Preserve exact train/validation/test
+   identities. Confirm preprocessing dimensions, selected-image correspondence
+   and class mapping before full optimization.
+5. After the actual pretrained GPU smoke passes, profile worker counts from
+   4/8/12/16 that fit the server CPU budget, and
+   batch/accumulation/prefetch settings with at most four samples per split first.
+   Auto workers share CPU capacity across two pools; explicit settings are
+   intentional overrides. BF16/checkpointing/fused AdamW/pinning/nonblocking and
+   strict FP32/TF32false remain candidate settings, not measured 48–96GB fit.
+   Record peak VRAM, step/solver time and loader throughput before scaling.
+6. Verify uninterrupted versus resumed GPU updates across a multi-epoch server
+   trial with the same planned horizon/config/source/packages/data. Conduct
+   paired-seed ablations with common encoders/splits/budgets and >=3 seeds only
+   after these gates; retain thresholds from validation and test each selected
+   model without test-based selection.
+
+Conditional production commands after those validations, using fresh run names
+and full prepared paths in the production YAMLs:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+python scripts/prepare_data.py config/mirage_news.yaml
+python scripts/train.py config/mirage_news.yaml
+python scripts/evaluate.py config/mirage_news.yaml
+
+python scripts/check_env.py config/mm_health.yaml
+python scripts/prepare_data.py config/mm_health.yaml
+python scripts/train.py config/mm_health.yaml
+python scripts/evaluate.py config/mm_health.yaml
+```
+
+Preparation is once per audited destination and refuses a rerun over existing
+manifests/images. Resume uses the original run YAML with only resume:true and
+permitted reporting changes; do not extend epochs or alter the schedule horizon.
+Evaluation writes under the run's exclusive evaluation subdirectory and refuses
+existing outputs. None of these full-data/GPU commands was executed locally.
+
+## Task 5 evaluation and ablation completion on 2026-11-17
+
+Local evaluation/ablation implementation and fixture verification are complete. Best validation checkpoint and saved threshold are the defaults; all inference-affecting geometry/model/data settings are compared before encoder loading. Direct sklearn reports for every test split precede all CSV writes. Exclusive evaluation directories, checkpoint byte hashes, data/source/package attribution, stable numeric-class summary columns and paired-seed budget IDs prevent silent result mixing. Exact details and changed files: [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md).
+
+All nine YAML modes are implemented: default BMRGA, static, no joint, both single directions, no preservation, no learned relation, independent bidirectional optimization, and exact parameter-count conditional gating. The default coupled objective and gradients remain unchanged. No-joint is provably equivalent to static; controls do not constitute empirical evidence of novelty or superiority. See [ABLATIONS.md](ABLATIONS.md).
+
+`python -B -m unittest discover -s tests -v`: **102 tests in 30.314s, 100 passed, 2 skipped** (CUDA unavailable / Windows symlink privilege). Six mathematical/integration ablation tests passed, including all modes/C2-4 backward, directional response, constraints and matched active parameter counts C2-4/r8,16. Evaluation checks used two examples per each of the five official MiRAGeNews tests and two MM test examples, local processors, tiny encoders and actual BMRGA. Reports-before-summary, threshold restoration, predictions/probabilities/IDs, config/metadata rejection and output collision checks passed. A final five-test evaluation rerun after adding collision-safe log validation passed in 15.622s. No full benchmark, target pretrained training or measured multi-seed ablation was run. Temporary fixtures and outputs were removed; production training values and official split lists were preserved.
+
+The prior partial-inference-config audit blocker below is now fixed. Real-data semantics/integrity, supported pretrained/CUDA execution, multi-epoch GPU continuity, profiling and scientifically measured ablations remain open. The installed Transformers version remains below the declared supported floor.
+
+## Task 4 training-engine completion on 2026-11-17
+
+The local training/validation implementation is complete: correct weighted effective-window accumulation, AMP/clipping/update accounting, fixed-horizon scheduler, direct per-epoch sklearn report, validation-only threshold selection, early stopping, finite atomic serialization and complete format-2 epoch checkpoints. Resume checks semantic configuration, train/validation record+image hashes, source/package/build identity, scheduler horizon, history/threshold/early-state consistency and restores RNG last. Current and best thresholds are separate. Committed `last.pt` can recover the corresponding best/CSV artifacts. See [TRAINING_PROTOCOL.md](TRAINING_PROTOCOL.md) for every changed file, equations, commands and verification limits.
+
+Final command `python -B -m unittest discover -s tests -v`: **89 tests in 28.625s, 87 passed, 2 skipped** (Windows symlink privilege / unavailable CUDA). Eleven engine tests include one actual-entrypoint fixture epoch, four train/four validation examples, batch2, accumulation2, trainable tiny encoders and real BMRGA geometry; finite gradients, optimizer updates, tqdm, printed sklearn report, validation-only tuning, complete checkpoint load, RNG/history preservation and artifact recovery passed. Next-update optimizer/scheduler continuity and history append were checked with tiny units, without another training epoch. No real dataset, target pretrained weight or test split was trained/evaluated. Production YAML numerical settings were preserved and temporary smoke artifacts removed.
+
+At the Task 4 handoff, real pretrained/CUDA execution, worker throughput and multi-epoch GPU resume remained unverified, and evaluation still compared only part of the inference configuration. Task 5 repaired that evaluation defect; Task 6 verifies the connected pipeline and strengthens runtime integrity. Actual GPU, real-data and scientific gates remain open as recorded in the current verdict above.
+
+## Task 3 mathematical completion on 2026-11-17
+
+Local mathematical implementation/verification is complete under the finite projected-gradient contract. The demonstrated fixed-step oscillation is corrected by a per-sample, autograd-attached Lipschitz step cap, preserving the joint objective. The exact nonnegative trust box, finite/convex configuration validation, optional attached trace, stationarity/rank/relation diagnostics and independent tiny active-set QP checks are implemented. Both YAMLs retain the 10-step budget and original initialization values, with explicit safe-step settings and TF32 disabled for FP32 numerical checks.
+
+Commands: `python -B -m unittest discover -s tests -p test_geometry.py -v` (**16 passed**), reference suite (**4 passed**), then full `python -B -m unittest discover -s tests -v`: **64 tests in 28.730s, 62 passed, 2 skipped** (Windows symlink privilege / no CUDA). Math checks used two synthetic examples, C2/3/4, K2/3/4, ranks8/16, no pretrained encoders or datasets. All iterate constraints/gradients, PSD/affine distances, analytic/autograd/finite-difference derivatives, both directions and an actual nonproportional metric/class-rank change passed.
+
+The default remains approximate: a four-variable example had unit projected residual 0.238 after 10 updates versus 9.10e-15 after 2500 double-precision updates against the independent reference. Binary conditional gating and relation-based classifier control remain possible; a bounded synthetic relation-bias intervention demonstrated local decision control. These are scientific limits, not claims of empirical shortcut frequency or novelty. See authoritative [CORE_SPEC.md](CORE_SPEC.md) and executed interventions in [GEOMETRY_RISKS.md](GEOMETRY_RISKS.md). GPU solver throughput/precision and matched empirical ablations remain unverified.
+
+## Supplied data paths on 2026-11-17
+
+The datasets are now available at sibling `D:/task-November/data/{Mirage-news,MM-Health}`. YAML paths were aligned with this flat, already extracted layout through `data.storage_root: ../data`; processing outputs stay in each dataset's `prepared/` child. Path validation now supports the declared storage root, preserves dataset identity and permits flat raw roots without permitting configured source paths inside prepared outputs. MM archive extraction is disabled and its archive list is empty.
+
+Only bounded read-only inspection was performed: MiRAGeNews Parquet footer schemas/counts and four MM train articles from the first 128 KiB with existing image references. MM numeric label polarity and full real-data integrity remain pending. The follow-up regression command `python -B -m unittest discover -s tests -v` ran **44 tests in 20.880s: 42 passed, 2 skipped**. No real dataset was preprocessed or modified. See [DATA_CONTRACT.md](DATA_CONTRACT.md).
+
+## Task 2 completion on 2026-11-17
+
+Encoder/runtime implementation and the user-authorized lightweight isolation smoke are complete. Final command `python -B -m unittest discover -s tests -v`: **42 tests in 26.942s; 40 passed, 2 skipped** (Windows symlink privilege and unavailable CUDA). Two raw text/PIL image examples passed real local AutoTokenizer/AutoImageProcessor processing, tiny randomly initialized DebertaV2/SiglipVision forward, `[2,256]` projections and finite backward. Freeze/unfreeze, gradient checkpointing, schema fallback, exact vision-only weight extraction, optimizer parameter coverage, CPU fallback and worker configuration also passed.
+
+`python -B scripts/check_env.py config/mirage_news.yaml` exited **1** as required: installed Transformers 4.48.3 does not satisfy `>=4.49,<5`. Other declared package checks/imports and all three Auto API imports succeeded. CPU-only hardware was correctly reported with no VRAM value. Requirements now declare Torch >=2.6 for current DeBERTa binary loading, Transformers 4.x and protobuf. A single isolated 4.49 installation attempt failed to obtain a distribution from the configured package source; no package was installed or retried.
+
+The explicit Task 2 request authorized this encoder/runtime work while D1 real-data validation remains open. Mathematical objectives were unchanged. Minimal engine edits only connect configured device/transfers and choose fused AdamW from parameter devices. Real target pretrained weights, supported-version execution, GPU BF16/VRAM and Blackwell execution remain **unverified**, so D2's real-pretrained/GPU gate is still open. Historical starter checkpoint migration is not claimed after excluding the unused SigLIP text tower. See [ENCODER_COMPATIBILITY.md](ENCODER_COMPATIBILITY.md) and [ENCODER_SOURCES.md](ENCODER_SOURCES.md).
+
+## Completion work on 2026-11-16
+
+Task 1 follow-up completed dataset engineering within the declared source contract: confined YAML/manifest/image paths; locked official split lists; original MM IDs and source traversal/shard provenance; same-split duplicate detection; strict original/original selection and exact image search; bounded smoke metadata and refused full smoke extraction; CRC/collision-checked archives; and preprocessing-only logs/progress. Final fixture suite: **26 tests, 25 passed, 1 symlink-privilege skip**, including both real local-processor batches and actual preparation entrypoint. See [DATA_CONTRACT.md](DATA_CONTRACT.md) for current verified mappings, policies, outcomes and pending raw-data evidence. No model or training implementation changed. This completes the locally verifiable Task 1 work allowed by the fixture fallback; it does not close the real-data D1 gate.
+
+**Repository completion is not achieved.** D1 still requires audited MM-Health label/pairing semantics and full real-data integrity. Official files were absent at the initial handoff but are now supplied in sibling storage as recorded above; the repository-local fixture skeletons retain their `.gitkeep` files. At the initial data-stage handoff, model and engine work was deferred under AGENT_PROMPTS Prompt 1; subsequent explicit Task 2 authorization and completed local work are recorded above.
+
+Implemented in the data stage: strict normalized manifest/schema/image validation; explicit MM-Health variant/image-index selection metadata and source article IDs; numeric label mapping required in YAML; conflicting/malformed split declarations rejected; pair and article leakage checks before manifest publication; existing preparations protected from overwrite; preprocessing settings moved into YAML. Tests construct at most two records per split, use temporary auto-cleaned fixture directories, exercise the actual preparation entrypoint, and download nothing. Detailed files, commands and outcomes are in [VERIFICATION.md](VERIFICATION.md).
+
+Historical audit findings and current follow-up:
+
+- [SOURCE_AUDIT.md](SOURCE_AUDIT.md): official MM-Health numeric-label ordering may oppose the starter ordering; this is evaluator-based inference, not raw-label verification. Single-variant/one-image selection differs from the official full pairing protocol.
+- [ENGINE_AUDIT.md](ENGINE_AUDIT.md): Task 4 repaired checkpoint thresholds, training resume/config validation, accumulation, loss/F1 aggregation, AMP scheduler accounting and RNG isolation. The final evaluation inference-config comparison remains open; current evidence is in TRAINING_PROTOCOL.
+- [GEOMETRY_AUDIT.md](GEOMETRY_AUDIT.md) is the historical fixed-step audit. Task 3 corrected its numerical blocker and completed local mathematical checks; [CORE_SPEC.md](CORE_SPEC.md) records current guarantees and the still-open identification/bypass risks.
+
+Current local environment: Python 3.10.0, PyTorch 2.8.0+cpu (CUDA unavailable), Transformers 4.48.3 (below declared floor), with existing global pip conflicts documented in ENGINE_AUDIT. NVIDIA RTX 3050 hardware was visible to `nvidia-smi`, but the Python build cannot use it. No package was installed, target model downloaded, full dataset processed or real dataset evaluated. Task 4 ran one fixture epoch per integration-test invocation. Task 2 dependency revisions and the single unsuccessful isolated install attempt are recorded above.
+
+| Gate | Current evidence and status |
+|---|---|
+| D1 | Local adapter regressions pass; actual labels, pairings, image paths, counts and overlaps require official data; **open** |
+| D2 | Encoder/runtime engineering and tiny real architecture isolation passed; target pretrained/GPU execution and supported-version matrix **unverified** |
+| D3 | Local CPU mathematical verification completed for safe finite PG; output remains approximate, GPU profiling/empirical mechanism claims unverified |
+| D4 | Training/validation/test protocol and bounded CPU checks complete; real-pretrained/GPU validation and multi-epoch GPU resume **unverified** |
+| D5 | All required controlled modes implemented and synthetic gradients checked; paired-seed scientific comparisons **unmeasured** |
+| D6 | No benchmark experiment or performance result produced; **open** |
+
+## Done in first-stage project
+
+1. Source tree grouped by responsibilities: configuration; source-specific normalization and strict data audit; two Transformer encoders; PSD low-rank geometric representation; fully implemented bidirectional unrolled solver; supervised train/eval; metrics and serialization.
+2. Exactly one YAML positional argument in all four executable scripts; config validation and project-root paths; no internal manually typed dataset location.
+3. TQDM progression: Parquet/image extraction or JSON processing; validation + exact cross-split duplicate audit; train/validation/test loader steps; validation binary threshold search; writing evaluation results. Also explicit INFO checkpoints and major phases.
+4. `classification_report` is called **directly from sklearn** on each validation epoch and every test split; output dictionary for CSV class metrics also comes directly from sklearn.
+5. Validation-based selection and threshold tuning (no test leakage); early stop, best/last resume checkpoints; FP32 geometric core under BF16/FP16 encoder AMP; gradient clipping, AdamW separate backbone/head learning rates, LR schedule, worker auto-config and strict image decode.
+6. Per-split prediction CSV, confusion CSV, test `summary.csv`, training history CSV, log and resolved YAML.
+7. Configured for the two selected benchmarks, MM-Health Task 1 and MiRAGeNews official split filenames.
+
+## Verified during generation
+
+- Python syntax compiled for all source files.
+- Pure PyTorch geometry forward/backward tested with synthetic image/text vectors and 2/3 class configurations, including no graph/LLM dependencies.
+- Synthetic-manifest preprocessing, split integrity and loader logic tested on a tiny test set without downloading full data (see testing note after generation).
+- **Not** tested during initial generation: real pretrained backbone download or complete 7 GB MM-Health raw conversion; full GPU training; official benchmark metrics. The initial environment was reported as CPU-only without Transformers; the current environment audit above supersedes that historical environment description.
+
+## Deliberate limitations / blockers
+
+### Scientific
+
+- The solver **is not an exact differentiable QP**. It performs finite projected gradient iterations on a jointly coupled convex piecewise-quadratic objective with hard trust-region constraints and squared-hinge preservation penalties. It is differentiable through unrolling, but global optimality/convergence is not established.
+- The relational operator can absorb classification information. It is a small bounded class-anchor transform, NOT guaranteed to represent causal image-text evidence. Prior-work audit and matched-compute baselines are mandatory before novelty claim.
+- Margin stability based on separation of baseline class decisions is a proxy; confidence and margin are not proof of correctness. Corruptions/counterfactual tests required.
+- A low-rank PSD metric is represented by nonnegative basis weights plus epsilon identity; *feature embeddings* and prototypes are trained end-to-end.
+- Multi-subprototypes give >1 geometry anchor even for binary task, but do NOT automatically solve the identifiability/degenerate gating problem.
+
+### Dataset
+
+- MM-Health's published schema and split table are not a substitute for inspecting the released JSON/ZIP. The adapter fails loudly if real schema/pairing does not conform; see DATA_CONTRACT.md for required audit and exact source code to adjust.
+- Full original MM-Health publication considers human and AI-generated pair variations. Starter picks one variant of text+image per row, initially `original/original`. This is a **different experimental protocol** unless proven otherwise. Do not report it as official reproduction.
+- MiRAGeNews source card has train, validation, five explicit tests; prep ignores duplicate generic test parquet files by selecting named splits.
+- Exact text+image duplicate audit is strict; may flag overlaps in valid benchmark source. Don't disable or deduplicate silently—document and approve protocol.
+
+### Software
+
+- Transformers pretrained runtime compatibility is unverified. The configured SigLIP 2 FixRes checkpoint uses existing `siglip` classes, and the declared floor remains `>=4.49`. Native `siglip2`/NaFlex requires ordinary Transformers `>=4.50.0` and is outside the current adapter contract. See SOURCE_AUDIT for tagged upstream sources; older-version or all-release compatibility is not promised.
+- No exact CUDA/runtime claim: test production wheel against `nvidia-smi`/Blackwell first, then profile worker count and QP iterations.
+- Format-2 epoch resume now enforces saved semantic settings, planned horizon, train/validation byte hashes and source/package/build identity with complete RNG/history/stopping state. Full real-pretrained multi-epoch GPU equivalence and a deployment package lock remain unverified; see TRAINING_PROTOCOL.
+
+## Completion gates
+
+| Gate | Deliverable | Minimum objective check |
+|---|---|---|
+| D1 | MM-Health real-data adapter protocol validated | Count, sample ID + image/text pairs, true labels train/val/test, image decode + split overlaps |
+| D2 | Encoder+GPU runtime validated | BF16 FP32 boundary, shapes, backward, 2-3 example batches, peak GPU memory |
+| D3 | Solver validated | Finite residual, constraints, finite-difference gradients, comparison with independent small exact QP |
+| D4 | Evaluation protocol locked | No test tuning, reproducible validation threshold, same real dataset splits |
+| D5 | Mechanistic ablations | static / independent / no preservation / no relation / matched fusion |
+| D6 | Performance | >=3 seeds, statistical analysis, real summary.csv, corruption interventions |
+
+Do not label a gate complete without logs and evidence. Remove temporary smoke scripts and `.idea/` before release; no smoke files are included in the repository.

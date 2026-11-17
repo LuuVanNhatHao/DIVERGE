@@ -1,0 +1,432 @@
+"""Training/validation with exact accumulation and epoch-boundary resume."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import inspect
+import itertools
+import logging
+import math
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+from sklearn import metrics as sklearn_metrics
+from torch.utils.data import RandomSampler, SequentialSampler
+
+from ..data.loader import make_loader
+from ..models.encoders import load_processors
+from ..models.network import BMRGANet
+from ..utils.config import output_dir,validate_training_settings
+from ..utils.runtime import progress,autocast_context,init_runtime,resolve_device,move_batch
+from ..utils.io import save_torch,write_csv,dump_yaml
+from .metrics import tune_binary_threshold,report_and_metrics,validate_threshold_settings
+from .checkpoint import (FORMAT_VERSION,validate_resume_config as _validate_resume_config,
+    environment_identity,dataset_identities,capture_rng,restore_rng,
+    checkpoint_payload as _checkpoint_payload,validate_resume)
+
+
+def _safe_load(path:Path,device=None):
+    # Full project state contains Python/NumPy RNG objects. Trusted local files only.
+    # Keep RNG byte tensors on CPU; load_state_dict moves parameter/optimizer state.
+    return torch.load(path,map_location='cpu',weights_only=False)
+
+
+def _grad_scaler(precision,device):
+    return torch.amp.GradScaler('cuda',enabled=device.type=='cuda' and precision=='fp16')
+
+
+def _optimizer(cfg,model):
+    regular=[];heads=[]
+    for name,param in model.named_parameters():
+        if param.requires_grad:
+            (heads if name.startswith(('geometry.','encoders.text_proj.','encoders.vision_proj.')) else regular).append(param)
+    if not regular and not heads:
+        raise ValueError('No trainable parameters for the optimizer')
+    groups=[{'params':regular,'lr':float(cfg['training']['learning_rate'])},
+            {'params':heads,'lr':float(cfg['training']['head_learning_rate'])}]
+    kwargs={'weight_decay':cfg['training']['weight_decay']}
+    devices={parameter.device.type for group in groups for parameter in group['params']}
+    if 'fused' in inspect.signature(torch.optim.AdamW).parameters and cfg['training']['use_fused_adamw'] and devices=={'cuda'}:
+        kwargs['fused']=True
+    logging.info('Optimizer trainable backbone/head tensors=%d/%d',len(regular),len(heads))
+    return torch.optim.AdamW(groups,**kwargs)
+
+
+def _scheduler(optimizer,cfg,total_steps):
+    if type(total_steps) is not int or total_steps<1:
+        raise ValueError('Scheduler requires a positive planned update count')
+    warmup=int(cfg['training']['warmup_ratio']*total_steps)
+    def decay(step):
+        if step<warmup:
+            return float(step+1)/warmup
+        position=min(1.,(step-warmup)/max(1,total_steps-warmup))
+        return 0.5*(1.+math.cos(math.pi*position))
+    return torch.optim.lr_scheduler.LambdaLR(optimizer,decay)
+
+
+def _device(cfg):
+    return resolve_device(cfg)
+
+
+def _class_weights(cfg,loader,device):
+    selected=cfg['training']['class_weights']
+    if selected is None:
+        logging.info('Training class weighting disabled explicitly')
+        return None
+    if isinstance(selected,list):
+        return torch.tensor(selected,device=device,dtype=torch.float32)
+    if selected!='auto':
+        raise ValueError('class_weights must be auto, null or explicit class weights')
+    labels=np.asarray([row['label'] for row in loader.dataset.rows],dtype=np.int64)
+    counts=np.bincount(labels,minlength=cfg['model']['num_classes'])
+    if (counts==0).any():
+        raise ValueError(f'Automatic training class weights require every class; counts={counts.tolist()}')
+    weights=len(labels)/(len(counts)*counts.astype(float))
+    logging.info('Training label counts=%s | class weights=%s',counts.tolist(),weights.tolist())
+    return torch.tensor(weights,device=device,dtype=torch.float32)
+
+
+def _finite(name,value):
+    if not torch.isfinite(value).all():
+        raise FloatingPointError(f'Nonfinite {name}; no optimizer/checkpoint update will be committed')
+
+
+def _logits(out,labels,cfg):
+    if labels.ndim!=1 or labels.numel()==0 or labels.dtype!=torch.long:
+        raise ValueError('Batches require nonempty one-dimensional integer labels')
+    classes=cfg['model']['num_classes']
+    if ((labels<0)|(labels>=classes)).any():
+        raise ValueError('Batch class index outside configured labels')
+    value=out['logits'].float()
+    if tuple(value.shape)!=(labels.numel(),classes):
+        raise ValueError('Logits must have shape [samples,configured classes]')
+    _finite('logits',value)
+    return value
+
+
+def _diagnostics(out):
+    values=out.get('diagnostics',{})
+    if not isinstance(values,dict):
+        raise ValueError('Geometry diagnostics must be a scalar mapping')
+    if not values:
+        return {}
+    tensors=[]
+    for key,value in values.items():
+        tensor=value if isinstance(value,torch.Tensor) else torch.as_tensor(value,device=out['logits'].device)
+        if tensor.numel()!=1:
+            raise ValueError(f'Geometry diagnostic {key} must be scalar')
+        tensors.append(tensor.reshape(()).float())
+    stacked=torch.stack(tensors)
+    _finite('geometry diagnostics',stacked)
+    return dict(zip(values,stacked.detach().cpu().tolist()))
+
+
+def _accumulate_diagnostics(totals,values,samples):
+    for key,value in values.items():
+        if key.startswith('max_') or key.endswith('_max') or key=='constraint_violation':
+            totals[key]=max(totals.get(key,-math.inf),value)
+        elif key.startswith(('min_','basis_min_')) or key.endswith('_min'):
+            totals[key]=min(totals.get(key,math.inf),value)
+        else:
+            totals[key]=totals.get(key,0.)+value*samples
+
+
+def _diagnostic_summary(totals,samples,prefix):
+    result={}
+    for key,value in totals.items():
+        extreme=key.startswith(('max_','min_','basis_min_')) or key.endswith(('_min','_max')) or key=='constraint_violation'
+        result[f'{prefix}{key}']=value if extreme else value/samples
+    return result
+
+
+def _postfix(loss,optimizer=None,diagnostics=None,learning_rate=None):
+    values={'loss':f'{loss:.5f}'}
+    if optimizer is not None:
+        learning_rate=next(group['lr'] for group in optimizer.param_groups if group['params'])
+    if learning_rate is not None:
+        values['lr']=f'{learning_rate:.2e}'
+    for key,short in (('delta_t','dT'),('delta_v','dV'),('max_projected_residual','PG'),('constraint_violation','box')):
+        if diagnostics is not None and key in diagnostics:
+            values[short]=f'{diagnostics[key]:.3g}'
+    return values
+
+
+def _seed_loader_epoch(loader,seed,epoch):
+    def generator(role):
+        digest=hashlib.sha256(f'{seed}:{epoch}:{role}'.encode('ascii')).digest()
+        return torch.Generator().manual_seed(int.from_bytes(digest[:8],'big'))
+    loader.generator=generator('workers')
+    if isinstance(loader.sampler,RandomSampler):
+        loader.sampler.generator=generator('samples')
+    elif not isinstance(loader.sampler,SequentialSampler):
+        raise TypeError('Epoch-boundary resume supports RandomSampler or SequentialSampler')
+
+
+def _optimizer_update(model,optimizer,scheduler,scaler,cfg):
+    parameters=[parameter for parameter in model.parameters() if parameter.requires_grad and parameter.grad is not None]
+    if not parameters:
+        raise RuntimeError('No gradients were produced by the training objective')
+    previous_scale=scaler.get_scale()
+    scaler.unscale_(optimizer)
+    norm_value=None
+    try:
+        norm=nn.utils.clip_grad_norm_(parameters,cfg['training']['max_grad_norm'],error_if_nonfinite=True)
+        norm_value=float(norm.detach())
+    except RuntimeError as exc:
+        nonfinite=any(not torch.isfinite(parameter.grad).all() for parameter in parameters)
+        if not scaler.is_enabled() or not nonfinite:
+            raise FloatingPointError('Nonfinite/invalid gradient norm before optimizer update') from exc
+        logging.warning('FP16 gradients nonfinite after unscale; native GradScaler will skip this optimizer update')
+    scaler.step(optimizer)
+    scaler.update()
+    updated=not scaler.is_enabled() or scaler.get_scale()>=previous_scale
+    if updated:
+        scheduler.step()
+    else:
+        logging.warning('AMP optimizer update skipped; scheduler held at update %d',scheduler.last_epoch)
+    optimizer.zero_grad(set_to_none=True)
+    return updated,norm_value
+
+
+def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoch):
+    model.train()
+    optimizer.zero_grad(set_to_none=True)
+    cpu_weights=weights.detach().cpu() if weights is not None else None
+    accumulation=cfg['training']['accumulation_steps']
+    batches=iter(loader)
+    ce_sum=ce_den=regularizer_sum=0.
+    samples=seen_batches=updates=skips=0
+    geometry={}
+    with progress(None,cfg,total=len(loader),desc=f'Epoch {epoch}/{cfg["training"]["epochs"]} train',unit='batch') as bar:
+        while True:
+            # Buffer only CPU batches. This fixes partial windows and unequal
+            # class-weight denominators without retaining multiple GPU graphs.
+            window=list(itertools.islice(batches,accumulation))
+            if not window:
+                break
+            window_samples=sum(batch['labels'].numel() for batch in window)
+            denominator=sum(float(cpu_weights[batch['labels'].cpu()].sum()) if cpu_weights is not None
+                            else batch['labels'].numel() for batch in window)
+            if window_samples<=0 or not math.isfinite(denominator) or denominator<=0:
+                raise ValueError('Accumulation window has no finite positive loss denominator')
+            for original in window:
+                batch=move_batch(original,cfg,device)
+                y=batch['labels']
+                count=y.numel()
+                with autocast_context(cfg['training']['precision'],device):
+                    out=model(**{key:batch[key] for key in ('input_ids','attention_mask','pixel_values')})
+                    logits=_logits(out,y,cfg)
+                    numerator=F.cross_entropy(logits,y,weight=weights,reduction='sum')
+                    regularizer=out['relation_regularizer']
+                    if not isinstance(regularizer,torch.Tensor) or regularizer.ndim!=0:
+                        raise ValueError('relation_regularizer must be a scalar tensor')
+                    loss=numerator/denominator+regularizer*(count/window_samples)
+                _finite(f'train loss at epoch {epoch}, samples {batch.get("id",[])}',loss)
+                scaler.scale(loss).backward()
+                ce_sum+=float(numerator.detach())
+                ce_den+=float(cpu_weights[original['labels'].cpu()].sum()) if cpu_weights is not None else count
+                regularizer_sum+=float(regularizer.detach())*count
+                samples+=count;seen_batches+=1
+                values=_diagnostics(out)
+                _accumulate_diagnostics(geometry,values,count)
+                bar.update(1)
+                if seen_batches%cfg['logging']['log_every_steps']==0 or seen_batches==len(loader):
+                    bar.set_postfix(**_postfix(ce_sum/ce_den+regularizer_sum/samples,optimizer,values))
+            updated,_=_optimizer_update(model,optimizer,scheduler,scaler,cfg)
+            updates+=int(updated);skips+=int(not updated)
+            bar.set_postfix(**_postfix(ce_sum/ce_den+regularizer_sum/samples,optimizer,values))
+    if not samples or seen_batches!=len(loader):
+        raise RuntimeError('Training loader empty or its length changed during the epoch')
+    if not updates:
+        raise RuntimeError('No optimizer update completed in this epoch; inspect AMP overflow before retrying')
+    return {'train_loss':ce_sum/ce_den+regularizer_sum/samples,
+            'train_classification_loss':ce_sum/ce_den,'train_relation_regularizer':regularizer_sum/samples,
+            'train_samples':samples,'optimizer_steps':updates,'skipped_steps':skips,
+            **_diagnostic_summary(geometry,samples,'train_geom_')}
+
+
+def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None):
+    model.eval();ys=[];probabilities=[];ids=[];loss_sum=0.;geometry={}
+    with torch.inference_mode(),progress(loader,cfg,desc=name,unit='batch') as bar:
+        for original in bar:
+            batch=move_batch(original,cfg,device)
+            y=batch['labels']
+            with autocast_context(cfg['training']['precision'],device):
+                out=model(**{key:batch[key] for key in ('input_ids','attention_mask','pixel_values')})
+            logits=_logits(out,y,cfg)
+            loss=F.cross_entropy(logits,y,reduction='sum')
+            _finite(f'{name} classification loss',loss)
+            proba=logits.softmax(-1)
+            _finite(f'{name} probabilities',proba)
+            loss_sum+=float(loss)
+            ys.extend(y.cpu().tolist());probabilities.append(proba.cpu().numpy());ids.extend(batch['id'])
+            values=_diagnostics(out)
+            _accumulate_diagnostics(geometry,values,y.numel())
+            bar.set_postfix(**_postfix(loss_sum/len(ys),diagnostics=values,learning_rate=learning_rate))
+    if not ys or len(ids)!=len(ys):
+        raise ValueError(f'{name} requires nonempty correctly paired labels and sample IDs')
+    if stats is not None:
+        stats.update(_diagnostic_summary(geometry,len(ys),'val_geom_'))
+    return np.asarray(ys,dtype=np.int64),np.concatenate(probabilities),ids,loss_sum/len(ys)
+
+
+def _selection_update(early,score,threshold,epoch,state):
+    if not math.isfinite(score) or not math.isfinite(threshold) or not 0<=threshold<=1:
+        raise FloatingPointError('Validation selection score/threshold must be finite')
+    result=dict(state)
+    delta=early['min_delta']
+    improved=score>state['best_score']+delta if early['mode']=='max' else score<state['best_score']-delta
+    result.update(threshold=float(threshold),improved=improved)
+    if improved:
+        result.update(best_score=float(score),best_threshold=float(threshold),best_epoch=epoch,bad_epochs=0)
+    else:
+        result['bad_epochs']=state['bad_epochs']+1
+    result['early_stopped']=bool(early['enabled'] and result['bad_epochs']>=early['patience'])
+    return result
+
+
+def _append_history(history,row):
+    if [item.get('epoch') for item in history]!=list(range(1,len(history)+1)) or row.get('epoch')!=len(history)+1:
+        raise ValueError('History append must preserve consecutive completed epoch numbering')
+    return [*history,row]
+
+
+def _save_checkpoint(path,payload):
+    save_torch(path,payload)
+    logging.info('Saved checkpoint %s | epoch=%d | validation threshold=%.6f',path,payload['epoch'],payload['threshold'])
+
+
+def _recover_best(dest,checkpoint,cfg):
+    if not cfg['training']['checkpoint']['save_best']:
+        return
+    path=dest/'best.pt'
+    expected=checkpoint['best_epoch']
+    best=_safe_load(path) if path.is_file() else None
+    if best is not None and best.get('epoch')==expected:
+        validate_resume(best,cfg,checkpoint['data_fingerprints'],checkpoint['total_steps'],checkpoint['versions'])
+        if best.get('threshold')!=checkpoint['best_threshold']:
+            raise ValueError('Best checkpoint threshold differs from committed selection state')
+        if best.get('best_score')!=checkpoint['best_score']:
+            raise ValueError('Best checkpoint score differs from committed selection state')
+        _validate_resume_config(cfg,best['config'])
+        if best.get('data_fingerprints')!=checkpoint['data_fingerprints']:
+            raise ValueError('Best checkpoint data identity differs from last checkpoint')
+        return
+    if expected==checkpoint['epoch']:
+        logging.warning('Recovering best checkpoint from committed last.pt at epoch %d',expected)
+        _save_checkpoint(path,checkpoint)
+    else:
+        raise ValueError('Best checkpoint is missing/inconsistent and cannot be reconstructed from last.pt')
+
+
+def train(cfg:dict):
+    validate_training_settings(cfg)
+    validate_threshold_settings(cfg['training']['threshold'])
+    dest=output_dir(cfg)
+    resume=cfg['training']['checkpoint']['resume']
+    checkpoint=None
+    if resume:
+        if not (dest/'last.pt').is_file():
+            raise FileNotFoundError(f'Resume requested but last checkpoint is missing: {dest/"last.pt"}')
+        checkpoint=_safe_load(dest/'last.pt')
+        if checkpoint.get('format_version')!=FORMAT_VERSION or not isinstance(checkpoint.get('config'),dict):
+            raise ValueError('Resume requires the current complete checkpoint format; use explicit migration or a fresh run')
+        _validate_resume_config(cfg,checkpoint['config'])
+    else:
+        artifacts=('best.pt','last.pt','train_history.csv','resolved_config.yaml','data_fingerprints.yaml','environment_versions.yaml')
+        if any((dest/name).exists() for name in artifacts):
+            raise FileExistsError('Run artifacts already exist; use verified resume or a fresh YAML run_name/output_dir')
+    init_runtime(cfg,'TRAIN')
+    device=_device(cfg)
+    versions=environment_identity(device)
+    logging.info('Loading configured pretrained processors/models; training will open train and validation only')
+    tokenizer,processor=load_processors(cfg)
+    train_loader=make_loader(cfg,'train',tokenizer,processor,train=True)
+    val_loader=make_loader(cfg,'validation',tokenizer,processor,train=False)
+    fingerprints=dataset_identities(train_loader,val_loader,cfg)
+    logging.info('Train samples=%d | validation samples=%d | no test data opened',len(train_loader.dataset),len(val_loader.dataset))
+    model=BMRGANet(cfg).to(device)
+    optimizer=_optimizer(cfg,model)
+    scaler=_grad_scaler(cfg['training']['precision'],device)
+    total_steps=math.ceil(len(train_loader)/cfg['training']['accumulation_steps'])*cfg['training']['epochs']
+    scheduler=_scheduler(optimizer,cfg,total_steps)
+    weights=_class_weights(cfg,train_loader,device)
+    early=cfg['training']['early_stopping']
+    state={'best_score':-math.inf if early['mode']=='max' else math.inf,'best_threshold':.5,
+           'best_epoch':0,'bad_epochs':0,'threshold':.5,'optimizer_steps':0,'early_stopped':False}
+    history=[];start=0
+    if checkpoint is not None:
+        validate_resume(checkpoint,cfg,fingerprints,total_steps,versions)
+        model.load_state_dict(checkpoint['model'])
+        optimizer.load_state_dict(checkpoint['optimizer'])
+        scheduler.load_state_dict(checkpoint['scheduler'])
+        scaler.load_state_dict(checkpoint['scaler'])
+        for key in state:
+            state[key]=checkpoint[key]
+        start=checkpoint['epoch'];history=copy.deepcopy(checkpoint['history'])
+        _recover_best(dest,checkpoint,cfg)
+        if not (dest/'resolved_config.yaml').exists():
+            dump_yaml(dest/'resolved_config.yaml',checkpoint['config'])
+        dump_yaml(dest/'resume_config.yaml',cfg)
+        if cfg['logging']['save_history_csv']:
+            logging.info('Restoring history CSV from authoritative checkpoint through epoch %d',start)
+            write_csv(dest/'train_history.csv',history)
+        restore_rng(checkpoint)  # LAST: reconstruction must not consume the resumed model RNG.
+        logging.info('Resumed completed epoch %d | successful optimizer updates=%d',start,state['optimizer_steps'])
+    else:
+        dump_yaml(dest/'resolved_config.yaml',cfg)
+        dump_yaml(dest/'data_fingerprints.yaml',fingerprints)
+        dump_yaml(dest/'environment_versions.yaml',versions)
+    if start>=cfg['training']['epochs'] or state['early_stopped']:
+        logging.info('Checkpoint already completed or early-stopped; loaded state without executing another epoch')
+        return {'completed_epochs':start,'resumed':resume,**state,'history':history}
+    for epoch in range(start,cfg['training']['epochs']):
+        _seed_loader_epoch(train_loader,cfg['project']['seed'],epoch)
+        _seed_loader_epoch(val_loader,cfg['project']['seed'],epoch)
+        training=_train_epoch(model,train_loader,cfg,device,optimizer,scheduler,scaler,weights,epoch+1)
+        state['optimizer_steps']+=training['optimizer_steps']
+        val_stats={}
+        lr=next(group['lr'] for group in optimizer.param_groups if group['params'])
+        true,proba,_,val_loss=_batches(model,val_loader,cfg,device,f'Epoch {epoch+1} validation',stats=val_stats,learning_rate=lr)
+        if cfg['model']['num_classes']==2:
+            threshold,_=tune_binary_threshold(true,proba,cfg['training']['threshold'],
+                progress=lambda sequence,**options:progress(sequence,cfg,**options))
+        else:
+            threshold=.5
+        pred,_,metrics,_=report_and_metrics(true,proba,cfg['data']['labels'],threshold,cfg['evaluation']['classification_digits'])
+        print(f'\n=== VALIDATION classification_report | epoch {epoch+1} | threshold={threshold:.6f} ===',flush=True)
+        print(sklearn_metrics.classification_report(true,pred,labels=list(range(cfg['model']['num_classes'])),
+              target_names=cfg['data']['labels'],digits=cfg['evaluation']['classification_digits'],zero_division=0),flush=True)
+        score=val_loss if early['metric']=='val_loss' else metrics[early['metric']]
+        state=_selection_update(early,float(score),float(threshold),epoch+1,state)
+        row={**training,'epoch':epoch+1,'val_loss':val_loss,**metrics,**val_stats,
+             'epoch_optimizer_steps':training['optimizer_steps'],'optimizer_steps':state['optimizer_steps'],
+             'best_score':state['best_score'],'best_epoch':state['best_epoch'],
+             'bad_epochs':state['bad_epochs'],'is_best':state['improved'],'learning_rate':lr}
+        history=_append_history(history,row)
+        payload=_checkpoint_payload(model,optimizer,scheduler,scaler,epoch+1,state,cfg,history,total_steps,fingerprints,versions)
+        # last.pt is the epoch commit. If interrupted before best.pt/CSV publication,
+        # a validated resume can rebuild them from this authoritative payload.
+        if cfg['training']['checkpoint']['save_last']:
+            _save_checkpoint(dest/'last.pt',payload)
+        if state['improved'] and cfg['training']['checkpoint']['save_best']:
+            _save_checkpoint(dest/'best.pt',payload)
+        if cfg['logging']['save_history_csv']:
+            write_csv(dest/'train_history.csv',history)
+        logging.info('Epoch %d | train loss %.6f | validation loss %.6f | %s %.6f | threshold %.6f | best epoch %d | updates %d | skipped %d',
+                     epoch+1,training['train_loss'],val_loss,early['metric'],score,threshold,
+                     state['best_epoch'],state['optimizer_steps'],training['skipped_steps'])
+        if state['early_stopped']:
+            logging.info('Early stopping committed at epoch %d | patience=%d',epoch+1,early['patience'])
+            break
+    logging.info('Training completed; selection and thresholds used validation only. Test evaluation is a separate command.')
+    return {'completed_epochs':history[-1]['epoch'],'resumed':resume,**state,'history':history}
+
+
+def evaluate(cfg:dict):
+    """Keep the public engine API while isolating the test-result protocol."""
+    from .evaluation import evaluate as evaluate_selected
+    return evaluate_selected(cfg,batches=_batches,load_checkpoint=_safe_load)
