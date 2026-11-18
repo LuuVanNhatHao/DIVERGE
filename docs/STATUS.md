@@ -1,5 +1,24 @@
 # Implementation status and scientific honesty (v0.1)
 
+## MM-Health scientific protocol blocker confirmed, 2026-11-18
+
+The supplied second MM run completed within-split validation on all 5,776
+articles but failed cross-split validation: `["MMCoVar","210"]` in validation
+matches training content. A bounded read-only audit of the supplied raw copy
+identified `["ReCOVery","237"]` in train with the identical 8,798-character
+original text and byte-identical selected image; both raw labels are 1/reliable.
+Hashes and limits are recorded in DATA_CONTRACT.md. Only two selected articles
+and images were decoded; no raw data, split or training code was changed.
+
+**BLOCKED: leakage-free training with the supplied official membership.** The
+same-split retention fix behaved as intended (three train/two test duplicate
+article records retained), and the strict cross-split guard correctly stopped
+the run. No successful MM preparation, training or evaluation is established.
+The full cross-split inventory, including test, is still incomplete. Do not
+disable the guard or silently filter/repartition official records. A clean
+protocol needs an explicit separate research decision and auditable exclusions;
+the current raw files and production configuration remain intact.
+
 ## MM-Health same-split article collision, 2026-11-18
 
 The supplied Vast run parsed all 5,776 MM article entries, then failed train

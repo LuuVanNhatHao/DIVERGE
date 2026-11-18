@@ -1,5 +1,34 @@
 # Dataset contract and Task 1 verification
 
+## Confirmed MM train–validation content overlap, 2026-11-18
+
+The next supplied server run passed within-split validation for all 5,776
+articles, retaining three same-label content duplicates within train and two
+within test. The cross-split check then stopped at validation article
+`["MMCoVar","210"]`. A targeted read-only audit of the supplied local raw
+copy identified its counterpart as `["ReCOVery","237"]` in train. Both raw
+labels are 1 (reliable), the original texts have 8,798 identical characters, and
+`human_data/ReCOVery/237.jpg` / `human_data/MMCoVar/210.jpg` are byte-identical.
+
+Verified hashes:
+
+- Text: `2ac4e998c1051974ae8b2c28602f056712d52d4ad442d90046a98aea9c07f3ba`.
+- Raw image: `baa6f4e4b48a7dbc02cd110f1cc15c41cbf01b1578f04f7459441510c50bbede`.
+- Quality-92 processed pair: `87a2a2b442d7be5cf709ee1d808d723b929ad84be98ea28fa2cadcc5609d456e`.
+
+Only these two target articles/images were decoded locally, without writing raw
+or processed data. This confirms leakage in the supplied local copy and agrees
+with the server error; it is not a complete remote-file or overlap audit. The
+server stopped before finishing validation integrity and before the test
+cross-split audit, so the total number of cross-split overlaps remains unknown.
+
+This is a **scientific protocol blocker**, not a reason to extend same-split
+retention across splits. No complete manifests/success snapshot were published
+by the failed run. Official memberships and strict rejection remain unchanged.
+A separately named clean protocol would require an explicit protocol decision,
+full server overlap inventory and excluded-ID audit; it must not be silently
+substituted for the original benchmark.
+
 ## MM-Health article-content duplicates and versioned retry, 2026-11-18
 
 The supplied full-server preprocessing parsed 5,776 article entries, then stopped
