@@ -2,7 +2,7 @@ import gdown
 import zipfile
 
 # File ID từ Google Drive
-file_id = "1l274WgJc8DAtzxTRbxw5GSwm6wvLd9Ay"
+file_id = "1A91f9_Ne2sP7B5f-u7B5uQ5xcUwDdBsy"
 output = "data.zip"
 
 print("⬇️ Downloading full data.zip...")

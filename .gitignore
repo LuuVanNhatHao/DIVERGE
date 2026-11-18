@@ -16,3 +16,4 @@ data/*/prepared/*
 !data/*/raw/.gitkeep
 !data/*/prepared/.gitkeep
 .DS_Store
+data/*
