@@ -1,5 +1,56 @@
 # Implementation status and scientific honesty (v0.1)
 
+## Vast data-path correction and supplied hardware evidence, 2026-11-18
+
+Both YAMLs now use repository-local `data.storage_root: data`, matching the
+user's `/workspace/BMRGA/data/{Mirage-news,MM-Health}` listing. All dataset
+raw/Parquet/JSON/image-search/prepared/log paths were aligned; no dataset files,
+split membership or research outputs were moved or removed. The former sibling
+`../data` defaults incorrectly resolved to `/workspace/data` on this instance;
+preparation stopped there before parsing train shards. The listing verifies
+folder placement only. Full shard inventory, real-data preparation and image
+integrity remain pending.
+
+The supplied actual server log passes all requirement/import/API checks and
+tiny finite CUDA FP32/BF16 forward/backward on an RTX 5090 (31.36 GiB,
+capability12.0, compiled sm_120). Reported versions are PyTorch2.15.0,
+CUDA13.2 and Transformers4.57.6; auto precision selects BF16. This closes only
+the minimal hardware probe for that instance, not real pretrained encoder
+execution, model memory calibration or full benchmark/scientific validation.
+The local CPU-only limitations recorded below remain historical local evidence.
+
+For the first run, execute each stage separately from the repository root:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/train.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/evaluate.py config/mirage_news.yaml
+```
+
+Use `config/mm_health.yaml` for MM-Health. The combined `scripts/run.py` workflow
+remains optional. Dependency installation is unnecessary for the already-passing
+server stack. See [VAST_RUNTIME.md](VAST_RUNTIME.md) for the current path contract
+and remaining verification boundary. The older sibling-layout notes below are
+historical and do not describe the shipped defaults.
+
+Verification for this path correction: both YAMLs passed `read_config` and
+`validate_data_paths`; comparison against the previous commit confirmed only
+`../data` to `data` path prefixes changed, with every other setting equal.
+`python -B -m unittest discover -s tests -p test_data_contract.py -v` ran
+33 tests in 50.746s: **32 passed, one Windows symlink-privilege skip**. These
+checks used at most two temporary fixtures per split; no full dataset, pretrained
+encoder, training epoch or research output was processed for this correction.
+
 ## Direct Vast runtime update, 2026-11-18
 
 Current operation uses the existing Vast Python/CUDA container; no extra VM or

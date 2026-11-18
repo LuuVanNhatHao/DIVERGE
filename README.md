@@ -11,32 +11,59 @@ virtual environment is required.
 
 ## Run on Vast
 
-If the image is missing project dependencies, install them once using its
-existing Python. This command does not force-reinstall an already compatible
-CUDA PyTorch wheel:
+Run each command separately from the repository root. Wait for one stage to
+finish before starting the next. If dependencies are missing, install them once
+using the instance's existing Python:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-With the raw dataset folders in place, run either benchmark with one YAML:
+1. Check dependencies and tiny CUDA forward/backward kernels:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+2. Prepare the official splits:
+
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
+
+3. Train and validate, selecting the checkpoint and binary threshold on validation:
+
+```bash
+python scripts/train.py config/mirage_news.yaml
+```
+
+4. Evaluate the selected checkpoint on the five named test splits:
+
+```bash
+python scripts/evaluate.py config/mirage_news.yaml
+```
+
+For MM-Health, replace `config/mirage_news.yaml` with `config/mm_health.yaml`
+in each stage. Compatible installed CUDA PyTorch is retained; these commands do
+not create a virtual environment or replace PyTorch during training.
+
+The optional combined workflow remains available:
 
 ```bash
 python scripts/run.py config/mirage_news.yaml
-python scripts/run.py config/mm_health.yaml
 ```
 
-The command automatically checks dependencies/CUDA, prepares missing data,
-resumes an existing compatible checkpoint, trains, and evaluates the selected
-checkpoint. A completed preparation is reused only when its protocol snapshot
-matches. A completed evaluation is reused only when checkpoint, seed, mode,
-test bytes and result provenance match. Existing research artifacts are never
-silently overwritten.
+It automatically checks dependencies/CUDA, prepares missing data, resumes an
+existing compatible checkpoint, trains, and evaluates the selected checkpoint.
+Completed preparation is reused only when its protocol snapshot matches;
+completed evaluation is reused only when checkpoint, seed, mode, test bytes and
+result provenance match. Existing research artifacts are never silently
+overwritten. Each individual entrypoint also accepts exactly one YAML argument.
 
-A CUDA-enabled Vast image is required by the shipped defaults. If its PyTorch
-cannot access the GPU or a required package is incompatible, startup stops
-before dataset/model loading with the actual errors. Code does not install
-packages, create environments or replace PyTorch during training.
+A CUDA-enabled Vast image is required by the shipped defaults. Startup stops
+before dataset/model loading if its PyTorch cannot access the GPU or a required
+package is incompatible. Training/evaluation perform startup checks themselves;
+the separate check_env command makes the first-run diagnosis easier to inspect.
 
 ## Automatic hardware settings
 
@@ -61,20 +88,29 @@ available; ordinary Vast runs need no manual device/precision switches.
 
 ## Data layout
 
-Paths are repository-relative and come from YAML:
+Paths are repository-relative and come from YAML. Current defaults use the
+`data/` directory **inside the repository**, matching the supplied Vast layout:
 
 ```text
-workspace/
-??? BMRGA-Net/
-??? data/
-    ??? Mirage-news/    # official named Parquet shards
-    ??? MM-Health/      # train_test_splited_data.json + extracted image folders
+/workspace/BMRGA/
+    config/
+    scripts/
+    data/
+        Mirage-news/    # official named Parquet shards
+        MM-Health/      # train_test_splited_data.json + extracted image folders
 ```
 
+Both YAMLs set `data.storage_root: data`; processed outputs remain in each
+selected dataset's `prepared/` child. The published folder spellings
+`Mirage-news` and `MM-Health` are explicit. Other extracted directories such as
+`mirage_news` and `mm_health` are not automatically selected or merged.
+
 The separately supplied `data_unzip.py` is an optional full-archive download
-utility, not an automatic training dependency download. Its extraction location
-must match this layout. The workflow does not download datasets or move raw
-files implicitly.
+utility. Its extraction is relative to the current shell directory; run it from
+the repository root when using this layout. The workflow does not download
+benchmarks or move raw files implicitly. The older sibling `../data` layout
+recorded in historical audits requires explicit YAML overrides and is no longer
+the shipped default.
 
 MiRAGeNews preserves train, validation and all five named tests. Generic
 unlabeled `test-*` shards are not used. Verified real-pair reuse between
@@ -90,21 +126,6 @@ not the complete official multiple-image/variant protocol.
 See [DATA_CONTRACT](docs/DATA_CONTRACT.md) for evidence and remaining data risks.
 A tiny smoke preparation must use its own paths: setting a sample limit does not
 truncate an existing full manifest.
-
-## Individual stages
-
-These retain exactly one YAML argument:
-
-```bash
-python scripts/check_env.py config/mirage_news.yaml  # optional separate diagnosis
-python scripts/prepare_data.py config/mirage_news.yaml
-python scripts/train.py config/mirage_news.yaml
-python scripts/evaluate.py config/mirage_news.yaml
-```
-
-Training/evaluation perform startup checks themselves; check_env is optional.
-No extra CLI flags are needed. Use a different run_name for a new seed or mode.
-The unified workflow automatically requests verified resume when last.pt exists.
 
 ## Results and scientific scope
 

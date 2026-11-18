@@ -1,5 +1,41 @@
 # Dataset contract and Task 1 verification
 
+## Current Vast data paths, 2026-11-18
+
+The shipped YAMLs now use `data.storage_root: data`, relative to the repository
+root. The supplied server listing places the raw folders at:
+
+| Dataset | Current input root | Current processed root |
+|---|---|---|
+| MiRAGeNews | `/workspace/BMRGA/data/Mirage-news` | `/workspace/BMRGA/data/Mirage-news/prepared` |
+| MM-Health | `/workspace/BMRGA/data/MM-Health` | `/workspace/BMRGA/data/MM-Health/prepared` |
+
+Every associated raw, Parquet/JSON, image-search and preparation-log setting uses
+these same confined dataset roots. The additional lowercase folders shown by
+`ls` are not automatically selected or merged. No raw file has been moved,
+renamed or deleted for this correction, and no official split membership or
+label mapping changes.
+
+Previously, `../data` resolved to `/workspace/data`; the user's failing run found
+only a newly created `prepared/` directory there and no training Parquet shards.
+The user's listing confirms the intended dataset directories inside the repo,
+but does not verify their shard inventory, JSON schema or image contents.
+Successful full preparation on Vast remains pending. Earlier Windows sibling
+paths below describe the historical local audit, not the current defaults.
+
+The user-supplied Vast check log passes dependency/import checks and finite tiny
+CUDA FP32/BF16 forward/backward on RTX 5090 (`sm_120`). It does not establish
+pretrained encoder execution or dataset integrity. For separate first-run stage
+commands, see [VAST_RUNTIME.md](VAST_RUNTIME.md).
+
+Verification for this path correction: both YAMLs passed `read_config` and
+`validate_data_paths`; comparison against the previous commit confirmed only
+`../data` to `data` path prefixes changed, with every other setting equal.
+`python -B -m unittest discover -s tests -p test_data_contract.py -v` ran
+33 tests in 50.746s: **32 passed, one Windows symlink-privilege skip**. These
+checks used at most two temporary fixtures per split; no full dataset, pretrained
+encoder, training epoch or research output was processed for this correction.
+
 ## Verified release corrections, 2026-11-18
 
 Executed after these corrections:
@@ -108,11 +144,11 @@ for smoke. Generated manifests contain absolute image paths, so recreate them or
 perform an audited path migration when moving Windows preparations to Linux.
 Real-data semantics/integrity below remain pending; see FINAL_AUDIT and STATUS.
 
-Task 1 engineering is implemented and tested with temporary fixtures. **Real-data protocol verification remains pending.** Raw datasets were unavailable at the original Task 1 handoff; they have now been supplied in the sibling workspace data directory and checked only as bounded below. Fixture tests establish software behavior, not full-data integrity or benchmark reproduction.
+Task 1 engineering is implemented and tested with temporary fixtures. **Real-data protocol verification remains pending.** Raw datasets were unavailable at the original Task 1 handoff; the subsequent local sibling-directory audit is recorded below, while current Vast defaults follow the repository-local layout above. Fixture tests establish software behavior, not full-data integrity or benchmark reproduction.
 
-## Supplied local data layout, 2026-11-17
+## Historical supplied local data layout, 2026-11-17
 
-The current YAMLs use `data.storage_root: ../data`, relative to the repository root. They resolve to:
+At that audit, the YAMLs used `data.storage_root: ../data`, relative to the repository root. They resolved to the following Windows paths; the current Vast defaults above supersede them:
 
 | Dataset | Root/raw inputs | Processed outputs |
 |---|---|---|
@@ -193,14 +229,14 @@ Every raw/processed/log path derives from YAML. `data.root` must stay under `dat
 
 | YAML key | Default/policy |
 |---|---|
-| `storage_root` | `../data`, the sibling workspace storage directory |
+| `storage_root` | `data`, the repository-local storage directory |
 | `root`, `raw_dir`, `prepared_dir`, `image_dir` | Dataset-specific paths in each YAML; raw files are directly under the supplied dataset root |
-| `prepare_log` | `../data/<dataset-folder>/prepared/preparation.log`; preprocessing does not write training output folders |
-| `parquet_dir` | `../data/Mirage-news`, no implicit directory search |
+| `prepare_log` | `data/<dataset-folder>/prepared/preparation.log`; preprocessing does not write training output folders |
+| `parquet_dir` | `data/Mirage-news`, no implicit directory search |
 | `parquet_batch_size` | MiRAGeNews 32; reduced by smoke sample limit |
-| `raw_json` | `../data/MM-Health/train_test_splited_data.json` |
+| `raw_json` | `data/MM-Health/train_test_splited_data.json` |
 | `archives` | Empty for already extracted MM data; nonempty ZIP paths required only if extraction is enabled |
-| `extracted_image_root` | `../data/MM-Health`; optional future ZIP extraction uses archive stems |
+| `extracted_image_root` | `data/MM-Health`; optional future ZIP extraction uses archive stems |
 | `image_search_roots` | Explicit extraction roots, including roots accommodating a publisher-supplied archive prefix |
 | `allow_basename_fallback` | MM false; explicit warnings if enabled |
 | `pairing_protocol`, `text_variant`, `image_variant`, `image_index` | MM `single_variant`, `original`, `original`, 0 |

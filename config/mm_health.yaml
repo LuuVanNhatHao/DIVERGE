@@ -7,12 +7,12 @@ project:
 
 data:
   dataset: mm_health
-  storage_root: ../data
-  root: ../data/MM-Health
-  raw_dir: ../data/MM-Health
-  prepared_dir: ../data/MM-Health/prepared
-  image_dir: ../data/MM-Health/prepared/images
-  prepare_log: ../data/MM-Health/prepared/preparation.log
+  storage_root: data
+  root: data/MM-Health
+  raw_dir: data/MM-Health
+  prepared_dir: data/MM-Health/prepared
+  image_dir: data/MM-Health/prepared/images
+  prepare_log: data/MM-Health/prepared/preparation.log
   # Metadata and already extracted human_data/machine_data live in this dataset root.
   labels: [reliable, unreliable]
   positive_label: 1
@@ -26,11 +26,11 @@ data:
   pairing_protocol: single_variant
   # Verified against local records and five explicit official few-shot references.
   raw_label_mapping: {"0": unreliable, "1": reliable}
-  raw_json: ../data/MM-Health/train_test_splited_data.json
+  raw_json: data/MM-Health/train_test_splited_data.json
   archives: []  # Files are already extracted; no ZIP archives are required.
-  extracted_image_root: ../data/MM-Health
+  extracted_image_root: data/MM-Health
   # Exact references are tried under these YAML roots. Basename guessing is disabled.
-  image_search_roots: [../data/MM-Health]
+  image_search_roots: [data/MM-Health]
   allow_basename_fallback: false
   metadata_read_chunk_bytes: 65536
   max_smoke_metadata_bytes: 1048576  # Refuse large metadata loads in local smoke mode.

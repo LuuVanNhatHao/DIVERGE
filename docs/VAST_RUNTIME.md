@@ -3,17 +3,85 @@
 Use the existing Vast Python/CUDA container. No additional VM or virtualenv is
 required, and no training function installs dependencies or replaces PyTorch.
 
+Run the first execution as separate stages from the repository root. Install
+requirements once only if packages are missing or incompatible:
+
 ```bash
 python -m pip install -r requirements.txt
-python scripts/run.py config/mirage_news.yaml
-python scripts/run.py config/mm_health.yaml
 ```
 
-The dependency command is a one-time setup only when packages are missing or
-incompatible. A compatible preinstalled CUDA PyTorch satisfies the requirement;
-there is no forced wheel pin/upgrade. If the provider's image has CPU-only Torch,
-an unsupported Transformers version or unusable CUDA kernels, automatic startup
-checks fail with concrete diagnostics before dataset/model loading.
+Check the environment:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+Prepare the dataset:
+
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
+
+Train and validate:
+
+```bash
+python scripts/train.py config/mirage_news.yaml
+```
+
+Evaluate the best validation-selected checkpoint:
+
+```bash
+python scripts/evaluate.py config/mirage_news.yaml
+```
+
+Wait for each command to finish before starting the next. For MM-Health,
+substitute `config/mm_health.yaml` in the four stage commands. A compatible
+preinstalled CUDA PyTorch satisfies requirements; there is no forced wheel
+pin/upgrade. Training never installs packages. An unsupported Python/CUDA stack
+fails before dataset/model loading with concrete diagnostics.
+
+The combined workflow is optional:
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+## Repository-local raw data
+
+Both shipped YAMLs use `data.storage_root: data`, relative to the repository:
+
+```text
+/workspace/BMRGA/data/Mirage-news/  # train-*.parquet and the other official shards
+/workspace/BMRGA/data/MM-Health/    # JSON and extracted image directories
+```
+
+The user's server listing confirms these two folders inside the repository.
+Their full contents and integrity remain to be checked by preparation. Lowercase
+`data/mirage_news` and `data/mm_health` folders also present in that listing are
+not selected implicitly. All source/search/prepared/log paths in YAML remain
+inside the two explicitly selected dataset roots.
+
+The previously shipped `../data` paths resolved to `/workspace/data`; the failed
+server preparation created only its log under that other directory, then stopped
+because no `train-*.parquet` was found there. Current defaults correct this path
+mismatch without moving/deleting either raw datasets or earlier artifacts.
+`data_unzip.py` extracts relative to the shell's current directory; when using
+the current defaults, run that optional helper from the repository root.
+
+## Supplied Vast hardware evidence, 2026-11-18
+
+The user's actual `check_env.py` log reports all 16 requirement version checks,
+package imports and the AutoModel/AutoTokenizer/AutoImageProcessor API imports
+passing. It identifies an NVIDIA GeForce RTX 5090 with 31.36 GiB VRAM,
+capability `(12,0)` and compiled `sm_120` support. Tiny FP32 and BF16 CUDA
+forward/backward kernels returned finite values; auto precision selected BF16.
+The log reports PyTorch 2.15.0, CUDA 13.2 and Transformers 4.57.6.
+
+This is supplied server-log evidence, not direct remote inspection. It does not
+verify real pretrained encoder loading/backward, automatic model batch sizing,
+full training, image integrity or benchmark performance. Preparation stopped at
+the path mismatch before processing a training shard; the folder listing alone
+does not certify a complete dataset.
 
 ## What the single command does
 
@@ -28,8 +96,8 @@ checks fail with concrete diagnostics before dataset/model loading.
 5. Evaluate the selected checkpoint with its saved validation threshold, or
    verify and reuse complete results for the same checkpoint/test bytes.
 
-Individual stage scripts and optional check_env remain available with exactly
-one YAML argument. There are no extra flags or user-written environment switches.
+All individual stage scripts accept exactly one YAML argument. There are no
+extra flags or user-written environment switches.
 
 ## Automatic hardware policy
 
@@ -134,5 +202,6 @@ new mapping/identity/overlap policies and all five one-YAML entrypoints.
 The ten orchestration units verify stage ordering, preparation provenance,
 automatic resume, successful result reuse and rejection of changed test images,
 missing artifacts, threshold corruption and foreign checkpoint/seed/mode.
-Full data/real pretrained/CUDA performance and scientific comparisons remain
-unverified, despite the simplified operational interface.
+Full data, real pretrained execution, model-level CUDA performance and scientific
+comparisons remain unverified. The supplied real RTX 5090 log verifies only the
+package/import and tiny-device checks described above.

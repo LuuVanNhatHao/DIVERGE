@@ -7,13 +7,13 @@ project:
 
 data:
   dataset: mirage_news
-  storage_root: ../data
-  root: ../data/Mirage-news
-  raw_dir: ../data/Mirage-news
-  parquet_dir: ../data/Mirage-news
-  prepared_dir: ../data/Mirage-news/prepared
-  image_dir: ../data/Mirage-news/prepared/images
-  prepare_log: ../data/Mirage-news/prepared/preparation.log
+  storage_root: data
+  root: data/Mirage-news
+  raw_dir: data/Mirage-news
+  parquet_dir: data/Mirage-news
+  prepared_dir: data/Mirage-news/prepared
+  image_dir: data/Mirage-news/prepared/images
+  prepare_log: data/Mirage-news/prepared/preparation.log
   # Official Parquet shards are directly in the dataset root; exclude generic test-*.
   labels: [real, fake]
   positive_label: 1
