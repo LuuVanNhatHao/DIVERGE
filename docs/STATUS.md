@@ -1,5 +1,61 @@
 # Implementation status and scientific honesty (v0.1)
 
+## MM-Health same-split article collision, 2026-11-18
+
+The supplied Vast run parsed all 5,776 MM article entries, then failed train
+validation on identical selected text/image content at distinct canonical IDs
+`["MM-COVID19","4415"]` and `["MM-COVID19","3815"]`. No successful MM
+preparation, training or evaluation is established by this log; the failed
+attempt left processed images without published split manifests.
+
+A bounded raw-data check verified only those two train records: both raw labels
+are 0 (unreliable), both original texts have length 120 and identical SHA256,
+and their separately named selected images `4415_2.jpg`/`3815_2.jpg` have identical
+raw bytes and decoded/re-encoded content. Both original image lists contain two
+entries with different reference paths; second-image contents were not checked.
+The targeted metadata
+search scanned 42,857,778 bytes, stopped after two matches and decoded only two
+images in memory. It did not preprocess the dataset or inventory all duplicates.
+
+The [paper's article-based split](https://arxiv.org/html/2505.18685#S3.SS2)
+and [official evaluator's per-entry loop](https://github.com/grantzyr/MM-Health-Dataset/blob/main/src/main_experiments/main_experiment.py#L43-L49)
+support preserving distinct article membership. Neither source explicitly
+documents a duplicate-content exception. The MM-only YAML policy
+`within_split_duplicates: retain_same_label_articles` is therefore a documented
+interpretation of the official article unit, not an author-approved dedup rule.
+It retains same-source/same-label colliding content with distinct valid canonical
+IDs, visible warnings and `integrity_report.yaml`. Duplicate IDs, label conflicts,
+different-source collisions and every MM cross-split content/source-ID leak remain
+errors. MiRAGeNews/default same-split rejection is unchanged.
+
+MM manifests/images/logs now target fresh
+`data/MM-Health/prepared_original_v2`, preserving raw files and the previous
+incomplete output while retaining overwrite protection. The supported retry is
+`python scripts/prepare_data.py config/mm_health.yaml`; train/evaluate follow only
+after preparation completes. See [DATA_CONTRACT.md](DATA_CONTRACT.md) for hashes,
+source evidence, handling rules and the restricted first-image protocol.
+
+Full server image/content integrity and cross-split audit remain pending. Any
+cross-split collision is a scientific blocker rather than grounds to silently
+drop, move or accept official samples. No full-data training, measured MM score,
+or complete official multiple-image/variant reproduction is claimed.
+
+Verification: `python -B -m unittest discover -s tests -p test_mm_duplicate_policy.py -v`
+passed all seven cases in 30.065s; the existing `test_data_contract.py` suite ran
+33 cases in 39.701s, 32 passed and one Windows symlink-privilege skip. Total:
+39 passed/one skipped. Tests use at most four fixture records per split, preserve
+article IDs/counts, audit duplicate groups, construct one correctly paired batch
+with real local tokenizer/image processing, reject label/ID/source/cross-split
+conflicts, and protect failed outputs while allowing fresh-path retry. No epoch,
+pretrained weight loading or full-dataset preprocessing ran locally. No dependency
+installation was needed. MiRAGeNews YAML/model/training logic remain unchanged.
+Both production configurations passed path/schema validation; an exact
+configuration comparison found only the intended MM policy/output-path edits.
+Imports, 44-file syntax checks, 30 local documentation links, whitespace and
+two-example synthetic geometry forward/backward passed. Temporary test outputs
+and caches were absent after cleanup; the real MM preprocessing retry remains
+the next server verification step.
+
 ## Supplied preprocessing success and tokenizer dependency failure, 2026-11-18
 
 The user's Vast log reports successful complete MiRAGeNews preparation under

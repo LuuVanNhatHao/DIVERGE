@@ -100,8 +100,9 @@ Paths are repository-relative and come from YAML. Current defaults use the
         MM-Health/      # train_test_splited_data.json + extracted image folders
 ```
 
-Both YAMLs set `data.storage_root: data`; processed outputs remain in each
-selected dataset's `prepared/` child. The published folder spellings
+Both YAMLs set `data.storage_root: data`; MiRAGeNews outputs use `prepared/`,
+while the MM retry uses `prepared_original_v2/` to preserve an earlier incomplete
+preparation. The published folder spellings
 `Mirage-news` and `MM-Health` are explicit. Other extracted directories such as
 `mirage_news` and `mm_health` are not automatically selected or merged.
 
@@ -122,6 +123,10 @@ Normalized classes remain `[reliable, unreliable]`. Source-local article IDs use
 collision-safe `(source,id)` identities while retaining the exact original ID.
 The current original/original, first-image protocol is a restricted experiment,
 not the complete official multiple-image/variant protocol.
+Distinct same-source MM article IDs with identical selected content and equal
+labels are retained within their original split under the explicit YAML policy,
+with warnings and `integrity_report.yaml`. Conflicting labels, repeated IDs and
+MM cross-split leakage remain errors.
 
 See [DATA_CONTRACT](docs/DATA_CONTRACT.md) for evidence and remaining data risks.
 A tiny smoke preparation must use its own paths: setting a sample limit does not

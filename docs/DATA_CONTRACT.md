@@ -1,5 +1,92 @@
 # Dataset contract and Task 1 verification
 
+## MM-Health article-content duplicates and versioned retry, 2026-11-18
+
+The supplied full-server preprocessing parsed 5,776 article entries, then stopped
+while validating train: distinct source-qualified IDs `["MM-COVID19","4415"]`
+and `["MM-COVID19","3815"]` produced the same selected original-text/image pair.
+This is a genuine selected-content collision, not an ID namespace collision.
+No train/validation/test manifest was published by that failed attempt.
+
+A bounded read-only check of the supplied raw data verified these two records:
+
+| Source | Official split | Raw article ID | Raw label | Original text length | Selected original image |
+|---|---|---:|---:|---:|---|
+| MM-COVID19 | train | 4415 | 0 | 120 | `human_data/MM-COVID19/4415_2.jpg` |
+| MM-COVID19 | train | 3815 | 0 | 120 | `human_data/MM-COVID19/3815_2.jpg` |
+
+The exact original text matches (SHA256
+`a1978039892f3ee0fe38e3d71dc19f8c59525152d1c0ee097f67bb886fd48911`).
+The two selected raw image files also match byte-for-byte (SHA256
+`096c4b1844cc25e6221259361effcd3dfe04bb84c4294ae9f230daeb64c6797c`),
+and their decoded RGB/quality-92 JPEG pair content matches. Both article image
+lists have two entries with different reference paths (`4415_2.jpg`, `4415_1.jpg`
+versus `3815_2.jpg`, `3815_1.jpg`). Only the selected first images were decoded
+and byte-compared; equality of the second-image contents was not checked.
+The metadata search stopped after finding these two target records, scanning
+42,857,778 bytes; only two selected images were decoded in memory. This is not
+a full-dataset image or duplicate inventory, and wrote no raw/processed data.
+
+The [paper's article-level split procedure](https://arxiv.org/html/2505.18685#S3.SS2)
+and [official evaluator](https://github.com/grantzyr/MM-Health-Dataset/blob/main/src/main_experiments/main_experiment.py#L43-L49)
+justify retaining the distinct official article entries: the evaluator processes
+every test-list article, identified by source and array position, without a
+paired-content deduplication step. The [dataset card](https://huggingface.co/datasets/zzha6204/MM-Health/raw/main/README.md)
+defines article IDs and lists the published 4,154/463/1,159 human split counts.
+Neither paper nor inspected official code/card states an explicit duplicate or
+cross-split leakage exception. The handling below is this repository's documented
+article-unit interpretation, not a claim of author-approved duplicate filtering.
+
+MM YAML explicitly sets `within_split_duplicates: retain_same_label_articles`.
+It retains a colliding pair only within one split, with equal labels, the same
+source group and distinct valid source-qualified article identities/provenance.
+Repeated IDs, conflicting labels and different-source collisions still fail.
+The default when the key is absent is `error`; MiRAGeNews retains that default.
+The retained groups are logged visibly and serialized in `integrity_report.yaml`;
+each original article remains one manifest row, with its original split and label.
+This changes neither sampling weights nor membership, although identical inputs
+mean the number of independent content units is smaller than the article count.
+
+All MM cross-split paired-content and source-ID checks remain strict. If another
+collision crosses train/validation/test, preprocessing must fail; it is not
+silently retained, dropped or reassigned. The complete server integrity audit
+remains pending and can still expose a scientific protocol blocker.
+
+The first-image original/original restriction remains explicit. The upstream
+evaluator passes the selected full image list; retaining official article entries
+does not establish equivalence to its multiple-image or human/AI variant suite.
+
+The failed attempt left images in the old `prepared/` destination. MM YAML now
+uses fresh `data/MM-Health/prepared_original_v2` for manifests, images, preparation
+log and integrity report. The old incomplete output and raw data are preserved;
+the overwrite guard remains active. After updating, run the same one-YAML command
+`python scripts/prepare_data.py config/mm_health.yaml`. Successful complete MM
+preparation/training/evaluation is not yet verified by the supplied log.
+
+Local verification for this repair (no model training or full preprocessing):
+
+```text
+python -B -m unittest discover -s tests -p test_mm_duplicate_policy.py -v
+Ran 7 tests in 30.065s: OK
+python -B -m unittest discover -s tests -p test_data_contract.py -v
+Ran 33 tests in 39.701s: OK (skipped=1, Windows symlink privilege)
+```
+
+The combined result is 39 passed and one platform skip. New checks retain four
+train/two validation/two test fixture articles, serialize one three-member
+duplicate group without double counting, construct a real local-processor batch
+with both classes, reject conflicting IDs/labels/sources, and keep cross-split
+content/source leakage strict even if generic rejection flags are disabled.
+Interrupted-generation protection and successful retry into fresh YAML paths
+passed while preserving the earlier fixture images. Existing MiRAGeNews overlap,
+source-label/path/archive, actual preparation CLI and DataLoader checks passed.
+All temporary fixtures were removed. Production sample limits remain null and
+the MiRAGeNews YAML is unchanged, preserving its completed run configuration.
+Imports, 44 Python files compiled in memory, 30 local documentation links and
+Git whitespace checks passed. A separate two-example synthetic geometry
+forward/backward produced finite `[2,2]` logits and input/parameter gradients;
+no pretrained checkpoint or training epoch was used.
+
 ## Current Vast data paths, 2026-11-18
 
 The shipped YAMLs now use `data.storage_root: data`, relative to the repository
@@ -8,7 +95,7 @@ root. The supplied server listing places the raw folders at:
 | Dataset | Current input root | Current processed root |
 |---|---|---|
 | MiRAGeNews | `/workspace/BMRGA/data/Mirage-news` | `/workspace/BMRGA/data/Mirage-news/prepared` |
-| MM-Health | `/workspace/BMRGA/data/MM-Health` | `/workspace/BMRGA/data/MM-Health/prepared` |
+| MM-Health | `/workspace/BMRGA/data/MM-Health` | `/workspace/BMRGA/data/MM-Health/prepared_original_v2` |
 
 Every associated raw, Parquet/JSON, image-search and preparation-log setting uses
 these same confined dataset roots. The additional lowercase folders shown by
@@ -115,7 +202,8 @@ checker permits an exact pair only when **both rows have integer real label0**
 and their named test split pair is explicitly listed. It logs the first example
 and total shared real-pair count per combination. It retains every original row
 and split. Fake overlaps, all train/validation overlaps, unlisted test overlaps,
-within-split duplicates and MM article leakage still fail with strict flags.
+within-split duplicates outside the explicit MM article-preservation policy and
+MM article leakage still fail with strict flags.
 This exception is not a general deduplication opt-out. Every prior occurrence of
 the fingerprint is checked, so an allowed pair cannot mask an unallowed third
 split.
@@ -231,7 +319,7 @@ Every raw/processed/log path derives from YAML. `data.root` must stay under `dat
 |---|---|
 | `storage_root` | `data`, the repository-local storage directory |
 | `root`, `raw_dir`, `prepared_dir`, `image_dir` | Dataset-specific paths in each YAML; raw files are directly under the supplied dataset root |
-| `prepare_log` | `data/<dataset-folder>/prepared/preparation.log`; preprocessing does not write training output folders |
+| `prepare_log` | Inside the YAML prepared directory; MiRAGeNews uses `prepared/`, MM retry uses `prepared_original_v2/` |
 | `parquet_dir` | `data/Mirage-news`, no implicit directory search |
 | `parquet_batch_size` | MiRAGeNews 32; reduced by smoke sample limit |
 | `raw_json` | `data/MM-Health/train_test_splited_data.json` |
@@ -242,6 +330,7 @@ Every raw/processed/log path derives from YAML. `data.root` must stay under `dat
 | `pairing_protocol`, `text_variant`, `image_variant`, `image_index` | MM `single_variant`, `original`, `original`, 0 |
 | `raw_label_mapping` | MM `{"0": unreliable, "1": reliable}`, verified against raw records/official examples |
 | `allowed_test_pair_overlaps` | MiRAGeNews's two documented real test-pair overlaps only; empty for MM |
+| `within_split_duplicates` | Absent means `error`; MM explicitly retains same-source/same-label distinct official article identities, with an integrity audit |
 | `metadata_read_chunk_bytes` | MM 65,536 bytes for visible metadata/archive I/O |
 | `max_smoke_metadata_bytes` | MM 1,048,576; larger metadata is refused when a sample limit is set |
 | `max_samples_per_split` | Null in both shipped YAMLs; temporary fixture YAMLs use 2 |
@@ -269,7 +358,7 @@ The current DataLoader returns `input_ids [B,L]`, `attention_mask [B,L]`, finite
 
 ## Integrity and publication
 
-The pipeline checks duplicate IDs, duplicate article IDs, invalid fields/labels, missing/unreadable images, exact paired-content duplicates within a split, and paired-content/article leakage across splits. Hashes use length-delimited exact UTF-8 text plus prepared image bytes, preserving text case/whitespace. This is exact-content checking, not semantic deduplication. Any same-split exact pair raises even if its IDs differ. No row is silently skipped or deduplicated to make a benchmark pass.
+The pipeline checks duplicate IDs, duplicate article IDs, invalid fields/labels, missing/unreadable images, exact paired-content duplicates within a split, and paired-content/article leakage across splits. Hashes use length-delimited exact UTF-8 text plus prepared image bytes, preserving text case/whitespace. This is exact-content checking, not semantic deduplication. Same-split exact pairs raise by default; only the explicit MM same-source/same-label distinct-article policy above retains them with visible serialized audit. No row is silently skipped or deduplicated to make a benchmark pass.
 
 All required splits must be nonempty and validated before cross-split checks and JSONL publication. Existing manifests or nonempty image destinations cause an error before writes, protecting an earlier preparation. Each manifest is atomically replaced; publication across all files is not a single filesystem transaction. A failed fresh attempt can leave images without manifests. Inspect/remove only that failed attempt's artifacts or choose fresh versioned YAML paths before retrying. Official raw data and split files must remain intact.
 

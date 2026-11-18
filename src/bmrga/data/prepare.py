@@ -318,10 +318,12 @@ def prepare_dataset(cfg:dict)->dict[str,list[dict]]:
     if kind=='mirage_news':result=prepare_mirage(cfg)
     elif kind=='mm_health':result=prepare_mm_health(cfg)
     else:raise ValueError(f'Unsupported dataset adapter: {kind}')
-    cross_split_check(result,cfg)
+    integrity=cross_split_check(result,cfg)
     logging.info('All configured split validations and leakage checks passed; publishing manifests')
     for split,rows in progress(result.items(),cfg,desc='Save audited manifests',unit='split'):
         write_jsonl(prepared/f'{split}.jsonl',progress(rows,cfg,desc=f'Write manifest {split}',unit='row',leave=False))
+    dump_yaml(prepared/'integrity_report.yaml',integrity)
+    logging.info('Saved paired-content integrity audit: %s',prepared/'integrity_report.yaml')
     dump_yaml(prepared/'preparation_config.yaml',{'data':cfg['data']})
     logging.info('Saved preparation configuration for safe reuse: %s',prepared/'preparation_config.yaml')
     return result

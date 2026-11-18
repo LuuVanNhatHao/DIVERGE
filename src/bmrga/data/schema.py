@@ -29,10 +29,37 @@ def label_index(value,labels:list[str])->int:
     raise ValueError(f'Unknown or missing class label: {value!r}; expected {labels}')
 
 
+def allow_article_duplicate(previous:dict,row:dict,cfg:dict,split:str)->bool:
+    """Retain distinct official MM articles, never ambiguous IDs or labels.
+
+    This explicit policy preserves same-source article sampling multiplicity
+    within a split. It does not permit cross-split leakage or infer labels.
+    """
+    data=cfg['data']
+    if (data['dataset']!='mm_health'
+            or data.get('within_split_duplicates','error')!='retain_same_label_articles'):
+        return False
+    if (previous.get('split')!=split or row.get('split')!=split
+            or type(previous.get('label')) is not int or type(row.get('label')) is not int
+            or previous['label']!=row['label']):
+        return False
+    source=previous.get('source_group')
+    if not isinstance(source,str) or not source.strip() or row.get('source_group')!=source:
+        return False
+    for item in (previous,row):
+        original=item.get('original_id')
+        if isinstance(original,bool) or not isinstance(original,(str,int)) or not str(original).strip():
+            return False
+        expected=mm_article_identity(source,original)
+        if item.get('id')!=expected or item.get('source_id')!=expected:
+            return False
+    return previous['id']!=row['id']
+
+
 def validate_records(records:list[dict],cfg:dict,split:str)->None:
     if not records:raise ValueError(f'Empty split: {split}')
     logging.info('Validating %s: %d records, labels, identities and full image decode',split,len(records))
-    seen=set();seen_pairs={};seen_sources=set()
+    seen=set();seen_pairs={};seen_sources=set();retained=0
     for row in progress(records,cfg,desc=f'Validate {split}',unit='row'):
         if not isinstance(row,dict):raise ValueError(f'{split}: record must be a mapping')
         for key in ('id','text','image_path','label','split'):
@@ -69,8 +96,16 @@ def validate_records(records:list[dict],cfg:dict,split:str)->None:
             raise ValueError(f'{split}: image cannot fully decode at {row["id"]}: {row["image_path"]}') from exc
         key=fingerprint(row)
         if key in seen_pairs:
-            raise ValueError(f'{split}: duplicate text+image sample at {seen_pairs[key]!r} and {row["id"]!r}')
-        seen_pairs[key]=row['id']
+            previous=seen_pairs[key]
+            if not allow_article_duplicate(previous,row,cfg,split):
+                raise ValueError(f'{split}: duplicate text+image sample at {previous["id"]!r} and {row["id"]!r}; labels={previous["label"]}/{row["label"]}')
+            retained+=1
+            logging.warning('Preserving same-label MM article duplicate within %s: %s / %s; original IDs and split retained',
+                            split,previous['id'],row['id'])
+        else:
+            seen_pairs[key]=row
+    if retained:
+        logging.warning('%s: retained %d same-label duplicate article records under explicit YAML policy; no rows removed',split,retained)
 
 
 def fingerprint(row:dict)->str:
@@ -86,10 +121,14 @@ def fingerprint(row:dict)->str:
     return h.hexdigest()
 
 
-def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->None:
+def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->dict:
     hashes={}
     source_ids={}
     accepted=Counter()
+    retained={}
+    strict_mm=(cfg['data']['dataset']=='mm_health'
+               and cfg['data'].get('within_split_duplicates','error')=='retain_same_label_articles')
+    reject_sources=cfg['data']['reject_cross_split_source_ids'] or strict_mm
     allowed={frozenset(pair) for pair in cfg['data'].get('allowed_test_pair_overlaps',[])}
     tests=set(cfg['data']['test_splits'])
     logging.info('Auditing cross-split paired-content hashes and source article IDs')
@@ -97,15 +136,24 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->None:
         for row in progress(rows,cfg,desc=f'Leakage audit {split}',unit='row'):
             dataset_path(cfg,row['image_path'],f'{split} integrity image')
             source_id=row.get('source_id')
-            if cfg['data']['reject_cross_split_source_ids'] and not source_id:
+            if reject_sources and not source_id:
                 raise ValueError(f'{split}: source_id missing at {row["id"]}')
-            if cfg['data']['reject_cross_split_source_ids'] and source_id in source_ids and source_ids[source_id]!=split:
+            if reject_sources and source_id in source_ids and source_ids[source_id]!=split:
                 raise ValueError(f'Source article {source_id!r} occurs across {source_ids[source_id]} and {split}')
             if source_id:source_ids.setdefault(source_id,split)
             key=fingerprint(row)
-            for previous,previous_id,previous_label in hashes.get(key,[]):
+            for previous,previous_row in hashes.get(key,[]):
+                previous_id,previous_label=previous_row['id'],previous_row['label']
                 if previous==split:
-                    raise ValueError(f'{split}: duplicate text+image sample at {previous_id!r} and {row["id"]!r}')
+                    if not allow_article_duplicate(previous_row,row,cfg,split):
+                        raise ValueError(f'{split}: duplicate text+image sample at {previous_id!r} and {row["id"]!r}; labels={previous_label}/{row["label"]}')
+                    group=retained.setdefault((split,key),{'split':split,'fingerprint':key,
+                        'label':row['label'],'source_group':row['source_group'],
+                        'canonical_id':previous_id,'duplicate_ids':[]})
+                    if row['id'] not in group['duplicate_ids']:
+                        group['duplicate_ids'].append(row['id'])
+                        logging.warning('Audited retained MM article duplicate within %s: %s / %s',split,group['canonical_id'],row['id'])
+                    continue
                 pair=frozenset((previous,split))
                 documented=(cfg['data']['dataset']=='mirage_news' and cfg['data']['labels']==['real','fake'] and pair in allowed
                     and pair.issubset(tests) and not pair.intersection(('train','validation'))
@@ -119,9 +167,19 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->None:
                                         previous,split,previous_id,row['id'])
                     continue
                 msg=f'Exact text+image duplicate across {previous} and {split}: {row["id"]}'
-                if cfg['data']['reject_cross_split_duplicates']:raise ValueError(msg)
+                if cfg['data']['reject_cross_split_duplicates'] or strict_mm:raise ValueError(msg)
                 logging.warning(msg)
-            hashes.setdefault(key,[]).append((split,row['id'],row['label']))
+            hashes.setdefault(key,[]).append((split,row))
     for (left,right),count in sorted(accepted.items()):
         logging.warning('Documented test overlap %s / %s: %d shared real paired samples retained; no rows removed',
                         left,right,count)
+    duplicate_groups=list(retained.values())
+    retained_count=sum(len(group['duplicate_ids']) for group in duplicate_groups)
+    logging.info('Paired-content audit complete: %d retained same-split MM groups, %d additional article records',
+                 len(duplicate_groups),retained_count)
+    return {'dataset':cfg['data']['dataset'],
+            'within_split_duplicates_policy':cfg['data'].get('within_split_duplicates','error'),
+            'split_samples':{split:len(rows) for split,rows in manifests.items()},
+            'within_split_duplicates':duplicate_groups,'retained_duplicate_records':retained_count,
+            'documented_test_pair_overlaps':[{'splits':[left,right],'shared_pairs':count}
+                for (left,right),count in sorted(accepted.items())]}

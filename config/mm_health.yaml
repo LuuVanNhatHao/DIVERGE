@@ -10,9 +10,10 @@ data:
   storage_root: data
   root: data/MM-Health
   raw_dir: data/MM-Health
-  prepared_dir: data/MM-Health/prepared
-  image_dir: data/MM-Health/prepared/images
-  prepare_log: data/MM-Health/prepared/preparation.log
+  # Fresh destination preserves images from the earlier interrupted preparation.
+  prepared_dir: data/MM-Health/prepared_original_v2
+  image_dir: data/MM-Health/prepared_original_v2/images
+  prepare_log: data/MM-Health/prepared_original_v2/preparation.log
   # Metadata and already extracted human_data/machine_data live in this dataset root.
   labels: [reliable, unreliable]
   positive_label: 1
@@ -22,6 +23,9 @@ data:
   allowed_test_pair_overlaps: []
   reject_cross_split_duplicates: true
   reject_cross_split_source_ids: true
+  # Official units are articles: retain distinct same-source IDs with equal labels.
+  # Warn and serialize duplicate groups; cross-split leakage remains an error.
+  within_split_duplicates: retain_same_label_articles
   # Restricted one-pair protocol; NOT the full official Task 1 protocol.
   pairing_protocol: single_variant
   # Verified against local records and five explicit official few-shot references.

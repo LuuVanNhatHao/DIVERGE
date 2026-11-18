@@ -287,6 +287,11 @@ def read_config(path: str) -> dict:
         raise ValueError('data.max_samples_per_split must be null or a positive integer')
     for key in ('reject_cross_split_duplicates','reject_cross_split_source_ids'):
         if type(data[key]) is not bool:raise ValueError(f'data.{key} must be boolean')
+    duplicate_policy=data.get('within_split_duplicates','error')
+    if duplicate_policy not in ('error','retain_same_label_articles'):
+        raise ValueError('data.within_split_duplicates must be error or retain_same_label_articles')
+    if duplicate_policy!='error' and data['dataset']!='mm_health':
+        raise ValueError('Article-preserving within-split duplicate policy is MM-Health only')
     if data['image_format']!='JPEG' or type(data['image_quality']) is not int or not 1<=data['image_quality']<=100:
         raise ValueError('Prepared images require image_format: JPEG and integer quality in [1,100]')
     if data['dataset']=='mirage_news':

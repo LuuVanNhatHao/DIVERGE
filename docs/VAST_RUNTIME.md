@@ -61,6 +61,15 @@ Their full contents and integrity remain to be checked by preparation. Lowercase
 not selected implicitly. All source/search/prepared/log paths in YAML remain
 inside the two explicitly selected dataset roots.
 
+MM preparation now targets `data/MM-Health/prepared_original_v2/`, preserving the
+previous incomplete `prepared/` attempt. Its explicit article-preservation policy
+logs and audits same-source/same-label content collisions at distinct article
+IDs within a split; it does not allow conflicting labels or cross-split leakage.
+The audit is saved as `integrity_report.yaml` after all integrity checks pass.
+Retry with `python scripts/prepare_data.py config/mm_health.yaml`; the raw data
+and earlier outputs do not need to be moved or deleted. See DATA_CONTRACT.md for
+the verified two-article example and the article-unit protocol interpretation.
+
 The previously shipped `../data` paths resolved to `/workspace/data`; the failed
 server preparation created only its log under that other directory, then stopped
 because no `train-*.parquet` was found there. Current defaults correct this path
