@@ -122,7 +122,7 @@ class FinalAuditTests(unittest.TestCase):
             self.assertTrue(source.strip(),str(filename))
         for name in externals:
             self.assertIn(aliases.get(name,name).lower().replace('_','-'),requirements,name)
-        self.assertEqual(len(list((ROOT/'scripts').glob('*.py'))),4)
+        self.assertEqual(len(list((ROOT/'scripts').glob('*.py'))),5)
 
 
 if __name__=='__main__':

@@ -10,14 +10,16 @@ from pathlib import Path
 
 from sklearn import metrics as sklearn_metrics
 
-from ..data.loader import make_loader
+from ..data.loader import make_loader,loader_from_dataset
 from ..data.schema import fingerprint
 from ..models.encoders import load_processors
 from ..models.network import BMRGANet
 from ..utils.config import output_dir, validate_evaluation_settings, validate_data_paths
 from ..utils.io import dump_yaml, write_csv
-from ..utils.runtime import init_runtime, progress, resolve_device
-from .checkpoint import _differences, environment_identity, validate_resume
+from ..utils.runtime import init_runtime, progress, resolve_device,resolve_precision
+from ..utils.environment import preflight
+from .checkpoint import _differences, environment_identity, validate_resume,capture_rng,restore_rng
+from .batching import resolve_batching
 from .metrics import report_and_metrics
 
 
@@ -68,12 +70,16 @@ def comparison_identity(cfg):
 
 
 def _split_identity(loader,cfg,split):
+    return records_identity(loader.dataset.rows,cfg,split)
+
+
+def records_identity(rows,cfg,split):
     digest=hashlib.sha256()
-    for row in progress(loader.dataset.rows,cfg,desc=f'Fingerprint TEST {split}',unit='row'):
+    for row in progress(rows,cfg,desc=f'Fingerprint TEST {split}',unit='row'):
         metadata=json.dumps(row,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')
         digest.update(len(metadata).to_bytes(8,'big')+metadata)
         digest.update(fingerprint(row).encode('ascii'))
-    return {'samples':len(loader.dataset.rows),'sha256':digest.hexdigest()}
+    return {'samples':len(rows),'sha256':digest.hexdigest()}
 
 
 def _summary_metrics(metrics,labels):
@@ -124,6 +130,7 @@ def evaluate(cfg, *, batches, load_checkpoint):
     runtime_cfg=copy.deepcopy(cfg)
     runtime_cfg['logging']['log_file']=str(Path(cfg['evaluation']['output_subdir'])/cfg['evaluation']['log_file'])
     init_runtime(runtime_cfg,'TEST')
+    preflight(cfg)
     device=resolve_device(cfg)
     versions=environment_identity(device)
     identity={'project':cfg['project']['name'],'dataset':cfg['data']['dataset'],
@@ -150,6 +157,26 @@ def evaluate(cfg, *, batches, load_checkpoint):
     model=BMRGANet(cfg).to(device)
     model.load_state_dict(checkpoint['model'],strict=True)
     model.eval()
+    effective=copy.deepcopy(cfg)
+    seed_loader=None
+    sample=None
+    if cfg['training']['eval_batch_size']=='auto' and device.type=='cuda':
+        seed_cfg=copy.deepcopy(cfg)
+        seed_cfg['training'].update(eval_batch_size=cfg['training']['cpu_batch_size'],num_workers=0,persistent_workers=False)
+        seed_loader=make_loader(seed_cfg,cfg['data']['test_splits'][0],tokenizer,processor,False)
+        rng=capture_rng()
+        try:
+            sample=next(iter(seed_loader))
+        finally:
+            restore_rng(rng)
+    evaluation_plan=resolve_batching(cfg,model,sample,device,phase='evaluation')
+    effective['training']['eval_batch_size']=evaluation_plan['batch_size']
+    manifest['runtime']={'evaluation_batching':evaluation_plan,
+                         'resolved_precision':resolve_precision(cfg['training']['precision'],device)}
+    dump_yaml(dest/'evaluation_manifest.yaml',manifest)
+    if device.type=='cuda':
+        import torch
+        torch.cuda.reset_peak_memory_stats(device)
     counts={'parameters_total':sum(value.numel() for value in model.parameters()),
             'parameters_trainable':sum(value.numel() for value in model.parameters() if value.requires_grad),
             'parameters_geometry':sum(value.numel() for value in model.geometry.parameters())}
@@ -157,9 +184,11 @@ def evaluate(cfg, *, batches, load_checkpoint):
     files=[]
     labels=cfg['data']['labels']
     for split in progress(cfg['data']['test_splits'],cfg,desc='Compute test metrics/reports',unit='split'):
-        loader=make_loader(cfg,split,tokenizer,processor,False)
+        loader=(loader_from_dataset(effective,seed_loader.dataset,False)
+                if seed_loader is not None and split==cfg['data']['test_splits'][0]
+                else make_loader(effective,split,tokenizer,processor,False))
         manifest['test_fingerprints'][split]=_split_identity(loader,cfg,split)
-        true,proba,ids,loss=batches(model,loader,cfg,device,f'TEST {split}')
+        true,proba,ids,loss=batches(model,loader,effective,device,f'TEST {split}')
         pred,_,metrics,cm=report_and_metrics(true,proba,labels,threshold,cfg['evaluation']['classification_digits'])
         print(f'\n=== TEST classification_report | split {split} | threshold={threshold:.6f} ===',flush=True)
         print(sklearn_metrics.classification_report(true,pred,labels=list(range(len(labels))),
@@ -189,6 +218,11 @@ def evaluate(cfg, *, batches, load_checkpoint):
         write_csv(dest/filename,progress(rows,cfg,desc=f'Write {filename}',unit='row'))
     write_csv(dest/'summary.csv',progress(summary,cfg,desc='Serialize summary.csv',unit='split'),fieldnames=fields)
     manifest.update(status='complete',summary_rows=len(summary),parameter_counts=counts)
+    if device.type=='cuda':
+        manifest['runtime']['peak_allocated_bytes']=torch.cuda.max_memory_allocated(device)
+        manifest['runtime']['peak_reserved_bytes']=torch.cuda.max_memory_reserved(device)
+        logging.info('Actual evaluation CUDA peak allocated=%.3f GiB | reserved=%.3f GiB',
+            manifest['runtime']['peak_allocated_bytes']/1024**3,manifest['runtime']['peak_reserved_bytes']/1024**3)
     dump_yaml(dest/'evaluation_manifest.yaml',manifest)
     logging.info('Completed exclusive evaluation artifacts: %s',dest)
     return {'output_dir':str(dest),'summary':summary,'manifest':manifest}

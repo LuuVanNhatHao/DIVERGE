@@ -139,6 +139,7 @@ class TrainingEngineTests(unittest.TestCase):
 
     def fixture(self):
         cfg = read_config(str(ROOT / 'config' / 'mirage_news.yaml'))
+        cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         cfg['project'].update(seed=731, deterministic=True,
                               output_dir=str(self.root / 'outputs'), run_name='one-epoch-smoke')
         cfg['data'].update(storage_root='data', root=str(self.root),
@@ -211,7 +212,7 @@ class TrainingEngineTests(unittest.TestCase):
     def unit_config(self):
         cfg = read_config(str(ROOT / 'config' / 'mirage_news.yaml'))
         cfg['training'].update(device='cpu', precision='fp32', batch_size=2,
-                               eval_batch_size=2, max_grad_norm=1000.0,
+                               eval_batch_size=2, accumulation_steps=2, max_grad_norm=1000.0,
                                num_workers=0, use_fused_adamw=False)
         cfg['logging'].update(tqdm=False, log_every_steps=1)
         return cfg

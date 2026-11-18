@@ -12,9 +12,9 @@ from pathlib import Path,PureWindowsPath
 from tempfile import NamedTemporaryFile
 from PIL import Image,ImageOps
 from ..utils.config import dataset_path,validate_data_paths
-from ..utils.io import write_jsonl
+from ..utils.io import write_jsonl,dump_yaml
 from ..utils.runtime import progress
-from .schema import label_index,validate_records,cross_split_check
+from .schema import label_index,validate_records,cross_split_check,mm_article_identity
 
 
 def _write_image(image,where:Path,format_name:str,quality:int,cfg:dict)->None:
@@ -176,6 +176,10 @@ def _pick_variant(value,variant:str,kind:str,index:int=0):
 def _mm_label(value,cfg:dict)->int:
     """Never assume numeric MM-Health labels use our configured class order."""
     if isinstance(value,bool):raise ValueError('Boolean MM-Health label is ambiguous')
+    # Named normalized classes already have explicit semantics; the audited
+    # numeric source mapping does not invalidate these schema-valid strings.
+    if isinstance(value,str) and value.strip().lower() in {name.lower() for name in cfg['data']['labels']}:
+        return label_index(value,cfg['data']['labels'])
     mapping=cfg['data']['raw_label_mapping']
     if mapping is not None:
         key=str(value)
@@ -184,6 +188,23 @@ def _mm_label(value,cfg:dict)->int:
     if isinstance(value,int) or (isinstance(value,str) and value.strip().lstrip('+-').isdigit()):
         raise ValueError('Numeric MM-Health labels require an audited data.raw_label_mapping in YAML')
     return label_index(value,cfg['data']['labels'])
+
+
+def _mm_source_group(node):
+    """Use an explicit source field consistent with metadata ancestry."""
+    split_aliases={'train','training','val','valid','validation','dev','test','testing'}
+    ancestry=[part for part in node['_source_metadata_path']
+              if isinstance(part,str) and part.strip().lower() not in split_aliases]
+    declared=node.get('source')
+    if declared is not None:
+        if not isinstance(declared,str) or not declared.strip():
+            raise ValueError('MM-Health source must be a nonempty source-group string')
+        if ancestry and declared not in ancestry:
+            raise ValueError(f'MM-Health source {declared!r} conflicts with metadata ancestry {ancestry!r}')
+        return declared
+    if not ancestry:
+        raise ValueError('MM-Health article has no explicit source group for its source-local ID')
+    return ancestry[-1]
 
 
 def _resolve_mm_image(value:str,raw:Path,extracted:Path,by_basename:dict[str,list[Path]],cfg:dict|None=None)->Path:
@@ -254,10 +275,9 @@ def prepare_mm_health(cfg:dict)->dict[str,list[dict]]:
         if maximum and len(out[split])>=int(maximum):continue
         text=_pick_variant(node['text'],cfg['data']['text_variant'],'text')
         image=_pick_variant(node['image'],cfg['data']['image_variant'],'image',cfg['data']['image_index'])
-        source_id=node['id']
-        if isinstance(source_id,bool) or not isinstance(source_id,(str,int)) or not str(source_id).strip():
-            raise ValueError('MM-Health source article id must be a nonempty string or integer')
-        source_id=str(source_id)
+        original_id=node['id']
+        source_group=_mm_source_group(node)
+        source_id=mm_article_identity(source_group,original_id)
         if source_id in seen_ids[split]:raise ValueError(f'Duplicate MM-Health source article id {source_id!r} in {split}')
         seen_ids[split].add(source_id)
         label=_mm_label(node['label'],cfg)
@@ -269,7 +289,8 @@ def prepare_mm_health(cfg:dict)->dict[str,list[dict]]:
         out[split].append({'id':item_id,'text':text,'image_path':str(target),
                            'label':label,
                            'split':split,'source_id':source_id,
-                           'source':str(node.get('source','')),
+                           'source':str(node.get('source',source_group)),
+                           'source_group':source_group,'original_id':original_id,
                            'text_variant':cfg['data']['text_variant'],
                            'image_variant':cfg['data']['image_variant'],
                            'image_index':cfg['data']['image_index'],
@@ -301,4 +322,6 @@ def prepare_dataset(cfg:dict)->dict[str,list[dict]]:
     logging.info('All configured split validations and leakage checks passed; publishing manifests')
     for split,rows in progress(result.items(),cfg,desc='Save audited manifests',unit='split'):
         write_jsonl(prepared/f'{split}.jsonl',progress(rows,cfg,desc=f'Write manifest {split}',unit='row',leave=False))
+    dump_yaml(prepared/'preparation_config.yaml',{'data':cfg['data']})
+    logging.info('Saved preparation configuration for safe reuse: %s',prepared/'preparation_config.yaml')
     return result

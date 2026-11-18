@@ -19,13 +19,13 @@ data:
   required_splits: [train, validation, test]
   test_splits: [test]
   max_samples_per_split: null
+  allowed_test_pair_overlaps: []
   reject_cross_split_duplicates: true
   reject_cross_split_source_ids: true
   # Restricted one-pair protocol; NOT the full official Task 1 protocol.
   pairing_protocol: single_variant
-  # Numeric source labels require an audited mapping to the class names above.
-  # Example syntax ONLY (polarity must be verified): {"0": unreliable, "1": reliable}
-  raw_label_mapping: null
+  # Verified against local records and five explicit official few-shot references.
+  raw_label_mapping: {"0": unreliable, "1": reliable}
   raw_json: ../data/MM-Health/train_test_splited_data.json
   archives: []  # Files are already extracted; no ZIP archives are required.
   extracted_image_root: ../data/MM-Health
@@ -91,9 +91,15 @@ training:
   non_blocking_transfer: true
   cublas_workspace_config: ':4096:8'
   epochs: 12
-  batch_size: 16
-  eval_batch_size: 32
-  accumulation_steps: 2
+  batch_size: auto
+  eval_batch_size: auto
+  accumulation_steps: auto
+  effective_batch_size: 32  # Auto mode preserves the original optimizer batch budget.
+  batch_size_candidates: [2, 4, 8, 16, 32]
+  eval_batch_size_candidates: [2, 4, 8, 16, 32, 64, 128]
+  auto_batch_memory_fraction: 0.90
+  auto_batch_reserve_gb: 2.0
+  cpu_batch_size: 2
   num_workers: auto
   max_workers: 16
   worker_pool_budget: 2  # Concurrent persistent train + validation pools; auto workers share available CPU capacity.
@@ -107,7 +113,7 @@ training:
   weight_decay: 0.01
   warmup_ratio: 0.06
   max_grad_norm: 1.0
-  precision: bf16       # bf16 | fp16 | fp32
+  precision: auto       # Native BF16 on CUDA when supported, otherwise FP16; CPU FP32.
   tf32: false  # Strict FP32 matmuls for geometric numerical verification.
   use_fused_adamw: true
   class_weights: auto  # auto | null | [positive weight per configured class]
@@ -133,6 +139,9 @@ environment:
   requirements_file: requirements.txt
   log_file: environment.log
   check_imports: true
+  check_on_start: true
+  probe_on_start: true
+  require_cuda: true  # Vast defaults require a usable CUDA GPU; explicit CPU smoke fixtures opt out.
   cuda_probe_size: 16
 
 evaluation:
@@ -150,3 +159,8 @@ logging:
   log_every_steps: 10
   save_history_csv: true
   log_file: training.log
+
+workflow:
+  prepare_if_missing: true
+  resume_existing: true
+  evaluate_after_training: true

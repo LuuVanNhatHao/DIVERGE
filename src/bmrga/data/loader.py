@@ -59,13 +59,22 @@ class ImageTextDataset(Dataset):
 
 def make_loader(cfg:dict,split:str,tokenizer,processor,train:bool):
     ds=ImageTextDataset(cfg,split,tokenizer,processor)
+    return loader_from_dataset(cfg,ds,train)
+
+
+def loader_from_dataset(cfg,ds,train):
+    """Reuse a validated dataset after hardware batch calibration."""
     nw=num_workers(cfg)
-    opts={'batch_size':cfg['training']['batch_size'] if train else cfg['training']['eval_batch_size'],
+    selected=cfg['training']['batch_size'] if train else cfg['training']['eval_batch_size']
+    # The engine rebuilds this seed loader after CUDA calibration. Standalone
+    # loader callers and CPU smoke tests get the bounded YAML seed size.
+    batch_size=cfg['training']['cpu_batch_size'] if selected=='auto' else selected
+    opts={'batch_size':batch_size,
           'shuffle':train,'num_workers':nw,'pin_memory':bool(cfg['training']['pin_memory'] and resolve_device(cfg).type=='cuda'),
           'worker_init_fn':worker_seed,'drop_last':False}
     if nw>0:
         opts['prefetch_factor']=cfg['training']['prefetch_factor']
         opts['persistent_workers']=cfg['training']['persistent_workers']
     logging.info('DataLoader %s | samples=%d | workers=%d | pin=%s | prefetch=%s | persistent=%s',
-                 split,len(ds),nw,opts['pin_memory'],opts.get('prefetch_factor'),opts.get('persistent_workers',False))
+                 getattr(ds,'split',type(ds).__name__),len(ds),nw,opts['pin_memory'],opts.get('prefetch_factor'),opts.get('persistent_workers',False))
     return DataLoader(ds,**opts)

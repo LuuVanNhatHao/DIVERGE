@@ -1,5 +1,10 @@
 # Task 6: final integration audit
 
+This is the historical 2026-11-17 audit. The current 2026-11-18 direct Vast
+workflow, automatic startup checks/batching and verified data-contract repairs
+are in [VAST_RUNTIME.md](VAST_RUNTIME.md). Its instructions supersede the earlier
+isolated-environment/manual-device recipe; no extra VM or virtualenv is required.
+
 Audit date: 2026-11-17. **Local engineering integration: PASS. Current deployment
 environment: FAIL. Actual pretrained/GPU execution: UNVERIFIED. Scientific
 benchmark readiness: BLOCKED.** These verdicts refer to different gates; passing

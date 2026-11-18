@@ -1,5 +1,48 @@
 # Implementation status and scientific honesty (v0.1)
 
+## Direct Vast runtime update, 2026-11-18
+
+Current operation uses the existing Vast Python/CUDA container; no extra VM or
+virtualenv is required. Use `python scripts/run.py config/mirage_news.yaml` or
+the MM-Health YAML. Dependency/CUDA checks now run automatically before data/model
+loading, so a separate check_env invocation and manual device/precision edits are
+unnecessary. Existing compatible CUDA PyTorch is retained; training never installs
+or replaces packages. Full current contract: [VAST_RUNTIME.md](VAST_RUNTIME.md).
+
+Both YAMLs default to automatic device, precision, train/eval microbatches and
+accumulation. Real CUDA startup probes choose a fitting candidate with optimizer/
+gradient/headroom accounting; native BF16 is preferred, otherwise FP16. Geometry
+remains FP32/TF32false. Effective optimizer batch32 and original learning rates
+remain unchanged. Selected runtime plans are saved/restored, and actual CUDA
+memory is logged. Auto workers retain the shared CPU-pool policy. No maximal
+throughput or100%VRAM guarantee is claimed without measuring the rented device.
+
+The unified workflow prepares/reuses protocol-matching manifests, automatically
+requests verified resume, and evaluates/reuses only attributable complete results.
+Changed test image bytes invalidate cached evaluation. Original stage scripts
+remain available, with one YAML argument each.
+
+Verified data fixes are now active: MM raw0→unreliable/raw1→reliable mapping,
+source-scoped article identities retaining raw IDs, and narrowly logged real-pair
+reuse for MiRAGeNews test2/test4 and test3/test5. No rows are silently dropped or
+repartitioned. Original/original first-image MM remains a restricted protocol;
+full image integrity, text-overlap implications and scientific comparisons remain
+separate from this operational improvement.
+
+Local verification: auto-batching8passed, runtime policy9passed, data32passed/
+oneWindows skip, one connected CPU-auto pipeline passed (one epoch/update and
+one five-split evaluation), workflow10passed. Selected regressions:127cases in
+15.051s,125passed/twoOS-CUDA skips. Imports22modules and42Pythonfilescompile.
+Actual CUDA calibration/OOM accounting is covered by mocks, not a GPU run;
+pretrained loading is isolated with tiny local test factories in the connected
+case. A real one-command local startup rejects unsupported Transformers4.48.3,
+missinggdown and required-but-unavailableCUDA before preparation/model loading.
+No packages or large models/datasets were installed/downloaded locally.
+
+The setup commands and manual-runtime instructions in historical audits below
+are superseded by this direct Vast workflow. CUDA/real-pretrained performance is
+still unverified locally; no scientific-readiness claim follows from convenience.
+
 ## Task 6 final integration verdict, 2026-11-17
 
 **PASS: local engineering integration. FAIL: current deployment environment.
@@ -61,106 +104,21 @@ Remaining scientific assumptions/issues:
 
 ### GPU deployment commands (conditional, not executed locally)
 
-Use Linux x86_64 with a compatible NVIDIA driver and Python3.11. The following
-is a **candidate isolated stack**, not a tested combined dependency lock. Official
-[PyTorch wheel instructions](https://pytorch.org/get-started/previous-versions/)
-and the [CUDA12.8 wheel index](https://download.pytorch.org/whl/cu128/torch/)
-provide Torch2.8.0+cu128 CPython3.11 Linux wheels (manylinux/glibc>=2.28).
-[PyTorch2.7](https://pytorch.org/blog/pytorch-2-7/) introduced Blackwell/CUDA12.8
-support; the [NVIDIA compatibility guide](https://docs.nvidia.com/cuda/blackwell-compatibility-guide/)
-explains native/PTX compatibility. An architecture list or nvidia-smi alone is
-not proof of successful kernels.
-
-Run from BMRGA-Net, with raw datasets in sibling `../data/Mirage-news` and
-`../data/MM-Health` using exact case. Recreate prepared manifests on Linux;
-Windows-generated manifests contain absolute image paths. Set
-`training.device: cuda` in the server copies of both existing production YAMLs.
-Keep BF16 only when the actual device supports it. `auto` can legitimately select
-CPU and therefore cannot certify GPU deployment.
+The earlier venv/pinned-wheel recipe is superseded by the direct Vast runtime.
+Use the Python/CUDA stack already provided by the instance:
 
 ```bash
-set -euo pipefail
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 \
-  "torch==2.8.0+cu128" "transformers==4.49.0" -r requirements.txt
-python -m pip check
-nvidia-smi
-python scripts/check_env.py config/mirage_news.yaml
-python scripts/check_env.py config/mm_health.yaml
+python -m pip install -r requirements.txt
+python scripts/run.py config/mirage_news.yaml
+python scripts/run.py config/mm_health.yaml
 ```
 
-Install once in the fresh environment; do not install during training. These
-commands stop on preflight failure. Default slow Siglip preprocessing does not
-require torchvision/torchaudio. Other platforms/wheels/Transformers versions
-require separate verification, and real encoder loading remains the next gate.
-
-For the **server-only real-pretrained smoke**, create a separate tiny preparation
-and run. `max_samples_per_split` limits preprocessing; it does not truncate an
-existing DataLoader manifest. Pointing a limited YAML at full prepared manifests
-would still run the full split. The following derivative leaves raw membership
-and production YAML values intact:
-
-```bash
-python - <<'PY'
-from pathlib import Path
-import yaml
-target=Path('config/mirage_news_gpu_smoke.yaml')
-if target.exists(): raise FileExistsError(target)
-cfg=yaml.safe_load(Path('config/mirage_news.yaml').read_text())
-cfg['project']['run_name']='gpu_smoke_seed42'
-cfg['data']['max_samples_per_split']=2
-cfg['data']['prepared_dir']=cfg['data']['root']+'/prepared_gpu_smoke'
-cfg['data']['image_dir']=cfg['data']['prepared_dir']+'/images'
-cfg['data']['prepare_log']=cfg['data']['prepared_dir']+'/preparation.log'
-cfg['training'].update(device='cuda',epochs=1,batch_size=2,eval_batch_size=2,
-    accumulation_steps=1,num_workers=0,class_weights=None)
-cfg['training']['checkpoint']['resume']=False
-target.write_text(yaml.safe_dump(cfg,sort_keys=False))
-PY
-python scripts/check_env.py config/mirage_news_gpu_smoke.yaml
-python scripts/prepare_data.py config/mirage_news_gpu_smoke.yaml
-```
-
-Only two official records per split are prepared. Class weights are disabled for
-this compatibility probe because a prefix need not contain both classes. Labels
-are never inferred. Leave model IDs/revisions/dimensions/precision/trainability
-unchanged. This probe intentionally loads real pretrained weights on the server;
-HF may download the pinned checkpoints into the YAML cache if absent. It has not
-been run locally.
-
-The following developer measurement block performs the **single** smoke training
-epoch through the unchanged one-YAML entrypoint and records actual peak allocated
-and reserved VRAM in its log. It supplies no extra production CLI arguments:
-
-```bash
-python - <<'PY'
-import logging, os, runpy, sys
-from pathlib import Path
-import yaml
-name='config/mirage_news_gpu_smoke.yaml'
-cfg=yaml.safe_load(Path(name).read_text())
-if cfg['project']['deterministic']:
-    os.environ['CUBLAS_WORKSPACE_CONFIG']=cfg['training']['cublas_workspace_config']
-import torch
-if cfg['training']['device']!='cuda' or not torch.cuda.is_available():
-    raise RuntimeError('A real CUDA probe is required')
-torch.cuda.reset_peak_memory_stats()
-sys.argv=['scripts/train.py',name]
-runpy.run_path(sys.argv[0],run_name='__main__')
-torch.cuda.synchronize()
-logging.info('Real-pretrained smoke peak allocated=%d bytes; reserved=%d bytes',
-    torch.cuda.max_memory_allocated(),torch.cuda.max_memory_reserved())
-PY
-python scripts/evaluate.py config/mirage_news_gpu_smoke.yaml
-```
-
-Require finite real encoder/projection/geometry forward/backward, a successful
-optimizer update, valid checkpoint/threshold, five reports before summary and
-recorded VRAM. Validate encoder gradients and native precision behavior, not just
-the tiny check_env matmul. Remove only this explicitly created disposable smoke
-YAML/prepared/run directory after inspecting its logs; preserve official raw
-data, trained research outputs and legitimate shared model caches.
+Install only missing/incompatible project dependencies once; no additional VM or
+virtualenv is required. The shipped YAMLs automatically select CUDA/precision,
+calibrate memory-safe microbatches, preserve the effective batch budget and
+perform startup checks. check_env remains an optional separate diagnostic.
+Full actual-GPU profiling is still unverified locally. See
+[VAST_RUNTIME.md](VAST_RUNTIME.md) for current behavior and evidence.
 
 ### Required full-data validation before production runs
 

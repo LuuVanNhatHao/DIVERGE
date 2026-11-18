@@ -111,8 +111,30 @@ def restore_rng(checkpoint):
         torch.cuda.set_rng_state_all([value.cpu() for value in checkpoint['rng_cuda']])
 
 
+def validate_resolved_batching(cfg,plan):
+    if not isinstance(plan,dict) or not {'train','validation','resolved_precision'}.issubset(plan):
+        raise ValueError('Automatic batching requires a complete saved batch plan')
+    training=cfg['training']
+    for name,key in (('train','batch_size'),('validation','eval_batch_size')):
+        batch=plan[name].get('batch_size')
+        if type(batch) is not int or batch<1:
+            raise ValueError('Saved batch plan requires positive integer microbatches')
+        if training[key]!='auto' and batch!=training[key]:
+            raise ValueError('Saved batch size differs from configured numeric batch size')
+    count=plan['train'].get('accumulation_steps')
+    if type(count) is not int or count<1:
+        raise ValueError('Saved accumulation count must be a positive integer')
+    if training['batch_size']=='auto' or training['accumulation_steps']=='auto':
+        if plan['train']['batch_size']*count!=training['effective_batch_size']:
+            raise ValueError('Saved auto plan changed the effective optimizer batch size')
+    elif count!=training['accumulation_steps']:
+        raise ValueError('Saved accumulation count differs from configuration')
+    if plan['resolved_precision'] not in ('fp32','fp16','bf16'):
+        raise ValueError('Invalid resolved precision in saved batch plan')
+
+
 def checkpoint_payload(model,optimizer,scheduler,scaler,epoch,state,cfg,history,
-                       total_steps,data_fingerprints,versions):
+                       total_steps,data_fingerprints,versions,*,resolved_batching=None):
     payload={'format_version':FORMAT_VERSION,'model':model.state_dict(),
              'optimizer':optimizer.state_dict(),'scheduler':scheduler.state_dict(),
              'scaler':scaler.state_dict(),'epoch':epoch,'config':copy.deepcopy(cfg),
@@ -124,6 +146,9 @@ def checkpoint_payload(model,optimizer,scheduler,scaler,epoch,state,cfg,history,
              'history':copy.deepcopy(history),'data_fingerprints':copy.deepcopy(data_fingerprints),
              'versions':copy.deepcopy(versions),'loader_seed_policy':'sha256(seed,epoch,role)',
              **capture_rng()}
+    if resolved_batching is not None:
+        validate_resolved_batching(cfg,resolved_batching)
+        payload['resolved_batching']=copy.deepcopy(resolved_batching)
     if not math.isfinite(payload['best_score']):
         raise FloatingPointError('Refusing a checkpoint without a finite validation selection score')
     return payload
@@ -139,6 +164,8 @@ def validate_resume(checkpoint,cfg,data_fingerprints,total_steps,versions):
     if missing or checkpoint.get('format_version')!=FORMAT_VERSION:
         raise ValueError(f'Unsupported/incomplete checkpoint format; missing={sorted(missing)}. Explicit migration or a new run is required.')
     validate_resume_config(cfg,checkpoint['config'])
+    if any(cfg['training'][key]=='auto' for key in ('batch_size','eval_batch_size','accumulation_steps')):
+        validate_resolved_batching(cfg,checkpoint.get('resolved_batching'))
     if checkpoint['total_steps']!=total_steps:
         raise ValueError('Scheduler horizon differs; preserve planned epochs, loader length and accumulation')
     if checkpoint['data_fingerprints']!=data_fingerprints:

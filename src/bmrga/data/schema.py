@@ -1,10 +1,21 @@
 """One strict, auditable image-text-single-label manifest contract."""
 from __future__ import annotations
 import hashlib
+import json
 import logging
+from collections import Counter
 from PIL import Image
 from ..utils.config import path_of,dataset_path
 from ..utils.runtime import progress
+
+
+def mm_article_identity(source_group,original_id)->str:
+    """Canonical source-local article key, retaining raw ID separately."""
+    if not isinstance(source_group,str) or not source_group.strip():
+        raise ValueError('MM-Health source group must be a nonempty string')
+    if isinstance(original_id,bool) or not isinstance(original_id,(str,int)) or not str(original_id).strip():
+        raise ValueError('MM-Health source article id must be a nonempty string or integer')
+    return json.dumps([source_group,str(original_id)],ensure_ascii=False,separators=(',',':'))
 
 
 def label_index(value,labels:list[str])->int:
@@ -40,6 +51,12 @@ def validate_records(records:list[dict],cfg:dict,split:str)->None:
                 raise ValueError(f'{split}: nonempty source_id required at {row["id"]}')
             if row['source_id'] in seen_sources:raise ValueError(f'{split}: duplicate source article ID {row["source_id"]!r}')
             seen_sources.add(row['source_id'])
+        if cfg['data']['dataset']=='mm_health' and ('source_group' in row or 'original_id' in row):
+            if 'source_group' not in row or 'original_id' not in row:
+                raise ValueError(f'{split}: MM identity provenance requires source_group and original_id')
+            expected=mm_article_identity(row['source_group'],row['original_id'])
+            if row['id']!=expected or row.get('source_id')!=expected:
+                raise ValueError(f'{split}: normalized MM identity does not match source provenance at {row["id"]}')
         if not isinstance(row['image_path'],str) or not row['image_path'].strip():
             raise ValueError(f'{split}: image_path must be a nonempty string at {row["id"]}')
         image_path=dataset_path(cfg,row['image_path'],f'{split} image {row["id"]}')
@@ -72,6 +89,9 @@ def fingerprint(row:dict)->str:
 def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->None:
     hashes={}
     source_ids={}
+    accepted=Counter()
+    allowed={frozenset(pair) for pair in cfg['data'].get('allowed_test_pair_overlaps',[])}
+    tests=set(cfg['data']['test_splits'])
     logging.info('Auditing cross-split paired-content hashes and source article IDs')
     for split,rows in manifests.items():
         for row in progress(rows,cfg,desc=f'Leakage audit {split}',unit='row'):
@@ -83,10 +103,25 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->None:
                 raise ValueError(f'Source article {source_id!r} occurs across {source_ids[source_id]} and {split}')
             if source_id:source_ids.setdefault(source_id,split)
             key=fingerprint(row)
-            if key in hashes and hashes[key][0]==split:
-                raise ValueError(f'{split}: duplicate text+image sample at {hashes[key][1]!r} and {row["id"]!r}')
-            if key in hashes and hashes[key][0]!=split:
-                msg=f'Exact text+image duplicate across {hashes[key][0]} and {split}: {row["id"]}'
+            for previous,previous_id,previous_label in hashes.get(key,[]):
+                if previous==split:
+                    raise ValueError(f'{split}: duplicate text+image sample at {previous_id!r} and {row["id"]!r}')
+                pair=frozenset((previous,split))
+                documented=(cfg['data']['dataset']=='mirage_news' and cfg['data']['labels']==['real','fake'] and pair in allowed
+                    and pair.issubset(tests) and not pair.intersection(('train','validation'))
+                    and type(previous_label) is int and type(row['label']) is int
+                    and previous_label==row['label']==0)
+                if documented:
+                    names=tuple(sorted(pair))
+                    accepted[names]+=1
+                    if accepted[names]==1:
+                        logging.warning('Preserving documented MiRAGeNews real-pair overlap %s / %s; example IDs %s / %s',
+                                        previous,split,previous_id,row['id'])
+                    continue
+                msg=f'Exact text+image duplicate across {previous} and {split}: {row["id"]}'
                 if cfg['data']['reject_cross_split_duplicates']:raise ValueError(msg)
                 logging.warning(msg)
-            hashes.setdefault(key,(split,row['id']))
+            hashes.setdefault(key,[]).append((split,row['id'],row['label']))
+    for (left,right),count in sorted(accepted.items()):
+        logging.warning('Documented test overlap %s / %s: %d shared real paired samples retained; no rows removed',
+                        left,right,count)

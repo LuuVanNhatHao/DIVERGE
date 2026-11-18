@@ -26,7 +26,7 @@ from bmrga.data.prepare import (
     _extract_zips, _mm_label, _pick_variant, _records_with_splits,
     _resolve_mm_image, prepare_dataset,
 )
-from bmrga.data.schema import cross_split_check, fingerprint, validate_records
+from bmrga.data.schema import cross_split_check, fingerprint, validate_records, mm_article_identity
 from bmrga.utils.config import dataset_path, read_config, validate_data_paths
 
 
@@ -163,13 +163,17 @@ class DataContractTests(unittest.TestCase):
 
     def test_mm_numeric_labels_require_explicit_mapping(self):
         cfg = self.config()
+        cfg['data']['raw_label_mapping'] = None
         for value in (0, 1, '0', '1', True):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 _mm_label(value, cfg)
-        # This is a test mapping, not an assertion about the uninspected release.
+        # This polarity is now supported by raw records matched to official
+        # Task 1 few-shot examples; the regression remains a tiny fixture.
         cfg['data']['raw_label_mapping'] = {'0': 'unreliable', '1': 'reliable'}
         self.assertEqual(_mm_label(0, cfg), 1)
         self.assertEqual(_mm_label('1', cfg), 0)
+        self.assertEqual(_mm_label('reliable', cfg), 0)
+        self.assertEqual(_mm_label('unreliable', cfg), 1)
         with self.assertRaisesRegex(ValueError, 'no entry'):
             _mm_label(2, cfg)
 
@@ -295,12 +299,17 @@ class DataContractTests(unittest.TestCase):
         for split, rows in result.items():
             self.assertEqual(len(rows), 2)
             self.assertEqual([r['label'] for r in rows], [0, 1])
-            self.assertEqual([r['source_id'] for r in rows], [f'{split}-0', f'{split}-1'])
-            self.assertEqual([r['id'] for r in rows], [f'{split}-0', f'{split}-1'])
+            expected=[mm_article_identity('publisher',f'{split}-{index}') for index in range(2)]
+            self.assertEqual([r['source_id'] for r in rows], expected)
+            self.assertEqual([r['id'] for r in rows], expected)
+            self.assertEqual([r['original_id'] for r in rows], [f'{split}-0',f'{split}-1'])
+            self.assertTrue(all(r['source_group']=='publisher' for r in rows))
             self.assertTrue(all(r['text_variant'] == 'original' and r['image_index'] == 0 for r in rows))
             self.assertTrue((Path(cfg['data']['prepared_dir']) / f'{split}.jsonl').is_file())
+        snapshot=yaml.safe_load((Path(cfg['data']['prepared_dir'])/'preparation_config.yaml').read_text(encoding='utf8'))
+        self.assertEqual(snapshot,{'data':cfg['data']})
 
-    def test_mm_numeric_source_id_is_preserved_as_string(self):
+    def test_mm_numeric_source_id_retains_exact_raw_value_and_composite_identity(self):
         cfg = self.config()
         self.mm_source(cfg)
         source = Path(cfg['data']['raw_json'])
@@ -308,9 +317,100 @@ class DataContractTests(unittest.TestCase):
         content['publisher']['train'][0]['id'] = 123
         source.write_text(json.dumps(content), encoding='utf8')
         first = prepare_dataset(cfg)['train'][0]
-        self.assertEqual(first['id'], '123')
-        self.assertEqual(first['source_id'], '123')
+        self.assertEqual(first['id'], mm_article_identity('publisher',123))
+        self.assertEqual(first['source_id'], mm_article_identity('publisher',123))
+        self.assertEqual(first['original_id'], 123)
+        self.assertIs(type(first['original_id']),int)
         self.assertTrue(Path(first['image_path']).is_relative_to(Path(cfg['data']['prepared_dir'])))
+
+    def test_mm_verified_numeric_mapping_is_applied_without_reassigning_splits(self):
+        cfg=self.config()
+        cfg['data']['raw_label_mapping']={'0':'unreliable','1':'reliable'}
+        self.mm_source(cfg,numeric=True)
+        result=prepare_dataset(cfg)
+        for split,rows in result.items():
+            self.assertEqual([row['source_label'] for row in rows],[0,1])
+            self.assertEqual([row['label'] for row in rows],[1,0])
+            self.assertEqual([row['split'] for row in rows],[split,split])
+            self.assertEqual([row['original_id'] for row in rows],[f'{split}-0',f'{split}-1'])
+
+    def test_mm_source_local_ids_do_not_collide_across_sources(self):
+        cfg=self.config()
+        content={}
+        for source_index,source_group in enumerate(('source-A','source-B')):
+            content[source_group]={}
+            for split_index,split in enumerate(cfg['data']['required_splits']):
+                image=self.image(f'{source_group}-{split}',(30+source_index*60,40+split_index*50,90))
+                content[source_group][split]=[{
+                    'id':split_index,'source':source_group,'label':cfg['data']['labels'][source_index],
+                    'text':{'original':f'{source_group} {split} article'},
+                    'image':{'original':[str(image)]}}]
+        Path(cfg['data']['raw_json']).write_text(json.dumps(content),encoding='utf8')
+        result=prepare_dataset(cfg)
+        for split_index,split in enumerate(cfg['data']['required_splits']):
+            self.assertEqual(len(result[split]),2)
+            self.assertEqual([row['original_id'] for row in result[split]],[split_index,split_index])
+            self.assertEqual({row['source_group'] for row in result[split]},{'source-A','source-B'})
+            self.assertEqual(len({row['source_id'] for row in result[split]}),2)
+        # Reusing a raw ID in the SAME source across splits remains leakage.
+        invalid=copy.deepcopy(cfg)
+        invalid['data'].update(prepared_dir=str(self.root/'id-leak'),
+            image_dir=str(self.root/'id-leak'/'images'),prepare_log=str(self.root/'id-leak'/'preparation.log'))
+        content['source-A']['test'][0]['id']=0
+        Path(cfg['data']['raw_json']).write_text(json.dumps(content),encoding='utf8')
+        with self.assertRaisesRegex(ValueError,'Source article'):
+            prepare_dataset(invalid)
+        self.assertEqual(list((self.root/'id-leak').glob('*.jsonl')),[])
+
+    def test_mm_identity_encoding_and_source_provenance_are_explicit(self):
+        first=mm_article_identity('source::part','article')
+        second=mm_article_identity('source','part::article')
+        self.assertNotEqual(first,second)
+        self.assertEqual(json.loads(first),['source::part','article'])
+        cfg=self.config()
+        row=self.manifest('train',source_id=mm_article_identity('source',7))
+        row.update(id=mm_article_identity('source',7),original_id=7,source_group='source')
+        validate_records([row],cfg,'train')
+        with self.assertRaisesRegex(ValueError,'identity.*provenance'):
+            validate_records([{**row,'original_id':8}],cfg,'train')
+        self.mm_source(cfg)
+        source=Path(cfg['data']['raw_json'])
+        content=json.loads(source.read_text(encoding='utf8'))
+        content['publisher']['train'][0]['source']='other-source'
+        source.write_text(json.dumps(content),encoding='utf8')
+        with self.assertRaisesRegex(ValueError,'conflicts with metadata ancestry'):
+            prepare_dataset(cfg)
+
+    def test_documented_mirage_real_test_pair_overlap_is_retained_and_logged(self):
+        cfg=self.config('mirage_news')
+        cfg['data']['allowed_test_pair_overlaps']=[['test2_bbc_dalle','test4_bbc_sdxl']]
+        first=self.manifest('test2_bbc_dalle',label=0)
+        second={**first,'id':'test4-real','split':'test4_bbc_sdxl'}
+        with self.assertLogs(level='WARNING') as logged:
+            cross_split_check({'test2_bbc_dalle':[first],'test4_bbc_sdxl':[second]},cfg)
+        self.assertTrue(any('1 shared real paired samples retained' in value for value in logged.output))
+        self.assertEqual(first['split'],'test2_bbc_dalle')
+        self.assertEqual(second['split'],'test4_bbc_sdxl')
+
+    def test_test_overlap_exception_does_not_allow_fake_training_or_other_test_leakage(self):
+        cfg=self.config('mirage_news')
+        cfg['data']['allowed_test_pair_overlaps']=[['test2_bbc_dalle','test4_bbc_sdxl']]
+        first=self.manifest('test2_bbc_dalle',label=0)
+        for left,right,label in (('test2_bbc_dalle','test4_bbc_sdxl',1),
+                                 ('test2_bbc_dalle','test5_cnn_sdxl',0),
+                                 ('train','test4_bbc_sdxl',0),('validation','test4_bbc_sdxl',0)):
+            one={**first,'split':left,'label':label}
+            two={**first,'split':right,'id':'other-row','label':label}
+            with self.subTest(left=left,right=right,label=label),self.assertRaisesRegex(ValueError,'Exact text\\+image duplicate'):
+                cross_split_check({left:[one],right:[two]},cfg)
+        second={**first,'id':'test4-real','split':'test4_bbc_sdxl'}
+        repeated={**second,'id':'test4-repeated'}
+        with self.assertRaisesRegex(ValueError,'duplicate text\\+image sample'):
+            cross_split_check({'test2_bbc_dalle':[first],'test4_bbc_sdxl':[second,repeated]},cfg)
+        third={**first,'id':'test5-real','split':'test5_cnn_sdxl'}
+        with self.assertRaisesRegex(ValueError,'Exact text\\+image duplicate'):
+            cross_split_check({'test2_bbc_dalle':[first],'test4_bbc_sdxl':[second],
+                               'test5_cnn_sdxl':[third]},cfg)
 
     def test_no_manifests_published_when_any_split_leaks(self):
         for key in ('duplicate_pair', 'duplicate_source'):
@@ -354,6 +454,7 @@ class DataContractTests(unittest.TestCase):
 
     def test_mm_numeric_label_fails_before_manifest_publication(self):
         cfg = self.config()
+        cfg['data']['raw_label_mapping'] = None
         self.mm_source(cfg, numeric=True)
         with self.assertRaisesRegex(ValueError, 'audited'):
             prepare_dataset(cfg)
@@ -470,7 +571,7 @@ class DataContractTests(unittest.TestCase):
         rows = prepare_dataset(cfg)['train']
         tokenizer, processor = self.local_processors()
         batch = next(iter(make_loader(cfg, 'train', tokenizer, processor, train=False)))
-        self.assertEqual(batch['id'], ['train-0', 'train-1'])
+        self.assertEqual(batch['id'], [mm_article_identity('publisher','train-0'),mm_article_identity('publisher','train-1')])
         self.assertEqual(batch['labels'].tolist(), [0, 1])
         size = cfg['model']['image_size']
         self.assertEqual(tuple(batch['pixel_values'].shape), (2, 3, size, size))

@@ -20,7 +20,8 @@ from ..data.loader import make_loader
 from ..models.encoders import load_processors
 from ..models.network import BMRGANet
 from ..utils.config import output_dir,validate_training_settings
-from ..utils.runtime import progress,autocast_context,init_runtime,resolve_device,move_batch
+from ..utils.runtime import progress,autocast_context,init_runtime,resolve_device,resolve_precision,move_batch
+from ..utils.environment import preflight
 from ..utils.io import save_torch,write_csv,dump_yaml
 from .metrics import tune_binary_threshold,report_and_metrics,validate_threshold_settings
 from .checkpoint import (FORMAT_VERSION,validate_resume_config as _validate_resume_config,
@@ -35,7 +36,7 @@ def _safe_load(path:Path,device=None):
 
 
 def _grad_scaler(precision,device):
-    return torch.amp.GradScaler('cuda',enabled=device.type=='cuda' and precision=='fp16')
+    return torch.amp.GradScaler('cuda',enabled=device.type=='cuda' and resolve_precision(precision,device)=='fp16')
 
 
 def _optimizer(cfg,model):
@@ -336,22 +337,41 @@ def train(cfg:dict):
             raise ValueError('Resume requires the current complete checkpoint format; use explicit migration or a fresh run')
         _validate_resume_config(cfg,checkpoint['config'])
     else:
-        artifacts=('best.pt','last.pt','train_history.csv','resolved_config.yaml','data_fingerprints.yaml','environment_versions.yaml')
+        artifacts=('best.pt','last.pt','train_history.csv','resolved_config.yaml','runtime_config.yaml','data_fingerprints.yaml','environment_versions.yaml')
         if any((dest/name).exists() for name in artifacts):
             raise FileExistsError('Run artifacts already exist; use verified resume or a fresh YAML run_name/output_dir')
     init_runtime(cfg,'TRAIN')
+    preflight(cfg)
     device=_device(cfg)
     versions=environment_identity(device)
     logging.info('Loading configured pretrained processors/models; training will open train and validation only')
     tokenizer,processor=load_processors(cfg)
-    train_loader=make_loader(cfg,'train',tokenizer,processor,train=True)
-    val_loader=make_loader(cfg,'validation',tokenizer,processor,train=False)
+    from .execution import resolve_training_batches,effective_config
+    automatic=any(cfg['training'][key]=='auto' for key in ('batch_size','eval_batch_size','accumulation_steps'))
+    initial_cfg=copy.deepcopy(cfg)
+    if checkpoint is not None and checkpoint.get('resolved_batching') is not None:
+        initial_cfg=effective_config(cfg,checkpoint['resolved_batching'])
+    elif automatic:
+        initial_cfg['training'].update(batch_size=cfg['training']['cpu_batch_size'],
+            eval_batch_size=cfg['training']['cpu_batch_size'],accumulation_steps=1,
+            num_workers=0,persistent_workers=False)
+    train_loader=make_loader(initial_cfg,'train',tokenizer,processor,train=True)
+    val_loader=make_loader(initial_cfg,'validation',tokenizer,processor,train=False)
     fingerprints=dataset_identities(train_loader,val_loader,cfg)
     logging.info('Train samples=%d | validation samples=%d | no test data opened',len(train_loader.dataset),len(val_loader.dataset))
     model=BMRGANet(cfg).to(device)
+    runtime_cfg,batch_plan=resolve_training_batches(cfg,model,train_loader,device,checkpoint)
+    if automatic and checkpoint is None:
+        # Reuse already validated datasets; do not decode every image again.
+        from ..data.loader import loader_from_dataset
+        train_loader=loader_from_dataset(runtime_cfg,train_loader.dataset,train=True)
+        val_loader=loader_from_dataset(runtime_cfg,val_loader.dataset,train=False)
+    versions['resolved_precision']=batch_plan['resolved_precision']
+    versions['train_microbatch']=batch_plan['train']['batch_size']
+    versions['validation_microbatch']=batch_plan['validation']['batch_size']
     optimizer=_optimizer(cfg,model)
     scaler=_grad_scaler(cfg['training']['precision'],device)
-    total_steps=math.ceil(len(train_loader)/cfg['training']['accumulation_steps'])*cfg['training']['epochs']
+    total_steps=math.ceil(len(train_loader)/runtime_cfg['training']['accumulation_steps'])*cfg['training']['epochs']
     scheduler=_scheduler(optimizer,cfg,total_steps)
     weights=_class_weights(cfg,train_loader,device)
     early=cfg['training']['early_stopping']
@@ -378,6 +398,7 @@ def train(cfg:dict):
         logging.info('Resumed completed epoch %d | successful optimizer updates=%d',start,state['optimizer_steps'])
     else:
         dump_yaml(dest/'resolved_config.yaml',cfg)
+        dump_yaml(dest/'runtime_config.yaml',{'requested':cfg,'resolved_training':runtime_cfg['training'],'batch_plan':batch_plan})
         dump_yaml(dest/'data_fingerprints.yaml',fingerprints)
         dump_yaml(dest/'environment_versions.yaml',versions)
     if start>=cfg['training']['epochs'] or state['early_stopped']:
@@ -386,11 +407,13 @@ def train(cfg:dict):
     for epoch in range(start,cfg['training']['epochs']):
         _seed_loader_epoch(train_loader,cfg['project']['seed'],epoch)
         _seed_loader_epoch(val_loader,cfg['project']['seed'],epoch)
-        training=_train_epoch(model,train_loader,cfg,device,optimizer,scheduler,scaler,weights,epoch+1)
+        if device.type=='cuda':
+            torch.cuda.reset_peak_memory_stats(device)
+        training=_train_epoch(model,train_loader,runtime_cfg,device,optimizer,scheduler,scaler,weights,epoch+1)
         state['optimizer_steps']+=training['optimizer_steps']
         val_stats={}
         lr=next(group['lr'] for group in optimizer.param_groups if group['params'])
-        true,proba,_,val_loss=_batches(model,val_loader,cfg,device,f'Epoch {epoch+1} validation',stats=val_stats,learning_rate=lr)
+        true,proba,_,val_loss=_batches(model,val_loader,runtime_cfg,device,f'Epoch {epoch+1} validation',stats=val_stats,learning_rate=lr)
         if cfg['model']['num_classes']==2:
             threshold,_=tune_binary_threshold(true,proba,cfg['training']['threshold'],
                 progress=lambda sequence,**options:progress(sequence,cfg,**options))
@@ -407,7 +430,10 @@ def train(cfg:dict):
              'best_score':state['best_score'],'best_epoch':state['best_epoch'],
              'bad_epochs':state['bad_epochs'],'is_best':state['improved'],'learning_rate':lr}
         history=_append_history(history,row)
-        payload=_checkpoint_payload(model,optimizer,scheduler,scaler,epoch+1,state,cfg,history,total_steps,fingerprints,versions)
+        payload=_checkpoint_payload(model,optimizer,scheduler,scaler,epoch+1,state,cfg,history,total_steps,fingerprints,versions,resolved_batching=batch_plan)
+        if device.type=='cuda':
+            logging.info('Actual epoch CUDA peak allocated=%.3f GiB | reserved=%.3f GiB',
+                torch.cuda.max_memory_allocated(device)/1024**3,torch.cuda.max_memory_reserved(device)/1024**3)
         # last.pt is the epoch commit. If interrupted before best.pt/CSV publication,
         # a validated resume can rebuild them from this authoritative payload.
         if cfg['training']['checkpoint']['save_last']:

@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import random
+import inspect
 from contextlib import nullcontext
 
 import numpy as np
@@ -16,11 +17,28 @@ from pathlib import Path
 from .config import output_dir,cpu_threads,num_workers,available_cpus
 
 
+def resolve_precision(precision: str, device: torch.device) -> str:
+    """Select encoder AMP from actual hardware; geometry remains FP32.
+
+    Automatic BF16 selects native support where PyTorch exposes that distinction.
+    Explicit choices retain their existing validation/CPU fallback behavior.
+    """
+    device=torch.device(device)
+    if precision not in ('auto','fp32','fp16','bf16'):
+        raise ValueError('training.precision must be auto, fp32, fp16 or bf16')
+    if device.type!='cuda':
+        return 'fp32'
+    if precision=='auto':
+        support=torch.cuda.is_bf16_supported
+        options={'including_emulation':False} if 'including_emulation' in inspect.signature(support).parameters else {}
+        return 'bf16' if support(**options) else 'fp16'
+    if precision=='bf16' and not torch.cuda.is_bf16_supported():
+        raise RuntimeError('BF16 was explicitly requested but this CUDA device does not support it; use precision: auto for hardware selection')
+    return precision
+
+
 def _validate_precision(precision: str, device: torch.device) -> None:
-    if precision not in ('fp32', 'fp16', 'bf16'):
-        raise ValueError('training.precision must be fp32, fp16 or bf16')
-    if device.type == 'cuda' and precision == 'bf16' and not torch.cuda.is_bf16_supported():
-        raise RuntimeError('BF16 requested but unsupported by the selected GPU; choose fp16/fp32 in YAML')
+    resolve_precision(precision,device)
 
 
 def resolve_device(cfg: dict) -> torch.device:
@@ -76,6 +94,8 @@ def init_runtime(cfg: dict, phase: str) -> None:
     torch.set_float32_matmul_precision('high' if tf32 else 'highest')
     logging.info('Phase=%s | PyTorch=%s | torch CUDA=%s | selected device=%s | seed=%d',
                  phase, torch.__version__, torch.version.cuda, device, seed)
+    logging.info('Encoder precision requested=%s resolved=%s | geometric optimization=fp32',
+                 cfg['training']['precision'],resolve_precision(cfg['training']['precision'],device))
     logging.info('CPU threads=%d | deterministic algorithms=%s | TF32=%s',
                  torch.get_num_threads(), deterministic, tf32)
     pool_budget=cfg['training']['worker_pool_budget']
@@ -84,8 +104,10 @@ def init_runtime(cfg: dict, phase: str) -> None:
                  available_cpus(),loader_workers,pool_budget)
     if loader_workers*pool_budget+workers>available_cpus():
         logging.warning('Explicit CPU settings exceed affinity capacity; profile worker/thread contention before deployment')
-    if device.type == 'cpu' and cfg['training']['precision'] != 'fp32':
-        logging.info('CPU smoke path uses FP32; configured %s applies to CUDA encoders', cfg['training']['precision'])
+    if device.type == 'cpu':
+        logging.info('No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.')
+        if cfg['training'].get('device','auto')=='auto':
+            logging.warning('Automatic device selection found no usable CUDA. On Vast, check that the current image provides a CUDA-enabled PyTorch wheel and compatible driver; CPU fallback will not use the rented GPU.')
 
 
 def move_batch(batch: dict, cfg: dict, device: torch.device) -> dict:
@@ -101,10 +123,11 @@ def move_batch(batch: dict, cfg: dict, device: torch.device) -> dict:
 def validate_hardware(cfg: dict, device: torch.device | None = None) -> dict:
     """Probe tiny runtime kernels only; this does not validate a pretrained encoder."""
     device = resolve_device(cfg) if device is None else torch.device(device)
-    _validate_precision(cfg['training']['precision'], device)
+    precision=resolve_precision(cfg['training']['precision'],device)
     report = {'device': str(device), 'cuda_available': torch.cuda.is_available(),
               'torch_cuda': torch.version.cuda, 'cuda_probe': 'not_run',
-              'capability': None, 'compiled_arches': [], 'peak_allocated_bytes': None}
+              'capability': None, 'compiled_arches': [], 'peak_allocated_bytes': None,
+              'encoder_precision':precision,'geometry_precision':'fp32'}
     if device.type == 'cpu':
         logging.info('CPU selected | CUDA wheel=%s | CUDA available=%s; GPU and Blackwell execution remain unverified',
                      torch.version.cuda, report['cuda_available'])
@@ -133,8 +156,8 @@ def validate_hardware(cfg: dict, device: torch.device | None = None) -> dict:
         raise ValueError('environment.cuda_probe_size must be an integer in [1,64]')
     index = device.index if device.index is not None else torch.cuda.current_device()
     precisions = ['fp32']
-    if cfg['training']['precision'] != 'fp32':
-        precisions.append(cfg['training']['precision'])
+    if precision!='fp32':
+        precisions.append(precision)
     logging.info('Checking tiny CUDA forward/backward kernels; no dataset or pretrained model is loaded')
     with torch.random.fork_rng(devices=[index]):
         for precision in progress(precisions, cfg, desc='CUDA precision probe', unit='dtype'):
@@ -171,8 +194,8 @@ def worker_seed(worker_id: int) -> None:
 
 def autocast_context(precision: str, device: torch.device):
     device = torch.device(device)
-    _validate_precision(precision, device)
-    if device.type != 'cuda' or precision == 'fp32':
+    selected=resolve_precision(precision,device)
+    if device.type != 'cuda' or selected == 'fp32':
         return nullcontext()
-    dtype = torch.bfloat16 if precision == 'bf16' else torch.float16
+    dtype = torch.bfloat16 if selected == 'bf16' else torch.float16
     return torch.autocast(device_type='cuda', dtype=dtype)

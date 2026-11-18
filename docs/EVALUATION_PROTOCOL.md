@@ -1,5 +1,12 @@
 # Task 5: validation-locked evaluation
 
+2026-11-18 update: standalone evaluation now runs shared startup checks, resolves
+auto AMP and calibrates inference microbatch memory without using test labels or
+tuning thresholds. The runtime plan and actual CUDA memory are recorded. The
+unified workflow verifies current test fingerprints before reusing completed
+results. See [VAST_RUNTIME.md](VAST_RUNTIME.md); old manual runtime setup is no
+longer required.
+
 Task 6 follow-up: [FINAL_AUDIT.md](FINAL_AUDIT.md) verifies actual preparation,
 one-epoch training, full-state no-op resume and this evaluation path together.
 Runtime .log containment now also protects direct callers; resolved CPU resource

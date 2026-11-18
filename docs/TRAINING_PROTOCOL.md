@@ -1,5 +1,11 @@
 # Task 4: training and validation protocol
 
+2026-11-18 update: [VAST_RUNTIME.md](VAST_RUNTIME.md) documents automatic startup
+checks and hardware microbatches, with requested/effective settings separated.
+Checkpoints now also save resolved_batching and restore it without profiling;
+effective optimizer batch and scientific objectives are preserved. Direct Vast
+execution does not require a separate environment or manual device/AMP switches.
+
 Task 6 follow-up: [FINAL_AUDIT.md](FINAL_AUDIT.md) records the connected pipeline
 and current evidence. Train/environment/preparation log destinations now reject
 artifact collisions, auto workers share a two-pool CPU budget and checkpoint

@@ -63,6 +63,7 @@ class EvaluationTests(unittest.TestCase):
         temp=tempfile.TemporaryDirectory(prefix='.evaluation-audit-',dir=ROOT/'data'/dataset)
         self.temporary.append(temp);root=Path(temp.name)
         cfg=read_config(f'config/{dataset}.yaml')
+        cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         cfg['project'].update(output_dir=str(root/'outputs'),run_name='fixture',seed=42,deterministic=True)
         raw=root/'raw';prepared=root/'prepared'
         cfg['data'].update(storage_root='data',root=str(root),raw_dir=str(raw),
@@ -75,7 +76,7 @@ class EvaluationTests(unittest.TestCase):
         cfg['model'].update(embed_dim=16,metric_rank=8,subprototypes_per_class=2,
             image_size=16,text_max_length=8,local_files_only=True,gradient_checkpointing=False,
             text_id='test-only/text',vision_id='test-only/image',text_revision='fixture',vision_revision='fixture')
-        cfg['training'].update(device='cpu',precision='fp32',epochs=1,batch_size=2,eval_batch_size=2,
+        cfg['training'].update(device='cpu',precision='fp32',epochs=1,batch_size=2,eval_batch_size=2,accumulation_steps=2,
                                num_workers=0,cpu_threads=1,persistent_workers=False,use_fused_adamw=False)
         cfg['logging'].update(tqdm=True,tqdm_mininterval=0.,log_every_steps=1)
         for split in cfg['data']['required_splits']:

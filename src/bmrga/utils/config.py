@@ -64,10 +64,27 @@ def validate_training_settings(cfg: dict) -> None:
             raise ValueError(f'{field} must be a finite real number')
         return float(value)
 
-    for key in ('epochs', 'batch_size', 'eval_batch_size', 'accumulation_steps',
-                'prefetch_factor', 'max_cpu_threads', 'worker_pool_budget'):
+    for key in ('epochs','prefetch_factor','max_cpu_threads','worker_pool_budget',
+                'effective_batch_size','cpu_batch_size'):
         if type(training[key]) is not int or training[key] < 1:
             raise ValueError(f'training.{key} must be a positive integer')
+    for key in ('batch_size','eval_batch_size','accumulation_steps'):
+        if training[key]!='auto' and (type(training[key]) is not int or training[key]<1):
+            raise ValueError(f'training.{key} must be auto or a positive integer')
+    if training['batch_size']=='auto' and training['accumulation_steps']!='auto':
+        raise ValueError('Automatic training batch size requires accumulation_steps: auto')
+    for key in ('batch_size_candidates','eval_batch_size_candidates'):
+        values=training[key]
+        if not isinstance(values,list) or not values or any(type(value) is not int or value<1 for value in values) or values!=sorted(set(values)):
+            raise ValueError(f'training.{key} must contain sorted unique positive integers')
+    if any(training['effective_batch_size']%value for value in training['batch_size_candidates']):
+        raise ValueError('Every training batch candidate must divide effective_batch_size')
+    if training['effective_batch_size']%training['cpu_batch_size']:
+        raise ValueError('cpu_batch_size must divide effective_batch_size')
+    if not 0<finite(training['auto_batch_memory_fraction'],'training.auto_batch_memory_fraction')<1:
+        raise ValueError('auto_batch_memory_fraction must be in (0,1)')
+    if finite(training['auto_batch_reserve_gb'],'training.auto_batch_reserve_gb')<0:
+        raise ValueError('auto_batch_reserve_gb must be nonnegative')
     for key in ('learning_rate', 'head_learning_rate', 'max_grad_norm'):
         if finite(training[key], f'training.{key}') <= 0:
             raise ValueError(f'training.{key} must be positive')
@@ -232,7 +249,7 @@ def read_config(path: str) -> dict:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):
         raise ValueError(f"YAML must be a mapping: {filename}")
-    mandatory = ['project','data','model','geometry','training','environment','evaluation','logging']
+    mandatory = ['project','data','model','geometry','training','environment','evaluation','logging','workflow']
     if any(key not in config for key in mandatory):
         raise ValueError(f"Missing config sections: {[x for x in mandatory if x not in config]}")
     for key in ('num_classes','embed_dim','metric_rank','subprototypes_per_class'):
@@ -258,6 +275,13 @@ def read_config(path: str) -> dict:
     official=OFFICIAL_SPLITS.get(data['dataset'])
     if official is None or required!=official or tests!=official[2:]:
         raise ValueError('Dataset adapters require the exact official split lists and order; no benchmark splits may be omitted')
+    allowed=data['allowed_test_pair_overlaps']
+    canonical={frozenset(('test2_bbc_dalle','test4_bbc_sdxl')),frozenset(('test3_cnn_dalle','test5_cnn_sdxl'))}
+    if not isinstance(allowed,list) or any(not isinstance(pair,list) or len(pair)!=2 or any(not isinstance(name,str) for name in pair) or len(set(pair))!=2 or not set(pair).issubset(tests) for pair in allowed):
+        raise ValueError('allowed_test_pair_overlaps must name distinct official test splits only')
+    encoded=[frozenset(pair) for pair in allowed]
+    if len(set(encoded))!=len(encoded) or any(pair not in canonical for pair in encoded) or (data['dataset']!='mirage_news' and allowed):
+        raise ValueError('Only the documented MiRAGeNews same-publisher test-pair overlaps are permitted')
     maximum=data['max_samples_per_split']
     if maximum is not None and (type(maximum) is not int or maximum<1):
         raise ValueError('data.max_samples_per_split must be null or a positive integer')
@@ -318,13 +342,13 @@ def read_config(path: str) -> dict:
         if not isinstance(m[key],str) or not m[key].strip():raise ValueError(f'model.{key} must be a nonempty string')
     if config['training']['device'] not in ('auto','cpu','cuda'):
         raise ValueError('training.device must be auto, cpu or cuda')
-    if config['training']['precision'] not in ('fp32','fp16','bf16'):
-        raise ValueError('training.precision must be fp32, fp16 or bf16')
+    if config['training']['precision'] not in ('auto','fp32','fp16','bf16'):
+        raise ValueError('training.precision must be auto, fp32, fp16 or bf16')
     if type(config['training']['non_blocking_transfer']) is not bool:
         raise ValueError('training.non_blocking_transfer must be boolean')
     if config['training']['cublas_workspace_config'] not in (':4096:8',':16:8'):
         raise ValueError('training.cublas_workspace_config must be :4096:8 or :16:8')
-    for key in ('batch_size','eval_batch_size','accumulation_steps','prefetch_factor','max_cpu_threads'):
+    for key in ('prefetch_factor','max_cpu_threads'):
         if type(config['training'][key]) is not int or config['training'][key]<1:
             raise ValueError(f'training.{key} must be a positive integer')
     selected=config['training']['num_workers']
@@ -342,11 +366,16 @@ def read_config(path: str) -> dict:
     for key in ('requirements_file','log_file'):
         if not isinstance(env[key],str) or not env[key].strip():raise ValueError(f'environment.{key} must be a nonempty path')
     if type(env['check_imports']) is not bool:raise ValueError('environment.check_imports must be boolean')
+    for key in ('check_on_start','probe_on_start','require_cuda'):
+        if type(env[key]) is not bool:raise ValueError(f'environment.{key} must be boolean')
     if type(env['cuda_probe_size']) is not int or not 1<=env['cuda_probe_size']<=64:
         raise ValueError('environment.cuda_probe_size must be an integer in [1,64]')
     validate_training_settings(config)
     validate_evaluation_settings(config)
     validate_data_paths(config)
+    workflow=config['workflow']
+    for key in ('prepare_if_missing','resume_existing','evaluate_after_training'):
+        if type(workflow[key]) is not bool:raise ValueError(f'workflow.{key} must be boolean')
     return copy.deepcopy(config)
 
 

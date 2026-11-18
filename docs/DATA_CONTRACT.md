@@ -1,5 +1,104 @@
 # Dataset contract and Task 1 verification
 
+## Verified release corrections, 2026-11-18
+
+Executed after these corrections:
+
+```text
+python -B -m unittest discover -s tests -p test_data_contract.py -v
+Ran 33 tests in 25.904s
+OK (skipped=1)
+```
+
+**32 passed**, including positive raw-numeric label normalization, exact raw-ID
+retention, source-local ID reuse, same-source leakage rejection, logged real test
+overlap and rejection of fake/train/validation/unlisted overlaps. The skip is the
+existing Windows symlink-creation privilege limitation (WinError1314). Actual
+preparation entrypoint, local processors and correctly paired image/text batches
+passed with at most two fixture records per split. Python syntax and Git
+whitespace checks for the owned files passed. No real full-dataset preparation,
+model loading, training or evaluation was run for this data correction.
+
+The subsequent read-only metadata audit establishes MM-Health's source-local
+article identity and numeric label polarity, and a narrowly documented
+MiRAGeNews test overlap. These findings supersede the earlier unresolved
+metadata statements below. Full image existence/content audit and scientific
+benchmark reproduction are still pending; no full dataset was preprocessed or
+trained locally to implement these corrections.
+
+- The actual MM JSON contains **5,776 source articles** (4,154 train, 463 val,
+  1,159 test), not 34 thousand independent source records. Each has six text
+  variants and six image-variant lists. The 34,656 text variants and 97,412 image
+  reference strings must not be confused with independent article units.
+- Raw reliability labels are **0=misinformation/unreliable,
+  1=real_information/reliable**. Five local article/image references matched the
+  official Task 1 examples and their explicit expected reliability classes. The
+  YAML mapping is therefore `{"0": unreliable, "1": reliable}` against this
+  repository's normalized `[reliable, unreliable]` order. Explicit class-name
+  strings remain accepted; missing/unknown/boolean labels still fail.
+- Raw MM IDs are local to Med-MMHL, MM-COVID19, ReCOVery or MMCoVar. Across the
+  file there are 1,443 colliding raw-ID groups, whereas `(source,id)` has exactly
+  5,776 unique values and no cross-split collision. Treating raw IDs as global
+  creates false duplicate/leakage failures.
+
+New MM preprocessing constructs both manifest `id` and `source_id` as the
+canonical JSON string `[source_group,str(raw_id)]`, using compact separators and
+unescaped Unicode. For example, source Med-MMHL and integer raw ID180 produce
+`["Med-MMHL","180"]`. Tuple encoding avoids ambiguous separator concatenation.
+`original_id` retains the original integer/string **without changing its type**;
+`source_group`, original `source`, traversal path, source label, source image path
+and selected variants remain explicit. The source field must agree with its
+metadata ancestry. A conflicting or absent source namespace fails rather than
+being guessed from text or filenames. Same-source repeated IDs within/across
+splits remain errors. No article is dropped or reassigned.
+
+For source-polarity evidence, the matched references include:
+
+| Official image reference | Local source/article | Raw label / official class |
+|---|---|---|
+| `human_data/Med-MMHL-merge/1452_1.jpg` | Med-MMHL/train/180 | 0 / misinformation |
+| `human_data/MM-COVID19/16_36.jpg` | MM-COVID19/train/16 | 1 / real_information |
+| `machine_data/image/ReCOVery/news-data-sd15/sd15_1601.jpg` | ReCOVery/train/1601 | 1 / real_information |
+| `machine_data/image/ReCOVery/news-data-flux/flux_1694.jpg` | ReCOVery/train/1694 | 0 / misinformation |
+| `machine_data/image/Med-MMHL/news-data-sdxl/sdxl_517_32.jpg` | Med-MMHL/train/349 | 0 / misinformation |
+
+The [official Task 1 examples](https://github.com/grantzyr/MM-Health-Dataset/blob/main/src/llms/prompts/task1_few_shots_articles.py)
+and [evaluator ordering](https://github.com/grantzyr/MM-Health-Dataset/blob/main/src/main_experiments/base_experiment.py)
+provide the class semantics. No label was inferred from article content.
+
+MiRAGeNews's named test2/test4 and test3/test5 settings share real source pairs;
+the [paper Table1](https://arxiv.org/html/2410.09045v1) describes shared textual
+data across image generators. Local scalar checks found 418 common `(text,label)`
+pairs in test2/test4 and 422 in test3/test5; two selected real image pairs per
+combination were byte-identical. The generic `test-*` shards have no label column
+and are not extra labeled test splits.
+
+`data.allowed_test_pair_overlaps` lists only these two official test-pair
+combinations in the MiRAGeNews YAML; it is empty for MM-Health. The integrity
+checker permits an exact pair only when **both rows have integer real label0**
+and their named test split pair is explicitly listed. It logs the first example
+and total shared real-pair count per combination. It retains every original row
+and split. Fake overlaps, all train/validation overlaps, unlisted test overlaps,
+within-split duplicates and MM article leakage still fail with strict flags.
+This exception is not a general deduplication opt-out. Every prior occurrence of
+the fingerprint is checked, so an allowed pair cannot mask an unallowed third
+split.
+
+Successful preparation now atomically writes `preparation_config.yaml` with the
+exact `data` settings after all manifests are published. The one-command pipeline
+can reuse prepared data only when every required split manifest and that snapshot
+match its current configuration. A smoke sample limit therefore cannot silently
+be reused as a full dataset. Missing/mismatched snapshots require an explicit
+fresh preparation; old user data and research outputs are not deleted.
+
+Manually supplied legacy normalized fixtures with a nonempty `source_id` remain
+readable; if new `source_group`/`original_id` provenance is present, identity must
+match both fields. Existing preparations should be rebuilt into fresh YAML paths
+for the source-local identity contract, rather than silently rewriting IDs in
+place. The original/original **first-image** protocol is still restricted and
+does not reproduce full multiple-image/variant evaluation. Exact original-text
+overlaps and image-content leakage remain separate scientific audit questions.
+
 Task 6 integration follow-up: the full raw-Parquet -> preparation -> training ->
 checkpoint -> evaluation -> summary path passed with two fixtures per official
 split, without touching supplied raw files. Preparation log paths must end in
@@ -24,7 +123,7 @@ MM `raw_json` points directly to `train_test_splited_data.json`; `extracted_imag
 
 Read-only local verification used Parquet **footers only** for the seven named MiRAGeNews splits: fields `image,label,text`, counts 10,000 train, 2,500 validation and 500 each named test. Tests 2/3 have two shards; other named splits have one. Five generic test shards remain excluded. No Parquet images/rows were decoded for this path audit.
 
-The MM probe read only the first **128 KiB** and decoded four complete `Med-MMHL -> train` articles. Actual keys were `index,id,label,text,image,source,is_english`; IDs were 1044, 3272, 3403, 1354. All four labels were integer 1; this does **not** establish numeric polarity. Four selected `human_data/Med-MMHL-merge/...` image references existed relative to the configured root. No image was decoded and no validation/test article, full count or overlap audit was performed. `raw_label_mapping` therefore remains null. A direct full preparation of numeric MM labels still requires the separately audited label mapping.
+The initial MM probe read only the first **128 KiB** and decoded four complete `Med-MMHL -> train` articles. Actual keys were `index,id,label,text,image,source,is_english`; IDs were 1044, 3272, 3403, 1354. That prefix alone did not establish polarity, so the mapping was initially null. The subsequent 2026-11-18 metadata/source checks above verify polarity and source-local identity; the prefix-only record is retained as historical evidence.
 
 Both shipped YAMLs were loaded with `read_config`; every selected source root/file and named Parquet shard group was checked against the actual supplied locations. The follow-up `python -B -m unittest discover -s tests -v` passed **42 of 44 tests in 20.880s**, with the same two explicit symlink/CUDA skips. New regressions cover flat pre-extracted roots, empty archives only when extraction is disabled, prepared/source separation and published folder-name identity. Fixtures stayed inside repository-local test roots with `storage_root: data`; no supplied raw files or prepared outputs were written.
 
@@ -48,7 +147,7 @@ The shared configuration change is necessary for the data-path contract. Model a
 | Dataset | Verified from primary public sources | Still pending actual files |
 |---|---|---|
 | MiRAGeNews | Parquet fields `image`, `label`, `text`; `0=real`, `1=fake`; seven official named splits and their published counts | Inspect local released Parquet/image bytes and audit real counts/overlaps |
-| MM-Health | Card illustrates `id`, `text`, `image`, `label`, `source`; official evaluator expects source-group -> split -> article-list nesting and reads integer labels; original modality variants and example relative image paths are published | Actual JSON nesting/types, numeric label polarity, article identity scope, archive member roots, image pairing, full counts and overlaps |
+| MM-Health | Actual JSON confirms source-group -> split -> article-list nesting, numeric labels and source-local IDs; five raw references match official Task 1 classes; original modality variants/image counts are inspected | Full image existence/content audit, selected-image/multiple-image protocol equivalence and near-duplicate/content leakage |
 
 Primary sources: [MiRAGeNews card](https://huggingface.co/datasets/anson-huang/mirage-news/blob/main/README.md), [MM-Health card and files](https://huggingface.co/datasets/zzha6204/MM-Health/tree/main), and [official experiment code](https://github.com/grantzyr/MM-Health-Dataset/tree/35960d4a8ad9ca39c425c3f92476321d80d0a90b/src/main_experiments). Further retrieval evidence and source revisions are recorded in [SOURCE_AUDIT.md](SOURCE_AUDIT.md).
 
@@ -72,17 +171,17 @@ The published three-field schema has no sample ID. A deterministic normalized ID
 
 ### MM-Health Task 1 original/original
 
-This repository implements binary reliability classification only, with normalized classes `[reliable, unreliable]` (0 and 1 respectively). It selects **one** `text.original` and the YAML-selected index from `image.original` (`image_index: 0` by default). Nested variant mappings are required; a scalar value cannot silently bypass the requested variant. Missing variants, empty/malformed lists or out-of-range indices raise. The adapter retains the original article ID as both manifest `id` and `source_id`; integer IDs are stringified without replacing their value. Safe generated image filenames avoid treating article IDs as paths.
+This repository implements binary reliability classification only, with normalized classes `[reliable, unreliable]` (0 and 1 respectively). It selects **one** `text.original` and the YAML-selected index from `image.original` (`image_index: 0` by default). Nested variant mappings are required; a scalar value cannot silently bypass the requested variant. Missing variants, empty/malformed lists or out-of-range indices raise. The adapter uses canonical `(source_group,raw_id)` identities for manifest `id`/`source_id` and retains the exact raw value/type in `original_id`. Safe generated image filenames avoid treating article IDs as paths.
 
 Original/original targets original content. It does not reproduce the whole human/AI variant suite or the upstream evaluator's multiple-image input. Selecting the first image changes the evaluation unit relative to a multiple-image article protocol; this restriction is explicit, not an official full Task 1 reproduction claim.
 
-**No numeric raw label mapping has been certified.** The card illustrates reliability strings, while the official evaluator casts `article['label']` to int and orders predictions as `misinformation`, then `real_information`. That suggests an ordering opposite to the normalized class order here, but it is evidence about evaluator expectations rather than inspection of the released JSON. Therefore:
+**Numeric polarity is now verified for the inspected local release**, using the matched raw references and official examples listed above: raw0 is unreliable and raw1 reliable. The normalized class order is reversed. Therefore:
 
 - `raw_label_mapping: null` accepts explicit configured class-name strings and rejects numeric or boolean MM labels.
-- A numeric source label requires a deliberately configured mapping from **quoted source-label keys to class names**. For example, the syntax is a mapping such as `"0": <audited class name>`; no polarity is prefilled.
+- The shipped numeric source mapping uses **quoted source-label keys to class names**: `{"0": unreliable, "1": reliable}`. Clearing the mapping explicitly retains the strict rejection of numeric labels.
 - Unknown/missing/unmapped labels always raise. Neither text nor image contents are used to infer labels.
 
-The source parser accepts explicit split keys/fields and documented aliases such as `val -> validation`; it never creates split membership. Conflicting declarations, unknown record splits, missing fields/IDs, scalar/empty article entries and duplicate JSON keys raise. The complete source traversal location is stored as `source_metadata_path`, preserving outer source-group keys and original split keys without inventing a source dataset name. ID collisions across source groups remain errors until their true identity scope is audited; no silent namespace assumption is made.
+The source parser accepts explicit split keys/fields and documented aliases such as `val -> validation`; it never creates split membership. Conflicting declarations, unknown record splits, missing fields/IDs, scalar/empty article entries and duplicate JSON keys raise. The complete source traversal location is stored as `source_metadata_path`, preserving outer source-group keys and original split keys without inventing a source dataset name. The verified namespace is the explicit source group; cross-source raw-ID reuse is allowed, while repeating the same composite article key still fails.
 
 Published [few-shot code examples](https://github.com/grantzyr/MM-Health-Dataset/blob/35960d4a8ad9ca39c425c3f92476321d80d0a90b/src/llms/prompts/task1_few_shots_articles.py) use `human_data/Med-MMHL-merge/1452_1.jpg`, `human_data/MM-COVID19/16_36.jpg`, and `machine_data/image/ReCOVery/news-data-sd15/sd15_1601.jpg`. These examples establish reference shapes, **not** actual ZIP member roots or verified raw pairs. Exact references are resolved against YAML `image_search_roots`; different exact matches raise ambiguity. Basename fallback is disabled by default. If explicitly enabled, each fallback logs a warning and retains both the original reference and resolved path for audit; it cannot establish protocol verification.
 
@@ -105,7 +204,8 @@ Every raw/processed/log path derives from YAML. `data.root` must stay under `dat
 | `image_search_roots` | Explicit extraction roots, including roots accommodating a publisher-supplied archive prefix |
 | `allow_basename_fallback` | MM false; explicit warnings if enabled |
 | `pairing_protocol`, `text_variant`, `image_variant`, `image_index` | MM `single_variant`, `original`, `original`, 0 |
-| `raw_label_mapping` | MM null until actual source polarity is audited |
+| `raw_label_mapping` | MM `{"0": unreliable, "1": reliable}`, verified against raw records/official examples |
+| `allowed_test_pair_overlaps` | MiRAGeNews's two documented real test-pair overlaps only; empty for MM |
 | `metadata_read_chunk_bytes` | MM 65,536 bytes for visible metadata/archive I/O |
 | `max_smoke_metadata_bytes` | MM 1,048,576; larger metadata is refused when a sample limit is set |
 | `max_samples_per_split` | Null in both shipped YAMLs; temporary fixture YAMLs use 2 |
@@ -127,7 +227,7 @@ Each UTF-8 JSONL record contains:
 {"id":"source-article-id","text":"selected original text","image_path":"data/mm_health/prepared/images/train/train-0000000.jpg","label":1,"split":"train"}
 ```
 
-Required fields are a nonempty string `id`, nonempty text, an existing confined image path, integer class index and matching normalized split. Images must fully decode. MM records additionally retain `source_id`, `source`, `source_label`, `source_metadata_path`, `text_variant`, `image_variant`, `image_index`, `source_image_reference` and `source_image_path`. MiRAGeNews records retain `source_shard`, `source_row` and `source_label`.
+Required fields are a nonempty string `id`, nonempty text, an existing confined image path, integer class index and matching normalized split. Images must fully decode. New MM preparations additionally retain composite `source_id`, `source_group`, exact raw `original_id`, original `source`, `source_label`, `source_metadata_path`, `text_variant`, `image_variant`, `image_index`, `source_image_reference` and `source_image_path`. MiRAGeNews records retain `source_shard`, `source_row` and `source_label`.
 
 The current DataLoader returns `input_ids [B,L]`, `attention_mask [B,L]`, finite floating `pixel_values [B,3,H,W]`, integer `labels [B]` and an ID list. Token/image dimensions use existing YAML model preprocessing settings. The loader validates manifests before iteration, rejects unknown splits and image/manifest path escapes, and preserves the ID/text/image/label association. No model or training interface was changed.
 
@@ -137,7 +237,7 @@ The pipeline checks duplicate IDs, duplicate article IDs, invalid fields/labels,
 
 All required splits must be nonempty and validated before cross-split checks and JSONL publication. Existing manifests or nonempty image destinations cause an error before writes, protecting an earlier preparation. Each manifest is atomically replaced; publication across all files is not a single filesystem transaction. A failed fresh attempt can leave images without manifests. Inspect/remove only that failed attempt's artifacts or choose fresh versioned YAML paths before retrying. Official raw data and split files must remain intact.
 
-A deliberately disabled cross-split audit switch is an explicit protocol deviation and must be justified in the experiment record. Shipped switches remain strict. No benchmark overlap exception has been established by the fixture checks.
+A deliberately disabled cross-split audit switch is an explicit protocol deviation and must be justified in the experiment record. Shipped switches remain strict; only the explicitly listed real test-pair exception above is permitted and counted without altering membership.
 
 ## Local verification and pending real-data gate
 
@@ -165,4 +265,13 @@ Dependency metadata was checked without installation. Local PyTorch is `2.8.0+cp
 
 Final stdin-only `python -B -` checks imported all **16 package modules**, compiled every source/script/test in memory, reloaded both shipped YAMLs with their official splits and null sample limits, verified direct data API split rejection and original source traversal provenance, and checked documentation links/cleanup: **PASS**. No temporary scripts were retained.
 
-Before claiming real-data D1 completion, inspect actual source records and archive paths, verify numeric label polarity and original/original pairing, establish article identity scope and selected-image evaluation unit, and audit real split counts/overlaps on the intended server. Keep local image/sample inspections at 2?4 per split. Resolve the count discrepancy from metadata, preserve official membership, and document any overlap handling explicitly. **Real-data protocol verification remains pending.**
+Before claiming real-data D1 completion, finish image existence/content and
+near-duplicate auditing on the intended server, confirm the selected-image
+evaluation unit and report its restriction relative to multiple-image input.
+Numeric polarity/source-local identity are now established above, and the local
+metadata count is 5,776 article units; retain the documented discrepancy with
+34,746 advertised expanded units. Exact original-text overlap across MM splits
+remains a scientific concern even when composite IDs are unique. Keep local
+image/sample inspections at 2–4 per split, preserve official membership, and
+document every handling rule. **Full real-data/protocol validation remains
+pending; the metadata corrections do not certify benchmark reproduction.**

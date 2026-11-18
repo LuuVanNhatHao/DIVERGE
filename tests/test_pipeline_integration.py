@@ -104,6 +104,7 @@ class PipelineIntegrationTests(unittest.TestCase):
 
     def fixture(self):
         cfg=read_config(str(ROOT/'config'/'mirage_news.yaml'))
+        cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         cfg['project'].update(output_dir=str(self.root/'outputs'),run_name='connected-one-epoch',
                               seed=421,deterministic=True)
         cfg['data'].update(storage_root='data',root=str(self.root),raw_dir=str(self.root/'raw'),
@@ -115,10 +116,11 @@ class PipelineIntegrationTests(unittest.TestCase):
             embed_dim=16,metric_rank=8,subprototypes_per_class=2,image_size=16,text_max_length=8,
             gradient_checkpointing=False)
         cfg['training'].update(device='cpu',precision='fp32',epochs=1,batch_size=2,eval_batch_size=2,
-            accumulation_steps=2,num_workers=0,cpu_threads=1,persistent_workers=False,
+            accumulation_steps="auto",num_workers=0,cpu_threads=1,persistent_workers=False,
             use_fused_adamw=False,learning_rate=.001,head_learning_rate=.003,warmup_ratio=0.)
         # Every candidate differs from the default .5, making saved-threshold
         # restoration inspectable without changing predictions or test labels.
+        cfg['training'].update(batch_size='auto',eval_batch_size='auto',effective_batch_size=2,batch_size_candidates=[1,2])
         cfg['training']['threshold'].update(min=.55,max=.75,num_steps=3)
         cfg['logging'].update(tqdm=True,tqdm_mininterval=0.,log_every_steps=1)
         raw=Path(cfg['data']['parquet_dir']);raw.mkdir(parents=True)
