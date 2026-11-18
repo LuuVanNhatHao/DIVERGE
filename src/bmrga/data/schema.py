@@ -5,7 +5,7 @@ import json
 import logging
 from collections import Counter
 from PIL import Image
-from ..utils.config import path_of,dataset_path
+from ..utils.config import path_of,dataset_path,CLEAN_MM_PROTOCOL
 from ..utils.runtime import progress
 
 
@@ -32,8 +32,9 @@ def label_index(value,labels:list[str])->int:
 def allow_article_duplicate(previous:dict,row:dict,cfg:dict,split:str)->bool:
     """Retain distinct official MM articles, never ambiguous IDs or labels.
 
-    This explicit policy preserves same-source article sampling multiplicity
-    within a split. It does not permit cross-split leakage or infer labels.
+    Official mode preserves same-source article multiplicity. Explicit clean
+    mode can also retain distinct source collections in the winning split.
+    Neither policy permits cross-split leakage or infers labels.
     """
     data=cfg['data']
     if (data['dataset']!='mm_health'
@@ -43,10 +44,13 @@ def allow_article_duplicate(previous:dict,row:dict,cfg:dict,split:str)->bool:
             or type(previous.get('label')) is not int or type(row.get('label')) is not int
             or previous['label']!=row['label']):
         return False
-    source=previous.get('source_group')
-    if not isinstance(source,str) or not source.strip() or row.get('source_group')!=source:
+    clean=data.get('split_protocol','official')==CLEAN_MM_PROTOCOL
+    if not clean and previous.get('source_group')!=row.get('source_group'):
         return False
     for item in (previous,row):
+        source=item.get('source_group')
+        if not isinstance(source,str) or not source.strip():
+            return False
         original=item.get('original_id')
         if isinstance(original,bool) or not isinstance(original,(str,int)) or not str(original).strip():
             return False
@@ -56,7 +60,7 @@ def allow_article_duplicate(previous:dict,row:dict,cfg:dict,split:str)->bool:
     return previous['id']!=row['id']
 
 
-def validate_records(records:list[dict],cfg:dict,split:str)->None:
+def validate_records(records:list[dict],cfg:dict,split:str,*,require_protocol:bool=True)->None:
     if not records:raise ValueError(f'Empty split: {split}')
     logging.info('Validating %s: %d records, labels, identities and full image decode',split,len(records))
     seen=set();seen_pairs={};seen_sources=set();retained=0
@@ -69,6 +73,11 @@ def validate_records(records:list[dict],cfg:dict,split:str)->None:
         if row['id'] in seen:raise ValueError(f'{split}: duplicate record ID {row["id"]}')
         seen.add(row['id'])
         if row['split']!=split:raise ValueError(f'{split}: mismatched split at {row["id"]}: {row["split"]!r}')
+        if require_protocol and cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+            if row.get('data_protocol')!=CLEAN_MM_PROTOCOL or row.get('official_split')!=split:
+                raise ValueError(f'{split}: clean manifest provenance missing or changed at {row["id"]}')
+            if 'source_group' not in row or 'original_id' not in row:
+                raise ValueError(f'{split}: clean manifest requires original source/article identity at {row["id"]}')
         if not isinstance(row['text'],str) or not row['text'].strip():
             raise ValueError(f'{split}: empty text at {row["id"]}')
         if type(row['label']) is not int or not 0<=row['label']<len(cfg['data']['labels']):
@@ -95,6 +104,9 @@ def validate_records(records:list[dict],cfg:dict,split:str)->None:
         except (OSError,ValueError) as exc:
             raise ValueError(f'{split}: image cannot fully decode at {row["id"]}: {row["image_path"]}') from exc
         key=fingerprint(row)
+        if require_protocol and cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+            if row.get('pair_sha256')!=key:
+                raise ValueError(f'{split}: clean manifest pair fingerprint changed at {row["id"]}')
         if key in seen_pairs:
             previous=seen_pairs[key]
             if not allow_article_duplicate(previous,row,cfg,split):
@@ -126,8 +138,9 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->dict:
     source_ids={}
     accepted=Counter()
     retained={}
-    strict_mm=(cfg['data']['dataset']=='mm_health'
-               and cfg['data'].get('within_split_duplicates','error')=='retain_same_label_articles')
+    strict_mm=(cfg['data']['dataset']=='mm_health' and
+        (cfg['data'].get('within_split_duplicates','error')=='retain_same_label_articles'
+         or cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL))
     reject_sources=cfg['data']['reject_cross_split_source_ids'] or strict_mm
     allowed={frozenset(pair) for pair in cfg['data'].get('allowed_test_pair_overlaps',[])}
     tests=set(cfg['data']['test_splits'])
@@ -149,7 +162,10 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->dict:
                         raise ValueError(f'{split}: duplicate text+image sample at {previous_id!r} and {row["id"]!r}; labels={previous_label}/{row["label"]}')
                     group=retained.setdefault((split,key),{'split':split,'fingerprint':key,
                         'label':row['label'],'source_group':row['source_group'],
-                        'canonical_id':previous_id,'duplicate_ids':[]})
+                        'source_groups':[],'canonical_id':previous_id,'duplicate_ids':[]})
+                    group['source_groups']=sorted(set(group['source_groups'])|
+                        {previous_row['source_group'],row['source_group']})
+                    group['source_group']=(group['source_groups'][0] if len(group['source_groups'])==1 else None)
                     if row['id'] not in group['duplicate_ids']:
                         group['duplicate_ids'].append(row['id'])
                         logging.warning('Audited retained MM article duplicate within %s: %s / %s',split,group['canonical_id'],row['id'])
@@ -178,6 +194,7 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->dict:
     logging.info('Paired-content audit complete: %d retained same-split MM groups, %d additional article records',
                  len(duplicate_groups),retained_count)
     return {'dataset':cfg['data']['dataset'],
+            'data_protocol':cfg['data'].get('split_protocol','official'),
             'within_split_duplicates_policy':cfg['data'].get('within_split_duplicates','error'),
             'split_samples':{split:len(rows) for split,rows in manifests.items()},
             'within_split_duplicates':duplicate_groups,'retained_duplicate_records':retained_count,

@@ -46,6 +46,9 @@ class DataContractTests(unittest.TestCase):
 
     def config(self, dataset='mm_health'):
         cfg = read_config(str(ROOT / 'config' / f'{dataset}.yaml'))
+        # Historical strict-adapter cases remain official-mode regressions.
+        # Clean-protocol cases enable the separate mode explicitly.
+        if dataset=='mm_health':cfg['data']['split_protocol']='official'
         self.fixture_root(dataset)
         cfg['data'].update(
             storage_root='data',

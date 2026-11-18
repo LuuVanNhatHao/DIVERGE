@@ -5,7 +5,7 @@ from PIL import Image,ImageOps
 import torch
 from torch.utils.data import Dataset,DataLoader
 from ..utils.io import read_jsonl
-from ..utils.config import dataset_path,num_workers,validate_data_paths
+from ..utils.config import dataset_path,num_workers,validate_data_paths,CLEAN_MM_PROTOCOL
 from ..utils.runtime import worker_seed,resolve_device
 from .schema import label_index,validate_records
 
@@ -20,6 +20,9 @@ class ImageTextDataset(Dataset):
         manifest=dataset_path(cfg,str(dataset_path(cfg,cfg['data']['prepared_dir'])/f'{split}.jsonl'),f'{split} manifest')
         self.rows=read_jsonl(manifest)
         validate_records(self.rows,cfg,split)
+        if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+            from .cleaning import validate_clean_preparation
+            validate_clean_preparation(cfg,rows=self.rows,split=split)
 
     def __len__(self):return len(self.rows)
 

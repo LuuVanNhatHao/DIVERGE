@@ -35,7 +35,9 @@ python scripts/evaluate.py config/mirage_news.yaml
 ```
 
 Wait for each command to finish before starting the next. For MM-Health,
-substitute `config/mm_health.yaml` in the four stage commands. A compatible
+substitute `config/mm_health.yaml` in the four stage commands. That YAML now
+selects the explicitly authorized `clean_exact_pairs_v1` protocol, with run
+`clean_original_v1`; it is not an unchanged official-split result. A compatible
 preinstalled CUDA PyTorch satisfies requirements; there is no forced wheel
 pin/upgrade. Training never installs packages. An unsupported Python/CUDA stack
 fails before dataset/model loading with concrete diagnostics.
@@ -61,14 +63,57 @@ Their full contents and integrity remain to be checked by preparation. Lowercase
 not selected implicitly. All source/search/prepared/log paths in YAML remain
 inside the two explicitly selected dataset roots.
 
-MM preparation now targets `data/MM-Health/prepared_original_v2/`, preserving the
-previous incomplete `prepared/` attempt. Its explicit article-preservation policy
-logs and audits same-source/same-label content collisions at distinct article
-IDs within a split; it does not allow conflicting labels or cross-split leakage.
-The audit is saved as `integrity_report.yaml` after all integrity checks pass.
-Retry with `python scripts/prepare_data.py config/mm_health.yaml`; the raw data
-and earlier outputs do not need to be moved or deleted. See DATA_CONTRACT.md for
-the verified two-article example and the article-unit protocol interpretation.
+MM preparation now targets `data/MM-Health/prepared_clean_original_v1/`, preserving
+raw data and both earlier `prepared/` / `prepared_original_v2/` attempts. The
+user authorized this separate clean protocol after confirming that ReCOVery/237
+in train and MMCoVar/210 in validation share identical selected content.
+
+The YAML declares `split_protocol: clean_exact_pairs_v1` and
+`clean_split_priority: [test, validation, train]`. The cleaner inventories all
+selected records and groups exact full-text/processed-JPEG pairs. Every record
+in the highest-priority represented split is retained there; every lower-priority
+record in that group is excluded from the new manifests. No article is moved,
+and test membership is preserved. Labels do not determine priority; contradictory
+labels, reused canonical article IDs or an empty retained split stop preparation.
+Within-split article multiplicity remains explicit, including distinct valid
+source-qualified IDs from different source collections in clean mode.
+
+`cleaning_report.yaml` contains the input inventory, fingerprints, group and
+exclusion evidence, input/retained/excluded counts and class counts, and raw
+metadata SHA256. `integrity_report.yaml` records the final strict checks and
+`preparation_config.yaml` locks the selected protocol. Selection initially records
+`selection_complete`; final publication marks the report `complete` before the
+success snapshot. Retained rows carry `official_split`, `data_protocol` and
+`pair_sha256`; the loader checks completed audit/configuration provenance and
+retained ID/order/count/label/hash against inventory minus exclusions. Only
+newly generated excluded images inside this fresh preparation are removed;
+raw files and previous preparations are preserved. The checkpoint configuration
+and evaluation `data_protocol` field keep this run separate from official mode.
+Full retained counts and complete audit success remain unverified until the
+server preparation finishes; no counts are guessed from the first overlap.
+
+Run each stage separately from `/workspace/BMRGA`:
+
+```bash
+python scripts/prepare_data.py config/mm_health.yaml
+```
+
+```bash
+python scripts/train.py config/mm_health.yaml
+```
+
+```bash
+python scripts/evaluate.py config/mm_health.yaml
+```
+
+The resulting table is
+`outputs/mm_health/clean_original_v1/evaluation/summary.csv`. No new dependency
+installation or CLI argument is needed. The experiment still selects original
+text and the first original image, detects exact paired-content overlap only,
+and must not be presented as the official full variant/multiple-image benchmark.
+Explicit official mode remains strict; choose fresh YAML preparation/run
+destinations rather than reusing these clean manifests. See
+[DATA_CONTRACT.md](DATA_CONTRACT.md) for the complete protocol and evidence.
 
 The previously shipped `../data` paths resolved to `/workspace/data`; the failed
 server preparation created only its log under that other directory, then stopped
@@ -97,7 +142,7 @@ does not certify a complete dataset.
 1. Configure logging, seed/CPU policy and automatic CUDA/precision selection.
 2. Validate required packages and run tiny actual device kernels. Successful
    checks are cached within this process across prepare/train/evaluate stages.
-3. Prepare missing official splits, or reuse complete manifests only with a
+3. Prepare missing configured splits/protocol, or reuse complete manifests only with a
    matching preparation_config.yaml. A partial/different preparation fails
    rather than becoming a silent experiment change.
 4. Load configured pretrained encoders; calibrate startup microbatches on CUDA
@@ -214,3 +259,21 @@ missing artifacts, threshold corruption and foreign checkpoint/seed/mode.
 Full data, real pretrained execution, model-level CUDA performance and scientific
 comparisons remain unverified. The supplied real RTX 5090 log verifies only the
 package/import and tiny-device checks described above.
+
+The separately authorized MM clean protocol has additional bounded verification:
+`test_clean_protocol.py` ran 16 tests in 20.779s (OK), `test_data_contract.py`
+ran 33 in 26.558s (32 passed/one Windows symlink skip),
+`test_mm_duplicate_policy.py` ran seven in 14.318s (OK), `test_workflow.py` ran
+12 in 3.422s (OK), and `test_clean_training_integration.py` ran one in 16.848s
+(OK). Each command was `python -B -m unittest discover -s tests -p <file> -v`.
+Total: **69 cases, 68 passed and one platform skip**. Exact commands and
+coverage are recorded in [DATA_CONTRACT.md](DATA_CONTRACT.md).
+
+The connected case used only tiny raw fixtures (3/2/2 articles, retained 2/2/2),
+real local processors and tiny test encoders with real BMRGA geometry. It ran
+one CPU epoch/update and one evaluation pass, checking reports-before-summary,
+saved threshold/protocol and no-op checkpoint resume. No other epoch/test pass,
+pretrained weight download, dependency installation or full-data clean run was
+performed locally for this stage. Syntax/import and both-configuration checks
+passed; the real server's complete clean counts and GPU execution remain the
+next verification boundary.

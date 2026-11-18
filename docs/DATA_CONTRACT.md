@@ -1,6 +1,125 @@
 # Dataset contract and Task 1 verification
 
-## Confirmed MM train–validation content overlap, 2026-11-18
+## Authorized separate MM clean protocol, 2026-11-18
+
+After the confirmed cross-split collision documented below, the user explicitly
+selected a separate clean protocol so research can continue. This authorization
+changes only the derived MM membership protocol; raw metadata, images, article
+IDs, labels and original split declarations remain intact. MiRAGeNews keeps its
+existing configuration and official split behavior.
+
+Current MM YAML:
+
+```yaml
+project:
+  run_name: clean_original_v1
+data:
+  split_protocol: clean_exact_pairs_v1
+  clean_split_priority: [test, validation, train]
+  prepared_dir: data/MM-Health/prepared_clean_original_v1
+  image_dir: data/MM-Health/prepared_clean_original_v1/images
+  prepare_log: data/MM-Health/prepared_clean_original_v1/preparation.log
+```
+
+This is a separately named **exact-cross-split-clean original/original,
+first-image protocol**, not a reproduction of unchanged official membership,
+all human/AI variant combinations or the original multiple-image input.
+
+| Rule | Defined behavior |
+|---|---|
+| Inventory | Include every selected input article before exclusion; record canonical ID, original split, label and pair fingerprint. |
+| Exact pair | Hash length-delimited full UTF-8 text and the prepared JPEG bytes; preserve text case and whitespace. |
+| Priority | Test first, then validation, then train, as declared in YAML. |
+| Cross-split group | Keep every article already in the highest-priority represented split; exclude every lower-priority member from the new manifests. |
+| Membership | Never move a record to another split or rewrite a raw split; retained rows keep original ID, label and split. |
+| Test | Preserve all original test article memberships and order. |
+| Within-split repeats | Retain distinct valid article IDs with equal labels, including cross-source identities in clean mode; repeated inputs are not independent content units. |
+| Invalid records | Fail on contradictory labels or reused canonical article IDs across the complete input inventory, even if an offending row would otherwise be excluded. |
+| Empty results | Fail if any required split becomes empty. |
+| Final integrity | Keep cross-split content/source-ID checks enabled after cleaning; remaining leakage is an error. |
+
+Priority uses input identity and declared split, not prediction performance or
+the distribution of test labels. Labels are checked for contradictions rather
+than used to choose the winning split. Any later checkpoint/threshold selection
+continues to use the retained validation set only.
+
+Successful preparation saves `cleaning_report.yaml` alongside the final
+`integrity_report.yaml` and `preparation_config.yaml`. The cleaning audit records
+input inventory and pair fingerprints, cross-split groups, preserved IDs/splits,
+every excluded ID with its original split and reason, input/retained/excluded
+counts and class counts, and source metadata path/SHA256/byte count. Retained
+manifest rows carry `official_split`, `data_protocol` and `pair_sha256`
+provenance. Checkpoint configurations lock
+these data settings; evaluation identity, CSVs and manifest expose `data_protocol`.
+The selection audit initially has `status: selection_complete`; it becomes
+`complete` only after final strict cross-split checks and manifest/integrity
+publication, before the success configuration snapshot is saved. Clean data
+loading requires that complete report and matching data configuration snapshot,
+then verifies retained ID/order/count/label/hash against the input inventory
+minus exclusions. Tagged legacy rows or altered content cannot certify a clean
+preparation. Processed images generated for excluded rows in the fresh attempt
+are removed only from its confined image directory after selection audit;
+raw files and earlier failed/completed preparations remain protected.
+Audit class counts use normalized indices **0=reliable, 1=unreliable**; they
+must not be confused with the opposite raw numeric polarity documented below.
+
+The actual retained train/validation counts, exclusion count and full overlap
+inventory are unknown until full server preparation completes. Local fixtures
+cannot establish them. The supplied pre-clean counts of 4,154 / 463 / 1,159 must
+not be reused as purported clean train/validation counts. Test membership is
+preserved by the algorithm, but full server success still needs its own audit.
+
+An absent `split_protocol`, or explicit `official`, preserves the prior strict
+behavior. Official mode does not filter this overlap and still fails on it;
+select fresh output/run destinations when switching protocols. Clean results
+belong under `outputs/mm_health/clean_original_v1/` and must be identified as
+clean protocol in tables/papers. Published official scores are not directly
+comparable; rerun baselines on these exact cleaned manifests and report counts,
+fingerprints, source revision, seed, backbone and training budget. Near-duplicate,
+text-only/image-only and encoder-truncation/resizing equivalence are outside this
+exact full-text/prepared-image check.
+
+The existing one-YAML commands remain unchanged: run `prepare_data.py`, then
+`train.py`, then `evaluate.py` with `config/mm_health.yaml`. No local full-data
+preprocessing, encoder download or training is required to implement this mode.
+
+### Current bounded verification
+
+The implemented clean protocol passed these exact local commands:
+
+| Command | Actual outcome |
+|---|---|
+| `python -B -m unittest discover -s tests -p test_clean_protocol.py -v` | 16 tests in 20.779s, OK |
+| `python -B -m unittest discover -s tests -p test_data_contract.py -v` | 33 tests in 26.558s, OK; one Windows symlink-privilege skip |
+| `python -B -m unittest discover -s tests -p test_mm_duplicate_policy.py -v` | 7 tests in 14.318s, OK |
+| `python -B -m unittest discover -s tests -p test_workflow.py -v` | 12 tests in 3.422s, OK |
+| `python -B -m unittest discover -s tests -p test_clean_training_integration.py -v` | 1 test in 16.848s, OK |
+
+Combined: **69 cases, 68 passed and one platform skip**. Fixtures contain at
+most four records per split. Coverage includes all priority combinations,
+unchanged test membership/order, same-split cross-source retention, conflicting
+labels and reused IDs even in excluded rows, empty results, exact exclusion
+inventories/counts, raw/earlier-output protection, completed-audit/configuration
+requirements, content/provenance tampering and foreign-protocol result reuse.
+
+The connected case used three train/two validation/two test raw fixture articles,
+retained two per split, and exercised actual preparation, real local tokenizer
+and image processing, tiny test encoders with real BMRGA geometry, **one CPU
+training epoch/update**, validation classification report, best/last checkpoint
+protocol/threshold, a no-op resume preserving checkpoint bytes/history, and
+**one test pass** with report before CSV serialization. Summary, predictions
+and manifest retained `data_protocol` and the saved validation threshold. This
+was the only training epoch and evaluation pass for the stage; no pretrained
+weights or GPU operation was validated by it.
+
+Both YAMLs passed validation, and configuration comparison confirmed only the
+authorized MM protocol/priority, run name and three preparation paths changed.
+MiRAGeNews YAML, models, generic training runner and requirements stayed
+unchanged. All 47 Python files compiled in memory and 32 local documentation
+links resolved. These are engineering checks, not real-data clean counts,
+scientific MM scores or a guarantee against near-duplicate leakage.
+
+## Historical official-mode MM train–validation blocker, 2026-11-18
 
 The next supplied server run passed within-split validation for all 5,776
 articles, retaining three same-label content duplicates within train and two
@@ -22,14 +141,14 @@ with the server error; it is not a complete remote-file or overlap audit. The
 server stopped before finishing validation integrity and before the test
 cross-split audit, so the total number of cross-split overlaps remains unknown.
 
-This is a **scientific protocol blocker**, not a reason to extend same-split
+This remains a **scientific blocker for unchanged official membership**, not a reason to extend same-split
 retention across splits. No complete manifests/success snapshot were published
 by the failed run. Official memberships and strict rejection remain unchanged.
-A separately named clean protocol would require an explicit protocol decision,
-full server overlap inventory and excluded-ID audit; it must not be silently
-substituted for the original benchmark.
+The separately named clean protocol above was subsequently authorized by the
+user. It still requires a full server overlap inventory and excluded-ID audit;
+it must not be silently substituted for the original benchmark.
 
-## MM-Health article-content duplicates and versioned retry, 2026-11-18
+## Historical MM article-content duplicate retry, 2026-11-18
 
 The supplied full-server preprocessing parsed 5,776 article entries, then stopped
 while validating train: distinct source-qualified IDs `["MM-COVID19","4415"]`
@@ -66,7 +185,8 @@ Neither paper nor inspected official code/card states an explicit duplicate or
 cross-split leakage exception. The handling below is this repository's documented
 article-unit interpretation, not a claim of author-approved duplicate filtering.
 
-MM YAML explicitly sets `within_split_duplicates: retain_same_label_articles`.
+At this historical repair, MM YAML explicitly set
+`within_split_duplicates: retain_same_label_articles` in official mode.
 It retains a colliding pair only within one split, with equal labels, the same
 source group and distinct valid source-qualified article identities/provenance.
 Repeated IDs, conflicting labels and different-source collisions still fail.
@@ -85,8 +205,8 @@ The first-image original/original restriction remains explicit. The upstream
 evaluator passes the selected full image list; retaining official article entries
 does not establish equivalence to its multiple-image or human/AI variant suite.
 
-The failed attempt left images in the old `prepared/` destination. MM YAML now
-uses fresh `data/MM-Health/prepared_original_v2` for manifests, images, preparation
+The failed attempt left images in the old `prepared/` destination. That MM retry
+used fresh `data/MM-Health/prepared_original_v2` for manifests, images, preparation
 log and integrity report. The old incomplete output and raw data are preserved;
 the overwrite guard remains active. After updating, run the same one-YAML command
 `python scripts/prepare_data.py config/mm_health.yaml`. Successful complete MM
@@ -124,13 +244,14 @@ root. The supplied server listing places the raw folders at:
 | Dataset | Current input root | Current processed root |
 |---|---|---|
 | MiRAGeNews | `/workspace/BMRGA/data/Mirage-news` | `/workspace/BMRGA/data/Mirage-news/prepared` |
-| MM-Health | `/workspace/BMRGA/data/MM-Health` | `/workspace/BMRGA/data/MM-Health/prepared_original_v2` |
+| MM-Health clean | `/workspace/BMRGA/data/MM-Health` | `/workspace/BMRGA/data/MM-Health/prepared_clean_original_v1` |
 
 Every associated raw, Parquet/JSON, image-search and preparation-log setting uses
 these same confined dataset roots. The additional lowercase folders shown by
 `ls` are not automatically selected or merged. No raw file has been moved,
-renamed or deleted for this correction, and no official split membership or
-label mapping changes.
+renamed or deleted for this path correction. The explicitly authorized MM clean
+derived-membership changes are defined above; raw split declarations and label
+mapping remain unchanged.
 
 Previously, `../data` resolved to `/workspace/data`; the user's failing run found
 only a newly created `prepared/` directory there and no training Parquet shards.
@@ -245,8 +366,13 @@ be reused as a full dataset. Missing/mismatched snapshots require an explicit
 fresh preparation; old user data and research outputs are not deleted.
 
 Manually supplied legacy normalized fixtures with a nonempty `source_id` remain
-readable; if new `source_group`/`original_id` provenance is present, identity must
-match both fields. Existing preparations should be rebuilt into fresh YAML paths
+readable in official mode; if `source_group`/`original_id` provenance is present,
+identity must match both fields. Clean manifests require valid original
+source/article identity plus `data_protocol: clean_exact_pairs_v1`, an
+`official_split` matching the retained split and a matching `pair_sha256`;
+the loader additionally checks the completed audit/configuration snapshot.
+They cannot silently inherit
+legacy manifests without clean provenance. Existing preparations should be rebuilt into fresh YAML paths
 for the source-local identity contract, rather than silently rewriting IDs in
 place. The original/original **first-image** protocol is still restricted and
 does not reproduce full multiple-image/variant evaluation. Exact original-text
@@ -348,7 +474,7 @@ Every raw/processed/log path derives from YAML. `data.root` must stay under `dat
 |---|---|
 | `storage_root` | `data`, the repository-local storage directory |
 | `root`, `raw_dir`, `prepared_dir`, `image_dir` | Dataset-specific paths in each YAML; raw files are directly under the supplied dataset root |
-| `prepare_log` | Inside the YAML prepared directory; MiRAGeNews uses `prepared/`, MM retry uses `prepared_original_v2/` |
+| `prepare_log` | Inside the YAML prepared directory; MiRAGeNews uses `prepared/`, MM clean uses `prepared_clean_original_v1/` |
 | `parquet_dir` | `data/Mirage-news`, no implicit directory search |
 | `parquet_batch_size` | MiRAGeNews 32; reduced by smoke sample limit |
 | `raw_json` | `data/MM-Health/train_test_splited_data.json` |
@@ -359,7 +485,9 @@ Every raw/processed/log path derives from YAML. `data.root` must stay under `dat
 | `pairing_protocol`, `text_variant`, `image_variant`, `image_index` | MM `single_variant`, `original`, `original`, 0 |
 | `raw_label_mapping` | MM `{"0": unreliable, "1": reliable}`, verified against raw records/official examples |
 | `allowed_test_pair_overlaps` | MiRAGeNews's two documented real test-pair overlaps only; empty for MM |
-| `within_split_duplicates` | Absent means `error`; MM explicitly retains same-source/same-label distinct official article identities, with an integrity audit |
+| `within_split_duplicates` | Absent means `error`; official MM retains same-source/same-label distinct IDs; clean mode also retains valid cross-source IDs within the winning split, with audit |
+| `split_protocol` | Absent/`official`: preserve membership and reject unapproved leakage; MM YAML selects `clean_exact_pairs_v1` |
+| `clean_split_priority` | `[test, validation, train]` for the supported clean protocol |
 | `metadata_read_chunk_bytes` | MM 65,536 bytes for visible metadata/archive I/O |
 | `max_smoke_metadata_bytes` | MM 1,048,576; larger metadata is refused when a sample limit is set |
 | `max_samples_per_split` | Null in both shipped YAMLs; temporary fixture YAMLs use 2 |
@@ -387,7 +515,7 @@ The current DataLoader returns `input_ids [B,L]`, `attention_mask [B,L]`, finite
 
 ## Integrity and publication
 
-The pipeline checks duplicate IDs, duplicate article IDs, invalid fields/labels, missing/unreadable images, exact paired-content duplicates within a split, and paired-content/article leakage across splits. Hashes use length-delimited exact UTF-8 text plus prepared image bytes, preserving text case/whitespace. This is exact-content checking, not semantic deduplication. Same-split exact pairs raise by default; only the explicit MM same-source/same-label distinct-article policy above retains them with visible serialized audit. No row is silently skipped or deduplicated to make a benchmark pass.
+The pipeline checks duplicate IDs, duplicate article IDs, invalid fields/labels, missing/unreadable images, exact paired-content duplicates within a split, and paired-content/article leakage across splits. Hashes use length-delimited exact UTF-8 text plus prepared image bytes, preserving text case/whitespace. This is exact-content checking, not semantic deduplication. Same-split exact pairs raise by default; explicit MM article retention and the separately authorized clean protocol are described above. Clean exclusions have serialized IDs/reasons and final leakage checks remain strict. No row is silently skipped or deduplicated to make a benchmark pass.
 
 All required splits must be nonempty and validated before cross-split checks and JSONL publication. Existing manifests or nonempty image destinations cause an error before writes, protecting an earlier preparation. Each manifest is atomically replaced; publication across all files is not a single filesystem transaction. A failed fresh attempt can leave images without manifests. Inspect/remove only that failed attempt's artifacts or choose fresh versioned YAML paths before retrying. Official raw data and split files must remain intact.
 

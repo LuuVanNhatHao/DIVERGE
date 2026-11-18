@@ -134,6 +134,7 @@ def evaluate(cfg, *, batches, load_checkpoint):
     device=resolve_device(cfg)
     versions=environment_identity(device)
     identity={'project':cfg['project']['name'],'dataset':cfg['data']['dataset'],
+              'data_protocol':cfg['data'].get('split_protocol','official'),
               'run_name':cfg['project']['run_name'],'seed':cfg['project']['seed'],
               'comparison_id':comparison_identity(cfg),
               'geometry_mode':cfg['model']['geometry_mode'],'checkpoint':str(path),

@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+CLEAN_MM_PROTOCOL = 'clean_exact_pairs_v1'
 
 OFFICIAL_SPLITS = {
     'mirage_news': ['train', 'validation', 'test1_nyt_mj', 'test2_bbc_dalle',
@@ -206,9 +207,30 @@ def dataset_path(cfg: dict, value: str, description: str = 'path') -> Path:
     return resolved
 
 
+def validate_split_protocol(cfg:dict)->None:
+    """The clean protocol is explicit, MM-only and keeps test membership fixed."""
+    data=cfg['data']
+    protocol=data.get('split_protocol','official')
+    if protocol not in ('official',CLEAN_MM_PROTOCOL):
+        raise ValueError('data.split_protocol must be official or clean_exact_pairs_v1')
+    if protocol=='official':
+        return
+    if data['dataset']!='mm_health':
+        raise ValueError('The clean split protocol is supported for MM-Health only')
+    if data.get('clean_split_priority')!=['test','validation','train']:
+        raise ValueError('Clean split priority must be exactly [test, validation, train]')
+    if any(data.get(key) is not True for key in ('reject_cross_split_duplicates','reject_cross_split_source_ids')):
+        raise ValueError('The clean protocol requires strict cross-split content and source-ID checks')
+    if data.get('within_split_duplicates')!='retain_same_label_articles':
+        raise ValueError('The clean protocol preserves distinct same-label articles within a retained split')
+    if data.get('auto_extract_archives') is not False:
+        raise ValueError('The clean protocol requires pre-extracted raw files; automatic raw extraction is disabled')
+
+
 def validate_data_paths(cfg: dict) -> None:
     """Check all configured preprocessing paths before any writes or extraction."""
     data = cfg['data']
+    validate_split_protocol(cfg)
     official = OFFICIAL_SPLITS.get(data['dataset'])
     if official is None or data['required_splits'] != official or data['test_splits'] != official[2:]:
         raise ValueError('Dataset adapters require the exact official split lists and order')

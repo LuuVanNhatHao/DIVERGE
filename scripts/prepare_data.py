@@ -17,8 +17,9 @@ def main(config_path:str):
     log_path.parent.mkdir(parents=True,exist_ok=True)
     logging.basicConfig(level=logging.INFO,format='%(asctime)s | %(levelname)s | %(message)s',
                         handlers=[logging.StreamHandler(),logging.FileHandler(log_path,encoding='utf8')],force=True)
-    log('PREPROCESS dataset=%s | sample_limit=%s | log=%s',
-        cfg['data']['dataset'],cfg['data']['max_samples_per_split'],log_path)
+    log('PREPROCESS dataset=%s | protocol=%s | sample_limit=%s | log=%s',
+        cfg['data']['dataset'],cfg['data'].get('split_protocol','official'),
+        cfg['data']['max_samples_per_split'],log_path)
     records=prepare_dataset(cfg)
     log('Preprocessing COMPLETE: %s',{k:len(v) for k,v in records.items()})
     for split,rows in records.items():

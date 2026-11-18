@@ -1,17 +1,19 @@
 """Official-data adapters. Never infer missing labels or manufacture test splits."""
 from __future__ import annotations
 import io
+import hashlib
 import json
 import logging
 import os
 import stat
 import zipfile
 import zlib
+import yaml
 from collections import deque
 from pathlib import Path,PureWindowsPath
 from tempfile import NamedTemporaryFile
 from PIL import Image,ImageOps
-from ..utils.config import dataset_path,validate_data_paths
+from ..utils.config import dataset_path,validate_data_paths,CLEAN_MM_PROTOCOL
 from ..utils.io import write_jsonl,dump_yaml
 from ..utils.runtime import progress
 from .schema import label_index,validate_records,cross_split_check,mm_article_identity
@@ -255,8 +257,10 @@ def prepare_mm_health(cfg:dict)->dict[str,list[dict]]:
     with source.open('rb') as handle, progress(None,cfg,total=source.stat().st_size,desc='Parse metadata bytes',unit='B',unit_scale=True) as bar:
         for chunk in iter(lambda:handle.read(cfg['data']['metadata_read_chunk_bytes']),b''):
             chunks.append(chunk);bar.update(len(chunk))
-    content=json.loads(b''.join(chunks),object_pairs_hook=unique_object)
-    del chunks
+    metadata_bytes=b''.join(chunks)
+    metadata_sha256=hashlib.sha256(metadata_bytes).hexdigest()
+    content=json.loads(metadata_bytes,object_pairs_hook=unique_object)
+    del chunks,metadata_bytes
     extracted=dataset_path(cfg,cfg['data']['extracted_image_root'])
     by_basename={}
     logging.info('MM-Health pairing=%s, text=%s, image=%s, image_index=%s; this is a restricted protocol',
@@ -300,8 +304,32 @@ def prepare_mm_health(cfg:dict)->dict[str,list[dict]]:
                            'source_image_path':str(image_source)})
         if maximum and all(len(rows)>=maximum for rows in out.values()):break
     for split,rows in out.items():
-        validate_records(rows,cfg,split)
+        # These are the complete official inputs, before clean protocol tags
+        # and exclusions are constructed; all ordinary validation stays active.
+        validate_records(rows,cfg,split,require_protocol=False)
         logging.info('Prepared MM-Health %s: %d samples',split,len(rows))
+    if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+        from .cleaning import clean_mm_splits
+        out,audit=clean_mm_splits(out,cfg)
+        audit['source_metadata']={'path':str(source),'sha256':metadata_sha256,
+                                  'bytes':source.stat().st_size}
+        audit['status']='selection_complete'
+        # Persist the exhaustive selection audit before removing only images
+        # generated for excluded rows by this fresh, guarded preparation.
+        report=dataset_path(cfg,str(dataset_path(cfg,cfg['data']['prepared_dir'])/'cleaning_report.yaml'))
+        logging.info('Saving clean input inventory, exclusion IDs/reasons and class counts: %s',report)
+        dump_yaml(report,audit)
+        kept_images={dataset_path(cfg,row['image_path']) for rows in out.values() for row in rows}
+        image_root=dataset_path(cfg,cfg['data']['image_dir'])
+        for exclusion in progress(audit['exclusions'],cfg,desc='Remove excluded generated images',unit='image'):
+            image=dataset_path(cfg,exclusion['processed_image_path'],'excluded generated image')
+            if not image.is_relative_to(image_root) or image==image_root:
+                raise ValueError(f'Excluded image must remain in this preparation image directory: {image}')
+            if image not in kept_images:
+                image.unlink()
+        for split,rows in out.items():
+            validate_records(rows,cfg,split)
+            logging.info('Clean MM-Health %s retained: %d samples',split,len(rows))
     return out
 
 
@@ -324,6 +352,16 @@ def prepare_dataset(cfg:dict)->dict[str,list[dict]]:
         write_jsonl(prepared/f'{split}.jsonl',progress(rows,cfg,desc=f'Write manifest {split}',unit='row',leave=False))
     dump_yaml(prepared/'integrity_report.yaml',integrity)
     logging.info('Saved paired-content integrity audit: %s',prepared/'integrity_report.yaml')
+    if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+        report=prepared/'cleaning_report.yaml'
+        audit=yaml.safe_load(report.read_text(encoding='utf8'))
+        if (not isinstance(audit,dict) or audit.get('status')!='selection_complete'
+                or audit.get('data_protocol')!=CLEAN_MM_PROTOCOL
+                or audit.get('retained_counts')!={split:len(rows) for split,rows in result.items()}):
+            raise ValueError('Clean selection report does not match the validated manifests')
+        audit['status']='complete'
+        dump_yaml(report,audit)
+        logging.info('Clean report finalized after strict retained-split audit: %s',report)
     dump_yaml(prepared/'preparation_config.yaml',{'data':cfg['data']})
     logging.info('Saved preparation configuration for safe reuse: %s',prepared/'preparation_config.yaml')
     return result

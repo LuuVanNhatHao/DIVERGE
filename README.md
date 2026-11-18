@@ -25,7 +25,7 @@ python -m pip install -r requirements.txt
 python scripts/check_env.py config/mirage_news.yaml
 ```
 
-2. Prepare the official splits:
+2. Prepare the configured dataset splits:
 
 ```bash
 python scripts/prepare_data.py config/mirage_news.yaml
@@ -44,7 +44,10 @@ python scripts/evaluate.py config/mirage_news.yaml
 ```
 
 For MM-Health, replace `config/mirage_news.yaml` with `config/mm_health.yaml`
-in each stage. Compatible installed CUDA PyTorch is retained; these commands do
+in each stage. Its current YAML selects the separately authorized
+`clean_exact_pairs_v1` protocol and run `clean_original_v1`; see the data contract
+below before comparing results with the official benchmark. Compatible
+installed CUDA PyTorch is retained; these commands do
 not create a virtual environment or replace PyTorch during training.
 
 The optional combined workflow remains available:
@@ -101,8 +104,8 @@ Paths are repository-relative and come from YAML. Current defaults use the
 ```
 
 Both YAMLs set `data.storage_root: data`; MiRAGeNews outputs use `prepared/`,
-while the MM retry uses `prepared_original_v2/` to preserve an earlier incomplete
-preparation. The published folder spellings
+while MM clean outputs use `prepared_clean_original_v1/`. Earlier MM
+`prepared/` and `prepared_original_v2/` attempts remain intact. The published folder spellings
 `Mirage-news` and `MM-Health` are explicit. Other extracted directories such as
 `mirage_news` and `mm_health` are not automatically selected or merged.
 
@@ -123,10 +126,30 @@ Normalized classes remain `[reliable, unreliable]`. Source-local article IDs use
 collision-safe `(source,id)` identities while retaining the exact original ID.
 The current original/original, first-image protocol is a restricted experiment,
 not the complete official multiple-image/variant protocol.
-Distinct same-source MM article IDs with identical selected content and equal
-labels are retained within their original split under the explicit YAML policy,
-with warnings and `integrity_report.yaml`. Conflicting labels, repeated IDs and
-MM cross-split leakage remain errors.
+After a confirmed train/validation content overlap, the user authorized a
+separate MM clean protocol. Exact pairs are grouped by full original text and
+processed JPEG bytes; the fixed priority is **test, validation, train**. All
+articles in the highest-priority represented split remain; matching articles in
+lower-priority splits are excluded from the new manifests, never moved. Raw
+metadata/images and the official split lists are preserved. Test membership is
+unchanged; cleaned train/validation counts are determined by the server audit.
+
+`cleaning_report.yaml` records the input inventory, pair fingerprints,
+cross-split groups, retained/excluded counts and classes, excluded IDs/reasons,
+kept IDs/splits, and source metadata SHA256. Conflicting labels, reused article
+IDs and empty retained splits fail explicitly. Same-split article multiplicity
+is retained, including valid source-qualified cross-source IDs in clean mode.
+Final leakage checks remain enabled. Clean loading requires a completed audit,
+matching preparation snapshot and retained ID/order/label/content hashes; raw
+or old manifests cannot be relabeled as clean. Evaluation CSVs/manifests identify
+`data_protocol`, and the results go to
+`outputs/mm_health/clean_original_v1/evaluation/summary.csv`.
+
+This is an exact-cross-split-clean, original/original first-image experiment,
+not the unchanged official benchmark or a near-duplicate audit. Report this
+protocol explicitly and rerun comparison baselines under it. Explicit
+`split_protocol: official` keeps the previous strict behavior and requires fresh
+preparation/run destinations; it does not permit the confirmed overlap.
 
 See [DATA_CONTRACT](docs/DATA_CONTRACT.md) for evidence and remaining data risks.
 A tiny smoke preparation must use its own paths: setting a sample limit does not

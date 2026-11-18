@@ -1,6 +1,93 @@
 # Implementation status and scientific honesty (v0.1)
 
-## MM-Health scientific protocol blocker confirmed, 2026-11-18
+## User-authorized separate MM clean protocol, 2026-11-18
+
+The user chose a separately named clean protocol after the confirmed overlap
+between ReCOVery/237 in train and MMCoVar/210 in validation. The MM YAML now
+selects `data.split_protocol: clean_exact_pairs_v1`, priority
+`[test, validation, train]`, preparation root
+`data/MM-Health/prepared_clean_original_v1` and run name `clean_original_v1`.
+Raw files and both earlier incomplete preparations remain intact. MiRAGeNews
+configuration and completed results are unaffected.
+
+The cleaner inventories all selected input articles, groups exact full-text and
+processed-JPEG pairs, retains every member in the highest-priority represented
+split and excludes lower-priority members only from new manifests. No article
+is moved, relabeled or removed from raw metadata; all test memberships remain.
+Same-split article multiplicity is retained, including valid cross-source IDs
+in clean mode. Contradictory labels and reused canonical source/article IDs fail
+across the complete input before exclusion; an empty retained split also fails.
+Final strict content/source-ID leakage checks remain enabled.
+
+`cleaning_report.yaml` records inventory/fingerprints, group decisions, excluded
+IDs/reasons and kept IDs/splits, original/retained/excluded counts and class
+counts, and source metadata path/SHA256/byte count. Retained rows identify
+`official_split`, `data_protocol` and `pair_sha256`. The loader requires a
+matching configuration snapshot and completed cleaning report, then verifies
+retained ID/order/count/label/content hash against input inventory minus
+exclusions. The report becomes complete only after final integrity/manifest
+publication; generated excluded images are removed only within this fresh
+preparation image directory. Raw/older preparations stay protected. Saved
+configurations and evaluation identity/CSV/manifest
+provenance distinguish clean results. The scientific output location is
+`outputs/mm_health/clean_original_v1/evaluation/summary.csv`.
+
+Run separately from the repo root, waiting for each stage to finish:
+
+```bash
+python scripts/prepare_data.py config/mm_health.yaml
+```
+
+```bash
+python scripts/train.py config/mm_health.yaml
+```
+
+```bash
+python scripts/evaluate.py config/mm_health.yaml
+```
+
+No dependency installation or extra CLI arguments are needed. Full server
+preparation and the resulting clean counts/exclusions remain unverified until
+that command finishes; no full-data clean run or MM scientific metric is claimed
+here. This mode removes exact cross-split paired-content overlap only and still
+uses original/original first-image pairing. It does not certify near-duplicate
+freedom or reproduce the complete official variant/multiple-image benchmark.
+Compare baselines on the same clean manifests rather than calling these results
+directly comparable to published unchanged-official scores. The official mode
+still rejects the overlap below; its blocker is historical evidence motivating
+the user's explicit choice, not permission to disable integrity checks.
+
+Current implementation verification: **69 cases, 68 passed, one Windows symlink
+privilege skip** across the five suites listed below. No dependency was
+installed. Fixtures stayed at four or fewer records per split; the connected
+CPU case ran the stage's only epoch/update and only test pass.
+
+| Exact command | Actual outcome |
+|---|---|
+| `python -B -m unittest discover -s tests -p test_clean_protocol.py -v` | 16 tests, 20.779s, OK |
+| `python -B -m unittest discover -s tests -p test_data_contract.py -v` | 33 tests, 26.558s, OK (one Windows symlink skip) |
+| `python -B -m unittest discover -s tests -p test_mm_duplicate_policy.py -v` | 7 tests, 14.318s, OK |
+| `python -B -m unittest discover -s tests -p test_workflow.py -v` | 12 tests, 3.422s, OK |
+| `python -B -m unittest discover -s tests -p test_clean_training_integration.py -v` | 1 test, 16.848s, OK |
+
+The connected clean flow reduced fixture counts 3/2/2 to 2/2/2, loaded real
+local tokenizer/image processors, used tiny test encoders with actual BMRGA
+geometry, trained one epoch, printed the validation report, saved protocol and
+threshold in best/last checkpoints, preserved bytes/history on no-op resume,
+and printed the test report before writing protocol-attributed CSVs/manifest.
+Other checks cover exclusion priority and full inventory, conflicting labels
+and IDs before filtering, test membership/order, completed-audit loading,
+tampered provenance/content and foreign-protocol result reuse. This is CPU
+fixture verification, not real pretrained/GPU or full-data validation.
+
+Configuration equality checks found only the authorized MM data settings, run
+name and three preparation destinations changed. MiRAGeNews configuration,
+models, generic training runner and requirements are unchanged. All 47 Python
+files compiled in memory and 32 local documentation links passed. Full server
+clean preparation, retained counts, training/evaluation metrics and matched
+baseline comparisons remain pending.
+
+## Historical MM official-membership blocker, 2026-11-18
 
 The supplied second MM run completed within-split validation on all 5,776
 articles but failed cross-split validation: `["MMCoVar","210"]` in validation

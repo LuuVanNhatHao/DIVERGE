@@ -3,17 +3,19 @@ project:
   seed: 42
   deterministic: false
   output_dir: outputs/mm_health
-  run_name: main
+  run_name: clean_original_v1
 
 data:
   dataset: mm_health
   storage_root: data
   root: data/MM-Health
   raw_dir: data/MM-Health
-  # Fresh destination preserves images from the earlier interrupted preparation.
-  prepared_dir: data/MM-Health/prepared_original_v2
-  image_dir: data/MM-Health/prepared_original_v2/images
-  prepare_log: data/MM-Health/prepared_original_v2/preparation.log
+  # Separate research protocol explicitly authorized after official-split leakage.
+  split_protocol: clean_exact_pairs_v1
+  clean_split_priority: [test, validation, train]
+  prepared_dir: data/MM-Health/prepared_clean_original_v1
+  image_dir: data/MM-Health/prepared_clean_original_v1/images
+  prepare_log: data/MM-Health/prepared_clean_original_v1/preparation.log
   # Metadata and already extracted human_data/machine_data live in this dataset root.
   labels: [reliable, unreliable]
   positive_label: 1
@@ -23,8 +25,8 @@ data:
   allowed_test_pair_overlaps: []
   reject_cross_split_duplicates: true
   reject_cross_split_source_ids: true
-  # Official units are articles: retain distinct same-source IDs with equal labels.
-  # Warn and serialize duplicate groups; cross-split leakage remains an error.
+  # Retain distinct same-label articles within the winning original split.
+  # Exclude cross-split copies by declared priority, then run strict checks again.
   within_split_duplicates: retain_same_label_articles
   # Restricted one-pair protocol; NOT the full official Task 1 protocol.
   pairing_protocol: single_variant

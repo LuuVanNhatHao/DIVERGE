@@ -27,6 +27,7 @@ from bmrga.engine.checkpoint import checkpoint_payload,environment_identity
 from bmrga.engine.metrics import report_and_metrics
 from bmrga.utils.config import read_config,validate_evaluation_settings
 from bmrga.utils.io import save_torch,write_csv
+from bmrga.data.prepare import prepare_dataset
 import test_training_engine as training_fixtures
 
 FixtureNetwork=training_fixtures.FixtureNetwork
@@ -79,15 +80,26 @@ class EvaluationTests(unittest.TestCase):
         cfg['training'].update(device='cpu',precision='fp32',epochs=1,batch_size=2,eval_batch_size=2,accumulation_steps=2,
                                num_workers=0,cpu_threads=1,persistent_workers=False,use_fused_adamw=False)
         cfg['logging'].update(tqdm=True,tqdm_mininterval=0.,log_every_steps=1)
-        for split in cfg['data']['required_splits']:
+        mm_content={'fixture':{}}
+        for split_index,split in enumerate(cfg['data']['required_splits']):
             rows=[]
             for index in range(2):
-                path=prepared/'images'/split/f'{index}.jpg';path.parent.mkdir(parents=True,exist_ok=True)
-                Image.new('RGB',(12,12),(50+index*70,80,120)).save(path)
-                rows.append({'id':f'{split}-{index}','text':f'article {index} real',
-                             'image_path':str(path),'label':index,'split':split})
-                if dataset=='mm_health': rows[-1]['source_id']=rows[-1]['id']
-            (prepared/f'{split}.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows),encoding='utf8')
+                image_root=raw if dataset=='mm_health' else prepared
+                path=image_root/'images'/split/f'{index}.jpg';path.parent.mkdir(parents=True,exist_ok=True)
+                Image.new('RGB',(12,12),(50+index*70,80+(split_index*10 if dataset=='mm_health' else 0),120)).save(path)
+                if dataset=='mm_health':
+                    rows.append({'id':f'{split}-{index}','source':'fixture',
+                        'text':{'original':f'{split} article {index} real'},
+                        'image':{'original':[str(path)]},'label':cfg['data']['labels'][index]})
+                else:
+                    rows.append({'id':f'{split}-{index}','text':f'article {index} real',
+                                 'image_path':str(path),'label':index,'split':split})
+            if dataset=='mm_health':mm_content['fixture'][split]=rows
+            else:(prepared/f'{split}.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows),encoding='utf8')
+        if dataset=='mm_health':
+            Path(cfg['data']['raw_json']).write_text(json.dumps(mm_content),encoding='utf8')
+            with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                prepare_dataset(cfg)
         torch.manual_seed(13)
         model=FixtureNetwork(cfg)
         with torch.no_grad():
@@ -189,6 +201,8 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual([row['split'] for row in result['summary']],['test'])
         self.assertEqual(result['summary'][0]['threshold'],.73)
         self.assertEqual(result['summary'][0]['dataset'],'mm_health')
+        self.assertEqual(result['summary'][0]['data_protocol'],'clean_exact_pairs_v1')
+        self.assertEqual(result['manifest']['identity']['data_protocol'],'clean_exact_pairs_v1')
         self.assertTrue((run/'evaluation'/'summary.csv').is_file())
 
     def test_inference_mismatches_fail_before_loading_encoders_or_writing_results(self):

@@ -215,6 +215,27 @@ class WorkflowTests(unittest.TestCase):
                 workflow.run(self.cfg)
         evaluate.assert_not_called()
 
+    def test_evaluation_from_another_data_protocol_cannot_be_reused(self):
+        checkpoint,destination,manifest=self.complete_evaluation()
+        manifest['identity']['data_protocol']='clean_exact_pairs_v1'
+        (destination/'evaluation_manifest.yaml').write_text(yaml.safe_dump(manifest),encoding='utf8')
+        _,_,_,_,evaluate=self.boundaries()
+        with patch('bmrga.engine.runner._safe_load',return_value=checkpoint),self.assertRaises(FileExistsError):
+            workflow.run(self.cfg)
+        evaluate.assert_not_called()
+
+    def test_summary_from_another_data_protocol_cannot_be_reused(self):
+        checkpoint,destination,manifest=self.complete_evaluation()
+        with (destination/'summary.csv').open('w',encoding='utf8',newline='') as handle:
+            writer=csv.DictWriter(handle,fieldnames=['split','checkpoint_sha256','threshold','data_protocol'])
+            writer.writeheader()
+            writer.writerows({'split':split,'checkpoint_sha256':manifest['identity']['checkpoint_sha256'],
+                'threshold':.73,'data_protocol':'clean_exact_pairs_v1'} for split in self.cfg['data']['test_splits'])
+        _,_,_,_,evaluate=self.boundaries()
+        with patch('bmrga.engine.runner._safe_load',return_value=checkpoint),self.assertRaisesRegex(FileExistsError,'summary provenance differs'):
+            workflow.run(self.cfg)
+        evaluate.assert_not_called()
+
 
 if __name__=='__main__':
     unittest.main(verbosity=2)

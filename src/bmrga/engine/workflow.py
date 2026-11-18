@@ -7,7 +7,7 @@ import csv
 import yaml
 
 from ..data.prepare import prepare_dataset
-from ..utils.config import dataset_path,output_dir
+from ..utils.config import dataset_path,output_dir,CLEAN_MM_PROTOCOL
 from ..utils.runtime import init_runtime
 from ..utils.environment import preflight
 from ..utils.io import read_jsonl
@@ -30,6 +30,9 @@ def run(cfg):
         saved=yaml.safe_load(snapshot.read_text(encoding='utf8'))
         if not isinstance(saved,dict) or saved.get('data')!=cfg['data']:
             raise ValueError('Prepared dataset configuration differs; a tiny preparation or different protocol cannot be reused as this run.')
+        if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+            from ..data.cleaning import validate_clean_preparation
+            validate_clean_preparation(cfg)
         logging.info('Reusing complete preparation with matching data protocol: %s',prepared)
     else:
         if not cfg['workflow']['prepare_if_missing']:
@@ -40,7 +43,7 @@ def run(cfg):
         handler.setFormatter(logging.Formatter('%(asctime)s | %(levelname)s | %(message)s'))
         logger=logging.getLogger();logger.addHandler(handler)
         try:
-            logging.info('Preparing official data splits from YAML paths')
+            logging.info('Preparing data protocol=%s from YAML paths',cfg['data'].get('split_protocol','official'))
             records=prepare_dataset(cfg)
             logging.info('Preprocessing COMPLETE: %s',{split:len(rows) for split,rows in records.items()})
         finally:
@@ -69,6 +72,7 @@ def run(cfg):
             identity=saved.get('identity',{})
             if (identity.get('checkpoint_sha256')!=_hash_checkpoint(run_dir/choice,cfg)
                     or identity.get('seed')!=cfg['project']['seed']
+                    or identity.get('data_protocol','official')!=cfg['data'].get('split_protocol','official')
                     or identity.get('geometry_mode')!=cfg['model']['geometry_mode']):
                 raise FileExistsError('Existing evaluation belongs to another checkpoint/seed/mode; select a fresh output_subdir')
             for split in cfg['data']['test_splits']:
@@ -84,6 +88,7 @@ def run(cfg):
                 summary=list(csv.DictReader(handle))
             if ([row.get('split') for row in summary]!=cfg['data']['test_splits']
                     or any(row.get('checkpoint_sha256')!=identity['checkpoint_sha256']
+                           or row.get('data_protocol','official')!=cfg['data'].get('split_protocol','official')
                            or float(row.get('threshold','nan'))!=checkpoint['threshold'] for row in summary)):
                 raise FileExistsError('Existing summary provenance differs; select a fresh output_subdir')
             logging.info('Complete evaluation for the same checkpoint already exists: %s',destination/'summary.csv')
