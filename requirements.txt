@@ -8,7 +8,8 @@ torch>=2.6,<3
 # See docs/ENCODER_COMPATIBILITY.md; not every release in the range was tested.
 transformers>=4.49,<5
 safetensors>=0.4.5
-sentencepiece>=0.2.0
+# SentencePiece 0.2.3 generates protobuf 7.36.1 code, outside our protobuf<7 contract.
+sentencepiece>=0.2.0,<0.2.3
 huggingface-hub>=0.27,<1
 protobuf>=4.25,<7
 numpy>=1.26,<3

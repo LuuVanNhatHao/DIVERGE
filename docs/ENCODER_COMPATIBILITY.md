@@ -1,5 +1,79 @@
 # Task 2: encoder and runtime compatibility
 
+## SentencePiece generated-protobuf repair, 2026-11-18
+
+The supplied Vast training traceback exposes an incompatible dependency pair:
+SentencePiece 0.2.3 loads `sentencepiece_model.proto` generated with Protobuf
+7.36.1, while the runtime is 6.33.6. The [upstream v0.2.3 generated source](https://raw.githubusercontent.com/google/sentencepiece/v0.2.3/python/src/sentencepiece/sentencepiece_model_pb2.py) confirms that version check. Earlier checks imported `sentencepiece`
+and `google.protobuf`, but the generated submodule was first imported during
+DeBERTa's slow-to-fast tokenizer conversion. Passing top-level package imports
+therefore did not establish tokenizer conversion compatibility.
+
+The requirements now limit SentencePiece to `>=0.2.0,<0.2.3`, retaining
+`protobuf>=4.25,<7`. The [official SentencePiece v0.2.2 generated module](https://raw.githubusercontent.com/google/sentencepiece/v0.2.2/python/src/sentencepiece/sentencepiece_model_pb2.py)
+uses the descriptor/builder wrapper without the newer runtime-7 version guard.
+This repair follows the [Protobuf cross-version policy](https://protobuf.dev/support/cross-version-runtime-guarantee/):
+generated code must not require a newer runtime than the installed one. The
+narrow range is the repository's supported dependency choice, not evidence that
+every package version, wheel build or full encoder combination was executed.
+
+Startup import checks now exercise the actual SentencePiece generated-proto
+path and the Transformers fast-conversion protobuf loader, including a tiny
+ModelProto serialization/parse check. Concrete incompatibilities are reported
+before dataset/model loading; no model or dataset is downloaded for this probe.
+Disabling YAML import checks also disables this deeper compatibility probe.
+The fast-tokenizer YAML setting and BMRGA model/geometry remain unchanged.
+
+On the affected existing Vast Python stack, run each command separately after
+pulling the fix:
+
+```bash
+git pull --ff-only
+```
+
+```bash
+python -m pip install "sentencepiece>=0.2.0,<0.2.3"
+```
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/train.py config/mirage_news.yaml
+```
+
+The installation command targets only the incompatible SentencePiece package;
+compatible CUDA PyTorch and the current Protobuf runtime are retained. The
+completed preprocessing need not be repeated. Fixed-server tokenizer loading,
+actual pretrained encoder forward/backward and full GPU training remain pending
+until their own successful logs are supplied.
+
+Current local checks after this repair:
+
+```text
+python -B -m unittest discover -s tests -p test_runtime_auto.py -v
+Ran 9 tests in 0.146s: OK
+python -B -m unittest discover -s tests -p test_encoders_runtime.py -v
+Ran 16 tests in 8.837s: OK (skipped=1, unavailable CUDA)
+python -B -m unittest discover -s tests -p test_tokenizer_dependencies.py -v
+Ran 9 tests in 19.101s: OK
+```
+
+The three suites contain 34 cases: 33 passed and one CUDA skip. The targeted
+suite rejects the supplied gencode/runtime mismatch before model loading,
+malformed/wrong generated schemas and converter failures; it verifies disabled
+import checks, slow-tokenizer behavior and cache separation by fast-tokenizer
+policy. A real two-text tiny SentencePiece-to-DebertaV2TokenizerFast conversion
+also passed without any target checkpoint download.
+
+The direct generated-proto and Transformers converter-loader probes pass with
+installed SentencePiece 0.2.2 and Protobuf 6.33.6. Local Transformers 4.48.3 is
+below the supported floor, so this verifies the concrete dependency path and
+tiny architecture isolation, not supported-version target checkpoint execution.
+No packages were installed locally, no checkpoint/dataset was downloaded and no
+training epoch was run for this repair.
+
 Task 6 follow-up: current integration evidence and conditional GPU procedures
 are in [FINAL_AUDIT.md](FINAL_AUDIT.md) and STATUS. Auto workers now share remaining
 CPU affinity capacity after reserving main Torch threads across
@@ -42,7 +116,7 @@ The YAMLs pin the publicly inspected repository revisions:
 
 These pins identify repository versions; weight files were not downloaded or hashed locally. Tagged Transformers 4.49 source mappings support these Auto classes. Native `model_type: siglip2`/NaFlex is different, begins in ordinary Transformers 4.50, and is outside this fixed-resolution adapter. Transformers 5 is outside the declared contract. See [ENCODER_SOURCES.md](ENCODER_SOURCES.md) for primary URLs, pinned sources and exact tiny architecture commands.
 
-The declared ranges are `torch>=2.6,<3`, `transformers>=4.49,<5`, `huggingface-hub>=0.27,<1`, plus SentencePiece and `protobuf>=4.25,<7`. The DeBERTa repository publishes a `.bin` checkpoint; recent Transformers requires Torch >=2.6 for that loading path. SentencePiece/protobuf are explicit because fast DeBERTa tokenizer conversion can require them. The real target SentencePiece assets/conversion were not exercised locally. A version range is a dependency contract, not a claim that every permitted release combination was tested.
+The declared ranges are `torch>=2.6,<3`, `transformers>=4.49,<5`, `huggingface-hub>=0.27,<1`, plus `sentencepiece>=0.2.0,<0.2.3` and `protobuf>=4.25,<7`. The DeBERTa repository publishes a `.bin` checkpoint; recent Transformers requires Torch >=2.6 for that loading path. SentencePiece/protobuf are explicit because fast DeBERTa tokenizer conversion can require them. The real target SentencePiece assets/conversion were not exercised locally. A version range is a dependency contract, not a claim that every permitted release combination was tested.
 
 ## Explicit loading and fallback behavior
 

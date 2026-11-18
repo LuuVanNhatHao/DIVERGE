@@ -38,7 +38,55 @@ def _preflight_key(cfg):
     return (str(path),stat.st_mtime_ns,digest,str(torch.__version__),str(torch.version.cuda),
             str(device),index,resolve_precision(cfg['training']['precision'],device),
             settings['check_imports'],settings.get('require_cuda',False),
-            settings.get('probe_on_start',True),settings['cuda_probe_size'])
+            settings.get('probe_on_start',True),settings['cuda_probe_size'],
+            cfg.get('model',{}).get('text_tokenizer_use_fast',False))
+
+
+def verify_tokenizer_dependencies(cfg: dict) -> list[str]:
+    """Exercise generated protobuf code used by DeBERTa's fast conversion.
+
+    Importing sentencepiece or google.protobuf alone does not load the generated
+    schema. Its runtime guard can therefore fail despite valid package versions.
+    This probe uses only installed modules and a tiny in-memory message.
+    """
+    if not cfg['environment']['check_imports']:
+        return []
+
+    def sentencepiece_schema():
+        return importlib.import_module('sentencepiece.sentencepiece_model_pb2')
+
+    def converter_schema():
+        converter=importlib.import_module('transformers.convert_slow_tokenizer')
+        return converter.import_protobuf()
+
+    probes=[('SentencePiece generated protobuf',sentencepiece_schema)]
+    if cfg.get('model',{}).get('text_tokenizer_use_fast',False):
+        probes.append(('Transformers fast-tokenizer converter',converter_schema))
+    problems=[]
+    for name,load_schema in progress(probes,cfg,desc='Verify tokenizer dependencies',unit='probe'):
+        try:
+            schema=load_schema()
+            if schema.DESCRIPTOR.name!='sentencepiece_model.proto':
+                raise ValueError(f'Unexpected SentencePiece schema: {schema.DESCRIPTOR.name!r}')
+            message=schema.ModelProto()
+            message.trainer_spec.vocab_size=1
+            message.pieces.add(piece='bmrga',score=0.0)
+            serialized=message.SerializeToString(deterministic=True)
+            restored=schema.ModelProto()
+            restored.ParseFromString(serialized)
+            if (restored.trainer_spec.vocab_size!=1 or len(restored.pieces)!=1
+                    or restored.pieces[0].piece!='bmrga'
+                    or restored.SerializeToString(deterministic=True)!=serialized):
+                raise ValueError('SentencePiece protobuf message failed serialization roundtrip')
+        except Exception as exc:
+            # This narrow third-party boundary also captures protobuf VersionError,
+            # which inherits Exception directly and has no API on older runtimes.
+            # Preserve its concrete diagnostics and fail preflight; never fall back.
+            message=f'{name} failed: {type(exc).__name__}: {exc}'
+            logging.error(message);problems.append(message)
+            break  # The converter depends on the same generated schema.
+        logging.info('%s: generated schema import and message roundtrip passed',name)
+    return problems
 
 
 def verify_requirements(cfg: dict) -> list[str]:
@@ -87,6 +135,7 @@ def verify_requirements(cfg: dict) -> list[str]:
         except (ImportError,AttributeError,OSError,RuntimeError) as exc:
             message=f'Transformers Auto API import failed: {type(exc).__name__}: {exc}'
             logging.error(message);problems.append(message)
+        problems.extend(verify_tokenizer_dependencies(cfg))
     else:
         logging.info('Import probes disabled in YAML; installed package versions are still checked')
     return problems

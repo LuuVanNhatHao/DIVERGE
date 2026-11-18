@@ -1,5 +1,57 @@
 # Implementation status and scientific honesty (v0.1)
 
+## Supplied preprocessing success and tokenizer dependency failure, 2026-11-18
+
+The user's Vast log reports successful complete MiRAGeNews preparation under
+`/workspace/BMRGA/data/Mirage-news/prepared`, including the reusable
+`preparation_config.yaml` and these official split counts:
+
+| Split | Samples | Label 0 (real) | Label 1 (fake) |
+|---|---:|---:|---:|
+| train | 10,000 | 5,000 | 5,000 |
+| validation | 2,500 | 1,250 | 1,250 |
+| test1_nyt_mj | 500 | 250 | 250 |
+| test2_bbc_dalle | 500 | 250 | 250 |
+| test3_cnn_dalle | 500 | 250 | 250 |
+| test4_bbc_sdxl | 500 | 250 | 250 |
+| test5_cnn_sdxl | 500 | 250 | 250 |
+
+This is supplied server-log evidence, not direct remote inspection or a claim
+that additional independent content/protocol audits were performed locally.
+It confirms that the repository-local path correction reached preprocessing
+completion for that run. MM-Health preparation remains unverified on the server.
+
+The subsequent training log passes tiny RTX 5090 CUDA FP32/BF16 probes but stops
+while loading the fast DeBERTa tokenizer: installed SentencePiece 0.2.3 requests
+gencode 7.36.1 with Protobuf runtime 6.33.6. No encoder forward, model-level
+memory calibration or training epoch is verified by that failed run. The
+previous top-level imports missed this lazy generated-submodule dependency.
+
+The repair narrows SentencePiece to `>=0.2.0,<0.2.3` while retaining
+`protobuf>=4.25,<7`, and extends startup checks to the generated ModelProto and
+Transformers conversion-loader path before model loading. For the affected
+server, use `git pull --ff-only`, then one targeted
+`python -m pip install "sentencepiece>=0.2.0,<0.2.3"`, followed by separate
+`check_env.py` and `train.py` commands with the same YAML. Existing CUDA PyTorch
+and completed preparations remain usable. Exact commands, primary sources and
+compatibility limits are in [ENCODER_COMPATIBILITY.md](ENCODER_COMPATIBILITY.md).
+Actual success with the repaired server packages and pretrained models remains
+pending; no scientific training/evaluation result is claimed.
+
+Current post-repair local verification: the runtime policy suite passed all
+9 tests in 0.146s; encoder/runtime regressions ran 16 tests in 8.837s with
+15 passed and one unavailable-CUDA skip. The new targeted command
+`python -B -m unittest discover -s tests -p test_tokenizer_dependencies.py -v`
+passed all 9 tests in 19.101s, including rejection of the exact simulated
+7.36.1/6.33.6 VersionError before model loading, malformed/wrong schemas,
+converter failures, disabled imports, slow-tokenizer selection, cache policy and
+an actual two-text tiny SentencePiece-to-DebertaV2TokenizerFast conversion.
+Combined: 34 cases, 33 passed and one CUDA skip. Direct generated-proto and converter
+probes pass on the installed SentencePiece 0.2.2/Protobuf 6.33.6 pair. Local
+Transformers 4.48.3 remains below the declared floor; target pretrained execution
+on a supported server is still pending. No packages were installed locally,
+no models/datasets were downloaded and no training epoch was run for this fix.
+
 ## Vast data-path correction and supplied hardware evidence, 2026-11-18
 
 Both YAMLs now use repository-local `data.storage_root: data`, matching the
