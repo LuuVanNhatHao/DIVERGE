@@ -1,5 +1,15 @@
 # Task 5: validation-locked evaluation
 
+2026-11-19: evaluation exports fusion mode, actual head parameters, full-test
+solver diagnostics, ECE/Brier, and conditional within-split Wilson intervals.
+SNLI-VE uses argmax with no binary threshold fitting; its repeated image
+premises suppress binomial intervals. Predictions contain `group_pair_sha256`
+and available `group_image_id` for cluster bootstrap. Optional profiling writes
+warmup/repeated synchronized model-forward timings in `inference_profile.yaml`;
+preprocessing/transfer/training are outside that timing scope. See
+[RESEARCH_UPDATE.md](RESEARCH_UPDATE.md) and
+[PREDICTION_COMPARISON.md](PREDICTION_COMPARISON.md).
+
 2026-11-18 update: standalone evaluation now runs shared startup checks, resolves
 auto AMP and calibrates inference microbatch memory without using test labels or
 tuning thresholds. The runtime plan and actual CUDA memory are recorded. The

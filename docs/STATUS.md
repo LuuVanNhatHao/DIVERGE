@@ -1,5 +1,26 @@
 # Implementation status and scientific honesty (v0.1)
 
+## Actual SNLI-VE Parquet follow-up, 2026-11-19
+
+The supplied SNLI directory now contains all 160 Parquet shards with embedded
+images, rather than author JSONL. The main YAML and a streaming adapter target
+this source at `../data/SNLI-VE`; the previous JSONL configuration remains as
+`snli_ve_jsonl.yaml`. Full metadata and all image occurrences were audited:
+one train/test image-content reuse exists under different IDs. Official rows
+are preserved with a precise declared exception; integrity reports keep
+`exact_image_content_disjoint: false`. See [local audit](SNLI_VE_LOCAL_AUDIT.md),
+[research assessment](SNLI_VE_RESEARCH_REVIEW.md) and
+[runbook](SNLI_VE_RUNBOOK.md). No trained SNLI benchmark score is claimed.
+
+## Research implementation update, 2026-11-19
+
+Added same-backbone fusion controls, official three-class SNLI-VE preparation,
+matched-seed ablation/sensitivity suites, test solver diagnostics, calibration,
+fixed-batch profiling and paired prediction analysis. See
+[RESEARCH_UPDATE.md](RESEARCH_UPDATE.md) for the current implementation map and
+limits; entries below preserve previous audits. There are no newly measured
+benchmark scores in this change.
+
 ## User-authorized separate MM clean protocol, 2026-11-18
 
 The user chose a separately named clean protocol after the confirmed overlap

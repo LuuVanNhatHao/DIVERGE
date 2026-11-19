@@ -1,0 +1,482 @@
+"""Materialize independent training runs, execute them and audit their results.
+
+Planning never loads pretrained models or raw data. Execution delegates to the
+same preparation/training/evaluation workflow as a single YAML run. A suite is
+an immutable experiment definition; only its execution ledger and reports change.
+"""
+from __future__ import annotations
+
+import copy
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import statistics
+from tempfile import NamedTemporaryFile
+
+import yaml
+
+from ..utils.config import dataset_path, path_of, read_config
+
+DEFAULT_SEEDS = (42, 123, 2026)
+FUSION_CONTROLS = ('text_only', 'image_only', 'concat_mlp', 'late_fusion', 'cross_attention')
+MECHANISM_CONTROLS = ('static', 'independent', 'text_to_vision', 'image_to_text',
+                      'no_preservation', 'no_relation', 'conditional_gating')
+SENSITIVITY_GRID = {
+    'model.metric_rank': (8, 16, 32),
+    'model.subprototypes_per_class': (2, 3, 5),
+    'geometry.trust_radius': (.20, .45, .80),
+    'geometry.preservation_strength': (0., .10, .30, .60),
+    'geometry.proximal_strength': (.25, .50, 1., 2.),
+    'geometry.prototype_softmin_temperature': (.07, .15, .30),
+    'geometry.qp_steps': (5, 10, 20, 30, 50),
+    'geometry.relational_scale': (.05, .10, .20),
+    'geometry.relation_regularizer': (0., .02, .05),
+}
+METRICS = ('accuracy', 'macro_f1', 'positive_f1', 'positive_precision', 'positive_recall',
+           'balanced_accuracy', 'roc_auc',
+           'roc_auc_ovr', 'test_loss', 'parameters_total', 'parameters_trainable',
+           'parameters_geometry', 'parameters_head', 'argmax_ece_15',
+           'multiclass_brier', 'binary_brier', 'test_geom_mean_projected_residual',
+           'profile_latency_ms_per_sample', 'profile_peak_vram_gib', 'profile_batch_size')
+
+
+def _metric_names(cfg):
+    inapplicable = ({'roc_auc_ovr'} if cfg['model']['num_classes'] == 2 else
+                    {'roc_auc', 'positive_f1', 'positive_precision', 'positive_recall', 'binary_brier'})
+    class_metrics = [f'class_{index}_{metric}' for index in range(cfg['model']['num_classes'])
+                     for metric in ('precision', 'recall', 'f1_score', 'support')]
+    return [metric for metric in METRICS if metric not in inapplicable]+class_metrics
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def _digest_bytes(value):
+    return hashlib.sha256(value).hexdigest()
+
+
+def _digest(value):
+    return _digest_bytes(json.dumps(value, sort_keys=True, ensure_ascii=False,
+                                    allow_nan=False).encode('utf8'))
+
+
+def _atomic_json(path, value):
+    """Commit a complete ledger/report in one replace, including on Windows."""
+    path = Path(path)
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode='w', encoding='utf8', newline='\n',
+                                dir=path.parent, prefix=f'.{path.name}.',
+                                suffix='.tmp', delete=False) as handle:
+            temporary = Path(handle.name)
+            json.dump(value, handle, indent=2, ensure_ascii=False, allow_nan=False)
+            handle.write('\n')
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None and temporary.exists():
+            temporary.unlink()
+
+
+def _set(cfg, dotted, value):
+    section, key = dotted.split('.')
+    cfg[section][key] = value
+
+
+def _name(value):
+    return str(value).replace('.', 'p').replace('-', 'm')
+
+
+def variants(cfg, preset):
+    """Return unique scientifically distinct controls, including a full reference.
+
+    Sensitivity is one-at-a-time plus the two interactions prioritized in the
+    report. Default values are deduplicated against the full reference.
+    """
+    result = [('full', {})]
+    if preset == 'main':
+        result.extend((mode, {'model.fusion_mode': mode}) for mode in FUSION_CONTROLS)
+        result.extend((mode, {'model.geometry_mode': mode}) for mode in MECHANISM_CONTROLS)
+    elif preset == 'mechanism':
+        result.extend((mode, {'model.geometry_mode': mode}) for mode in MECHANISM_CONTROLS)
+    elif preset == 'solver':
+        result.append(('static_0', {'model.geometry_mode': 'static'}))
+        result.extend((f'steps_{step}', {'geometry.qp_steps': step})
+                      for step in (5, 10, 20, 30, 50))
+    elif preset == 'sensitivity':
+        for key, values in SENSITIVITY_GRID.items():
+            result.extend((f'{key.split(".")[1]}_{_name(value)}', {key: value}) for value in values)
+        for radius in SENSITIVITY_GRID['geometry.trust_radius']:
+            for strength in SENSITIVITY_GRID['geometry.preservation_strength']:
+                result.append((f'trust_{_name(radius)}_preserve_{_name(strength)}',
+                               {'geometry.trust_radius': radius, 'geometry.preservation_strength': strength}))
+        for rank in SENSITIVITY_GRID['model.metric_rank']:
+            for count in SENSITIVITY_GRID['model.subprototypes_per_class']:
+                result.append((f'rank_{rank}_prototypes_{count}',
+                               {'model.metric_rank': rank, 'model.subprototypes_per_class': count}))
+    else:
+        raise ValueError('preset must be main, mechanism, solver or sensitivity')
+    unique, seen = [], set()
+    for name, overrides in result:
+        candidate = copy.deepcopy(cfg)
+        for key, value in overrides.items():
+            _set(candidate, key, value)
+        signature = _digest(candidate)
+        if signature not in seen:
+            seen.add(signature)
+            unique.append((name, overrides))
+    return unique
+
+
+def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
+                only=None):
+    """Write concrete validated YAMLs into a fresh suite directory.
+
+    Each variant is retrained for every seed. The solver preset never disables
+    adaptation on a checkpoint that was trained with it.
+    """
+    cfg = read_config(str(config_path))
+    cfg['model']['fusion_mode'] = 'bmrga'
+    cfg['model']['geometry_mode'] = 'bmrga'
+    cfg['training']['checkpoint']['resume'] = False
+    cfg['workflow']['resume_existing'] = True
+    cfg['workflow']['evaluate_after_training'] = True
+    if preset == 'solver':
+        profile = cfg['evaluation'].setdefault('profile', {})
+        profile['enabled'] = True
+        for key, value in (('batch_size', 8), ('warmup_batches', 5), ('measured_batches', 20)):
+            profile.setdefault(key, value)
+    if not cfg['training']['checkpoint']['save_best'] or not cfg['evaluation']['test_only_best_checkpoint']:
+        raise ValueError('Experiment suites require validation-selected best checkpoints')
+    seeds = list(seeds)
+    if (not seeds or any(type(seed) is not int or not 0 <= seed <= 2**32-1 for seed in seeds)
+            or len(set(seeds)) != len(seeds)):
+        raise ValueError('seeds must be distinct integers in [0,2**32-1]')
+    choices = variants(cfg, preset)
+    if only is not None:
+        selected = set(only)
+        unknown = selected - {name for name, _ in choices}
+        if unknown or not selected:
+            raise ValueError(f'Unknown or empty variant selection: {sorted(unknown)}')
+        choices = [entry for entry in choices if entry[0] in selected]
+    root = Path(destination).expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=False)
+    (root/'configs').mkdir()
+    plan = {'format_version': 1, 'created_at': _now(), 'preset': preset,
+            'dataset': cfg['data']['dataset'], 'seeds': seeds,
+            'base_config': str(path_of(str(config_path))), 'base_config_sha256': _digest(cfg),
+            'reference_variant': 'full', 'runs': []}
+    # A failed validation leaves no plan.json, so a partial plan is unexecutable.
+    for variant, overrides in choices:
+        for seed in seeds:
+            identity = f'{variant}__seed_{seed}'
+            resolved = copy.deepcopy(cfg)
+            for key, value in overrides.items():
+                _set(resolved, key, value)
+            resolved['project'].update(seed=seed, output_dir=str(root/'runs'), run_name=identity)
+            relative = f'configs/{identity}.yaml'
+            path = root/relative
+            encoded = yaml.safe_dump(resolved, sort_keys=False, allow_unicode=True).encode('utf8')
+            path.write_bytes(encoded)
+            # Use exactly the production validator before promising a runnable plan.
+            verified = read_config(str(path))
+            run_dir = path_of(verified['project']['output_dir'])/verified['project']['run_name']
+            plan['runs'].append({'id': identity, 'variant': variant, 'seed': seed,
+                                 'overrides': overrides, 'config': relative,
+                                 'config_sha256': _digest_bytes(encoded),
+                                 'run_dir': str(run_dir), 'status': 'pending'})
+    plan['definition_sha256'] = _digest({key: value for key, value in plan.items()
+                                        if key != 'definition_sha256'})
+    _atomic_json(root/'plan.json', plan)
+    return plan
+
+
+def load_plan(directory):
+    root = Path(directory).expanduser().resolve()
+    plan = json.loads((root/'plan.json').read_text(encoding='utf8'))
+    if plan.get('format_version') != 1 or not isinstance(plan.get('runs'), list) or not plan['runs']:
+        raise ValueError('Unsupported or empty experiment plan')
+    if plan.get('definition_sha256') != _digest({key: value for key, value in plan.items()
+                                               if key != 'definition_sha256'}):
+        raise ValueError('Experiment definition changed after materialization')
+    identifiers, destinations = set(), set()
+    for entry in plan['runs']:
+        if entry['id'] in identifiers:
+            raise ValueError('Duplicate experiment run ID')
+        identifiers.add(entry['id'])
+        path = (root/entry['config']).resolve()
+        if not path.is_relative_to(root/'configs') or not path.is_file():
+            raise ValueError('Experiment config must be a file inside this suite/configs')
+        if _digest_bytes(path.read_bytes()) != entry['config_sha256']:
+            raise ValueError(f'Generated configuration changed: {entry["id"]}')
+        cfg = read_config(str(path))
+        destination = (path_of(cfg['project']['output_dir'])/cfg['project']['run_name']).resolve()
+        if (not destination.is_relative_to(root/'runs') or destination == root/'runs'
+                or destination != Path(entry['run_dir']).resolve() or destination in destinations):
+            raise ValueError('Run destinations must be unique and confined to suite/runs')
+        if cfg['project']['seed'] != entry['seed']:
+            raise ValueError('Run seed disagrees with plan')
+        destinations.add(destination)
+    return root, plan
+
+
+def _evaluation(root, entry):
+    """Read only complete, attributable results; partial artifacts are never scores."""
+    cfg = read_config(str(root/entry['config']))
+    dest = Path(entry['run_dir'])/cfg['evaluation']['output_subdir']
+    manifest_path = dest/'evaluation_manifest.yaml'
+    if not manifest_path.exists():
+        return None
+    manifest = yaml.safe_load(manifest_path.read_text(encoding='utf8'))
+    if not isinstance(manifest, dict) or manifest.get('status') != 'complete':
+        return None
+    saved = yaml.safe_load((dest/'evaluation_config.yaml').read_text(encoding='utf8'))
+    if saved != cfg:
+        raise ValueError(f'Evaluation configuration differs from plan: {entry["id"]}')
+    identity = manifest['identity']
+    expected = {'dataset': cfg['data']['dataset'], 'run_name': cfg['project']['run_name'],
+                'seed': entry['seed'], 'geometry_mode': cfg['model']['geometry_mode'],
+                'fusion_mode': cfg['model']['fusion_mode'],
+                'data_protocol': cfg['data'].get('split_protocol', 'official'),
+                'checkpoint_kind': 'best', 'threshold_source': 'validation'}
+    if any(identity.get(key) != value for key, value in expected.items()):
+        raise ValueError(f'Evaluation provenance differs from plan: {entry["id"]}')
+    checksum = identity.get('checkpoint_sha256', '')
+    if len(checksum) != 64 or any(c not in '0123456789abcdef' for c in checksum):
+        raise ValueError('Evaluation checkpoint must have a SHA-256 identity')
+    with (dest/'summary.csv').open(encoding='utf8', newline='') as handle:
+        rows = list(csv.DictReader(handle))
+    if [row.get('split') for row in rows] != cfg['data']['test_splits']:
+        raise ValueError('Evaluation summary must contain exactly the declared test splits')
+    fingerprints = manifest.get('test_fingerprints', {})
+    if set(fingerprints) != set(cfg['data']['test_splits']):
+        raise ValueError('Evaluation lacks exact test fingerprint coverage')
+    for row in rows:
+        if (row.get('checkpoint_sha256') != checksum or int(row.get('seed', -1)) != entry['seed']
+                or row.get('run_name') != entry['id'] or row.get('dataset') != cfg['data']['dataset']
+                or row.get('geometry_mode') != cfg['model']['geometry_mode']
+                or row.get('fusion_mode') != cfg['model']['fusion_mode']
+                or row.get('data_protocol') != cfg['data'].get('split_protocol', 'official')
+                or row.get('threshold_source') != 'validation'
+                or float(row.get('threshold', 'nan')) != identity['threshold']):
+            raise ValueError('Summary row provenance disagrees with evaluation manifest')
+        for metric in ('accuracy', 'macro_f1'):
+            try:
+                value = float(row[metric])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f'Evaluation lacks required measured metric: {metric}') from exc
+            if not math.isfinite(value) or not 0 <= value <= 1:
+                raise ValueError(f'Evaluation metric {metric} must be finite and in [0,1]')
+        finger = fingerprints[row['split']]
+        if (not isinstance(finger, dict) or not finger.get('sha256')
+                or int(row['samples']) != finger.get('samples')):
+            raise ValueError('Test fingerprint sample count differs from summary')
+        for metric in _metric_names(cfg):
+            if row.get(metric) not in (None, '') and not math.isfinite(float(row[metric])):
+                raise ValueError(f'Nonfinite measured metric: {metric}')
+    profile = None
+    if cfg['evaluation'].get('profile', {}).get('enabled', False):
+        profile_path = dest/'inference_profile.yaml'
+        if not profile_path.is_file():
+            raise ValueError('Configured profiling lacks its measured inference_profile.yaml')
+        profile = yaml.safe_load(profile_path.read_text(encoding='utf8'))
+        if (not isinstance(profile, dict) or profile.get('timing_scope') != 'model_forward_only_fixed_preprocessed_device_batch'
+                or not isinstance(profile.get('latency_ms_per_sample'), (int, float))
+                or not math.isfinite(profile['latency_ms_per_sample']) or profile['latency_ms_per_sample'] <= 0):
+            raise ValueError('Measured inference profile is incomplete or invalid')
+        for row in rows:
+            if (float(row.get('profile_latency_ms_per_sample', 'nan')) != profile['latency_ms_per_sample']
+                    or int(row.get('profile_batch_size', 0)) != profile['batch_size']):
+                raise ValueError('Summary profile metrics disagree with their measured artifact')
+    return {'config': cfg, 'manifest': manifest, 'rows': rows, 'profile': profile}
+
+
+def _verify_live_evaluation(cfg, result):
+    """Require the current checkpoint and prepared test bytes to match evaluation.
+
+    This check is intentionally execution-only: archived result aggregation can
+    remain usable after moving raw data or checkpoints off the current machine.
+    """
+    from ..data.schema import validate_records
+    from ..engine.evaluation import records_identity
+    from ..utils.io import read_jsonl
+
+    run = path_of(cfg['project']['output_dir'])/cfg['project']['run_name']
+    checkpoint = run/('best.pt' if cfg['evaluation']['test_only_best_checkpoint'] else 'last.pt')
+    if not checkpoint.is_file():
+        raise FileNotFoundError(f'Completed evaluation lacks its current selected checkpoint: {checkpoint}')
+    before = checkpoint.stat()
+    checksum = hashlib.sha256()
+    with checkpoint.open('rb') as handle:
+        for chunk in iter(lambda: handle.read(cfg['evaluation']['hash_chunk_bytes']), b''):
+            checksum.update(chunk)
+    if checksum.hexdigest() != result['manifest']['identity']['checkpoint_sha256']:
+        raise ValueError('Current selected checkpoint differs from completed evaluation')
+    prepared = dataset_path(cfg, cfg['data']['prepared_dir'])
+    for split in cfg['data']['test_splits']:
+        rows = read_jsonl(prepared/f'{split}.jsonl')
+        validate_records(rows, cfg, split)
+        current = records_identity(rows, cfg, split)
+        if current != result['manifest']['test_fingerprints'].get(split):
+            raise ValueError(f'Current test records/images differ from completed evaluation: {split}')
+    after = checkpoint.stat()
+    if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
+        raise RuntimeError('Selected checkpoint changed during live reuse verification')
+
+
+def execute_plan(directory, *, only=None, continue_on_error=False, run_function=None,
+                 verify_function=None):
+    """Run sequentially on the current machine, preserving verified resume state.
+
+    A completed run is skipped only after auditing its actual evaluation. An
+    interrupted/failed run is retried through production epoch-boundary resume.
+    A lock refuses concurrent writers; stale locks require deliberate removal.
+    Injected test workflows must explicitly inject a verifier when using synthetic
+    checkpoint/data artifacts; production always uses live byte verification.
+    """
+    root, plan = load_plan(directory)
+    selected = set(only) if only is not None else {entry['id'] for entry in plan['runs']}
+    if not selected or selected - {entry['id'] for entry in plan['runs']}:
+        raise ValueError('only must select existing nonempty run IDs')
+    if run_function is None:
+        from ..engine.workflow import run as run_function
+    if verify_function is None:
+        verify_function = _verify_live_evaluation
+    lock = root/'.execution.lock'
+    with lock.open('x', encoding='utf8') as handle:
+        handle.write(json.dumps({'pid': os.getpid(), 'started_at': _now()}))
+    ledger_path = root/'execution.json'
+    try:
+        ledger = (json.loads(ledger_path.read_text(encoding='utf8')) if ledger_path.exists()
+                  else {'definition_sha256': plan['definition_sha256'], 'runs': {}})
+        if ledger.get('definition_sha256') != plan['definition_sha256']:
+            raise ValueError('Execution ledger belongs to a different experiment definition')
+        for entry in plan['runs']:
+            if entry['id'] not in selected:
+                continue
+            completed = _evaluation(root, entry)
+            if completed is not None:
+                verify_function(completed['config'], completed)
+                existing = ledger['runs'].setdefault(entry['id'], {})
+                existing.update(status='complete', verified_at=_now())
+                _atomic_json(ledger_path, ledger)
+                continue
+            record = {'status': 'running', 'started_at': _now(),
+                      'attempt': ledger['runs'].get(entry['id'], {}).get('attempt', 0)+1}
+            ledger['runs'][entry['id']] = record
+            _atomic_json(ledger_path, ledger)
+            try:
+                run_function(read_config(str(root/entry['config'])))
+                completed = _evaluation(root, entry)
+                if completed is None:
+                    raise RuntimeError('Workflow returned without complete evaluation artifacts')
+                verify_function(completed['config'], completed)
+                record.update(status='complete', finished_at=_now())
+            except Exception as exc:
+                record.update(status='failed', finished_at=_now(), error=f'{type(exc).__name__}: {exc}')
+                _atomic_json(ledger_path, ledger)
+                if not continue_on_error:
+                    raise
+            _atomic_json(ledger_path, ledger)
+        return ledger
+    finally:
+        lock.unlink()
+
+
+def _mean_sd(values):
+    return (statistics.mean(values) if values else 'TBD',
+            statistics.stdev(values) if len(values) >= 2 else 'TBD')
+
+
+def summarize_plan(directory):
+    """Aggregate real measurements with matched-seed deltas and honest missingness.
+
+    OOD statistics average split scores within a seed first, then compute SD
+    across training seeds. Repeated real articles across OOD splits are never
+    treated as independent Bernoulli observations.
+    """
+    root, plan = load_plan(directory)
+    records, measured, fingerprint_reference, profile_reference = [], {}, None, None
+    variants_order = list(dict.fromkeys(entry['variant'] for entry in plan['runs']))
+    for entry in plan['runs']:
+        result = _evaluation(root, entry)
+        status = 'pending'
+        if result is not None:
+            profile = result['profile']
+            if profile is not None:
+                fields = ('device_name', 'torch_version', 'cpu_threads', 'precision', 'tf32',
+                          'batch_size', 'input_shapes', 'warmup_batches', 'measured_batches', 'timing_scope')
+                if any(key not in profile for key in fields):
+                    raise ValueError('Profile lacks hardware/numerical comparison provenance')
+                if (not isinstance(profile['device_name'], str)
+                        or profile['device_name'].strip().casefold() in ('', 'cpu', 'unknown_cpu')):
+                    raise ValueError('Profile requires an identifiable hardware device, not a generic CPU name')
+                profile_signature = {key: profile[key] for key in fields}
+                if profile_reference is None:
+                    profile_reference = profile_signature
+                elif profile_signature != profile_reference:
+                    raise ValueError('Cannot aggregate profiles from different hardware, numerics or input budgets')
+            fingerprints = result['manifest']['test_fingerprints']
+            if fingerprint_reference is None:
+                fingerprint_reference = fingerprints
+            elif fingerprints != fingerprint_reference:
+                raise ValueError('Cannot compare experiments with different test records/images')
+            status = 'complete'
+            groups = {row['split']: [row] for row in result['rows']}
+            if plan['dataset'] == 'mirage_news':
+                groups['ood_mean'] = [row for row in result['rows'] if row['split'].startswith(('test2_', 'test3_', 'test4_', 'test5_'))]
+                if len(groups['ood_mean']) != 4:
+                    raise ValueError('MiRAGeNews OOD mean requires exactly Test2–Test5')
+            for scope, rows in groups.items():
+                for metric in _metric_names(result['config']):
+                    values = [float(row[metric]) for row in rows if row.get(metric) not in (None, '')]
+                    if len(values) == len(rows):
+                        measured[(entry['variant'], entry['seed'], scope, metric)] = statistics.mean(values)
+        records.append({'run_id': entry['id'], 'variant': entry['variant'], 'seed': entry['seed'], 'status': status})
+    cfg = read_config(str(root/plan['runs'][0]['config']))
+    scopes = list(cfg['data']['test_splits'])+(['ood_mean'] if plan['dataset'] == 'mirage_news' else [])
+    metrics = _metric_names(cfg)
+    aggregate = []
+    for variant in variants_order:
+        expected = [entry['seed'] for entry in plan['runs'] if entry['variant'] == variant]
+        for scope in scopes:
+            for metric in metrics:
+                scores = [measured[(variant, seed, scope, metric)] for seed in expected
+                          if (variant, seed, scope, metric) in measured]
+                paired = [measured[(variant, seed, scope, metric)]-measured[('full', seed, scope, metric)]
+                          for seed in expected if (variant, seed, scope, metric) in measured
+                          and ('full', seed, scope, metric) in measured]
+                mean, sd = _mean_sd(scores)
+                delta, delta_sd = _mean_sd(paired)
+                aggregate.append({'variant': variant, 'scope': scope, 'metric': metric,
+                                  'completed_seeds': len(scores), 'expected_seeds': len(expected),
+                                  'mean': mean, 'sample_sd': sd, 'paired_seeds': len(paired),
+                                  'delta_vs_full': delta, 'delta_sample_sd': delta_sd})
+    with (root/'aggregate.csv').open('w', encoding='utf8', newline='') as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(aggregate[0]))
+        writer.writeheader();writer.writerows(aggregate)
+    report = {'definition_sha256': plan['definition_sha256'], 'generated_at': _now(),
+              'runs': records, 'aggregate': aggregate,
+              'notes': ['Scores retain original units (classification scores 0–1; losses unscaled).',
+                        'SD uses n-1 and is TBD for fewer than two measured training seeds.',
+                        'Delta is variant minus full over paired available seeds only.',
+                        'OOD mean averages four split scores per seed, without pooled independent-article intervals.',
+                        'Missing or incomplete runs remain TBD; literature/old document scores are never imported.']}
+    _atomic_json(root/'report.json', report)
+    visible = [row for row in aggregate if row['metric'] in ('accuracy', 'macro_f1', 'positive_f1')]
+    lines = ['# Measured experiment results', '', *report['notes'], '',
+             '| Variant | Split | Metric | Seeds | Mean | SD | Paired seeds | Delta vs full |',
+             '|---|---|---|---:|---:|---:|---:|---:|']
+    for row in visible:
+        display = lambda value: f'{value:.6f}' if isinstance(value, float) else str(value)
+        lines.append(f'| {row["variant"]} | {row["scope"]} | {row["metric"]} | '
+                     f'{row["completed_seeds"]}/{row["expected_seeds"]} | {display(row["mean"])} | '
+                     f'{display(row["sample_sd"])} | {row["paired_seeds"]} | {display(row["delta_vs_full"])} |')
+    (root/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf8')
+    return report

@@ -1,5 +1,13 @@
 # Mechanistic ablations: implementation and measurement boundary
 
+**2026-11-19 update:** the controls below are now executable as independent
+matched-seed suites, with five additional fusion/backbone baselines. Use
+[EXPERIMENTS.md](EXPERIMENTS.md) for main/mechanism/solver/sensitivity plans and
+[RESEARCH_UPDATE.md](RESEARCH_UPDATE.md) for the document-to-code map. Current
+YAMLs use automatic microbatches with an effective batch of 32; fixed batch16
+notes below describe the earlier implementation. Benchmark scores remain
+unmeasured by this update.
+
 Task 5, 2026-11-17. All controls use the existing DualEncoders, projections,
 normalized embeddings, PSD basis metrics, subprototypes, class-distance scoring,
 supervised loss and common training/evaluation entrypoints. The default `bmrga`

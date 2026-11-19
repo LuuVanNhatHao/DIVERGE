@@ -187,6 +187,26 @@ class WorkflowTests(unittest.TestCase):
         evaluate.assert_not_called()
         self.assertEqual((destination/'summary.csv').read_bytes(),before)
 
+    def test_completed_evaluation_cannot_silently_skip_new_profile_settings(self):
+        checkpoint,destination,manifest=self.complete_evaluation()
+        self.cfg['evaluation']['profile'].update(enabled=True,batch_size=2,warmup_batches=1,measured_batches=3)
+        _,_,_,_,evaluate=self.boundaries()
+        path=destination/'evaluation_manifest.yaml'
+        with patch('bmrga.engine.runner._safe_load',return_value=checkpoint):
+            with self.assertRaisesRegex(FileExistsError,'lacks the requested profiling'):
+                workflow.run(self.cfg)
+            profile={'requested_batch_size':2,'batch_size':2,'warmup_batches':1,'measured_batches':3,
+                     'evaluation_id':'fixture-evaluation'}
+            manifest['identity']['evaluation_id']='fixture-evaluation'
+            manifest['runtime']={'inference_profile':profile}
+            (destination/'inference_profile.yaml').write_text(yaml.safe_dump(profile),encoding='utf8')
+            path.write_text(yaml.safe_dump(manifest),encoding='utf8')
+            workflow.run(self.cfg)
+            self.cfg['evaluation']['profile']['measured_batches']=4
+            with self.assertRaisesRegex(FileExistsError,'profiling settings/provenance differ'):
+                workflow.run(self.cfg)
+        evaluate.assert_not_called()
+
     def test_missing_or_corrupt_evaluation_attribution_is_rejected(self):
         checkpoint,destination,_=self.complete_evaluation()
         split=self.cfg['data']['test_splits'][0]

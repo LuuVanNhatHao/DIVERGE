@@ -46,6 +46,9 @@ def run(cfg):
             logging.info('Preparing data protocol=%s from YAML paths',cfg['data'].get('split_protocol','official'))
             records=prepare_dataset(cfg)
             logging.info('Preprocessing COMPLETE: %s',{split:len(rows) for split,rows in records.items()})
+            # Large benchmarks are reopened by the loaders; keeping this full
+            # annotation tree alive would duplicate it throughout training.
+            del records
         finally:
             logger.removeHandler(handler);handler.close()
     requested=copy.deepcopy(cfg)
@@ -64,6 +67,8 @@ def run(cfg):
             if (not isinstance(saved,dict) or saved.get('status')!='complete'
                     or not (destination/'summary.csv').is_file()):
                 raise FileExistsError('Evaluation destination is incomplete; select a fresh evaluation.output_subdir')
+            from .profiling import validate_profile_reuse
+            validate_profile_reuse(cfg,destination,saved)
             from .runner import _safe_load
             from .evaluation import validate_evaluation_config,_hash_checkpoint,records_identity
             choice='best.pt' if cfg['evaluation']['test_only_best_checkpoint'] else 'last.pt'
@@ -73,6 +78,7 @@ def run(cfg):
             if (identity.get('checkpoint_sha256')!=_hash_checkpoint(run_dir/choice,cfg)
                     or identity.get('seed')!=cfg['project']['seed']
                     or identity.get('data_protocol','official')!=cfg['data'].get('split_protocol','official')
+                    or identity.get('fusion_mode','bmrga')!=cfg['model'].get('fusion_mode','bmrga')
                     or identity.get('geometry_mode')!=cfg['model']['geometry_mode']):
                 raise FileExistsError('Existing evaluation belongs to another checkpoint/seed/mode; select a fresh output_subdir')
             for split in cfg['data']['test_splits']:

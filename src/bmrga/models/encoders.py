@@ -127,32 +127,46 @@ class DualEncoders(nn.Module):
         """Optional module injection isolates tests; no YAML synthetic-model fallback exists."""
         super().__init__()
         model = cfg['model']
-        text_options = _load_options(cfg, 'text')
-        vision_options = _load_options(cfg, 'vision')
-        text_trust = text_options.pop('trust_remote_code')
-        vision_trust = vision_options.pop('trust_remote_code')
-        self.text = text_model if text_model is not None else _load_auto(
-            model['text_id'], text_trust, modality='text', **text_options)
-        vision = vision_model if vision_model is not None else _load_auto(
-            model['vision_id'], vision_trust, modality='vision', **vision_options)
-        vision_config = getattr(vision.config, 'vision_config', vision.config)
+        mode = model.get('fusion_mode', 'bmrga')
+        self.use_text, self.use_vision = mode != 'image_only', mode != 'text_only'
+        self.text = self.vision = None
+        if self.use_text:
+            options = _load_options(cfg, 'text')
+            trust = options.pop('trust_remote_code')
+            self.text = text_model if text_model is not None else _load_auto(
+                model['text_id'], trust, modality='text', **options)
+        vision = None
+        if self.use_vision:
+            options = _load_options(cfg, 'vision')
+            trust = options.pop('trust_remote_code')
+            vision = vision_model if vision_model is not None else _load_auto(
+                model['vision_id'], trust, modality='vision', **options)
         if model['gradient_checkpointing']:
             for name, backbone in (('text', self.text), ('vision', vision)):
+                if backbone is None:
+                    continue
                 if not getattr(backbone, 'supports_gradient_checkpointing', False):
                     raise RuntimeError(f'{name} backbone does not support requested gradient checkpointing')
                 backbone.gradient_checkpointing_enable(
                     gradient_checkpointing_kwargs={'use_reentrant': model['checkpoint_use_reentrant']})
                 logging.info('%s checkpointing enabled | use_reentrant=%s', name, model['checkpoint_use_reentrant'])
         # Drop the unused text tower if a full Siglip model was explicitly injected.
-        self.vision = vision.vision_model if getattr(vision.config, 'model_type', None) == 'siglip' else vision
-        self.text_dim = _width(self.text.config)
-        self.vision_dim = _width(vision_config)
+        if vision is not None:
+            vision_config = getattr(vision.config, 'vision_config', vision.config)
+            self.vision = vision.vision_model if getattr(vision.config, 'model_type', None) == 'siglip' else vision
+            self.vision_dim = _width(vision_config)
+        else:
+            self.vision_dim = None
+        self.text_dim = _width(self.text.config) if self.text is not None else None
         self.embed_dim = int(model['embed_dim'])
-        self.text_proj = nn.Sequential(nn.Linear(self.text_dim, self.embed_dim), nn.LayerNorm(self.embed_dim))
-        self.vision_proj = nn.Sequential(nn.Linear(self.vision_dim, self.embed_dim), nn.LayerNorm(self.embed_dim))
+        self.text_proj = (nn.Sequential(nn.Linear(self.text_dim, self.embed_dim), nn.LayerNorm(self.embed_dim))
+                          if self.use_text else None)
+        self.vision_proj = (nn.Sequential(nn.Linear(self.vision_dim, self.embed_dim), nn.LayerNorm(self.embed_dim))
+                            if self.use_vision else None)
         self._text_trainable = self._vision_trainable = True
         self.set_encoder_trainable(text=not model['freeze_text'], vision=not model['freeze_vision'])
-        logging.info('Encoder dimensions text=%d vision=%d shared=%d', self.text_dim, self.vision_dim, self.embed_dim)
+        logging.info('Encoder dimensions text=%s vision=%s shared=%d | fusion=%s',
+                     self.text_dim, self.vision_dim, self.embed_dim, mode)
 
     def set_encoder_trainable(self, *, text: bool | None = None, vision: bool | None = None):
         """Change trainability before optimizer creation; rebuild groups if changed later."""
@@ -162,6 +176,9 @@ class DualEncoders(nn.Module):
             if type(enabled) is not bool:
                 raise ValueError('Encoder trainability settings must be boolean')
             backbone = getattr(self, name)
+            if backbone is None:
+                setattr(self, f'_{name}_trainable', False)
+                continue
             backbone.requires_grad_(enabled)
             setattr(self, f'_{name}_trainable', enabled)
             backbone.train(self.training and enabled)
@@ -170,29 +187,50 @@ class DualEncoders(nn.Module):
 
     def train(self, mode: bool = True):
         super().train(mode)
-        if not self._text_trainable:
+        if self.text is not None and not self._text_trainable:
             self.text.eval()
-        if not self._vision_trainable:
+        if self.vision is not None and not self._vision_trainable:
             self.vision.eval()
         return self
 
-    def forward(self, input_ids, attention_mask, pixel_values, **extra):
+    def forward(self, input_ids, attention_mask, pixel_values, *, return_tokens=False, **extra):
         if input_ids.ndim != 2 or attention_mask.shape != input_ids.shape:
             raise ValueError('input_ids and attention_mask need matching [batch,length] shapes')
         if pixel_values.ndim != 4 or pixel_values.shape[:2] != (input_ids.shape[0], 3):
             raise ValueError('pixel_values must have shape [batch,3,height,width] matching text batch size')
         if (attention_mask.sum(dim=1) <= 0).any():
             raise ValueError('Each text example needs at least one unmasked token')
-        with nullcontext() if self._text_trainable else torch.no_grad():
-            text = self.text(input_ids=input_ids, attention_mask=attention_mask, return_dict=True)
-            text_features = _pooled(text, attention_mask, expected_dim=self.text_dim)
-        with nullcontext() if self._vision_trainable else torch.no_grad():
-            vision = self.vision(pixel_values=pixel_values, return_dict=True)
-            vision_features = _pooled(vision, expected_dim=self.vision_dim)
-        t, v = self.text_proj(text_features), self.vision_proj(vision_features)
+        text = vision = t = v = None
+        if self.use_text:
+            with nullcontext() if self._text_trainable else torch.no_grad():
+                text = self.text(input_ids=input_ids, attention_mask=attention_mask, return_dict=True)
+                text_features = _pooled(text, attention_mask, expected_dim=self.text_dim)
+            t = self.text_proj(text_features)
+        if self.use_vision:
+            with nullcontext() if self._vision_trainable else torch.no_grad():
+                vision = self.vision(pixel_values=pixel_values, return_dict=True)
+                vision_features = _pooled(vision, expected_dim=self.vision_dim)
+            v = self.vision_proj(vision_features)
         expected = (input_ids.shape[0], self.embed_dim)
-        if tuple(t.shape) != expected or tuple(v.shape) != expected:
-            raise RuntimeError(f'Projected embeddings must both have shape {expected}')
-        if not torch.isfinite(t).all() or not torch.isfinite(v).all():
-            raise FloatingPointError('Nonfinite projected encoder embeddings')
+        for embedding in (t, v):
+            if embedding is not None:
+                if tuple(embedding.shape) != expected:
+                    raise RuntimeError(f'Projected embeddings must have shape {expected}')
+                if not torch.isfinite(embedding).all():
+                    raise FloatingPointError('Nonfinite projected encoder embeddings')
+        if return_tokens:
+            if text is None or vision is None:
+                raise ValueError('Token-level fusion requires both encoder towers')
+            sequences = []
+            for output, width, projection, name in ((text, self.text_dim, self.text_proj, 'text'),
+                                                     (vision, self.vision_dim, self.vision_proj, 'vision')):
+                hidden = _field(output, 'last_hidden_state')
+                if (not isinstance(hidden, torch.Tensor) or hidden.ndim != 3
+                        or hidden.shape[0] != expected[0] or hidden.shape[1] < 1 or hidden.shape[2] != width):
+                    raise RuntimeError(f'{name} cross-attention requires encoder last_hidden_state tokens')
+                projected = projection(hidden)
+                if not torch.isfinite(projected).all():
+                    raise FloatingPointError(f'Nonfinite projected {name} tokens')
+                sequences.append(projected)
+            return t, v, sequences[0], sequences[1]
         return t, v

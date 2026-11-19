@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import math
+from statistics import NormalDist
 from numbers import Integral, Real
 import numpy as np
 from sklearn.metrics import (classification_report, confusion_matrix, accuracy_score,
@@ -42,6 +43,49 @@ def _targets(y_true, samples, classes):
     if values.dtype.kind not in 'iu' or np.any(values < 0) or np.any(values >= classes):
         raise ValueError(f'Targets must be integer class indices in [0,{classes-1}]')
     return values.astype(np.int64, copy=False)
+
+
+def wilson_interval(correct: int, samples: int, confidence: float = 0.95) -> tuple[float, float]:
+    """Within-split binomial interval; does not estimate training-seed uncertainty."""
+    if type(samples) is not int or samples < 1 or type(correct) is not int or not 0 <= correct <= samples:
+        raise ValueError('Wilson interval requires integer 0 <= correct <= positive samples')
+    if isinstance(confidence, bool) or not isinstance(confidence, Real) or not 0 < confidence < 1:
+        raise ValueError('confidence must be within (0,1)')
+    z = NormalDist().inv_cdf((1.0 + confidence) / 2.0)
+    rate = correct / samples
+    denominator = 1.0 + z * z / samples
+    center = (rate + z * z / (2 * samples)) / denominator
+    half = z * math.sqrt(rate * (1 - rate) / samples + z * z / (4 * samples * samples)) / denominator
+    return max(0.0, center - half), min(1.0, center + half)
+
+
+def calibration_metrics(y_true, probabilities, bins: int = 15) -> dict:
+    """Raw-probability calibration; ECE uses argmax, independent of tuned threshold.
+
+    Brier is the sum over all classes (range [0,2]); binary_brier uses
+    positive-class probability only (range [0,1]). No test fitting occurs.
+    """
+    if type(bins) is not int or bins < 1:
+        raise ValueError('Calibration bins must be a positive integer')
+    raw = np.asarray(probabilities)
+    if raw.ndim != 2:
+        raise ValueError('Calibration requires a probability matrix')
+    classes = _class_count(raw.shape[1])
+    values = _probabilities(raw, classes)
+    true = _targets(y_true, len(values), classes)
+    confidence = values.max(axis=1)
+    correct = values.argmax(axis=1) == true
+    # Confidence 1 belongs to the last bin; confidence 0 to the first.
+    indices = np.minimum((confidence * bins).astype(np.int64), bins - 1)
+    ece = 0.0
+    for index in range(bins):
+        mask = indices == index
+        if mask.any():
+            ece += float(mask.mean()) * abs(float(correct[mask].mean()) - float(confidence[mask].mean()))
+    one_hot = np.eye(classes, dtype=np.float64)[true]
+    return {'argmax_ece_15' if bins == 15 else f'argmax_ece_{bins}': ece,
+            'multiclass_brier': float(np.square(values - one_hot).sum(axis=1).mean()),
+            'binary_brier': float(np.square(values[:, 1] - true).mean()) if classes == 2 else None}
 
 
 def validate_threshold_settings(settings: dict) -> None:
@@ -139,6 +183,9 @@ def report_and_metrics(y_true, probabilities, labels: list[str], threshold: floa
               'threshold': threshold,
               'positive_precision': None, 'positive_recall': None, 'positive_f1': None,
               'roc_auc': None, 'roc_auc_ovr': None}
+    low, high = wilson_interval(int(np.count_nonzero(pred == true)), int(len(true)))
+    result.update(accuracy_wilson95_low=low, accuracy_wilson95_high=high,
+                  **calibration_metrics(true, probabilities))
     if classes == 2:
         positive = details[labels[1]]
         result.update(positive_precision=float(positive['precision']),

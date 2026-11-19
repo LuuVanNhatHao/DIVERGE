@@ -28,6 +28,10 @@ data:
   image_quality: 92
 
 model:
+  # bmrga | text_only | image_only | concat_mlp | late_fusion | cross_attention
+  fusion_mode: bmrga
+  fusion_dropout: 0.1
+  cross_attention_heads: 4
   text_id: microsoft/deberta-v3-base
   vision_id: google/siglip2-base-patch16-224
   text_revision: 8ccc9b6f36199bec6961081d44eb72fb3f7353f3
@@ -131,6 +135,12 @@ environment:
   cuda_probe_size: 16
 
 evaluation:
+  # Enable for Table 7; compares a fixed device batch, excluding preprocessing.
+  profile:
+    enabled: false
+    batch_size: 8
+    warmup_batches: 5
+    measured_batches: 20
   output_subdir: evaluation  # Exclusive result directory inside this run; existing results are refused.
   log_file: evaluation.log
   hash_chunk_bytes: 1048576

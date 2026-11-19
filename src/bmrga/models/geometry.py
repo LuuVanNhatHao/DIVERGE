@@ -292,6 +292,7 @@ class BMRGAGeometry(nn.Module):
                 'objective_initial': solution['initial_objective'].mean().detach(),
                 'objective_final': solution['objective'].mean().detach(),
                 'max_projected_residual': solution['projected_residual'].max().detach(),
+                'mean_projected_residual': solution['projected_residual'].mean().detach(),
                 'converged_fraction': (solution['projected_residual'] <= self.stationarity_tolerance).float().mean().detach(),
                 'constraint_violation': solution['constraint_violation'].max().detach(),
                 'step_size_min': solution['step_size'].min().detach(),
@@ -313,6 +314,7 @@ class BMRGAGeometry(nn.Module):
             diagnostics['optimization_ran']=text.new_tensor(float(optimization_ran))
             if not optimization_ran:
                 for key in ('objective_initial','objective_final','max_projected_residual',
+                            'mean_projected_residual',
                             'converged_fraction','step_size_min','step_size_max','lipschitz_bound_max'):
                     diagnostics.pop(key)
             self._finite('scores/regularizer', logits, regularizer)

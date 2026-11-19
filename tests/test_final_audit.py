@@ -91,7 +91,10 @@ class FinalAuditTests(unittest.TestCase):
         self.assertNotEqual(first,changed_capacity)
 
     def test_all_executable_entrypoints_reject_zero_or_extra_yaml_arguments(self):
-        for filename in sorted((ROOT/'scripts').glob('*.py')):
+        # Dataset entrypoints take one YAML. Experiment/statistics CLIs have
+        # argparse subcommands and are exercised in their own focused suites.
+        for name in ('run.py','train.py','evaluate.py','prepare_data.py','check_env.py'):
+            filename=ROOT/'scripts'/name
             for arguments in ([],['config/mirage_news.yaml','extra.yaml']):
                 with self.subTest(script=filename.name,args=arguments), \
                      patch.object(sys,'argv',[str(filename),*arguments]), \
@@ -122,7 +125,8 @@ class FinalAuditTests(unittest.TestCase):
             self.assertTrue(source.strip(),str(filename))
         for name in externals:
             self.assertIn(aliases.get(name,name).lower().replace('_','-'),requirements,name)
-        self.assertEqual(len(list((ROOT/'scripts').glob('*.py'))),5)
+        self.assertTrue({'run.py','train.py','evaluate.py','prepare_data.py','check_env.py'}
+                        .issubset({path.name for path in (ROOT/'scripts').glob('*.py')}))
 
 
 if __name__=='__main__':

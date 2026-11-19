@@ -1,5 +1,14 @@
 # Data-stage implementation and verification: 2026-11-16
 
+**2026-11-20 SNLI-VE follow-up:** [SNLI_VE_VERIFICATION.md](SNLI_VE_VERIFICATION.md)
+records 253 tests (251 pass, 2 skips), all-source metadata/image audit, real
+96-row preparation and the 29-row documented alias check. The raw release
+fails strict image-content disjointness; this finding is retained.
+
+**2026-11-19 research update:** [RESEARCH_VERIFICATION.md](RESEARCH_VERIFICATION.md)
+records the current full suite: 227 tests, 225 passed and 2 skipped, plus a real
+14-row MiRAGeNews preparation smoke. Historical stage results below are retained.
+
 **Task 6 final integration:** [FINAL_AUDIT.md](FINAL_AUDIT.md) is authoritative:
 one connected raw-Parquet-to-summary test passed in18.062s with one epoch and
 one five-split evaluation pass; 105 selected regressions passed103/skipped2 in

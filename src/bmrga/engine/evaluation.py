@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import inspect
 import logging
 import math
 from pathlib import Path
@@ -135,15 +136,21 @@ def evaluate(cfg, *, batches, load_checkpoint):
     versions=environment_identity(device)
     identity={'project':cfg['project']['name'],'dataset':cfg['data']['dataset'],
               'data_protocol':cfg['data'].get('split_protocol','official'),
+              'data_image_overlap_policy':('documented_exact_image_content'
+                  if cfg['data'].get('allowed_image_content_overlaps') else 'strict'),
+              'configured_image_overlap_exceptions':len(cfg['data'].get('allowed_image_content_overlaps',[])),
               'run_name':cfg['project']['run_name'],'seed':cfg['project']['seed'],
               'comparison_id':comparison_identity(cfg),
               'geometry_mode':cfg['model']['geometry_mode'],'checkpoint':str(path),
+              'fusion_mode':cfg['model'].get('fusion_mode','bmrga'),
               'checkpoint_kind':'best' if best_only else 'last','checkpoint_sha256':checksum,
               'checkpoint_epoch':checkpoint['epoch'],'checkpoint_best_epoch':checkpoint['best_epoch'],
               'selection_metric':saved['training']['early_stopping']['metric'],
               'selection_score':checkpoint['best_score'],'threshold':threshold,
               'checkpoint_validation_score':checkpoint['history'][-1][saved['training']['early_stopping']['metric']],
               'threshold_source':'validation',
+              'decision_rule':'binary_threshold' if cfg['model']['num_classes']==2 else 'argmax',
+              'threshold_applied':cfg['model']['num_classes']==2,
               'label_mapping':json.dumps(dict(enumerate(cfg['data']['labels'])),ensure_ascii=False)}
     token=json.dumps(identity,sort_keys=True,ensure_ascii=False).encode('utf8')
     identity['evaluation_id']=hashlib.sha256(token).hexdigest()
@@ -155,7 +162,12 @@ def evaluate(cfg, *, batches, load_checkpoint):
     dump_yaml(dest/'evaluation_manifest.yaml',manifest)
     logging.info('Loading exactly %s with its validation threshold %.8g; no test tuning',path,threshold)
     tokenizer,processor=load_processors(cfg)
-    model=BMRGANet(cfg).to(device)
+    construction_cfg=copy.deepcopy(cfg)
+    for key in ('freeze_text','freeze_vision'):
+        construction_cfg['model'][key]=saved['model'][key]
+    # Evaluation may change freezing for convenience, but reported trainable
+    # parameter budgets must describe the checkpoint's training configuration.
+    model=BMRGANet(construction_cfg).to(device)
     model.load_state_dict(checkpoint['model'],strict=True)
     model.eval()
     effective=copy.deepcopy(cfg)
@@ -180,28 +192,69 @@ def evaluate(cfg, *, batches, load_checkpoint):
         torch.cuda.reset_peak_memory_stats(device)
     counts={'parameters_total':sum(value.numel() for value in model.parameters()),
             'parameters_trainable':sum(value.numel() for value in model.parameters() if value.requires_grad),
-            'parameters_geometry':sum(value.numel() for value in model.geometry.parameters())}
+            'parameters_head':sum(value.numel() for value in model.geometry.parameters()),
+            'parameters_geometry':(sum(value.numel() for value in model.geometry.parameters())
+                                   if cfg['model'].get('fusion_mode','bmrga')=='bmrga' else 0)}
     summary=[]
     files=[]
+    profile_result=None
+    peak_allocated=peak_reserved=0
     labels=cfg['data']['labels']
     for split in progress(cfg['data']['test_splits'],cfg,desc='Compute test metrics/reports',unit='split'):
         loader=(loader_from_dataset(effective,seed_loader.dataset,False)
                 if seed_loader is not None and split==cfg['data']['test_splits'][0]
                 else make_loader(effective,split,tokenizer,processor,False))
         manifest['test_fingerprints'][split]=_split_identity(loader,cfg,split)
-        true,proba,ids,loss=batches(model,loader,effective,device,f'TEST {split}')
+        stats={}
+        signature=inspect.signature(batches)
+        accepts_stats='stats' in signature.parameters or any(
+            value.kind==inspect.Parameter.VAR_KEYWORD for value in signature.parameters.values())
+        options={'stats':stats} if accepts_stats else {}
+        true,proba,ids,loss=batches(model,loader,effective,device,f'TEST {split}',**options)
+        if device.type=='cuda':
+            peak_allocated=max(peak_allocated,torch.cuda.max_memory_allocated(device))
+            peak_reserved=max(peak_reserved,torch.cuda.max_memory_reserved(device))
+        diagnostics={key.replace('val_geom_','test_geom_',1):value for key,value in stats.items()}
+        if cfg['evaluation'].get('profile',{}).get('enabled',False) and profile_result is None:
+            from .profiling import profile_inference
+            profile_cfg=copy.deepcopy(effective)
+            profile_cfg['training'].update(eval_batch_size=cfg['evaluation']['profile'].get('batch_size',8),
+                                           num_workers=0,persistent_workers=False)
+            profile_loader=loader_from_dataset(profile_cfg,loader.dataset,False)
+            rng=capture_rng()
+            try:
+                profile_batch=next(iter(profile_loader))
+                profile_result=profile_inference(model,profile_batch,cfg,device)
+            finally:
+                restore_rng(rng)
+            profile_result.update(evaluation_id=identity['evaluation_id'],split=split)
+            dump_yaml(dest/'inference_profile.yaml',profile_result)
+            manifest['runtime']['inference_profile']=profile_result
         pred,_,metrics,cm=report_and_metrics(true,proba,labels,threshold,cfg['evaluation']['classification_digits'])
+        source_rows={row['id']:row for row in loader.dataset.rows}
+        paired_hashes={sample:fingerprint(source_rows[sample]) for sample in ids}
+        dependent=(cfg['data']['dataset']=='snli_ve' or len(set(paired_hashes.values()))!=len(ids))
+        if dependent:
+            # Repeated premises/annotations are not independent Bernoulli trials.
+            # Cluster bootstrap of exported predictions is the appropriate control.
+            metrics['accuracy_wilson95_low']=metrics['accuracy_wilson95_high']=None
         print(f'\n=== TEST classification_report | split {split} | threshold={threshold:.6f} ===',flush=True)
         print(sklearn_metrics.classification_report(true,pred,labels=list(range(len(labels))),
               target_names=labels,digits=cfg['evaluation']['classification_digits'],zero_division=0),flush=True)
         logging.info('TEST %s | samples=%d | loss=%.6f | macro F1=%.6f',split,len(ids),loss,metrics['macro_f1'])
-        summary.append({**identity,'split':split,'test_loss':loss,**counts,**_summary_metrics(metrics,labels)})
+        profiling=({'profile_latency_ms_per_sample':profile_result['latency_ms_per_sample'],
+                    'profile_peak_vram_gib':profile_result['peak_vram_gib'],
+                    'profile_batch_size':profile_result['batch_size']} if profile_result else {})
+        summary.append({**identity,'split':split,'test_loss':loss,**counts,
+                        **_summary_metrics(metrics,labels),**diagnostics,**profiling})
         if cfg['evaluation']['save_predictions']:
             rows=[]
             for index,(sample,target,prediction) in enumerate(zip(ids,true,pred)):
                 row={**identity,'id':sample,'split':split,'target':int(target),'target_label':labels[target],
                      'prediction':int(prediction),'prediction_label':labels[prediction]}
                 row.update({f'prob_{value}':float(proba[index,value]) for value in range(len(labels))})
+                row['group_pair_sha256']=paired_hashes[sample]
+                row['group_image_id']=source_rows[sample].get('image_id','')
                 rows.append(row)
             files.append((f'predictions_{split}.csv',rows))
         if cfg['evaluation']['save_confusion_matrix']:
@@ -220,8 +273,8 @@ def evaluate(cfg, *, batches, load_checkpoint):
     write_csv(dest/'summary.csv',progress(summary,cfg,desc='Serialize summary.csv',unit='split'),fieldnames=fields)
     manifest.update(status='complete',summary_rows=len(summary),parameter_counts=counts)
     if device.type=='cuda':
-        manifest['runtime']['peak_allocated_bytes']=torch.cuda.max_memory_allocated(device)
-        manifest['runtime']['peak_reserved_bytes']=torch.cuda.max_memory_reserved(device)
+        manifest['runtime']['peak_allocated_bytes']=max(peak_allocated,torch.cuda.max_memory_allocated(device))
+        manifest['runtime']['peak_reserved_bytes']=max(peak_reserved,torch.cuda.max_memory_reserved(device))
         logging.info('Actual evaluation CUDA peak allocated=%.3f GiB | reserved=%.3f GiB',
             manifest['runtime']['peak_allocated_bytes']/1024**3,manifest['runtime']['peak_reserved_bytes']/1024**3)
     dump_yaml(dest/'evaluation_manifest.yaml',manifest)

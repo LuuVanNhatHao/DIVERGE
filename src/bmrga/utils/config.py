@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import os
 import math
+import re
 from numbers import Real
 from pathlib import Path
 import yaml
@@ -14,11 +15,35 @@ OFFICIAL_SPLITS = {
     'mirage_news': ['train', 'validation', 'test1_nyt_mj', 'test2_bbc_dalle',
                     'test3_cnn_dalle', 'test4_bbc_sdxl', 'test5_cnn_sdxl'],
     'mm_health': ['train', 'validation', 'test'],
+    'snli_ve': ['train', 'validation', 'test'],
 }
 
 GEOMETRY_MODES = ('bmrga', 'static', 'no_joint', 'text_to_vision',
                   'image_to_text', 'no_preservation', 'no_relation',
                   'independent', 'conditional_gating')
+
+FUSION_MODES = ('bmrga', 'text_only', 'image_only', 'concat_mlp',
+                'late_fusion', 'cross_attention')
+
+
+def validate_fusion_settings(model: dict) -> None:
+    """Optional controls keep old BMRGA YAMLs valid without changing semantics."""
+    mode = model.get('fusion_mode', 'bmrga')
+    if mode not in FUSION_MODES:
+        raise ValueError(f'model.fusion_mode must be one of {FUSION_MODES}')
+    if mode != 'bmrga' and model['geometry_mode'] != 'bmrga':
+        raise ValueError('Non-geometric fusion controls require geometry_mode: bmrga; geometric ablations do not apply')
+    hidden = model.get('fusion_hidden_dim', model['embed_dim'])
+    if type(hidden) is not int or hidden < 1:
+        raise ValueError('model.fusion_hidden_dim must be a positive integer')
+    dropout = model.get('fusion_dropout', 0.1)
+    if isinstance(dropout, bool) or not isinstance(dropout, Real) or not math.isfinite(dropout) or not 0 <= dropout < 1:
+        raise ValueError('model.fusion_dropout must be finite and in [0,1)')
+    heads = model.get('cross_attention_heads', 4)
+    if type(heads) is not int or heads < 1:
+        raise ValueError('model.cross_attention_heads must be a positive integer')
+    if mode == 'cross_attention' and model['embed_dim'] % heads:
+        raise ValueError('Cross-attention embed_dim must be divisible by cross_attention_heads')
 
 
 def validate_log_filename(value,field):
@@ -177,6 +202,14 @@ def validate_evaluation_settings(cfg: dict) -> None:
     validate_log_filename(settings['log_file'],'evaluation.log_file')
     if type(settings['hash_chunk_bytes']) is not int or settings['hash_chunk_bytes']<1:
         raise ValueError('evaluation.hash_chunk_bytes must be a positive integer')
+    # Keep configuration independent of Torch and the engine package.
+    profile = settings.get('profile', {})
+    if not isinstance(profile, dict) or type(profile.get('enabled', False)) is not bool:
+        raise ValueError('evaluation.profile must be a mapping with boolean enabled')
+    for key, default in (('batch_size', 8), ('warmup_batches', 5), ('measured_batches', 20)):
+        value = profile.get(key, default)
+        if type(value) is not int or value < (0 if key == 'warmup_batches' else 1):
+            raise ValueError(f'evaluation.profile.{key} has an invalid integer value')
 
 
 def path_of(relative_or_absolute: str) -> Path:
@@ -227,18 +260,57 @@ def validate_split_protocol(cfg:dict)->None:
         raise ValueError('The clean protocol requires pre-extracted raw files; automatic raw extraction is disabled')
 
 
+def validate_snli_image_overlaps(data: dict) -> None:
+    """An official-row exception must identify exact images and both byte hashes."""
+    entries = data.get('allowed_image_content_overlaps', [])
+    if not isinstance(entries, list):
+        raise ValueError('data.allowed_image_content_overlaps must be an explicit list')
+    if entries and data.get('snli_format', 'jsonl') != 'parquet':
+        raise ValueError('Documented image-content exceptions require Parquet source image hashes')
+    official = OFFICIAL_SPLITS['snli_ve']
+    seen = set()
+    fields = {'splits', 'image_ids', 'source_image_sha256', 'processed_image_sha256'}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != fields:
+            raise ValueError('SNLI image exceptions require splits, image_ids and source/processed SHA256')
+        splits = entry['splits']
+        if (not isinstance(splits, list) or len(splits) != 2
+                or any(not isinstance(split, str) or split not in official for split in splits)
+                or len(set(splits)) != 2 or splits != sorted(splits, key=official.index)):
+            raise ValueError('SNLI image exception splits must be two distinct official splits in canonical order')
+        identities = entry['image_ids']
+        if (not isinstance(identities, dict) or set(identities) != set(splits)
+                or any(not isinstance(value, str) or not re.fullmatch(r'[0-9]+', value, flags=re.ASCII)
+                       for value in identities.values()) or len(set(identities.values())) != 2):
+            raise ValueError('SNLI image exception image_ids must name distinct numeric IDs for exactly its splits')
+        for key in ('source_image_sha256', 'processed_image_sha256'):
+            if not isinstance(entry[key], str) or not re.fullmatch(r'[0-9a-f]{64}', entry[key]):
+                raise ValueError(f'SNLI image exception {key} must be a lowercase SHA256 digest')
+        identity = (tuple(splits), tuple(identities[split] for split in splits),
+                    entry['source_image_sha256'], entry['processed_image_sha256'])
+        if identity in seen:
+            raise ValueError('Duplicate SNLI image-content exception')
+        seen.add(identity)
+
+
 def validate_data_paths(cfg: dict) -> None:
     """Check all configured preprocessing paths before any writes or extraction."""
     data = cfg['data']
     validate_split_protocol(cfg)
+    if data['dataset'] == 'snli_ve':
+        validate_snli_image_overlaps(data)
     official = OFFICIAL_SPLITS.get(data['dataset'])
     if official is None or data['required_splits'] != official or data['test_splits'] != official[2:]:
         raise ValueError('Dataset adapters require the exact official split lists and order')
     keys = ['root', 'raw_dir', 'prepared_dir', 'image_dir', 'prepare_log']
     if data['dataset'] == 'mirage_news':
         keys.append('parquet_dir')
-    else:
+    elif data['dataset'] == 'mm_health':
         keys.extend(['raw_json', 'extracted_image_root'])
+    elif data.get('snli_format','jsonl') == 'parquet':
+        keys.append('parquet_dir')
+    else:
+        keys.append('flickr_image_dir')
     paths = {key: dataset_path(cfg, data[key], f'data.{key}') for key in keys}
     raw, prepared = paths['raw_dir'], paths['prepared_dir']
     flat_source = raw == paths['root'] and prepared != raw and prepared.is_relative_to(raw)
@@ -250,6 +322,13 @@ def validate_data_paths(cfg: dict) -> None:
     if paths['prepare_log'].suffix.lower()!='.log':
         raise ValueError('data.prepare_log must end in .log and cannot collide with a manifest/image')
     inputs = [paths[key] for key in ('parquet_dir', 'raw_json', 'extracted_image_root') if key in paths]
+    if data['dataset'] == 'snli_ve':
+        if data.get('snli_format','jsonl') == 'jsonl':
+            annotations = data.get('annotation_files')
+            if not isinstance(annotations, dict) or set(annotations) != set(official):
+                raise ValueError('data.annotation_files must map train, validation and test to official JSONL paths')
+            inputs.extend(dataset_path(cfg, annotations[split], f'data.annotation_files.{split}') for split in official)
+            inputs.append(paths['flickr_image_dir'])
     if data['dataset'] == 'mm_health':
         for key in ('archives', 'image_search_roots'):
             if not isinstance(data[key], list):
@@ -310,10 +389,12 @@ def read_config(path: str) -> dict:
     for key in ('reject_cross_split_duplicates','reject_cross_split_source_ids'):
         if type(data[key]) is not bool:raise ValueError(f'data.{key} must be boolean')
     duplicate_policy=data.get('within_split_duplicates','error')
-    if duplicate_policy not in ('error','retain_same_label_articles'):
-        raise ValueError('data.within_split_duplicates must be error or retain_same_label_articles')
-    if duplicate_policy!='error' and data['dataset']!='mm_health':
+    if duplicate_policy not in ('error','retain_same_label_articles','retain_official_annotations'):
+        raise ValueError('Unsupported data.within_split_duplicates policy')
+    if duplicate_policy=='retain_same_label_articles' and data['dataset']!='mm_health':
         raise ValueError('Article-preserving within-split duplicate policy is MM-Health only')
+    if duplicate_policy=='retain_official_annotations' and data['dataset']!='snli_ve':
+        raise ValueError('Official annotation retention is SNLI-VE only')
     if data['image_format']!='JPEG' or type(data['image_quality']) is not int or not 1<=data['image_quality']<=100:
         raise ValueError('Prepared images require image_format: JPEG and integer quality in [1,100]')
     if data['dataset']=='mirage_news':
@@ -340,11 +421,34 @@ def read_config(path: str) -> dict:
         mapping=data['raw_label_mapping']
         if mapping is not None and (not isinstance(mapping,dict) or not mapping or any(type(k) is not str or v not in labels for k,v in mapping.items())):
             raise ValueError('data.raw_label_mapping must be null or a mapping of quoted source labels to configured class names')
+    elif data['dataset']=='snli_ve':
+        if data.get('snli_format','jsonl') not in ('jsonl','parquet'):
+            raise ValueError('data.snli_format must be jsonl or parquet')
+        if labels != ['entailment', 'neutral', 'contradiction']:
+            raise ValueError('SNLI-VE requires labels: [entailment, neutral, contradiction]')
+        if config['model']['num_classes'] != 3 or data['positive_label'] is not None:
+            raise ValueError('SNLI-VE requires three classes and positive_label: null')
+        if data.get('split_protocol', 'official') != 'official':
+            raise ValueError('SNLI-VE uses the official image-disjoint splits')
+        if any(data.get(key) is not True for key in ('reject_cross_split_duplicates', 'reject_cross_split_source_ids')):
+            raise ValueError('SNLI-VE requires strict pair and source-ID leakage checks')
+        if data.get('allowed_test_pair_overlaps'):
+            raise ValueError('SNLI-VE cannot permit cross-test overlaps')
+        if data.get('snli_format','jsonl') == 'jsonl':
+            if type(data.get('snli_max_line_bytes')) is not int or data['snli_max_line_bytes'] < 1:
+                raise ValueError('data.snli_max_line_bytes must be a positive integer')
+        elif type(data.get('parquet_batch_size')) is not int or data['parquet_batch_size'] < 1:
+            raise ValueError('data.parquet_batch_size must be a positive integer')
+        expected = data.get('expected_split_counts')
+        if expected is not None and (not isinstance(expected, dict) or set(expected) != set(official)
+                or any(type(value) is not int or value < 1 for value in expected.values())):
+            raise ValueError('data.expected_split_counts must map all three splits to positive integer counts')
     else:raise ValueError(f'Unsupported data.dataset: {data["dataset"]}')
     if config['training']['threshold']['enabled'] and config['model']['num_classes'] != 2:
         raise ValueError('Threshold tuning is binary-only; disable for multiclass')
     if config['model']['geometry_mode'] not in GEOMETRY_MODES:
         raise ValueError(f'model.geometry_mode must be one of {GEOMETRY_MODES}')
+    validate_fusion_settings(config['model'])
     m=config['model'];g=config['geometry']
     if not (1 <= m['metric_rank'] <= m['embed_dim']):
         raise ValueError('metric_rank must be within [1, embed_dim]')

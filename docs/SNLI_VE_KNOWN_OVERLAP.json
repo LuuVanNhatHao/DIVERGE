@@ -1,0 +1,212 @@
+{
+  "source_image_ids": [
+    "2851198725.jpg",
+    "3050606344.jpg"
+  ],
+  "rows": [
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3480,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man rides his jet skis outside.",
+      "label": 2
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3481,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is outside.",
+      "label": 0
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3482,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is riding in a small boat on a lake.",
+      "label": 1
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3483,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is scared while kiyaking through some rough waters.",
+      "label": 1
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3484,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is playing football.",
+      "label": 2
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3485,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is kiyaking.",
+      "label": 0
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3486,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is in a boat.",
+      "label": 0
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3487,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is watching TV.",
+      "label": 2
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3488,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man is getting splashed with water.",
+      "label": 1
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3489,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man floating in a bathtub.",
+      "label": 2
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3490,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man floating in a kayak in the daylight.",
+      "label": 1
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3491,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A man floating in a kayak.",
+      "label": 0
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3492,
+      "filename": "3050606344.jpg",
+      "hypothesis": "The man is fighting the rapids in a kayak.",
+      "label": 1
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3493,
+      "filename": "3050606344.jpg",
+      "hypothesis": "A person is kayaking on a river.",
+      "label": 0
+    },
+    {
+      "shard": "test-00003-of-00005.parquet",
+      "row": 3494,
+      "filename": "3050606344.jpg",
+      "hypothesis": "The man is kayaking on a calm river.",
+      "label": 2
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3222,
+      "filename": "2851198725.jpg",
+      "hypothesis": "The man is in a red jacket.",
+      "label": 2
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3223,
+      "filename": "2851198725.jpg",
+      "hypothesis": "The man is on vacation.",
+      "label": 1
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3224,
+      "filename": "2851198725.jpg",
+      "hypothesis": "The man is in a yellow jacket.",
+      "label": 0
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3225,
+      "filename": "2851198725.jpg",
+      "hypothesis": "It is summer time.",
+      "label": 1
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3226,
+      "filename": "2851198725.jpg",
+      "hypothesis": "A man is driving in his car.",
+      "label": 2
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3227,
+      "filename": "2851198725.jpg",
+      "hypothesis": "A man is on the river.",
+      "label": 0
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3228,
+      "filename": "2851198725.jpg",
+      "hypothesis": "The white water was excellent for kayaking",
+      "label": 0
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3229,
+      "filename": "2851198725.jpg",
+      "hypothesis": "The man was escaping from his enemies by taking his kayak through dangerous waters",
+      "label": 1
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3230,
+      "filename": "2851198725.jpg",
+      "hypothesis": "The man was cooking burgers on his grill in the backyard",
+      "label": 2
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3231,
+      "filename": "2851198725.jpg",
+      "hypothesis": "A man is on a sailboat.",
+      "label": 2
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3232,
+      "filename": "2851198725.jpg",
+      "hypothesis": "A man kayaks.",
+      "label": 0
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3233,
+      "filename": "2851198725.jpg",
+      "hypothesis": "A man is on an adventure trip.",
+      "label": 1
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3234,
+      "filename": "2851198725.jpg",
+      "hypothesis": "Ther isn't any water around the man",
+      "label": 2
+    },
+    {
+      "shard": "train-00005-of-00149.parquet",
+      "row": 3235,
+      "filename": "2851198725.jpg",
+      "hypothesis": "The man is in a boat",
+      "label": 0
+    }
+  ],
+  "shared_hypotheses": []
+}

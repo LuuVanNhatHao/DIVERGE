@@ -345,6 +345,9 @@ def prepare_dataset(cfg:dict)->dict[str,list[dict]]:
     kind=cfg['data']['dataset']
     if kind=='mirage_news':result=prepare_mirage(cfg)
     elif kind=='mm_health':result=prepare_mm_health(cfg)
+    elif kind=='snli_ve':
+        from .snli_ve import prepare_snli_ve
+        result=prepare_snli_ve(cfg)
     else:raise ValueError(f'Unsupported dataset adapter: {kind}')
     integrity=cross_split_check(result,cfg)
     logging.info('All configured split validations and leakage checks passed; publishing manifests')
@@ -352,6 +355,14 @@ def prepare_dataset(cfg:dict)->dict[str,list[dict]]:
         write_jsonl(prepared/f'{split}.jsonl',progress(rows,cfg,desc=f'Write manifest {split}',unit='row',leave=False))
     dump_yaml(prepared/'integrity_report.yaml',integrity)
     logging.info('Saved paired-content integrity audit: %s',prepared/'integrity_report.yaml')
+    if kind=='snli_ve':
+        report=prepared/'snli_ve_audit.yaml'
+        audit=yaml.safe_load(report.read_text(encoding='utf8'))
+        audit['status']='complete'
+        audit['image_integrity']=integrity['image_integrity']
+        audit['retained_duplicate_records']=integrity['retained_duplicate_records']
+        audit['conflicting_annotation_groups']=integrity['conflicting_annotation_groups']
+        dump_yaml(report,audit)
     if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
         report=prepared/'cleaning_report.yaml'
         audit=yaml.safe_load(report.read_text(encoding='utf8'))

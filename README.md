@@ -1,6 +1,6 @@
 # BMRGA-Net
 
-Bidirectional Margin-Regularized Geometry Adaptation for image?text classification.
+Bidirectional Margin-Regularized Geometry Adaptation for image–text classification.
 The network uses DeBERTa-v3 and SigLIP 2 FixRes encoders, shared projections and a
 coupled constrained geometric adaptation layer. The inner solver is finite
 unrolled projected gradient, not an exact QP layer. No graph/GNN or generative
@@ -8,6 +8,44 @@ LLM is used by the classifier.
 
 Run directly on the Python/CUDA container supplied by Vast. No extra VM or
 virtual environment is required.
+
+## Research update — November 2026
+
+The research report has been mapped to executable experiments. The update adds
+five supervised controls using the same pinned backbones, official SNLI-VE
+preparation, matched-seed experiment plans, solver profiling, calibration and
+paired prediction statistics. The existing coupled geometry remains the full
+model. See [research analysis and implementation map](docs/RESEARCH_UPDATE.md).
+
+```bash
+python scripts/experiments.py plan config/mirage_news.yaml --output outputs/experiments/mirage_main --preset main
+python scripts/experiments.py execute outputs/experiments/mirage_main
+python scripts/experiments.py summarize outputs/experiments/mirage_main
+```
+
+The main plan creates **13 variants × 3 seeds = 39 independently trained runs**:
+full BMRGA, five backbone/fusion controls, and seven geometric controls.
+`--preset mechanism`, `--preset solver` and `--preset sensitivity` select
+dedicated experiments. For a smaller run use `--only full static no_preservation
+--seeds 42` when planning. Planning needs no model downloads or GPU; executing
+the full suite requires the actual data, pretrained weights and CUDA runtime.
+Missing results remain `TBD`.
+
+`model.fusion_mode` selects `bmrga`, `text_only`, `image_only`, `concat_mlp`,
+`late_fusion` or `cross_attention`. Geometry ablations apply under `bmrga`.
+Cross-attention attends to real encoder token sequences with text padding masks.
+Unimodal controls load only their active backbone. All controls use the same
+prepared examples and common training/evaluation interface. Their head sizes
+are measured; only conditional metric gating is matched to BMRGA's head budget.
+
+SNLI-VE uses `config/snli_ve.yaml` for the supplied 160 Parquet shards with
+embedded images at `../data/SNLI-VE`. Author JSONL plus separate Flickr30k images
+remain supported by `config/snli_ve_jsonl.yaml`. Both have three classes and
+argmax prediction, with no binary threshold search. Only the text hypothesis
+enters the model. See [the SNLI-VE runbook](docs/SNLI_VE_RUNBOOK.md),
+[SNLI-VE format and integrity checks](docs/SNLI_VE.md),
+[experiment commands](docs/EXPERIMENTS.md) and
+[paired prediction comparisons](docs/PREDICTION_COMPARISON.md).
 
 ## Run on Vast
 
@@ -101,6 +139,7 @@ Paths are repository-relative and come from YAML. Current defaults use the
     data/
         Mirage-news/    # official named Parquet shards
         MM-Health/      # train_test_splited_data.json + extracted image folders
+        SNLI-VE/        # optional author JSONL layout (snli_ve_jsonl.yaml)
 ```
 
 Both YAMLs set `data.storage_root: data`; MiRAGeNews outputs use `prepared/`,
@@ -115,6 +154,14 @@ the repository root when using this layout. The workflow does not download
 benchmarks or move raw files implicitly. The older sibling `../data` layout
 recorded in historical audits requires explicit YAML overrides and is no longer
 the shipped default.
+
+The current SNLI-VE Parquet configuration is an explicit exception: it points
+to the supplied sibling `../data/SNLI-VE` and writes `prepared_parquet_v1/` there.
+It expects 149 train, 6 validation and 5 test source shards in this release.
+Full image audit found one train/test content reuse under different filenames;
+the YAML preserves source rows with a precise two-ID/hash exception and reports
+that image-content disjointness is false. See the runbook for this benchmark's
+layout, audit findings and commands.
 
 MiRAGeNews preserves train, validation and all five named tests. Generic
 unlabeled `test-*` shards are not used. Verified real-pair reuse between
@@ -167,6 +214,14 @@ prediction/probability/ID/confusion/provenance artifacts. Checkpoints contain
 optimizer, scheduler, scaler, RNG, threshold, history, data/source/version and
 resolved batch-plan state.
 
+Test summaries also contain actual solver diagnostics, head parameter counts,
+raw-probability ECE/Brier scores and within-split Wilson accuracy intervals where
+the observations permit a binomial interpretation. Repeated SNLI image premises
+and exact same-split duplicate pairs suppress Wilson bounds. Prediction exports
+include exact-pair and available image grouping keys. Optional
+`evaluation.profile.enabled: true` writes synchronized fixed-batch forward
+timings and actual CUDA peak memory to `inference_profile.yaml`.
+
 Modes are selected by model.geometry_mode: bmrga, static, no_joint,
 text_to_vision, image_to_text, no_preservation, no_relation, independent,
 conditional_gating. All use the same encoders and evaluation interface.
@@ -178,3 +233,5 @@ Mathematics: [CORE_SPEC](docs/CORE_SPEC.md). Ablations: [ABLATIONS](docs/ABLATIO
 Training: [TRAINING_PROTOCOL](docs/TRAINING_PROTOCOL.md).
 Evaluation: [EVALUATION_PROTOCOL](docs/EVALUATION_PROTOCOL.md).
 Historical audits and remaining scientific gates: [STATUS](docs/STATUS.md).
+
+Verification for this research update: [RESEARCH_VERIFICATION](docs/RESEARCH_VERIFICATION.md).
