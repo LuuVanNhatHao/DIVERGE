@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 from datetime import datetime, timezone
 import hashlib
+import json
 from pathlib import Path
 import yaml
 from ..utils.config import path_of, read_config
@@ -14,6 +15,7 @@ from .suite import (create_plan, load_plan, variants, summarize_plan,
 def configure_experiments(config_path, *, verify_function=None):
     """Apply a YAML execution policy without rewriting existing scientific runs."""
     from .policy import apply_execution_policy, variant_seed_selection
+    from .extension import recover_pending_extension, extend_seed_plan
     path = path_of(str(config_path))
     settings = yaml.safe_load(path.read_text(encoding='utf8'))
     fields = {'action', 'base_config', 'suite_dir', 'preset', 'seeds', 'single_seed',
@@ -23,7 +25,7 @@ def configure_experiments(config_path, *, verify_function=None):
         raise ValueError('Experiment YAML must declare exactly: '+', '.join(sorted(fields)))
     if settings['action'] not in ('configure', 'execute', 'summarize'):
         raise ValueError('Experiment action must be configure, execute or summarize')
-    for key in ('continue_on_error', 'restart_incomplete_after_code_update'):
+    for key in ('continue_on_error', 'restart_incomplete_after_code_update', 'cleanup_checkpoints'):
         if type(settings[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     base = read_config(str(settings['base_config']))
@@ -38,7 +40,7 @@ def configure_experiments(config_path, *, verify_function=None):
             raise FileExistsError('Suite directory exists without a complete plan; preserve it and select a fresh destination')
         create_plan(settings['base_config'], root, preset=settings['preset'],
                     seeds=settings['seeds'], variant_seeds=selection)
-    root, plan = load_plan(root)
+    root, plan = load_plan(root, allow_pending_extension=True)
     if plan['dataset'] != base['data']['dataset'] or plan['preset'] != settings['preset']:
         raise ValueError('Existing suite dataset/preset differs from the experiment YAML')
     normalized = copy.deepcopy(base)
@@ -56,9 +58,19 @@ def configure_experiments(config_path, *, verify_function=None):
     policy_settings = {key: settings[key] for key in
                        ('seeds', 'single_seed', 'multiseed_variants', 'cleanup_checkpoints')}
     with _suite_lock(root):
+        # Resolve any interrupted append before loading/validating the effective
+        # catalog. Base plan/config bytes and execution ledger identity stay fixed.
+        _, locked_plan = load_plan(root, allow_pending_extension=True)
+        if locked_plan['definition_sha256'] != plan['definition_sha256']:
+            raise RuntimeError('Base plan changed while acquiring the suite lock; retry')
+        base_plan = json.loads((root/'plan.json').read_text(encoding='utf8'))
+        recover_pending_extension(root, base_plan)
+        root, plan = load_plan(root)
+        if extend_seed_plan(root, plan, selection):
+            root, plan = load_plan(root)
         policy = apply_execution_policy(root, plan, policy_settings, source_config_path=path)
         active_count = len(selection['full']) + sum(len(value) for key, value in selection.items() if key != 'full')
-        print(f'Experiment policy: {active_count} active runs / {len(plan["runs"])} original runs; '
+        print(f'Experiment policy: {active_count} active runs / {len(plan["runs"])} available runs; '
               f'multiseed={settings["multiseed_variants"]}; checkpoint cleanup={settings["cleanup_checkpoints"]}', flush=True)
         # Existing extra-seed evaluations remain available and their weights can
         # be reclaimed too. Partial/unselected training states are left untouched.

@@ -1,6 +1,76 @@
 # Implementation status and scientific honesty (v0.1)
 
-## Selective-seed suites and completed-checkpoint retirement, 2026-11-20
+## Current five-seed continuation, 2026-11-20
+
+`config/mirage_experiments.yaml` now selects **[7, 13, 42, 44, 46]** for
+`full`, `static`, `independent` and `conditional_gating`. The other nine main
+controls retain seed 42 once: **29 active runs total**, including completed
+active runs. This supersedes the three-seed allocation in the historical
+verification section below. The optional legacy uniform-plan CLI keeps its
+original defaults for backward compatibility.
+
+Deployment from the repository root in the existing Vast environment:
+
+```bash
+python scripts/experiments.py config/mirage_experiments.yaml
+```
+
+Stop an existing suite normally with Ctrl+C before updating. Fresh suites create
+29 configurations. Existing 21- or 39-run suites append 16 missing configurations
+through `experiments/extension.py`: a sealed `plan_extension.json` binds added
+entries to the immutable base-plan checksum. Available catalogs become 37 or 55
+entries, respectively, while the active count is 29. Original `plan.json`, old
+configuration bytes, result identities, checkpoint-retention receipts and
+execution-ledger binding remain unchanged. Existing seed-42 results are reused;
+123/2026 become inactive and remain separately reportable.
+
+`controller.py` completes pending append intents under the suite lock before
+applying policy or starting training. The intent records exact new configuration
+bytes; unrelated configuration/run-directory collisions are errors. New config
+files and revision snapshots are published atomically, then the extension is
+published. Recovery handles interruptions before and after that publication.
+`policy.py` preserves old policies and binds version-2 policies to both base and
+extension checksums, accepting verified ancestor policies during continuation.
+`suite.py` validates the effective catalog and reports original, available and
+active run counts separately. README and EXPERIMENTS document the allocation and
+migration. Geometry, encoders, training mathematics, dataset YAMLs and production
+dependencies are unchanged.
+
+The existing completed-checkpoint policy remains enabled: validate result CSVs,
+identities, thresholds and artifact hashes, serialize suite reports, then retire
+only completed run-local `best.pt`/`last.pt`. This also applies to newly added
+seed runs and completed inactive runs. Incomplete attempts and pretrained caches
+remain intact. No automatic installation or additional environment is introduced.
+
+Verification: **42 distinct tests passed**, with zero training epochs and no
+pretrained downloads. Orchestration fixtures use two synthetic probability rows
+per split; these are not benchmark measurements. Actual commands/outcomes:
+
+| Command or targeted runner | Outcome |
+|---|---|
+| `python -B -m unittest discover -s tests -p test_experiment_seed_extension.py -v` before the last two tests were added | 10 passed, 89.326s |
+| `python -B -m unittest discover -s tests -p test_experiment_suite.py -v` | 13 passed, 13.435s |
+| `python -B -` runner: all `ExecutionPolicyTests` plus `SelectiveRetentionIntegrationTests`, excluding the previously verified connected CPU evaluation case | 17 passed, 52.624s |
+| `python -B -` runner: all eight `ExecutionPolicyTests` plus `FiveSeedExtensionTests.test_new_seed_execution_serializes_results_then_reclaims_weights` and `.test_policy_revision_disk_error_after_extension_is_recoverable` | 10 passed, 23.351s; eight policy cases repeated, two new cases |
+
+The targeted runners use `unittest.defaultTestLoader.loadTestsFromTestCase`,
+`getTestCaseNames` for the exclusion above, and `unittest.TextTestRunner` over
+explicit `TestCase(method_name)` instances. The resulting union covers all 12
+seed-extension tests, 13 legacy suite tests, eight policy tests and nine
+controller/retention integration tests. New cases cover fresh allocation,
+21/39-plan continuation, archived seed-42 reuse, new seed-7 execution/retirement,
+ledger continuity, inactive partial preservation, idempotence, interrupted
+materialization/publication, snapshot disk errors, conflicting files and tamper
+rejection. Review found two direct-to-final revision writes; both now use atomic
+publication and the simulated disk-error recovery cases pass.
+
+All 43 production Python syntax trees, experiment-module imports and Git
+whitespace checks passed. Temporary fixtures were removed; no test caches or
+temporary checkpoints remain. Actual five-seed model training,
+full-data results and disk reclamation on the user's Vast server remain
+unverified locally. Existing dataset-protocol and scientific caveats still apply.
+
+## Historical three-seed suites and completed-checkpoint retirement, 2026-11-20
 
 The user selected three multiseed controls: `static`, `independent` and
 `conditional_gating`. Together with `full`, they use seeds 42/123/2026; the other

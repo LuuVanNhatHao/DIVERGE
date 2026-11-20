@@ -24,14 +24,17 @@ before updating its code, then continue from the repository root with one YAML:
 python scripts/experiments.py config/mirage_experiments.yaml
 ```
 
-This configuration runs **21 active experiments**: full BMRGA, `static`,
-`independent` and `conditional_gating` use seeds **42/123/2026**; the other nine
-controls use **seed 42 once**. A fresh suite creates 21 run configurations.
-For the existing `outputs/experiments/mirage_main_v1` 39-run suite, a separate
-execution policy selects those 21 runs without rewriting its original plan,
-generated YAMLs, checkpoints or result identities. Previously completed extra
-seeds remain preserved and appear separately in `inactive_runs.csv` and
-`inactive_summary.csv`.
+This configuration runs **29 active experiments**: full BMRGA, `static`,
+`independent` and `conditional_gating` use seeds **7/13/42/44/46**; the other
+nine controls use **seed 42 once**. A fresh suite creates 29 run configurations.
+For an existing 21- or 39-run suite at
+`outputs/experiments/mirage_main_v1`, a sealed `plan_extension.json` adds the
+16 missing runs for seeds 7/13/44/46 without rewriting the original `plan.json`,
+old generated YAMLs or result identities. Completed seed-42 runs are reused.
+Old seed-123/2026 results remain preserved and appear separately in
+`inactive_runs.csv` and `inactive_summary.csv`; they are outside the new active
+allocation. An interrupted extension is recovered from its durable pending
+journal before execution continues.
 
 The controller verifies completed evaluations and reclaims their `best.pt` and
 `last.pt`, including completed runs outside the new seed policy. Each completed

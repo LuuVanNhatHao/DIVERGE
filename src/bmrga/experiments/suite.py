@@ -2,7 +2,8 @@
 
 Planning never loads pretrained models or raw data. Execution delegates to the
 same preparation/training/evaluation workflow as a single YAML run. A suite is
-an immutable experiment definition; only its execution ledger and reports change.
+an immutable base definition; sealed append-only extensions can add seed runs.
+Execution ledgers and measured reports track progress without rewriting runs.
 """
 from __future__ import annotations
 
@@ -212,14 +213,28 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
     return plan
 
 
-def load_plan(directory):
+def load_plan(directory, *, allow_pending_extension=False):
     root = Path(directory).expanduser().resolve()
+    pending = root/'plan_extension.pending.json'
+    if (pending.exists() or pending.is_symlink()) and not allow_pending_extension:
+        raise ValueError('Pending plan extension: rerun scripts/experiments.py with its controller YAML to recover')
     plan = json.loads((root/'plan.json').read_text(encoding='utf8'))
     if plan.get('format_version') != 1 or not isinstance(plan.get('runs'), list) or not plan['runs']:
         raise ValueError('Unsupported or empty experiment plan')
     if plan.get('definition_sha256') != _digest({key: value for key, value in plan.items()
                                                if key != 'definition_sha256'}):
         raise ValueError('Experiment definition changed after materialization')
+    from .extension import load_extension, extension_ancestors
+    extension = load_extension(root, plan)
+    if extension is not None:
+        ancestors = extension_ancestors(root, extension, plan)
+        plan['base_run_count'] = len(plan['runs'])
+        plan['runs'] = plan['runs']+extension['runs']
+        plan['plan_extension_sha256'] = extension['definition_sha256']
+        plan['plan_extension_ancestors'] = ancestors
+        plan['seeds'] = list(dict.fromkeys(entry['seed'] for entry in plan['runs']))
+        plan['variant_seeds'] = {name: [r['seed'] for r in plan['runs'] if r['variant'] == name]
+                                 for name in dict.fromkeys(r['variant'] for r in plan['runs'])}
     identifiers, destinations = set(), set()
     for entry in plan['runs']:
         if entry['id'] in identifiers:
@@ -593,7 +608,8 @@ def summarize_plan(directory):
     report = {'definition_sha256': plan['definition_sha256'], 'generated_at': _now(),
               'runs': records, 'aggregate': aggregate,
               'inactive_runs': inactive,
-              'original_run_count': len(plan['runs']), 'active_run_count': len(entries),
+              'original_run_count': plan.get('base_run_count', len(plan['runs'])),
+              'available_run_count': len(plan['runs']), 'active_run_count': len(entries),
               'notes': ['Scores retain original units (classification scores 0–1; losses unscaled).',
                         'SD uses n-1 and is TBD for fewer than two measured training seeds.',
                         'Delta is variant minus full over paired available seeds only.',
@@ -603,6 +619,8 @@ def summarize_plan(directory):
                         'Inactive old extra-seed runs are preserved separately and not counted as planned replications.']}
     if policy:
         report['execution_policy_sha256'] = policy['definition_sha256']
+    if 'plan_extension_sha256' in plan:
+        report['plan_extension_sha256'] = plan['plan_extension_sha256']
     _atomic_json(root/'report.json', report)
     visible = [row for row in aggregate if row['metric'] in ('accuracy', 'macro_f1', 'positive_f1')]
     lines = ['# Measured experiment results', '', *report['notes'], '',

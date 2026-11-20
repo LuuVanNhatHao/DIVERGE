@@ -95,13 +95,19 @@ def _location(root):
 
 
 def _verify(policy, plan):
-    if (not isinstance(policy, dict) or set(policy) != FIELDS
-            or policy.get('format_version') != 1 or not isinstance(policy.get('created_at'), str)
+    version = policy.get('format_version') if isinstance(policy, dict) else None
+    fields = FIELDS if version == 1 else FIELDS | {'plan_extension_sha256'}
+    if (not isinstance(policy, dict) or set(policy) != fields
+            or version not in (1, 2) or not isinstance(policy.get('created_at'), str)
             or not policy['created_at'] or not _checksum(policy.get('definition_sha256'))
             or _definition(policy) != policy['definition_sha256']):
         raise ValueError('Execution policy definition changed or is incomplete')
     if policy['plan_definition_sha256'] != plan.get('definition_sha256'):
         raise ValueError('Execution policy belongs to a different plan')
+    if version == 2 and (not _checksum(policy['plan_extension_sha256'])
+            or policy['plan_extension_sha256'] not in
+            [plan.get('plan_extension_sha256'), *plan.get('plan_extension_ancestors', [])]):
+        raise ValueError('Execution policy belongs to a different plan extension')
     allocation, active = _selection(plan, policy['settings'])
     if policy['variant_seeds'] != allocation or policy['active_ids'] != active:
         raise ValueError('Execution policy seed allocation or active IDs disagree with the original plan')
@@ -151,7 +157,8 @@ def apply_execution_policy(root, plan, settings, source_config_path=None):
     root, path = _location(root)
     allocation, active = _selection(plan, settings)
     previous = load_execution_policy(root, plan)
-    if previous is not None and previous['settings'] == settings:
+    if (previous is not None and previous['settings'] == settings
+            and previous.get('plan_extension_sha256') == plan.get('plan_extension_sha256')):
         logging.info('Reusing sealed execution policy: %d active runs', len(active))
         return previous
     source = None
@@ -162,6 +169,8 @@ def apply_execution_policy(root, plan, settings, source_config_path=None):
     policy = {'format_version': 1, 'created_at': datetime.now(timezone.utc).isoformat(),
               'plan_definition_sha256': plan['definition_sha256'], 'settings': copy.deepcopy(settings),
               'variant_seeds': allocation, 'active_ids': active, 'source_config': source}
+    if 'plan_extension_sha256' in plan:
+        policy.update(format_version=2, plan_extension_sha256=plan['plan_extension_sha256'])
     policy['definition_sha256'] = _definition(policy)
     _verify(policy, plan)
     if previous is not None:
@@ -178,9 +187,9 @@ def apply_execution_policy(root, plan, settings, source_config_path=None):
             if not revision.is_file() or json.loads(revision.read_text(encoding='utf8')) != previous:
                 raise ValueError('Existing immutable policy revision differs from its definition')
         else:
-            with revision.open('x', encoding='utf8', newline='\n') as handle:
-                json.dump(previous, handle, ensure_ascii=False, sort_keys=True, indent=2)
-                handle.write('\n'); handle.flush(); os.fsync(handle.fileno())
+            # A disk error must not leave a truncated immutable revision that
+            # would prevent the same controller YAML from recovering later.
+            _atomic_json(revision, previous)
     _atomic_json(path, policy)
     logging.info('Applied execution policy: %d/%d active runs; checkpoint cleanup=%s',
                  len(active), len(plan['runs']), settings['cleanup_checkpoints'])

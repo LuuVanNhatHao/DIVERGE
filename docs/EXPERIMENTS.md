@@ -5,7 +5,7 @@ paired-seed experiments. It uses the existing data preparation, training,
 validation threshold selection and best-checkpoint test evaluation. Planning
 does not download backbones or launch training.
 
-## Current MiRAGeNews continuation: one YAML, 21 active runs
+## Current MiRAGeNews continuation: one YAML, 29 active runs
 
 Stop the old running suite with **Ctrl+C** before updating its code. Run the new
 controller from the repository root in the existing Vast environment:
@@ -19,22 +19,35 @@ predeclared allocation:
 
 | Variants | Seeds per variant | Runs |
 |---|---|---:|
-| `full` | 42, 123, 2026 | 3 |
-| `static`, `independent`, `conditional_gating` | 42, 123, 2026 | 9 |
+| `full` | 7, 13, 42, 44, 46 | 5 |
+| `static`, `independent`, `conditional_gating` | 7, 13, 42, 44, 46 | 15 |
 | `text_only`, `image_only`, `concat_mlp`, `late_fusion`, `cross_attention`, `text_to_vision`, `image_to_text`, `no_preservation`, `no_relation` | 42 | 9 |
-| **Total** | | **21** |
+| **Total** | | **29** |
 
 These are total planned active runs, including attributable runs already
-completed. They are not 21 additional trainings. The full reference retains
-the same three seeds as the three selected mechanistic controls. All scientific
+completed. They are not 29 additional trainings. The full reference retains
+the same five seeds as the three selected mechanistic controls. All scientific
 settings remain those of `config/mirage_news.yaml`; the controller does not tune
 this seed selection using test results.
 
-For a fresh destination, planning materializes exactly 21 independent YAMLs.
-For an existing 39-run suite, `plan.json`, its checksums and all generated YAML
-bytes remain unchanged. A separate sealed `execution_policy.json` binds the
-active IDs and retention setting to that plan. Changes to this execution policy
-are recorded separately, preserving the original experiment definition.
+For a fresh destination, planning materializes exactly 29 independent YAMLs.
+For an existing 21- or 39-run suite, `plan.json`, its checksums, existing generated
+YAML bytes and existing result identities remain unchanged. A sealed
+`plan_extension.json` adds only the 16 missing variant/seed entries: four new
+seeds (7, 13, 44 and 46) for each of full, static, independent and conditional
+gating. The effective run catalog then contains 37 or 55 entries, respectively;
+only **29** are active. Catalog size is not the number of remaining trainings.
+Completed seed-42 runs can therefore be reused without relabeling or restarting
+them. No existing seed-123/2026 result is deleted or renamed to another seed.
+
+The extension is bound to the base-plan checksum. Its durable
+`plan_extension.pending.json` journal retains the intended new configuration
+bytes so an interrupted extension can be completed consistently. Existing
+ledger records and their base-plan binding are retained. The new sealed
+`execution_policy.json` binds the active IDs and retention setting to both base
+plan and extension; previous policies remain in `execution_policy_revisions/`.
+This separates an appended experiment definition from changes to an already
+measured scientific run.
 Existing scientific base-config differences are rejected rather than rewriting
 old results or their provenance. Extra completed seeds remain in their original
 run directories and are listed in `inactive_runs.csv`; their measured rows are
@@ -127,7 +140,7 @@ optimizer and effective batch budget. Actual head sizes and runtime may differ.
 | `sensitivity` | Table S3 | Full; one-at-a-time grids; trust radius × preservation and rank × prototype interactions |
 
 The legacy uniform main suite contains 39 training runs; the shipped selective
-MiRAGeNews controller activates 21. `static` and `no_joint` are
+MiRAGeNews controller activates 29. `static` and `no_joint` are
 equivalent in the current mathematics; only `static` is included. Conditional
 gating uses the geometry head's exact active parameter budget. Other fusion
 baselines report their actual head sizes without claiming compute equivalence.
@@ -188,11 +201,11 @@ headers and no fabricated result rows. Reports use only complete evaluation
 artifacts. They do not import document scores or published
 baselines. Missing runs remain `TBD`; one measured seed has no sample SD.
 Completed counts remain visible even when only part of a suite has finished.
-Available-seed means must not be described as complete three-seed replications.
-Expected seed counts follow each variant's active allocation: three for full
+Available-seed means must not be described as complete planned-seed replications.
+Expected seed counts follow each variant's active allocation: five for full
 and the three selected ablations, one for the other controls. Their one-seed SD
 is `TBD`; a paired delta uses only the common seed, rather than comparing a
-single-seed score with the full model's three-seed mean. Previously completed
+single-seed score with the full model's five-seed mean. Previously completed
 inactive seeds are disclosed in `inactive_runs.csv` and the JSON report, with
 their completed per-split measurements preserved in `inactive_summary.csv`.
 
