@@ -3,6 +3,15 @@
 Cấu hình chính: `config/snli_ve.yaml`. Đã chỉnh theo dữ liệu thật người dùng
 cung cấp ngày 19/11/2026, không dùng đường dẫn JSONL của bản cập nhật trước.
 
+Cập nhật 20/11 theo yêu cầu: tắt gradient checkpointing, cố định train
+microbatch 32 và accumulation 2, effective batch 64. Run mới là
+`parquet_b64_no_checkpoint_seed42_v2`; checkpoint của run batch32 trước đó
+không được dùng làm exact resume cho cấu hình này.
+
+`config/snli_ve_b64_no_checkpoint.yaml` chứa cùng thiết lập train và dùng
+`data/SNLI-VE` ngay trong repo, khớp layout `/workspace/BMRGA/data/SNLI-VE`
+đang dùng trên server. Cấu hình chính vẫn giữ layout sibling `../data/SNLI-VE`.
+
 ## Layout và input
 
 ```text
@@ -52,13 +61,15 @@ không làm kết luận audit ấy biến thành true. Xem
 
 | Cấu hình | Giá trị |
 |---|---|
-| Seed / run | 42 / `parquet_full_seed42_v1` |
+| Seed / run | 42 / `parquet_b64_no_checkpoint_seed42_v2` |
 | Epoch tối đa | 5 |
 | Chọn checkpoint | Validation accuracy, mode max |
 | Early stopping | Patience 2, min_delta 0.0005 |
 | Class weights / threshold search | `null` / disabled |
 | Backbone/head learning rate | 2e-5 / 3e-4 |
-| Effective batch | 32, tự chọn microbatch và accumulation |
+| Train microbatch / accumulation | 32 / 2, cố định |
+| Effective batch | 64 |
+| Gradient checkpointing | Tắt |
 | Precision | AMP auto tại encoder, geometry FP32 |
 | Model | DeBERTa-v3-base + SigLIP 2 base 224, projection 256 |
 | Geometry | Rank 16, K=3, 10 projected-gradient steps |
@@ -66,7 +77,8 @@ không làm kết luận audit ấy biến thành true. Xem
 | Worker mỗi pool | Tối đa 2; tránh nhân bản manifest lớn vào nhiều Windows worker |
 
 Đây là recipe khởi đầu được định trước, chưa được khẳng định tối ưu. Khoảng
-16.548 optimizer updates/epoch, tối đa 82.740 updates nếu chạy đủ 5 epoch và
+16.548 train microbatches/epoch, tương ứng 8.274 optimizer updates/epoch;
+tối đa 41.370 updates nếu chạy đủ 5 epoch và
 không có AMP skipped update. Chưa thể đổi số này thành giờ chạy khi chưa đo
 phần cứng. Scheduler và resume khóa planned horizon; muốn tăng epochs sau pilot
 phải tạo run mới theo giao thức đã định, không sửa rồi gọi là exact resume.
@@ -84,8 +96,23 @@ python scripts/run.py config/snli_ve.yaml
 ```
 
 `run.py` chạy prepare nếu thiếu → train → validation/checkpoint selection →
-test của best checkpoint. Nó tự hiệu chỉnh microbatch/accumulation theo GPU,
-giữ effective batch 32. Test không được dùng để tune threshold hoặc chọn epoch.
+test của best checkpoint. Train cố định 32 × 2 = 64; validation và test vẫn
+tự hiệu chỉnh microbatch theo GPU. Test không được dùng để tune threshold
+hoặc chọn epoch.
+
+Trên server đang có dữ liệu/preparation dưới `data/SNLI-VE`, dừng run cũ bằng
+Ctrl+C rồi lấy riêng cấu hình mới để giữ các sửa đổi đường dẫn trong YAML cũ:
+
+```bash
+git fetch origin main
+git show origin/main:config/snli_ve_b64_no_checkpoint.yaml > config/snli_ve_b64_no_checkpoint.yaml
+python scripts/run.py config/snli_ve_b64_no_checkpoint.yaml
+```
+
+Preparation được tái sử dụng khi data snapshot khớp; không cần giải nén hoặc
+chuẩn bị lại. Run v2 bắt đầu train mới với scheduler tính theo batch64. Epoch
+tqdm vẫn hiện 16.548 microbatches; log runtime phải ghi `train=32 x
+accumulation=2` và `effective=64`. Learning rate và số epoch được giữ nguyên.
 
 Trên Linux/Vast, vào repo root tương ứng rồi dùng cùng ba lệnh Python.
 Môi trường Windows dùng để cập nhật hiện có PyTorch CPU; preflight sẽ dừng
@@ -113,7 +140,7 @@ embeddings qua optimizer steps vì vision encoder đang được fine-tune.
 ## Artifact sau full run
 
 ```text
-outputs/snli_ve/parquet_full_seed42_v1/
+outputs/snli_ve/parquet_b64_no_checkpoint_seed42_v2/
   best.pt
   last.pt
   train_history.csv

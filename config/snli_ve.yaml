@@ -3,7 +3,7 @@ project:
   seed: 42
   deterministic: false
   output_dir: outputs/snli_ve
-  run_name: parquet_full_seed42_v1
+  run_name: parquet_b64_no_checkpoint_seed42_v2
 data:
   dataset: snli_ve
   storage_root: ../data
@@ -67,7 +67,7 @@ model:
   geometry_mode: bmrga
   freeze_text: false
   freeze_vision: false
-  gradient_checkpointing: true
+  gradient_checkpointing: false
   checkpoint_use_reentrant: false
   trust_remote_code: false
 geometry:
@@ -94,10 +94,10 @@ training:
   non_blocking_transfer: true
   cublas_workspace_config: :4096:8
   epochs: 5
-  batch_size: auto
+  batch_size: 32
   eval_batch_size: auto
-  accumulation_steps: auto
-  effective_batch_size: 32
+  accumulation_steps: 2
+  effective_batch_size: 64
   batch_size_candidates:
   - 2
   - 4
