@@ -7,6 +7,7 @@ an immutable experiment definition; only its execution ledger and reports change
 from __future__ import annotations
 
 import copy
+from contextlib import contextmanager
 import csv
 from datetime import datetime, timezone
 import hashlib
@@ -135,7 +136,7 @@ def variants(cfg, preset):
 
 
 def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
-                only=None):
+                only=None, variant_seeds=None):
     """Write concrete validated YAMLs into a fresh suite directory.
 
     Each variant is retrained for every seed. The solver preset never disables
@@ -165,6 +166,18 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
         if unknown or not selected:
             raise ValueError(f'Unknown or empty variant selection: {sorted(unknown)}')
         choices = [entry for entry in choices if entry[0] in selected]
+    if variant_seeds is not None:
+        if not isinstance(variant_seeds, dict) or set(variant_seeds) != {name for name, _ in choices}:
+            raise ValueError('variant_seeds must cover exactly the selected variants')
+        for name, selected_seeds in variant_seeds.items():
+            if (not isinstance(selected_seeds, list) or not selected_seeds
+                    or any(type(seed) is not int or seed not in seeds for seed in selected_seeds)
+                    or len(set(selected_seeds)) != len(selected_seeds)):
+                raise ValueError(f'Invalid seed selection for variant {name}')
+        if 'full' in variant_seeds and any(
+                not set(selected_seeds).issubset(variant_seeds['full'])
+                for selected_seeds in variant_seeds.values()):
+            raise ValueError('Full reference must cover every paired ablation seed')
     root = Path(destination).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=False)
     (root/'configs').mkdir()
@@ -172,9 +185,11 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
             'dataset': cfg['data']['dataset'], 'seeds': seeds,
             'base_config': str(path_of(str(config_path))), 'base_config_sha256': _digest(cfg),
             'reference_variant': 'full', 'runs': []}
+    if variant_seeds is not None:
+        plan['variant_seeds'] = copy.deepcopy(variant_seeds)
     # A failed validation leaves no plan.json, so a partial plan is unexecutable.
     for variant, overrides in choices:
-        for seed in seeds:
+        for seed in (seeds if variant_seeds is None else variant_seeds[variant]):
             identity = f'{variant}__seed_{seed}'
             resolved = copy.deepcopy(cfg)
             for key, value in overrides.items():
@@ -229,12 +244,19 @@ def load_plan(directory):
 def _evaluation(root, entry):
     """Read only complete, attributable results; partial artifacts are never scores."""
     cfg = read_config(str(root/entry['config']))
-    dest = Path(entry['run_dir'])/cfg['evaluation']['output_subdir']
+    run = Path(entry['run_dir'])
+    dest = run/cfg['evaluation']['output_subdir']
+    receipt = run/'checkpoint_retention.json'
+    archived = receipt.exists() or receipt.is_symlink()
     manifest_path = dest/'evaluation_manifest.yaml'
     if not manifest_path.exists():
+        if archived:
+            raise ValueError('Archived result is missing its completed evaluation manifest; never retrain retired weights')
         return None
     manifest = yaml.safe_load(manifest_path.read_text(encoding='utf8'))
     if not isinstance(manifest, dict) or manifest.get('status') != 'complete':
+        if archived:
+            raise ValueError('Archived evaluation is incomplete or damaged; never retrain retired weights')
         return None
     saved = yaml.safe_load((dest/'evaluation_config.yaml').read_text(encoding='utf8'))
     if saved != cfg:
@@ -294,7 +316,11 @@ def _evaluation(root, entry):
             if (float(row.get('profile_latency_ms_per_sample', 'nan')) != profile['latency_ms_per_sample']
                     or int(row.get('profile_batch_size', 0)) != profile['batch_size']):
                 raise ValueError('Summary profile metrics disagree with their measured artifact')
-    return {'config': cfg, 'manifest': manifest, 'rows': rows, 'profile': profile}
+    result = {'config': cfg, 'manifest': manifest, 'rows': rows, 'profile': profile}
+    # A receipt preserves attributable results after user-authorized weight deletion.
+    from .retention import verify_archived_result
+    verify_archived_result(Path(entry['run_dir']), cfg, result)
+    return result
 
 
 def _verify_live_evaluation(cfg, result):
@@ -303,35 +329,78 @@ def _verify_live_evaluation(cfg, result):
     This check is intentionally execution-only: archived result aggregation can
     remain usable after moving raw data or checkpoints off the current machine.
     """
-    from ..data.schema import validate_records
+    from ..data.schema import validate_records, fingerprint
     from ..engine.evaluation import records_identity
     from ..utils.io import read_jsonl
 
     run = path_of(cfg['project']['output_dir'])/cfg['project']['run_name']
+    from .retention import verify_archived_result
+    receipt = verify_archived_result(run, cfg, result)
     checkpoint = run/('best.pt' if cfg['evaluation']['test_only_best_checkpoint'] else 'last.pt')
-    if not checkpoint.is_file():
+    if receipt is None and not checkpoint.is_file():
         raise FileNotFoundError(f'Completed evaluation lacks its current selected checkpoint: {checkpoint}')
-    before = checkpoint.stat()
-    checksum = hashlib.sha256()
-    with checkpoint.open('rb') as handle:
-        for chunk in iter(lambda: handle.read(cfg['evaluation']['hash_chunk_bytes']), b''):
-            checksum.update(chunk)
-    if checksum.hexdigest() != result['manifest']['identity']['checkpoint_sha256']:
-        raise ValueError('Current selected checkpoint differs from completed evaluation')
+    if receipt is None:
+        before = checkpoint.stat()
+        checksum = hashlib.sha256()
+        with checkpoint.open('rb') as handle:
+            for chunk in iter(lambda: handle.read(cfg['evaluation']['hash_chunk_bytes']), b''):
+                checksum.update(chunk)
+        if checksum.hexdigest() != result['manifest']['identity']['checkpoint_sha256']:
+            raise ValueError('Current selected checkpoint differs from completed evaluation')
     prepared = dataset_path(cfg, cfg['data']['prepared_dir'])
+    verified_records = {}
     for split in cfg['data']['test_splits']:
         rows = read_jsonl(prepared/f'{split}.jsonl')
         validate_records(rows, cfg, split)
         current = records_identity(rows, cfg, split)
         if current != result['manifest']['test_fingerprints'].get(split):
             raise ValueError(f'Current test records/images differ from completed evaluation: {split}')
-    after = checkpoint.stat()
-    if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
-        raise RuntimeError('Selected checkpoint changed during live reuse verification')
+        verified_records[split] = {row['id']: {'target': row['label'], 'pair_sha256': fingerprint(row)}
+                                   for row in rows}
+    if receipt is None:
+        after = checkpoint.stat()
+        if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
+            raise RuntimeError('Selected checkpoint changed during live reuse verification')
+    result['_verified_test_records'] = verified_records
+
+
+@contextmanager
+def _suite_lock(root):
+    lock = root/'.execution.lock'
+    with lock.open('x', encoding='utf8') as handle:
+        handle.write(json.dumps({'pid': os.getpid(), 'started_at': _now()}))
+    try:
+        yield
+    finally:
+        lock.unlink()
+
+
+def _active_entries(root, plan):
+    from .policy import load_execution_policy, selected_run_ids
+    policy = load_execution_policy(root, plan)
+    active_ids = set(selected_run_ids(plan, policy))
+    return policy, [entry for entry in plan['runs'] if entry['id'] in active_ids]
+
+
+def _archive_completed(root, plan, *, verify_function=None):
+    """Free only validated completed-run weights, including inactive old seeds."""
+    from tqdm.auto import tqdm
+    from .retention import archive_checkpoints
+    verifier = _verify_live_evaluation if verify_function is None else verify_function
+    completed = []
+    for entry in tqdm(plan['runs'], desc='Verify completed runs and reclaim checkpoints', unit='run'):
+        result = _evaluation(root, entry)
+        if result is None:
+            continue
+        verifier(result['config'], result)
+        receipt = archive_checkpoints(Path(entry['run_dir']), result['config'], result)
+        completed.append({'run_id': entry['id'], 'receipt': receipt})
+    return completed
 
 
 def execute_plan(directory, *, only=None, continue_on_error=False, run_function=None,
-                 verify_function=None):
+                 verify_function=None, restart_incomplete_after_code_update=False,
+                 expected_policy_sha256=None):
     """Run sequentially on the current machine, preserving verified resume state.
 
     A completed run is skipped only after auditing its actual evaluation. An
@@ -341,9 +410,12 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
     checkpoint/data artifacts; production always uses live byte verification.
     """
     root, plan = load_plan(directory)
-    selected = set(only) if only is not None else {entry['id'] for entry in plan['runs']}
-    if not selected or selected - {entry['id'] for entry in plan['runs']}:
-        raise ValueError('only must select existing nonempty run IDs')
+    policy, active = _active_entries(root, plan)
+    active_ids = {entry['id'] for entry in active}
+    selected = set(only) if only is not None else active_ids
+    if not selected or selected - active_ids:
+        raise ValueError('only must select existing nonempty active run IDs')
+    cleanup = bool(policy and policy['settings']['cleanup_checkpoints'])
     if run_function is None:
         from ..engine.workflow import run as run_function
     if verify_function is None:
@@ -353,6 +425,12 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
         handle.write(json.dumps({'pid': os.getpid(), 'started_at': _now()}))
     ledger_path = root/'execution.json'
     try:
+        locked_policy, _ = _active_entries(root, plan)
+        if locked_policy != policy:
+            raise RuntimeError('Execution policy changed while acquiring the suite lock; retry')
+        if expected_policy_sha256 is not None and (
+                policy is None or policy['definition_sha256'] != expected_policy_sha256):
+            raise ValueError('Execution policy differs from the YAML configuration just applied')
         ledger = (json.loads(ledger_path.read_text(encoding='utf8')) if ledger_path.exists()
                   else {'definition_sha256': plan['definition_sha256'], 'runs': {}})
         if ledger.get('definition_sha256') != plan['definition_sha256']:
@@ -363,20 +441,40 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
             completed = _evaluation(root, entry)
             if completed is not None:
                 verify_function(completed['config'], completed)
+                if cleanup:
+                    from .retention import archive_checkpoints
+                    receipt = archive_checkpoints(Path(entry['run_dir']), completed['config'], completed)
                 existing = ledger['runs'].setdefault(entry['id'], {})
                 existing.update(status='complete', verified_at=_now())
+                if cleanup:
+                    existing['checkpoint_retention'] = receipt['status']
                 _atomic_json(ledger_path, ledger)
+                if policy:
+                    summarize_plan(root)
                 continue
             record = {'status': 'running', 'started_at': _now(),
                       'attempt': ledger['runs'].get(entry['id'], {}).get('attempt', 0)+1}
             ledger['runs'][entry['id']] = record
             _atomic_json(ledger_path, ledger)
             try:
+                if restart_incomplete_after_code_update:
+                    from .controller import _preserve_changed_source_attempt
+                    preserved = _preserve_changed_source_attempt(root, entry)
+                    if preserved:
+                        record['preserved_interrupted_attempt'] = preserved
+                        _atomic_json(ledger_path, ledger)
                 run_function(read_config(str(root/entry['config'])))
                 completed = _evaluation(root, entry)
                 if completed is None:
                     raise RuntimeError('Workflow returned without complete evaluation artifacts')
                 verify_function(completed['config'], completed)
+                # Serialize measured summaries before releasing the weights.
+                if policy:
+                    summarize_plan(root)
+                if cleanup:
+                    from .retention import archive_checkpoints
+                    receipt = archive_checkpoints(Path(entry['run_dir']), completed['config'], completed)
+                    record['checkpoint_retention'] = receipt['status']
                 record.update(status='complete', finished_at=_now())
             except Exception as exc:
                 record.update(status='failed', finished_at=_now(), error=f'{type(exc).__name__}: {exc}')
@@ -394,6 +492,16 @@ def _mean_sd(values):
             statistics.stdev(values) if len(values) >= 2 else 'TBD')
 
 
+def _write_suite_table(path, rows, fields):
+    """An explicit header represents zero completed runs, never fabricated scores."""
+    from ..utils.io import write_csv, _atomic_file
+    if rows:
+        write_csv(path, rows, fieldnames=fields)
+    else:
+        with _atomic_file(path) as handle:
+            csv.DictWriter(handle, fieldnames=fields).writeheader()
+
+
 def summarize_plan(directory):
     """Aggregate real measurements with matched-seed deltas and honest missingness.
 
@@ -402,9 +510,11 @@ def summarize_plan(directory):
     treated as independent Bernoulli observations.
     """
     root, plan = load_plan(directory)
+    policy, entries = _active_entries(root, plan)
     records, measured, fingerprint_reference, profile_reference = [], {}, None, None
-    variants_order = list(dict.fromkeys(entry['variant'] for entry in plan['runs']))
-    for entry in plan['runs']:
+    flat_results = []
+    variants_order = list(dict.fromkeys(entry['variant'] for entry in entries))
+    for entry in entries:
         result = _evaluation(root, entry)
         status = 'pending'
         if result is not None:
@@ -428,6 +538,7 @@ def summarize_plan(directory):
             elif fingerprints != fingerprint_reference:
                 raise ValueError('Cannot compare experiments with different test records/images')
             status = 'complete'
+            flat_results.extend({'variant': entry['variant'], **row} for row in result['rows'])
             groups = {row['split']: [row] for row in result['rows']}
             if plan['dataset'] == 'mirage_news':
                 groups['ood_mean'] = [row for row in result['rows'] if row['split'].startswith(('test2_', 'test3_', 'test4_', 'test5_'))]
@@ -444,7 +555,7 @@ def summarize_plan(directory):
     metrics = _metric_names(cfg)
     aggregate = []
     for variant in variants_order:
-        expected = [entry['seed'] for entry in plan['runs'] if entry['variant'] == variant]
+        expected = [entry['seed'] for entry in entries if entry['variant'] == variant]
         for scope in scopes:
             for metric in metrics:
                 scores = [measured[(variant, seed, scope, metric)] for seed in expected
@@ -458,16 +569,40 @@ def summarize_plan(directory):
                                   'completed_seeds': len(scores), 'expected_seeds': len(expected),
                                   'mean': mean, 'sample_sd': sd, 'paired_seeds': len(paired),
                                   'delta_vs_full': delta, 'delta_sample_sd': delta_sd})
-    with (root/'aggregate.csv').open('w', encoding='utf8', newline='') as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(aggregate[0]))
-        writer.writeheader();writer.writerows(aggregate)
+    from ..utils.io import write_csv
+    write_csv(root/'aggregate.csv', aggregate, fieldnames=list(aggregate[0]))
+    flat_fields = list(dict.fromkeys(key for row in flat_results for key in row)) or [
+        'variant', 'run_name', 'seed', 'split', 'checkpoint_sha256', 'threshold', 'samples', 'accuracy', 'macro_f1']
+    _write_suite_table(root/'summary.csv', flat_results, flat_fields)
+    inactive = []
+    inactive_results = []
+    active_ids = {entry['id'] for entry in entries}
+    for entry in plan['runs']:
+        if entry['id'] not in active_ids:
+            result = _evaluation(root, entry)
+            if result:
+                inactive_results.extend({'variant': entry['variant'], **row} for row in result['rows'])
+            inactive.append({'run_id': entry['id'], 'variant': entry['variant'], 'seed': entry['seed'],
+                             'status': 'complete' if result else 'not_evaluated',
+                             'reason': 'outside active seed policy; existing artifacts preserved'})
+    if policy:
+        _write_suite_table(root/'inactive_runs.csv', inactive,
+                           ['run_id', 'variant', 'seed', 'status', 'reason'])
+        inactive_fields = list(dict.fromkeys(key for row in inactive_results for key in row)) or flat_fields
+        _write_suite_table(root/'inactive_summary.csv', inactive_results, inactive_fields)
     report = {'definition_sha256': plan['definition_sha256'], 'generated_at': _now(),
               'runs': records, 'aggregate': aggregate,
+              'inactive_runs': inactive,
+              'original_run_count': len(plan['runs']), 'active_run_count': len(entries),
               'notes': ['Scores retain original units (classification scores 0–1; losses unscaled).',
                         'SD uses n-1 and is TBD for fewer than two measured training seeds.',
                         'Delta is variant minus full over paired available seeds only.',
                         'OOD mean averages four split scores per seed, without pooled independent-article intervals.',
-                        'Missing or incomplete runs remain TBD; literature/old document scores are never imported.']}
+                        'Missing or incomplete runs remain TBD; literature/old document scores are never imported.',
+                        'Single-seed controls have no measured seed SD and only one paired delta.',
+                        'Inactive old extra-seed runs are preserved separately and not counted as planned replications.']}
+    if policy:
+        report['execution_policy_sha256'] = policy['definition_sha256']
     _atomic_json(root/'report.json', report)
     visible = [row for row in aggregate if row['metric'] in ('accuracy', 'macro_f1', 'positive_f1')]
     lines = ['# Measured experiment results', '', *report['notes'], '',

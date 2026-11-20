@@ -17,19 +17,55 @@ preparation, matched-seed experiment plans, solver profiling, calibration and
 paired prediction statistics. The existing coupled geometry remains the full
 model. See [research analysis and implementation map](docs/RESEARCH_UPDATE.md).
 
+For the current MiRAGeNews ablation study, stop the running suite with **Ctrl+C**
+before updating its code, then continue from the repository root with one YAML:
+
+```bash
+python scripts/experiments.py config/mirage_experiments.yaml
+```
+
+This configuration runs **21 active experiments**: full BMRGA, `static`,
+`independent` and `conditional_gating` use seeds **42/123/2026**; the other nine
+controls use **seed 42 once**. A fresh suite creates 21 run configurations.
+For the existing `outputs/experiments/mirage_main_v1` 39-run suite, a separate
+execution policy selects those 21 runs without rewriting its original plan,
+generated YAMLs, checkpoints or result identities. Previously completed extra
+seeds remain preserved and appear separately in `inactive_runs.csv` and
+`inactive_summary.csv`.
+
+The controller verifies completed evaluations and reclaims their `best.pt` and
+`last.pt`, including completed runs outside the new seed policy. Each completed
+run keeps its prediction/confusion CSVs, summary, configuration, history,
+checkpoint checksum and a `checkpoint_retention.json` receipt. Subsequent suite
+execution verifies these archived results and skips their training. Incomplete
+checkpoints, datasets, pretrained caches and other research outputs are retained.
+Deleting the completed weights releases disk space; those runs can no longer
+perform new inference or optimizer resume from the deleted checkpoints.
+
+The suite-level `summary.csv` keeps one row per completed active run/test split;
+`aggregate.csv` reports the measured seed statistics. Both are refreshed before
+completed checkpoints are removed, while extra old seeds remain separately
+available in `inactive_summary.csv`.
+
+All runs still use the same preparation, validation-selected checkpoint/threshold
+and test evaluation protocol. The single-seed controls have no measured seed SD.
+No extra VM, environment or dependency installation is needed for this change.
+See [experiment continuation and retention](docs/EXPERIMENTS.md) for the restart
+policy, locking and preserved partial attempts.
+
+The optional legacy interface still supports a uniform **13 variants × 3 seeds
+= 39 runs**, plus dedicated mechanism, solver and sensitivity plans:
+
 ```bash
 python scripts/experiments.py plan config/mirage_news.yaml --output outputs/experiments/mirage_main --preset main
 python scripts/experiments.py execute outputs/experiments/mirage_main
 python scripts/experiments.py summarize outputs/experiments/mirage_main
 ```
 
-The main plan creates **13 variants × 3 seeds = 39 independently trained runs**:
-full BMRGA, five backbone/fusion controls, and seven geometric controls.
-`--preset mechanism`, `--preset solver` and `--preset sensitivity` select
-dedicated experiments. For a smaller run use `--only full static no_preservation
---seeds 42` when planning. Planning needs no model downloads or GPU; executing
-the full suite requires the actual data, pretrained weights and CUDA runtime.
-Missing results remain `TBD`.
+`--preset mechanism`, `--preset solver` and `--preset sensitivity` select those
+dedicated experiments. Planning needs no model downloads or GPU; execution needs
+the actual data, pretrained weights and CUDA runtime. Missing results remain
+`TBD`.
 
 `model.fusion_mode` selects `bmrga`, `text_only`, `image_only`, `concat_mlp`,
 `late_fusion` or `cross_attention`. Geometry ablations apply under `bmrga`.
@@ -166,7 +202,11 @@ layout, audit findings and commands.
 MiRAGeNews preserves train, validation and all five named tests. Generic
 unlabeled `test-*` shards are not used. Verified real-pair reuse between
 BBC DALL-E/SDXL and CNN DALL-E/SDXL tests is explicitly logged and preserved;
-training/validation leakage and other overlaps still fail.
+prohibited exact train/validation/test duplicate pairs fail validation. The raw
+audit also found four near-duplicate photos between train and validation that
+the exact-pair guard does not detect. Official membership remains unchanged;
+see [the data audit](docs/DATA_CONTRACT.md#full-raw-miragenews-leakage-audit-2026-11-20)
+for evidence and the limits of a leak-free claim.
 
 MM-Health raw labels are mapped explicitly: raw0?unreliable, raw1?reliable.
 Normalized classes remain `[reliable, unreliable]`. Source-local article IDs use
@@ -213,6 +253,11 @@ requested and resolved runtime settings, and evaluation/summary.csv with
 prediction/probability/ID/confusion/provenance artifacts. Checkpoints contain
 optimizer, scheduler, scaler, RNG, threshold, history, data/source/version and
 resolved batch-plan state.
+
+The experiment controller can retire completed-run `best.pt`/`last.pt` after
+verified result serialization, as described above. Their recorded identities
+and all result artifacts remain; standalone training retains its configured
+checkpoint behavior.
 
 Test summaries also contain actual solver diagnostics, head parameter counts,
 raw-probability ECE/Brier scores and within-split Wilson accuracy intervals where

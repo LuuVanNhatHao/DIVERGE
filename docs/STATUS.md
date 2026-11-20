@@ -1,5 +1,138 @@
 # Implementation status and scientific honesty (v0.1)
 
+## Selective-seed suites and completed-checkpoint retirement, 2026-11-20
+
+The user selected three multiseed controls: `static`, `independent` and
+`conditional_gating`. Together with `full`, they use seeds 42/123/2026; the other
+nine main variants use seed 42 once. `config/mirage_experiments.yaml` therefore
+selects **21 total active runs**, including previously completed active runs.
+Its one-YAML command applies the policy, reclaims completed-run checkpoints,
+executes remaining active runs and refreshes reports after each completion:
+
+```bash
+python scripts/experiments.py config/mirage_experiments.yaml
+```
+
+`controller.py` owns YAML orchestration and explicit old-source restart handling;
+`policy.py` seals a sidecar policy over existing plans; `retention.py` verifies
+completed evidence and retires only run-local `best.pt`/`last.pt`. The suite and
+CLI integrate these modules. Original 39-run plans and generated scientific
+YAMLs are not rewritten; extra finished seeds remain in `inactive_runs.csv` and
+`inactive_summary.csv`. Fresh suites materialize 21 configurations. Single-seed
+controls have no measured seed SD, and paired deltas use matching seeds only.
+
+Before deleting weights, the code verifies complete split coverage, prediction
+IDs/labels/input hashes against prepared records, saved validation thresholds,
+probabilities, recomputed metrics/confusions, selected epoch/score/threshold
+against training history, checkpoint SHA256 and preserved artifact checksums.
+Global CSVs are serialized before deletion. A durable `deleting` receipt permits
+interrupted cleanup; `deleted` receipts allow verified reuse without retraining.
+Missing or tampered archived evidence is an error, never permission to train over
+it. Logs remain available but are excluded from immutable hashes because status
+messages can still append. Pretrained caches, datasets, incomplete checkpoints
+and arbitrary research files are not deleted.
+
+Same-source partial runs retain strict optimizer/scheduler/RNG/early-stop resume.
+The shipped `restart_incomplete_after_code_update: true` instead preserves a
+selected old-source partial attempt under `interrupted_runs/` before a fresh
+initialization. This is explicitly a restart; source-identity checks are not
+relaxed. Inactive partial runs, including `concat_mlp__seed_123`, stay untouched.
+Preserved partial attempts still occupy disk; only complete verified runs qualify
+for weight deletion. Deleted weights cannot be used for new inference/resume.
+
+Verification covers **49 distinct cases: 48 passed, one Windows symlink-privilege
+skip**. Commands and observed outcomes:
+
+| Verification | Actual outcome |
+|---|---|
+| `python -B -m unittest discover -s tests -p test_experiment_policy.py -v` | 8 passed, 0.182s |
+| `python -B -m unittest discover -s tests -p test_checkpoint_retention.py -v` | 18 cases, 17 passed/1 skip, 5.853s |
+| `python -B -m unittest discover -s tests -p test_selective_retention_integration.py -v` at the connected-verification revision | 9 passed, 57.116s; included the single real CPU evaluation pass |
+| Final targeted `unittest.TestSuite` over the integration class, excluding the already-verified CPU evaluation case | 9 passed, 43.997s; includes the added one-YAML execution-chain case; union is 10 distinct integration cases |
+| `python -B -m unittest discover -s tests -p test_experiment_suite.py -v` | 13 passed, 12.874s |
+
+The targeted runner used `unittest.defaultTestLoader.getTestCaseNames`, excluded
+`test_real_evaluation_csv_archival_and_live_reuse_without_weights`, and ran the
+remaining cases with `unittest.TextTestRunner(verbosity=2)`. This avoided repeating
+the connected evaluation. Early verification exposed an empty-suite CSV handling
+issue and two fixture setup errors; those were corrected before the passing
+outcomes above. Pending suite CSVs now contain only explicit column headers and
+the report retains `TBD`; no measurements are fabricated.
+
+The connected pass used two examples per split, local fixture encoders with the
+real geometry, tokenizer/image processing, actual checkpoint loading and the
+production evaluation writer. All five direct sklearn reports appeared; results
+survived retirement, archived reuse succeeded without weights, and changed test
+image bytes were rejected. There were **zero training epochs**, no pretrained
+weight/dataset downloads and no dependency installation in this change.
+
+All production Python ASTs/imported changed modules, YAML selection and Git
+whitespace checks passed. The two production dataset YAMLs, geometry, generic
+training engine and requirements remain byte-identical to the previous commit.
+Private test fixtures were cleaned. Real Vast disk reclamation, server-path
+identity and full-data continuation remain deployment checks, not locally
+measured outcomes. Dataset-protocol and scientific limitations below still apply.
+
+## Real MiRAGeNews leakage re-audit, 2026-11-20
+
+**A blanket leak-free claim is not supported.** A read-only audit of all
+15,000 rows in the nine named labeled shards under
+`D:/task-November/data/Mirage-news` found four visually confirmed
+train-validation photo-reuse pairs with changed encoding/crops and captions.
+All four confirmed pairs have real labels. Their generated row IDs
+are `train-008696` / `validation-002261`, `train-006828` /
+`validation-001865`, `train-009589` / `validation-002151`, and
+`train-009007` / `validation-002300`. These affect four validation rows (0.16%),
+which does not quantify any metric inflation.
+
+The completed near-duplicate passes each compared 58,750,000 cross-split pairs.
+Extended thresholds were pHash64 distance at most 12 and word-bigram/trigram
+TF-IDF cosine at least 0.70. All 174 held-out image candidates were visually
+reviewed: 4/102 train-validation pairs reused a photograph; 49 train-test and
+23 validation-test pairs were different photographs. No train-test or
+validation-test caption pair reached the text threshold. These retrieval
+methods can miss heavy transformations, paraphrases and article families;
+absence of additional confirmed candidates is not a universal guarantee.
+
+The exact audit found no crossings involving train/validation/test in exact
+full/normalized/lexical text, encoded/RGB/JPEG92 image content or their paired
+content. All 15,000 images decoded and all labels/counts passed validation.
+All nine whole-file SHA256 checksums and sizes, totaling 2,082,145,220 bytes,
+match the current official HF release. The near-image findings therefore
+cannot be dismissed as a smoke-fixture result or as a different locally edited
+release; server-file identity remains unverified.
+
+Expected test-only reuse is separate: test2/test4 share 418 exact captions and
+209 exact real pairs; test3/test5 share 422 captions and 211 real pairs. The
+published protocol reuses text between DALL-E/SDXL conditions, so these are
+dependent test observations rather than evidence of train-test contamination.
+Same-split findings include three train/five validation repeated-text groups
+(four validation groups have different labels and images), plus three repeated
+decoded-image groups in train. Official rows were preserved.
+
+No smoke directory was opened; raw files, split memberships, production
+configuration and existing outputs were not changed. No production preparation,
+pretrained-model loading, training or evaluation ran. Local evidence is in
+[`outputs/mirage_leakage_audit_20261120/`](../outputs/mirage_leakage_audit_20261120/),
+including the exact/near reports, published checksum comparison, targeted
+verification JSON, completed extended reports, individual visual-review
+decisions and the four-pair contact sheet. Full scope and source links are recorded
+in [DATA_CONTRACT.md](DATA_CONTRACT.md#full-raw-miragenews-leakage-audit-2026-11-20).
+
+Execution reporting is deliberately qualified: PowerShell returned code 1
+with `NativeCommandError` for native tqdm/Python stderr during the exact stage,
+despite completed artifacts. Independent record/count/checksum/stat validation
+passed; both derived near-screening subprocesses and selected-source evidence
+verification returned 0. Small in-memory helper checks also passed. This is not an
+all-commands-passed claim.
+
+Current production exact-pair guards do not reject transformed-image reuse.
+Remaining scientific limits include recall beyond the completed lexical/perceptual methods, actual
+tokenizer/processor equivalence, parent/article/event relationships, pretrained
+contamination, and correspondence to remote prepared data/checkpoints. No
+automatic cleaning, new split protocol or retraining is authorized by this
+audit finding alone, and no effect size on reported benchmark metrics is known.
+
 ## Actual SNLI-VE Parquet follow-up, 2026-11-19
 
 The supplied SNLI directory now contains all 160 Parquet shards with embedded

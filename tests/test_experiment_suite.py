@@ -45,7 +45,7 @@ class ExperimentSuiteTests(unittest.TestCase):
                     'fusion_mode': cfg['model']['fusion_mode'], 'data_protocol': 'official',
                     'checkpoint_kind': 'best', 'threshold_source': 'validation',
                     'threshold': .5, 'checkpoint_sha256': '1'*64}
-        rows = [{**identity, 'split': split, 'samples': 10,
+        rows = [{**identity, 'split': split, 'samples': 2,
                  'accuracy': score+index*.001, 'macro_f1': score,
                  'positive_f1': score-.01, 'test_loss': 1-score}
                 for index, split in enumerate(cfg['data']['test_splits'])]
@@ -58,7 +58,7 @@ class ExperimentSuiteTests(unittest.TestCase):
             (destination/'inference_profile.yaml').write_text(yaml.safe_dump(profile), encoding='utf8')
             for row in rows:
                 row.update(profile_latency_ms_per_sample=1.25, profile_batch_size=8)
-        fingerprints = fingerprints or {split: {'samples': 10, 'sha256': str(i)*64}
+        fingerprints = fingerprints or {split: {'samples': 2, 'sha256': str(i)*64}
                                         for i, split in enumerate(cfg['data']['test_splits'])}
         manifest = {'status': 'complete', 'identity': identity, 'test_fingerprints': fingerprints}
         (destination/'evaluation_manifest.yaml').write_text(yaml.safe_dump(manifest), encoding='utf8')
@@ -265,7 +265,7 @@ class ExperimentSuiteTests(unittest.TestCase):
         image.write_bytes(b'test-only image content')
         original_image = image.read_bytes()
         live_rows = {split: [{'id': f'{split}-{i}', 'split': split, 'text': f'test-only hypothesis {i}',
-                              'label': i % 2, 'image_path': str(image)} for i in range(10)]
+                              'label': i % 2, 'image_path': str(image)} for i in range(2)]
                      for split in cfg['data']['test_splits']}
         manifest_path = destination/'evaluation_manifest.yaml'
         manifest = yaml.safe_load(manifest_path.read_text(encoding='utf8'))

@@ -1,0 +1,16 @@
+# One-command continuation of either a fresh suite or the existing 39-run plan.
+# Existing completed extra-seed results remain available in inactive_runs.csv.
+action: execute
+base_config: config/mirage_news.yaml
+suite_dir: outputs/experiments/mirage_main_v1
+preset: main
+seeds: [42, 123, 2026]
+single_seed: 42
+multiseed_variants: [full, static, independent, conditional_gating]
+# Delete only best.pt/last.pt after complete attributable CSV/prediction checks.
+# Incomplete runs, pretrained model caches, datasets and research outputs stay.
+cleanup_checkpoints: true
+continue_on_error: false
+# An old-source partial attempt is preserved, then restarted; exact resume is
+# still required when source identity matches. Completed runs are never retrained.
+restart_incomplete_after_code_update: true

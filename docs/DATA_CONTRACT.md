@@ -1,5 +1,140 @@
 # Dataset contract and Task 1 verification
 
+## Full raw MiRAGeNews leakage audit, 2026-11-20
+
+The user requested a renewed audit of the actual source directory
+`D:/task-November/data/Mirage-news`, explicitly excluding smoke-test folders.
+This dedicated read-only data audit supersedes earlier footer-only/fixture
+verification for the checks completed here. It did not run production
+preprocessing, load pretrained encoders, train a model or evaluate a checkpoint.
+Raw files, official memberships, production YAMLs and existing smoke directories
+were left unchanged. No subdirectory of the supplied source root was opened.
+
+All **15,000 rows in nine named labeled Parquet shards**, totaling
+**2,082,145,220 source bytes**, were inspected: 10,000 train, 2,500 validation
+and 500 in each of the five official test splits. Each split is balanced under
+the published mapping **0=real, 1=fake**. All images fully decoded; no invalid
+label, missing image or image-decode failure was found. The five generic
+unlabeled `test-*` files were excluded from sample comparisons; only their
+footers were read to establish their lack of labels.
+
+Whole-file SHA256 and byte sizes of all nine selected shards match the current
+official Hugging Face release. Saved source identity and checksum comparison
+are local evidence of the audited copy; they do not identify the files on the
+user's remote training server.
+
+| Completed check | Result |
+|---|---|
+| Train/validation/test crossings of exact full text, normalized text or lexical-normalized text | None found. Normalization uses Unicode NFKC, casefold and collapsed whitespace; lexical normalization additionally joins Unicode word tokens. |
+| Train/validation/test crossings of encoded image bytes, EXIF-transposed RGB pixels or normalized JPEG92 bytes | None found. |
+| Train/validation/test crossings of the corresponding exact image-text pairs | None found. |
+| Near-image screening and visual review | **Four train-validation photo-reuse pairs** were confirmed by targeted raw-image/hash checks and visual inspection; see below. |
+| Test-related near-image candidates | All 49 train-test and 23 validation-test candidates at pHash distance at most 12 were visually reviewed; none reused the same photograph. This is a bounded-screen result, not a guarantee against every transformation. |
+
+The initial pass used pHash64 Hamming distance at most 6 and word-bigram/trigram
+TF-IDF cosine at least 0.85. The completed extended pass used distance at most
+12 and cosine at least 0.70. Each pass compared all **58,750,000 unordered
+cross-split row pairs** using derived fingerprints/text. The extended pass
+produced 102 train-validation, 49 train-test and 23 validation-test image
+candidates. All **174 image candidate pairs** were reviewed across 15 contact
+sheets: four train-validation pairs show the same underlying photograph;
+the other 170 depict different photographs at the inspected resolution.
+All 314 selected source images used to construct the broader review evidence
+were rechecked against their original raw-image SHA256.
+
+Four near-text candidate pairs involved train-validation, one of which is the
+confirmed Coney Island image pair. The other three comparisons show distinct
+photos with related captions; source-article/event identity was not established.
+No train-test or validation-test caption pair reached cosine 0.70. Similarity
+thresholds retrieve candidates and do not prove exhaustive semantic or crop
+independence. The four confirmed photo pairs are the complete positive findings
+within this reviewed candidate screen, not an assertion that no missed
+transformation or source-family overlap exists.
+
+| Train row | Validation row | Confirmed photo content | Labels |
+|---|---|---|---|
+| `train-008696` | `validation-002261` | Oscar Pistorius at court; near-identical photo with different encoding/caption | Both real |
+| `train-006828` | `validation-001865` | Coney Island screening of *Grease*; reused photo with crop/size/caption differences | Both real |
+| `train-009589` | `validation-002151` | Michael Flynn and Vladimir Putin at the 2015 RT event; reused photo with crop/caption differences | Both real |
+| `train-009007` | `validation-002300` | Mario Woods protest at San Francisco City Hall; same placards, people and scene after crop/color changes | Both real |
+
+These matches mean the supplied official membership cannot be certified
+photo-content-disjoint between training and validation. A passed exact-pair
+guard does not catch these transformed-image matches, and high validation
+scores do not establish their absence. This finding does not by itself
+establish train-test contamination or quantify any effect on model metrics.
+The four affected validation rows are **0.16% of validation**, all real. This
+fraction is not an estimate of validation-score or test-score inflation.
+The current production MiRAGeNews integrity guard is still an exact full-text
+plus prepared-image check; it does not enforce near-image disjointness.
+
+Expected test-only reuse is reported separately: tests 2/4 share **418 exact
+captions and 209 exact real image-text pairs**; tests 3/5 share **422 exact
+captions and 211 exact real image-text pairs**. The paper explicitly reuses
+textual data across the DALL-E/SDXL conditions. Such test-test reuse is not
+train-test leakage, but those observations must not be pooled as independent
+articles for uncertainty estimation. Within splits, the audit also found
+three repeated-text groups in train and five in validation, with four of the
+validation groups spanning different labels and different images. Those are
+text-only ambiguities, not contradictory labels for an identical multimodal
+pair. Three decoded-RGB image groups repeat within train.
+
+Local artifacts are in
+[`outputs/mirage_leakage_audit_20261120/`](../outputs/mirage_leakage_audit_20261120/):
+[`audit_exact.json`](../outputs/mirage_leakage_audit_20261120/audit_exact.json),
+[`audit_near.json`](../outputs/mirage_leakage_audit_20261120/audit_near.json),
+[`published_source_identity.json`](../outputs/mirage_leakage_audit_20261120/published_source_identity.json),
+[`published_checksum_comparison.json`](../outputs/mirage_leakage_audit_20261120/published_checksum_comparison.json),
+[`targeted_candidate_verification.json`](../outputs/mirage_leakage_audit_20261120/targeted_candidate_verification.json)
+and the final
+[`confirmed findings`](../outputs/mirage_leakage_audit_20261120/confirmed_findings.json),
+[`four-pair contact sheet`](../outputs/mirage_leakage_audit_20261120/candidate_image_evidence/confirmed_four_pairs.png),
+[`extended screening report`](../outputs/mirage_leakage_audit_20261120/extended/audit_extended.json),
+[`train-validation visual decisions`](../outputs/mirage_leakage_audit_20261120/extended/visual_train_validation_review.json)
+and
+[`test-related visual decisions`](../outputs/mirage_leakage_audit_20261120/extended/visual_review/visual_test_review.json).
+Source-shard/row provenance, hashes, thresholds and per-split results are retained
+with the reports; these are forensic findings, not new benchmark metrics.
+
+The audit entry points used were:
+
+```powershell
+python -B -u outputs/mirage_leakage_audit_20261120/audit_exact.py outputs/mirage_leakage_audit_20261120/audit_config.yaml
+python -B -u outputs/mirage_leakage_audit_20261120/audit_near.py outputs/mirage_leakage_audit_20261120/audit_config.yaml
+python -B outputs/mirage_leakage_audit_20261120/audit_extended.py outputs/mirage_leakage_audit_20261120/audit_extended_config.yaml
+```
+
+Existing evidence destinations refuse overwrites; reproduction needs a fresh
+audit destination. These are dedicated forensic artifacts, not production
+training entry points. The initial command used PowerShell log redirection;
+later commands used Python subprocess logging wrappers.
+
+Execution accounting: the exact-stage artifacts reached `complete` with
+15,000 records, but PowerShell reported shell exit code 1 after treating native
+Python/tqdm stderr as `NativeCommandError`. That invocation is not reported as
+a clean command pass. Independent record/count, checksum and source-stat
+validation passed; the derived initial and extended near-screening Python
+subprocesses both exited 0. The evidence export and final four-pair raw-image
+rechecks also exited 0. Exact-audit helpers passed an in-memory comparison of two image encodings;
+near-screen helpers passed three independent small-array tests.
+Logs and status JSON retain the distinction between shell outcome and completed
+audit artifacts.
+
+Limits remain explicit: the local pinned tokenizer was unavailable, so actual
+DeBERTa truncation equivalence was not checked. Bicubic RGB resizing to 224 is
+a screening proxy, not verified Hugging Face SigLIP model-input equivalence.
+Lexical/perceptual screening does not exhaust paraphrases, heavy crops, source
+article/generation families, events or pretrained-model contamination. The
+published three-field schema has no authoritative parent/article ID. Remote
+prepared manifests, checkpoints, input bytes and the provenance of reported
+server scores were not audited here.
+
+Primary references: the
+[official dataset card](https://huggingface.co/datasets/anson-huang/mirage-news/raw/main/README.md)
+defines the schema, labels and seven named splits; the
+[paper, sections 2.1/2.2 and Table 1](https://arxiv.org/html/2410.09045v1)
+describes real/fake generation and textual reuse across OOD generators.
+
 ## Authorized separate MM clean protocol, 2026-11-18
 
 After the confirmed cross-split collision documented below, the user explicitly

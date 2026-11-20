@@ -7,9 +7,16 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
 from bmrga.experiments import create_plan, execute_plan, summarize_plan
+from bmrga.experiments.controller import run_experiment_config
 
 
 def main(argv=None):
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if len(arguments) == 1 and Path(arguments[0]).suffix.lower() in ('.yaml', '.yml'):
+        report = run_experiment_config(arguments[0])
+        complete = sum(row['status'] == 'complete' for row in report['runs'])
+        print(f'Active experiment results: {complete}/{len(report["runs"])} complete', flush=True)
+        return 0
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     plan = commands.add_parser('plan', help='Materialize validated independent training configs; no model downloads')
@@ -24,7 +31,7 @@ def main(argv=None):
     execute.add_argument('--continue-on-error', action='store_true')
     summary = commands.add_parser('summarize', help='Audit measured artifacts and write CSV/JSON/Markdown')
     summary.add_argument('directory')
-    args = parser.parse_args(argv)
+    args = parser.parse_args(arguments)
     if args.command == 'plan':
         result = create_plan(args.config, args.output, preset=args.preset, seeds=args.seeds, only=args.only)
         print(f'Created {len(result["runs"])} independently trained runs in {Path(args.output).resolve()}')

@@ -5,6 +5,104 @@ paired-seed experiments. It uses the existing data preparation, training,
 validation threshold selection and best-checkpoint test evaluation. Planning
 does not download backbones or launch training.
 
+## Current MiRAGeNews continuation: one YAML, 21 active runs
+
+Stop the old running suite with **Ctrl+C** before updating its code. Run the new
+controller from the repository root in the existing Vast environment:
+
+```bash
+python scripts/experiments.py config/mirage_experiments.yaml
+```
+
+The shipped YAML targets `outputs/experiments/mirage_main_v1` and uses this
+predeclared allocation:
+
+| Variants | Seeds per variant | Runs |
+|---|---|---:|
+| `full` | 42, 123, 2026 | 3 |
+| `static`, `independent`, `conditional_gating` | 42, 123, 2026 | 9 |
+| `text_only`, `image_only`, `concat_mlp`, `late_fusion`, `cross_attention`, `text_to_vision`, `image_to_text`, `no_preservation`, `no_relation` | 42 | 9 |
+| **Total** | | **21** |
+
+These are total planned active runs, including attributable runs already
+completed. They are not 21 additional trainings. The full reference retains
+the same three seeds as the three selected mechanistic controls. All scientific
+settings remain those of `config/mirage_news.yaml`; the controller does not tune
+this seed selection using test results.
+
+For a fresh destination, planning materializes exactly 21 independent YAMLs.
+For an existing 39-run suite, `plan.json`, its checksums and all generated YAML
+bytes remain unchanged. A separate sealed `execution_policy.json` binds the
+active IDs and retention setting to that plan. Changes to this execution policy
+are recorded separately, preserving the original experiment definition.
+Existing scientific base-config differences are rejected rather than rewriting
+old results or their provenance. Extra completed seeds remain in their original
+run directories and are listed in `inactive_runs.csv`; their measured rows are
+exported to `inactive_summary.csv`. They are not silently counted as part of a
+single-seed control's main result.
+
+`config/mirage_experiments.yaml` keeps all controller paths and runtime choices
+in YAML. `action: execute` applies the policy, verifies/reclaims completed-run
+checkpoints, continues selected runs and updates reports. Optional
+`action: configure` applies the policy and completed-run cleanup without starting
+training; `action: summarize` reads the existing plan/policy and refreshes its
+reports without training or checkpoint deletion. The controller adds no package
+requirements and creates no VM or virtual environment.
+
+## Completed-run checkpoint retention
+
+With `cleanup_checkpoints: true`, startup examines **all completed original run
+entries**, including extra seeds now outside the active policy. Existing run
+CSVs and result provenance are validated, and suite-level CSVs/reports are
+serialized before reclaiming their weights. Subsequent active runs train and
+evaluate normally, serialize their result CSVs and update suite reports before
+their completed checkpoints are retired.
+
+Cleanup targets only the completed run's regular `best.pt` and `last.pt` after
+verification. It keeps predictions/probabilities and sample IDs, confusion
+matrices, `summary.csv`, evaluation/configuration manifests, training history,
+logs, runtime/source/data identities and any inference profile. A durable
+`checkpoint_retention.json` records the checkpoint identities and preserved
+artifact hashes. A partial cleanup can be resumed using that receipt; changed
+or missing evidence is an error. Missing checkpoints without an attributable
+retention receipt are not treated as successful completion.
+
+Datasets, pretrained caches, inactive partial attempts and arbitrary checkpoint
+files outside the explicitly owned completed-run targets are not removed.
+No recursive checkpoint deletion is used. Archived results remain usable for
+aggregation and paired prediction analysis; the deleted weights cannot support
+new model inference or optimizer resume. Re-running the suite verifies archived
+evidence and current test fingerprints, then skips completed training rather
+than recreating deleted checkpoints. Standalone `train.py` checkpoint saving
+remains unchanged.
+
+## Partial attempts, source changes and locks
+
+Same-source interrupted runs use the original epoch-boundary resume checks,
+including optimizer/scheduler, RNG, early stopping and source/runtime identity.
+`restart_incomplete_after_code_update: true` is an explicit fresh-restart policy
+for **selected incomplete** runs whose recorded source hash changed. The whole
+old run is preserved by a confined atomic rename into `interrupted_runs/`, with
+a durable move receipt, before training from initialization under the same
+planned run identity. This does not bypass or relax exact resume validation.
+Completed evaluations and retired-checkpoint receipts are never overwritten by
+this path; malformed result artifacts still stop execution.
+
+An inactive partial attempt, such as the observed `concat_mlp__seed_123`, is left
+in place with its checkpoint. It is outside the new seed selection and is not
+resumed or discarded automatically. Preserved interrupted attempts still occupy
+disk; their checkpoints are not included in completed-result cleanup.
+
+The suite uses an exclusive `.execution.lock` for configuration/cleanup and
+training execution. Stop the old process before updating or continuing. A lock
+is not removed automatically merely because it exists. Following a forced
+termination, confirm that the recorded process has stopped before deliberately
+removing a stale lock. Ordinary Ctrl+C cleanup releases the lock.
+
+## Optional legacy uniform-seed interface
+
+The earlier CLI remains available for separate uniform-seed plans:
+
 ```powershell
 python scripts/experiments.py plan config/mirage_news.yaml --output outputs/experiments/mirage_main --preset main
 python scripts/experiments.py execute outputs/experiments/mirage_main
@@ -12,9 +110,9 @@ python scripts/experiments.py summarize outputs/experiments/mirage_main
 ```
 
 Use `config/mm_health.yaml` or `config/snli_ve.yaml` to create separate suites.
-Default seeds are `42 123 2026`. Every suite directory must be fresh; a plan
-materializes complete YAMLs under `configs/`, with a distinct run directory for
-every variant/seed. `plan.json` hashes the definition and exact YAML bytes.
+Legacy default seeds are `42 123 2026`; uniform main planning creates 39 runs.
+A newly planned suite directory must be fresh; `configs/` holds a distinct YAML
+for every variant/seed. `plan.json` hashes the definition and exact YAML bytes.
 Changing a generated YAML is refused; create a new plan after changing its base
 configuration. All variants share backbone revisions, preprocessing, data,
 optimizer and effective batch budget. Actual head sizes and runtime may differ.
@@ -28,7 +126,8 @@ optimizer and effective batch budget. Actual head sizes and runtime may differ.
 | `solver` | Table 7 | Full default steps; independently trained static; independently trained 5/10/20/30/50-step models, deduplicated against full |
 | `sensitivity` | Table S3 | Full; one-at-a-time grids; trust radius × preservation and rank × prototype interactions |
 
-The default main suite contains 39 training runs. `static` and `no_joint` are
+The legacy uniform main suite contains 39 training runs; the shipped selective
+MiRAGeNews controller activates 21. `static` and `no_joint` are
 equivalent in the current mathematics; only `static` is included. Conditional
 gating uses the geometry head's exact active parameter budget. Other fusion
 baselines report their actual head sizes without claiming compute equivalence.
@@ -71,17 +170,31 @@ Incomplete evaluation destinations still require a deliberate fresh destination
 or artifact repair under the evaluator's exclusive-output policy; they are never
 silently deleted. Completed evaluations are skipped only after checking their
 configuration, checkpoint identity, validation-only threshold, split coverage
-and test fingerprints. Execution also rehashes the selected checkpoint and
-current prepared test records/images before reuse; changed live inputs are
-refused. Archive-only summarization does not reopen checkpoints or raw inputs.
+and test fingerprints. Execution rehashes an existing selected checkpoint, or
+verifies the authorized retention receipt and saved artifact hashes after its
+deletion, and checks current prepared test records/images before reuse; changed
+live inputs are refused. Archive-only summarization does not reopen checkpoints
+or raw inputs. Once a selective policy is present, `execute --only` must choose
+active IDs from that policy.
 
 ## Reporting
 
-Summarization writes `aggregate.csv`, `report.json` and `report.md` using only
-complete evaluation artifacts. It does not import document scores or published
+Summarization writes suite-level `summary.csv` with one row per completed active
+run/test split, `aggregate.csv` with seed-level statistics, and `report.json` /
+`report.md` with completion counts and measured tables. An active seed-42 run
+therefore contributes five measured rows to MiRAGeNews's flat summary, not five
+independently trained models. When no run has completed, the flat summary has
+headers and no fabricated result rows. Reports use only complete evaluation
+artifacts. They do not import document scores or published
 baselines. Missing runs remain `TBD`; one measured seed has no sample SD.
 Completed counts remain visible even when only part of a suite has finished.
 Available-seed means must not be described as complete three-seed replications.
+Expected seed counts follow each variant's active allocation: three for full
+and the three selected ablations, one for the other controls. Their one-seed SD
+is `TBD`; a paired delta uses only the common seed, rather than comparing a
+single-seed score with the full model's three-seed mean. Previously completed
+inactive seeds are disclosed in `inactive_runs.csv` and the JSON report, with
+their completed per-split measurements preserved in `inactive_summary.csv`.
 
 Every metric is aggregated separately by variant and test split. Classification
 scores retain the evaluator's `[0,1]` scale; loss, timing, memory and counts retain
