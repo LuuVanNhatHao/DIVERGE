@@ -200,6 +200,12 @@ def evaluate(cfg, *, batches, load_checkpoint):
     profile_result=None
     peak_allocated=peak_reserved=0
     labels=cfg['data']['labels']
+    from .research_settings import research_settings
+    research=None
+    if research_settings(cfg) is not None:
+        from .research import ResearchEvaluator
+        research=ResearchEvaluator(model,cfg,identity,dest,device,tokenizer,processor)
+        research.prepare()
     for split in progress(cfg['data']['test_splits'],cfg,desc='Compute test metrics/reports',unit='split'):
         loader=(loader_from_dataset(effective,seed_loader.dataset,False)
                 if seed_loader is not None and split==cfg['data']['test_splits'][0]
@@ -210,7 +216,10 @@ def evaluate(cfg, *, batches, load_checkpoint):
         accepts_stats='stats' in signature.parameters or any(
             value.kind==inspect.Parameter.VAR_KEYWORD for value in signature.parameters.values())
         options={'stats':stats} if accepts_stats else {}
-        true,proba,ids,loss=batches(model,loader,effective,device,f'TEST {split}',**options)
+        if research is not None:
+            true,proba,ids,loss=research.clean(loader,effective,split,stats)
+        else:
+            true,proba,ids,loss=batches(model,loader,effective,device,f'TEST {split}',**options)
         if device.type=='cuda':
             peak_allocated=max(peak_allocated,torch.cuda.max_memory_allocated(device))
             peak_reserved=max(peak_reserved,torch.cuda.max_memory_reserved(device))
@@ -271,10 +280,16 @@ def evaluate(cfg, *, batches, load_checkpoint):
     for filename,rows in progress(files,cfg,desc='Serialize test predictions/confusion',unit='file'):
         write_csv(dest/filename,progress(rows,cfg,desc=f'Write {filename}',unit='row'))
     write_csv(dest/'summary.csv',progress(summary,cfg,desc='Serialize summary.csv',unit='split'),fieldnames=fields)
+    if research is not None:
+        evidence=research.finish(manifest['test_fingerprints'])
+        manifest['research']={'status':'complete','definition_sha256':evidence['definition_sha256'],
+                              'output_subdir':cfg['evaluation']['research']['output_subdir']}
     manifest.update(status='complete',summary_rows=len(summary),parameter_counts=counts)
     if device.type=='cuda':
-        manifest['runtime']['peak_allocated_bytes']=max(peak_allocated,torch.cuda.max_memory_allocated(device))
-        manifest['runtime']['peak_reserved_bytes']=max(peak_reserved,torch.cuda.max_memory_reserved(device))
+        manifest['runtime']['peak_allocated_bytes']=max(peak_allocated,torch.cuda.max_memory_allocated(device),
+            research.peak_allocated_bytes if research else 0)
+        manifest['runtime']['peak_reserved_bytes']=max(peak_reserved,torch.cuda.max_memory_reserved(device),
+            research.peak_reserved_bytes if research else 0)
         logging.info('Actual evaluation CUDA peak allocated=%.3f GiB | reserved=%.3f GiB',
             manifest['runtime']['peak_allocated_bytes']/1024**3,manifest['runtime']['peak_reserved_bytes']/1024**3)
     dump_yaml(dest/'evaluation_manifest.yaml',manifest)

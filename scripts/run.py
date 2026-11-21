@@ -8,7 +8,11 @@ from bmrga.engine.workflow import run
 
 
 def main(config_path):
-    return run(read_config(config_path))
+    cfg=read_config(config_path)
+    if cfg.get('experiments',{}).get('enabled',False):
+        from bmrga.experiments.benchmark import run_benchmark
+        return run_benchmark(config_path)
+    return run(cfg)
 
 
 if __name__=='__main__':

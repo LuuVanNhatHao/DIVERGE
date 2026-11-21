@@ -95,14 +95,22 @@ def _name(value):
     return str(value).replace('.', 'p').replace('-', 'm')
 
 
-def variants(cfg, preset):
+def variants(cfg, preset, *, custom_variants=None, sensitivity_grid=None,
+             sensitivity_interactions=None):
     """Return unique scientifically distinct controls, including a full reference.
 
     Sensitivity is one-at-a-time plus the two interactions prioritized in the
     report. Default values are deduplicated against the full reference.
     """
     result = [('full', {})]
-    if preset == 'main':
+    if custom_variants is not None and preset != 'custom':
+        raise ValueError('Declared variants require preset: custom')
+    if (sensitivity_grid is not None or sensitivity_interactions is not None) and preset != 'sensitivity':
+        raise ValueError('Declared sensitivity settings require preset: sensitivity')
+    if preset == 'custom':
+        from .design import custom_design
+        result = custom_design(cfg, custom_variants)
+    elif preset == 'main':
         result.extend((mode, {'model.fusion_mode': mode}) for mode in FUSION_CONTROLS)
         result.extend((mode, {'model.geometry_mode': mode}) for mode in MECHANISM_CONTROLS)
     elif preset == 'mechanism':
@@ -112,18 +120,24 @@ def variants(cfg, preset):
         result.extend((f'steps_{step}', {'geometry.qp_steps': step})
                       for step in (5, 10, 20, 30, 50))
     elif preset == 'sensitivity':
-        for key, values in SENSITIVITY_GRID.items():
+        if sensitivity_grid is not None:
+            from .design import sensitivity_design
+            result = sensitivity_design(cfg, sensitivity_grid,
+                                        [] if sensitivity_interactions is None else sensitivity_interactions)
+        elif sensitivity_interactions is not None:
+            raise ValueError('Declared interactions require sensitivity_grid')
+        for key, values in ({} if sensitivity_grid is not None else SENSITIVITY_GRID).items():
             result.extend((f'{key.split(".")[1]}_{_name(value)}', {key: value}) for value in values)
-        for radius in SENSITIVITY_GRID['geometry.trust_radius']:
+        for radius in (() if sensitivity_grid is not None else SENSITIVITY_GRID['geometry.trust_radius']):
             for strength in SENSITIVITY_GRID['geometry.preservation_strength']:
                 result.append((f'trust_{_name(radius)}_preserve_{_name(strength)}',
                                {'geometry.trust_radius': radius, 'geometry.preservation_strength': strength}))
-        for rank in SENSITIVITY_GRID['model.metric_rank']:
+        for rank in (() if sensitivity_grid is not None else SENSITIVITY_GRID['model.metric_rank']):
             for count in SENSITIVITY_GRID['model.subprototypes_per_class']:
                 result.append((f'rank_{rank}_prototypes_{count}',
                                {'model.metric_rank': rank, 'model.subprototypes_per_class': count}))
     else:
-        raise ValueError('preset must be main, mechanism, solver or sensitivity')
+        raise ValueError('preset must be main, mechanism, solver, sensitivity or custom')
     unique, seen = [], set()
     for name, overrides in result:
         candidate = copy.deepcopy(cfg)
@@ -137,13 +151,17 @@ def variants(cfg, preset):
 
 
 def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
-                only=None, variant_seeds=None):
+                only=None, variant_seeds=None, custom_variants=None,
+                sensitivity_grid=None, sensitivity_interactions=None,base_overrides=None):
     """Write concrete validated YAMLs into a fresh suite directory.
 
     Each variant is retrained for every seed. The solver preset never disables
     adaptation on a checkpoint that was trained with it.
     """
     cfg = read_config(str(config_path))
+    from .design import apply_base_overrides
+    cfg=apply_base_overrides(cfg,base_overrides)
+    cfg.pop('experiments',None)
     cfg['model']['fusion_mode'] = 'bmrga'
     cfg['model']['geometry_mode'] = 'bmrga'
     cfg['training']['checkpoint']['resume'] = False
@@ -160,7 +178,9 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
     if (not seeds or any(type(seed) is not int or not 0 <= seed <= 2**32-1 for seed in seeds)
             or len(set(seeds)) != len(seeds)):
         raise ValueError('seeds must be distinct integers in [0,2**32-1]')
-    choices = variants(cfg, preset)
+    choices = variants(cfg, preset, custom_variants=custom_variants,
+                       sensitivity_grid=sensitivity_grid,
+                       sensitivity_interactions=sensitivity_interactions)
     if only is not None:
         selected = set(only)
         unknown = selected - {name for name, _ in choices}
@@ -186,6 +206,10 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
             'dataset': cfg['data']['dataset'], 'seeds': seeds,
             'base_config': str(path_of(str(config_path))), 'base_config_sha256': _digest(cfg),
             'reference_variant': 'full', 'runs': []}
+    from .design import declared_design
+    design = declared_design(custom_variants, sensitivity_grid, sensitivity_interactions,base_overrides)
+    if design:
+        plan['declared_design'] = design
     if variant_seeds is not None:
         plan['variant_seeds'] = copy.deepcopy(variant_seeds)
     # A failed validation leaves no plan.json, so a partial plan is unexecutable.
@@ -284,6 +308,8 @@ def _evaluation(root, entry, *, save_history_csv=None):
         # use the actual saved config, preserving old receipts/history evidence.
         cfg = saved
     identity = manifest['identity']
+    from ..engine.research_artifacts import verify_research
+    verify_research(dest,cfg,identity,manifest.get('test_fingerprints',{}))
     expected = {'dataset': cfg['data']['dataset'], 'run_name': cfg['project']['run_name'],
                 'seed': entry['seed'], 'geometry_mode': cfg['model']['geometry_mode'],
                 'fusion_mode': cfg['model']['fusion_mode'],
@@ -635,6 +661,10 @@ def summarize_plan(directory):
         report['execution_policy_sha256'] = policy['definition_sha256']
     if 'plan_extension_sha256' in plan:
         report['plan_extension_sha256'] = plan['plan_extension_sha256']
+    if cfg['evaluation'].get('research',{}).get('enabled',False):
+        from .research_results import write_research_tables
+        report['research']=write_research_tables(root,plan,entries,flat_results,
+            [row['run_id'] for row in records if row['status']=='complete'],cfg)
     _atomic_json(root/'report.json', report)
     visible = [row for row in aggregate if row['metric'] in ('accuracy', 'macro_f1', 'positive_f1')]
     lines = ['# Measured experiment results', '', *report['notes'], '',

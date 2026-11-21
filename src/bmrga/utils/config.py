@@ -59,6 +59,8 @@ def validate_geometry_settings(params: dict) -> None:
         raise ValueError('geometry.qp_steps must be a positive integer')
     if params['qp_step_policy'] not in ('lipschitz', 'fixed'):
         raise ValueError('geometry.qp_step_policy must be lipschitz or fixed')
+    if params.get('regularization_space','legacy') not in ('legacy','metric_displacement'):
+        raise ValueError('geometry.regularization_space must be legacy or metric_displacement')
     positive = ('qp_step_size', 'qp_lipschitz_floor', 'qp_stationarity_tolerance',
                 'prototype_softmin_temperature', 'metric_epsilon', 'prototype_init_std')
     nonnegative = ('proximal_strength', 'preservation_strength', 'margin_tolerance',
@@ -503,6 +505,8 @@ def read_config(path: str) -> dict:
         raise ValueError('environment.cuda_probe_size must be an integer in [1,64]')
     validate_training_settings(config)
     validate_evaluation_settings(config)
+    from ..engine.research_settings import validate_research_settings
+    validate_research_settings(config['evaluation'].get('research'))
     validate_data_paths(config)
     workflow=config['workflow']
     for key in ('prepare_if_missing','resume_existing','evaluate_after_training'):

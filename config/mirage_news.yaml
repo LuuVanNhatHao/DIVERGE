@@ -160,3 +160,307 @@ workflow:
   prepare_if_missing: true
   resume_existing: true
   evaluate_after_training: true
+
+# Shared benchmark research pipeline; original scientific defaults above are unchanged.
+experiments:
+  action: execute
+  preset: custom
+  seeds:
+  - 7
+  - 13
+  - 42
+  - 44
+  - 46
+  single_seed: 42
+  multiseed_variants:
+  - full
+  - static
+  - independent
+  - conditional_gating
+  cleanup_checkpoints: true
+  continue_on_error: false
+  restart_incomplete_after_code_update: true
+  variants:
+    full: {}
+    text_only:
+      model.fusion_mode: text_only
+    image_only:
+      model.fusion_mode: image_only
+    concat_mlp:
+      model.fusion_mode: concat_mlp
+    late_fusion:
+      model.fusion_mode: late_fusion
+    cross_attention:
+      model.fusion_mode: cross_attention
+    capacity_mlp:
+      model.fusion_mode: concat_mlp
+      model.fusion_hidden_dim: 160
+    static:
+      model.geometry_mode: static
+    independent:
+      model.geometry_mode: independent
+    text_to_vision:
+      model.geometry_mode: text_to_vision
+    image_to_text:
+      model.geometry_mode: image_to_text
+    no_preservation:
+      model.geometry_mode: no_preservation
+    no_relation:
+      model.geometry_mode: no_relation
+    conditional_gating:
+      model.geometry_mode: conditional_gating
+    full_metric_regularizer:
+      geometry.regularization_space: metric_displacement
+  enabled: true
+  suite_dir: outputs/experiments/mirage_news/main
+  research:
+    enabled: true
+    output_subdir: research
+    mechanism:
+      enabled: true
+      modes:
+      - bmrga
+      interventions:
+      - base
+      - full
+      - no_preservation
+      - identity_relation
+      - text_to_vision
+      - image_to_text
+      - mean_relation
+      - shuffled_relation
+      relation_reference_split: validation
+      reference_sample_limit: null
+      shuffle_seed: 42
+    solver:
+      enabled: true
+      modes:
+      - bmrga
+      steps:
+      - 0
+      - 5
+      - 10
+      - 20
+      - 30
+      - 50
+      - 100
+      reference:
+        enabled: true
+        options:
+          max_iterations: 2000
+          gradient_tolerance: 1.0e-08
+          function_tolerance: 1.0e-12
+          stationarity_tolerance: 1.0e-06
+          max_line_search_steps: 50
+      profile:
+        enabled: true
+        batch_size: 8
+        warmup_batches: 2
+        measured_batches: 5
+    robustness:
+      enabled: true
+      seed: 42
+      reference_variants:
+        text: text_only
+        image: image_only
+      reference_seed: 42
+      margin_edges:
+      - 0.0
+      - 0.5
+      - 2.0
+      - 10.0
+      - 1000000.0
+      disagreement_edges:
+      - 0.0
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      conditions:
+      - kind: text_mask
+        severity: 0.0
+      - kind: text_mask
+        severity: 0.1
+      - kind: text_mask
+        severity: 0.3
+      - kind: text_truncate
+        severity: 0.0
+      - kind: text_truncate
+        severity: 0.25
+      - kind: text_truncate
+        severity: 0.5
+      - kind: image_blur
+        severity: 0.0
+      - kind: image_blur
+        severity: 1.0
+      - kind: image_blur
+        severity: 2.0
+      - kind: image_noise
+        severity: 0.0
+      - kind: image_noise
+        severity: 0.02
+      - kind: image_noise
+        severity: 0.05
+      - kind: image_jpeg
+        severity: 0.0
+        jpeg_quality: 100
+      - kind: image_jpeg
+        severity: 0.5
+        jpeg_quality: 50
+      - kind: image_jpeg
+        severity: 0.75
+        jpeg_quality: 25
+      reference_fusion_threshold: 0.5
+      reference_suite: outputs/experiments/mirage_news/main
+      auc_weights:
+        text_mask: 0.25
+        text_truncate: 0.25
+        image_blur: 0.16666666666666666
+        image_noise: 0.16666666666666666
+        image_jpeg: 0.16666666666666666
+    statistics:
+      enabled: true
+      reference: full
+      scopes:
+      - ood_mean
+      metrics:
+      - accuracy
+      - macro_f1
+      confidence: 0.95
+      primary_controls:
+      - static
+      - conditional_gating
+      - independent
+      primary_metric: macro_f1
+      primary_scope: ood_mean
+    suite_output_subdir: research_tables
+  analysis:
+    output_dir: outputs/analysis/mirage_news/main
+    log_file: analysis.log
+    bootstrap:
+      enabled: true
+      splits:
+      - test2_bbc_dalle
+      - test3_cnn_dalle
+      - test4_bbc_sdxl
+      - test5_cnn_sdxl
+      group_column: group_pair_sha256
+      iterations: 2000
+      seed: 42
+      confidence: 0.95
+    curves:
+      enabled: true
+      bins: 15
+      threshold_min: 0.05
+      threshold_max: 0.95
+      threshold_steps: 91
+      classification_digits: 4
+    enabled: true
+  studies:
+    frozen:
+      enabled: false
+      suite_dir: outputs/experiments/mirage_news/frozen
+      preset: custom
+      base_overrides:
+        model.freeze_text: true
+        model.freeze_vision: true
+        evaluation.research.statistics.primary_controls: &id001
+        - static
+        - conditional_gating
+      variants:
+        full: {}
+        static:
+          model.geometry_mode: static
+        conditional_gating:
+          model.geometry_mode: conditional_gating
+        concat_mlp:
+          model.fusion_mode: concat_mlp
+        cross_attention:
+          model.fusion_mode: cross_attention
+        capacity_mlp:
+          model.fusion_mode: concat_mlp
+          model.fusion_hidden_dim: 160
+      analysis_enabled: false
+      analysis_output_dir: outputs/analysis/mirage_news/frozen
+    alternative:
+      enabled: false
+      suite_dir: outputs/experiments/mirage_news/alternative
+      preset: custom
+      base_overrides:
+        model.text_id: microsoft/deberta-v3-small
+        model.text_revision: a36c739020e01763fe789b4b85e2df55d6180012
+        model.vision_id: google/siglip-base-patch16-224
+        model.vision_revision: 7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed
+        evaluation.research.statistics.primary_controls: *id001
+      variants:
+        full: {}
+        static:
+          model.geometry_mode: static
+        conditional_gating:
+          model.geometry_mode: conditional_gating
+        concat_mlp:
+          model.fusion_mode: concat_mlp
+        capacity_mlp:
+          model.fusion_mode: concat_mlp
+          model.fusion_hidden_dim: 160
+      analysis_enabled: false
+      analysis_output_dir: outputs/analysis/mirage_news/alternative
+    sensitivity:
+      preset: sensitivity
+      sensitivity_grid:
+        model.metric_rank:
+        - 8
+        - 16
+        - 32
+        model.subprototypes_per_class:
+        - 2
+        - 3
+        - 5
+        geometry.prototype_softmin_temperature:
+        - 0.07
+        - 0.15
+        - 0.3
+        geometry.trust_radius:
+        - 0.2
+        - 0.45
+        - 0.8
+        geometry.preservation_strength:
+        - 0.0
+        - 0.1
+        - 0.3
+        - 0.6
+        geometry.proximal_strength:
+        - 0.25
+        - 0.5
+        - 1.0
+        - 2.0
+        geometry.margin_tolerance:
+        - 0.03
+        - 0.06
+        - 0.12
+        geometry.margin_stability_threshold:
+        - 0.06
+        - 0.12
+        - 0.24
+        geometry.relational_scale:
+        - 0.05
+        - 0.1
+        - 0.2
+        geometry.relation_regularizer:
+        - 0.0
+        - 0.02
+        - 0.05
+      sensitivity_interactions:
+      - - geometry.trust_radius
+        - geometry.preservation_strength
+      - - model.metric_rank
+        - model.subprototypes_per_class
+      - - geometry.relational_scale
+        - geometry.proximal_strength
+      enabled: false
+      suite_dir: outputs/experiments/mirage_news/sensitivity
+      base_overrides:
+        evaluation.research.robustness.enabled: false
+        evaluation.research.statistics.enabled: false
+      analysis_enabled: false
+      analysis_output_dir: outputs/analysis/mirage_news/sensitivity

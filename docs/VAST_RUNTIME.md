@@ -1,5 +1,13 @@
 # Direct Vast execution, 2026-11-18
 
+Current research entrypoint (2026-11-21): both canonical dataset YAMLs now run
+the same 31-run suite through `python scripts/run.py config/<dataset>.yaml`.
+See [EXPERIMENTS.md](EXPERIMENTS.md) for seed allocation, optional studies,
+checkpoint-bound research capture and automatic disk reclamation. Matching
+prepared data is reused. The separate `train.py` / `evaluate.py` commands below
+still run one configured model; they do not substitute for the full research
+suite. No VM or additional environment is introduced.
+
 Use the existing Vast Python/CUDA container. No additional VM or virtualenv is
 required, and no training function installs dependencies or replaces PyTorch.
 
@@ -42,7 +50,7 @@ preinstalled CUDA PyTorch satisfies requirements; there is no forced wheel
 pin/upgrade. Training never installs packages. An unsupported Python/CUDA stack
 fails before dataset/model loading with concrete diagnostics.
 
-The combined workflow is optional:
+The current shared research workflow is:
 
 ```bash
 python scripts/run.py config/mirage_news.yaml

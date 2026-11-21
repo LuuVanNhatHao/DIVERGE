@@ -12,24 +12,31 @@ from .suite import (create_plan, load_plan, variants, summarize_plan,
                     _digest, _atomic_json, _now)
 
 
-def configure_experiments(config_path, *, verify_function=None):
+def configure_experiments(config_path, *, verify_function=None,settings_override=None):
     """Apply a YAML execution policy without rewriting existing scientific runs."""
     from .policy import apply_execution_policy, variant_seed_selection
     from .extension import recover_pending_extension, extend_seed_plan
     path = path_of(str(config_path))
-    settings = yaml.safe_load(path.read_text(encoding='utf8'))
+    settings = yaml.safe_load(path.read_text(encoding='utf8')) if settings_override is None else copy.deepcopy(settings_override)
     fields = {'action', 'base_config', 'suite_dir', 'preset', 'seeds', 'single_seed',
               'multiseed_variants', 'cleanup_checkpoints', 'continue_on_error',
               'restart_incomplete_after_code_update'}
-    if not isinstance(settings, dict) or set(settings) != fields:
-        raise ValueError('Experiment YAML must declare exactly: '+', '.join(sorted(fields)))
+    optional = {'variants', 'sensitivity_grid', 'sensitivity_interactions','base_overrides'}
+    if not isinstance(settings, dict) or not fields.issubset(settings) or set(settings)-fields-optional:
+        raise ValueError('Experiment YAML must declare required fields: '+', '.join(sorted(fields)))
     if settings['action'] not in ('configure', 'execute', 'summarize'):
         raise ValueError('Experiment action must be configure, execute or summarize')
     for key in ('continue_on_error', 'restart_incomplete_after_code_update', 'cleanup_checkpoints'):
         if type(settings[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     base = read_config(str(settings['base_config']))
-    choices = variants(base, settings['preset'])
+    from .design import apply_base_overrides
+    base=apply_base_overrides(base,settings.get('base_overrides'))
+    base.pop('experiments',None)
+    design_options = {'custom_variants': settings.get('variants'),
+                      'sensitivity_grid': settings.get('sensitivity_grid'),
+                      'sensitivity_interactions': settings.get('sensitivity_interactions')}
+    choices = variants(base, settings['preset'], **design_options)
     selection = variant_seed_selection([name for name, _ in choices], settings['seeds'],
                                        settings['single_seed'], settings['multiseed_variants'])
     root = path_of(str(settings['suite_dir'])).resolve()
@@ -39,10 +46,14 @@ def configure_experiments(config_path, *, verify_function=None):
         if root.exists():
             raise FileExistsError('Suite directory exists without a complete plan; preserve it and select a fresh destination')
         create_plan(settings['base_config'], root, preset=settings['preset'],
-                    seeds=settings['seeds'], variant_seeds=selection)
+                    seeds=settings['seeds'], variant_seeds=selection,
+                    base_overrides=settings.get('base_overrides'), **design_options)
     root, plan = load_plan(root, allow_pending_extension=True)
     if plan['dataset'] != base['data']['dataset'] or plan['preset'] != settings['preset']:
         raise ValueError('Existing suite dataset/preset differs from the experiment YAML')
+    from .design import declared_design
+    if plan.get('declared_design', {}) != declared_design(**design_options,base_overrides=settings.get('base_overrides')):
+        raise ValueError('Existing suite declared scientific design differs; select a fresh suite directory')
     normalized = copy.deepcopy(base)
     normalized['model'].update(fusion_mode='bmrga', geometry_mode='bmrga')
     normalized['training']['checkpoint']['resume'] = False
@@ -87,8 +98,8 @@ def configure_experiments(config_path, *, verify_function=None):
     return {'settings': settings, 'root': root, 'plan': plan, 'policy': policy, 'report': report}
 
 
-def run_experiment_config(config_path):
-    configured = configure_experiments(config_path)
+def run_experiment_config(config_path,*,settings_override=None):
+    configured = configure_experiments(config_path,settings_override=settings_override)
     settings, root = configured['settings'], configured['root']
     if settings['action'] == 'execute':
         execute_plan(root, continue_on_error=settings['continue_on_error'],

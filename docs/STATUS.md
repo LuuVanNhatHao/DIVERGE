@@ -1,4 +1,99 @@
-# Implementation status and scientific honesty (v0.1)
+# Implementation status and scientific honesty
+
+## Shared benchmark research pipeline, 2026-11-21
+
+**Engineering verification: PASS within the bounded CPU/fixture scope. GPU and
+new scientific results: NOT VERIFIED.** The ten-table DOCX update is implemented
+in the existing repository using two canonical YAMLs and one common execution
+flow. There are no parallel implementation/configuration versions.
+
+Both `config/mirage_news.yaml` and `config/mm_health.yaml` retain their original
+data, model, geometry, optimizer, early-stopping and runtime settings. Their new
+`experiments` sections declare the same 15 configurations / 31 training runs:
+full/static/independent/conditional-gating use seeds 7/13/42/44/46; the other
+11 controls use seed 42. Optional frozen, smaller-backbone and sensitivity
+studies are disabled in the same YAMLs. No benchmark dataset or pretrained model
+was downloaded or fully processed locally.
+
+| Stage | Implementation and verified behavior |
+|---|---|
+| Common orchestration | `run.py`, `benchmark.py`, controller/design/suite materialize the same per-run protocol for both datasets; generated YAMLs omit recursive suite declarations. Enabled study paths/statistics are checked before training. |
+| Controlled inputs | Loader RGB hook and `data/degradation.py` preserve original pairs/IDs; deterministic raw RGB and pre-encoder token perturbations pass identity, special-token and worker-order checks. |
+| Geometry and mechanism | Network encoding/classification separation, nonmutating interventions, base/adapted margins/transitions, PSD spectrum/effective rank, prototype spread and stability bounds; default inner objective and ordinary logits preserved. |
+| Solver reference | Independent NumPy float64/SciPy box optimization in `utils/optimization.py`, explicit convergence/residual/status; numerical reference, not an exact-QP training layer. |
+| Evidence and statistics | Fixed shared modality references, per-stratum seed intervals, paired-seed t/Holm contrasts, split-mean group bootstrap, calibration/diagnostic curves and YAML sensitivity plans. Empty/single-seed metrics remain unavailable. |
+| Disk integrity | Complete checkpoint-bound research inventory is sealed and independently verified before best/last retirement. Tampered evidence blocks deletion; CSV-only analysis remains possible after retirement. Analysis reuse binds prediction-source and output hashes. |
+| Training compatibility | One epoch, four train/four validation fixtures, batch 2: backward/update, direct sklearn validation report, validation threshold selection, checkpoint and minimal resume passed; no training-history CSV. |
+
+Final non-overlapping checks: **149 tests run, 148 passed, one skipped**.
+Research/math/entrypoint integration: 64/64 in 141.716s; legacy protocol/retention/
+metrics/dependencies: 83 passed + one Windows-symlink skip in 135.267s; selected
+one-epoch training smoke: 1/1 in 18.566s. In-memory compilation covered 93 Python
+files; all 46 package modules imported without model construction. See
+[RESEARCH_VERIFICATION.md](RESEARCH_VERIFICATION.md) for commands, limits and
+observed corrections. Temporary fixtures and verification outputs are removed.
+
+The installed local Transformers 4.48.3 is below the declared >=4.49,<5 floor;
+`gdown` is absent. Other declared installed package versions satisfy their ranges.
+No package was installed. Local CPU tests therefore do not certify the production
+environment. The approved smaller backbone pair was metadata/revision checked,
+not loaded with pretrained weights. Existing requirements and model-architecture
+version limitations remain in [ENCODER_COMPATIBILITY.md](ENCODER_COMPATIBILITY.md).
+
+Run from the repository root in the existing Vast environment, one command at a
+time. Update only after stopping any running suite:
+
+```bash
+git pull --ff-only
+```
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/check_env.py config/mm_health.yaml
+```
+
+```bash
+python scripts/run.py config/mm_health.yaml
+```
+
+Each `run.py` command checks/reuses matching preparation, trains full first and
+then controls, evaluates all configured tests, captures diagnostics, releases
+completed weights and runs prediction-only analysis. Explicit `prepare_data.py`
+with the same YAML is needed only when preparing missing data separately; it
+must not overwrite an existing preparation. No VM or extra environment is created.
+New main suite destinations are `outputs/experiments/<dataset>/main/`, with
+`research_tables/` inside each suite and offline evidence under
+`outputs/analysis/<dataset>/main/`. Existing 29-run results remain historical and
+cannot acquire weight-dependent diagnostics after their checkpoints were retired.
+
+Before any paper/deployment claim, verify on Vast:
+
+1. `check_env` passes actual CUDA/Blackwell kernels and declared packages; run
+   bounded real-pretrained forward/backward checks before the full research suite.
+2. Preparation snapshots and all real manifests match the declared protocol;
+   inspect MM retained counts/cleaning audit and disclosed MiRAGeNews photo reuse.
+3. All 31 runs, five paired seeds and every configured split complete with
+   matching data identities, saved validation thresholds and valid retention receipts.
+4. Research-table and offline-analysis manifests are complete; inspect reference
+   convergence, objective gaps, harmful adaptations, certificates, corruption
+   label validity, support/class balance and uncertainty before interpretation.
+5. Enable optional studies deliberately to measure backbone/frozen/sensitivity
+   evidence. Cross-seed prototype alignment is not implemented by the static
+   checkpoint-spread diagnostics. Already-inspected OOD tuning is exploratory.
+
+No new full-data experiment, SOTA result, complete leakage absence or geometric
+superiority is claimed. Mathematical feasibility does not imply convergence or
+discriminative benefit. Existing full BMRGA trails static/gating in the supplied
+OOD means; the new framework measures that question rather than presuming a win.
+
+Historical entries below retain their dates and verification scopes.
 
 ## Post-experiment code audit, 2026-11-21
 

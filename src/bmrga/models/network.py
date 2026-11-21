@@ -27,15 +27,51 @@ class BMRGANet(nn.Module):
                 hidden_dim=m.get('fusion_hidden_dim'),dropout=m.get('fusion_dropout',.1),
                 attention_heads=m.get('cross_attention_heads',4))
 
-    def forward(self,input_ids,attention_mask,pixel_values,*,return_solver_state=False,**kwargs):
+    def encode_modalities(self, input_ids, attention_mask, pixel_values):
+        """Encode once for paired within-checkpoint interventions in eval mode."""
         with autocast_context(self.precision,input_ids.device):
             if self.fusion_mode=='cross_attention':
                 t,v,tt,vt=self.encoders(input_ids,attention_mask,pixel_values,return_tokens=True)
             else:
                 t,v=self.encoders(input_ids,attention_mask,pixel_values)
+        encoded = {'text': t, 'vision': v}
+        if self.fusion_mode == 'cross_attention':
+            encoded.update(text_tokens=tt, vision_tokens=vt, text_mask=attention_mask)
+        return encoded
+
+    def classify_embeddings(self, encoded, *, return_solver_state=False,
+                            return_research_state=False, intervention='full',
+                            solver_steps=None, relation_override=None, reference_options=None):
+        """Apply the existing FP32 head without recomputing encoder features."""
+        if not isinstance(encoded, dict) or 'text' not in encoded or 'vision' not in encoded:
+            raise ValueError('Encoded modalities must contain text and vision entries')
+        t, v = encoded['text'], encoded['vision']
+        active = t if t is not None else v
+        if not isinstance(active, torch.Tensor):
+            raise ValueError('At least one encoded modality must be a tensor')
         # Keep both the geometric objective and supervised control heads in FP32.
-        with torch.autocast(device_type=input_ids.device.type,enabled=False):
-            extra={'text_tokens':tt.float(),'vision_tokens':vt.float(),'text_mask':attention_mask} if self.fusion_mode=='cross_attention' else {}
+        with torch.autocast(device_type=active.device.type,enabled=False):
+            extra = {}
+            if self.fusion_mode == 'cross_attention':
+                if not {'text_tokens', 'vision_tokens', 'text_mask'}.issubset(encoded):
+                    raise ValueError('Cross-attention requires both token sequences and the text mask')
+                extra.update(text_tokens=encoded['text_tokens'].float(),
+                             vision_tokens=encoded['vision_tokens'].float(), text_mask=encoded['text_mask'])
+            if self.fusion_mode == 'bmrga':
+                extra.update(return_research_state=return_research_state,
+                             intervention=intervention, solver_steps=solver_steps,
+                             relation_override=relation_override, reference_options=reference_options)
+            elif intervention != 'full' or solver_steps is not None or relation_override is not None or reference_options is not None:
+                raise ValueError('Geometric interventions require the BMRGA fusion mode')
             return self.geometry(t.float() if t is not None else None,
                                  v.float() if v is not None else None,
                                  return_solver_state=return_solver_state,**extra)
+
+    def forward(self,input_ids,attention_mask,pixel_values,*,return_solver_state=False,
+                return_research_state=False, intervention='full', solver_steps=None,
+                relation_override=None, reference_options=None, **kwargs):
+        encoded = self.encode_modalities(input_ids, attention_mask, pixel_values)
+        return self.classify_embeddings(encoded, return_solver_state=return_solver_state,
+            return_research_state=return_research_state, intervention=intervention,
+            solver_steps=solver_steps, relation_override=relation_override,
+            reference_options=reference_options)

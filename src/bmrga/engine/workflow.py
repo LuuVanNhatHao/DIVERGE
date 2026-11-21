@@ -75,6 +75,8 @@ def run(cfg):
             checkpoint=_safe_load(run_dir/choice)
             validate_evaluation_config(cfg,checkpoint['config'])
             identity=saved.get('identity',{})
+            from .research_artifacts import verify_research
+            verify_research(destination,cfg,identity,saved.get('test_fingerprints',{}))
             if (identity.get('checkpoint_sha256')!=_hash_checkpoint(run_dir/choice,cfg)
                     or identity.get('seed')!=cfg['project']['seed']
                     or identity.get('data_protocol','official')!=cfg['data'].get('split_protocol','official')

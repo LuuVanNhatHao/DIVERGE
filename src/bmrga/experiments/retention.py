@@ -102,6 +102,11 @@ def _required_paths(cfg):
         paths.append(subdir/'inference_profile.yaml')
     if cfg['logging']['save_history_csv']:
         paths.append(Path('train_history.csv'))
+    from ..engine.research_settings import ARTIFACTS,research_settings
+    settings=research_settings(cfg)
+    if settings is not None:
+        root=subdir/settings['output_subdir']
+        paths.extend(root/name for name in (*ARTIFACTS,'research_manifest.yaml'))
     return paths
 
 
@@ -140,6 +145,8 @@ def _validate_results(run, cfg, result):
     if saved != cfg or result['config'] != cfg:
         raise ValueError('Evaluation configuration differs from the completed run')
     identity = manifest['identity']
+    from ..engine.research_artifacts import verify_research
+    verify_research(destination,cfg,identity,manifest['test_fingerprints'])
     selected = 'best.pt' if cfg['evaluation']['test_only_best_checkpoint'] else 'last.pt'
     if (identity.get('checkpoint_kind') != selected[:-3] or identity.get('threshold_source') != 'validation'
             or not math.isfinite(float(identity['threshold'])) or not 0 <= float(identity['threshold']) <= 1):
@@ -261,6 +268,8 @@ def verify_archived_result(run_dir, cfg, result):
     if (receipt.get('run_dir') != str(run) or receipt.get('config_sha256') != _digest(cfg)
             or receipt.get('evaluation_identity_sha256') != _digest(result['manifest']['identity'])):
         raise ValueError('Checkpoint retirement receipt belongs to different results/configuration')
+    from ..engine.research_artifacts import verify_research
+    verify_research(run/cfg['evaluation']['output_subdir'],cfg,result['manifest']['identity'],result['manifest']['test_fingerprints'])
     files, checkpoints = receipt.get('retained_files'), receipt.get('checkpoints')
     if not isinstance(files, dict) or not isinstance(checkpoints, dict) or not checkpoints or set(checkpoints)-set(CHECKPOINTS):
         raise ValueError('Checkpoint retirement inventory is invalid')

@@ -1,5 +1,55 @@
 # Dataset contract and Task 1 verification
 
+## Shared research pipeline and controlled degradation, 2026-11-21
+
+Both canonical dataset YAMLs now declare the same research workflow under
+`experiments`. Generated per-run configurations copy the selected research
+protocol into `evaluation.research`; they omit controller declarations to avoid
+recursive execution. Original raw/prepared paths, label mappings, membership
+and preprocessing settings are unchanged. Existing prepared data is reused only
+after its preparation snapshot matches. No full dataset was reprocessed locally
+for this update.
+
+The dataset-statistics table uses checkpoint record counts and the actual
+normalized train/validation manifests for class counts, plus completed test
+summary supports. It never substitutes raw pre-clean MM-Health counts for
+retained counts. Missing or inconsistent evidence fails explicitly.
+
+Controlled degradation preserves IDs, labels, order and original pair hashes.
+PIL RGB blur, Gaussian noise and JPEG round-trip are applied before the image
+processor; token masking and suffix-content truncation act before the text
+encoder. Special tokens remain intact and truncation suppresses the selected
+content positions in the attention mask without retokenizing. Positive-severity
+JPEG requires explicit quality; severity zero is exact identity, with no
+unnecessary re-encoding. SHA-derived randomness depends on seed, split, sample
+ID and condition, so worker/batch order does not change the perturbation. Raw
+files and official prepared manifests are never overwritten by corruption tests.
+
+Every method/seed is analyzed using the same declared seed-42 text-only and
+image-only reference predictions. Both-correct, text-dominant, image-dominant and
+both-wrong groups are retrospective; targets define reported groups only.
+Matching IDs, input hashes, labels, protocol and checkpoint provenance are
+required. Confidence/disagreement bin edges are fixed in YAML before execution,
+not fitted to test labels. Group support and class balance accompany scores;
+empty groups have unavailable metrics. Per-stratum training-seed intervals are
+distinct from paired sample/group bootstrap uncertainty.
+
+The DOCX's MM-Health historical result (96.03% accuracy, 93.82% Macro-F1,
+threshold 0.32) and the later user-provided console result (97.67%, 96.28%,
+threshold 0.05; 1,159 test examples) are separate observations. Neither is
+imported into new result CSVs. Their associated full artifacts, cleaned retained
+counts and source identities require server verification. This update does not
+turn the restricted clean original/original first-image protocol into the
+official expanded MM-Health benchmark, nor remove the MiRAGeNews near-image
+reuse findings documented below.
+
+Local verification uses temporary fixtures only: four train/validation examples
+for one training epoch, and two examples per named test split for research
+evaluation. It checks RGB decoding, tokenization, IDs/pair hashes, corruption
+determinism and complete research artifacts. See
+[RESEARCH_VERIFICATION.md](RESEARCH_VERIFICATION.md) for actual outcomes and
+the distinction between fixture tests and unverified real-pretrained execution.
+
 ## Full raw MiRAGeNews leakage audit, 2026-11-20
 
 The user requested a renewed audit of the actual source directory

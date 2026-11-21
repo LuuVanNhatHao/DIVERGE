@@ -1,245 +1,258 @@
 # Reproducible experiments
 
-`scripts/experiments.py` turns a dataset YAML into independently trained,
-paired-seed experiments. It uses the existing data preparation, training,
-validation threshold selection and best-checkpoint test evaluation. Planning
-does not download backbones or launch training.
-
-## Current MiRAGeNews continuation: one YAML, 29 active runs
-
-Stop the old running suite with **Ctrl+C** before updating its code. Run the new
-controller from the repository root in the existing Vast environment:
+The two current benchmarks use one implementation and one public invocation
+pattern. All settings reside in their canonical YAMLs:
 
 ```bash
-python scripts/experiments.py config/mirage_experiments.yaml
+python scripts/run.py config/mirage_news.yaml
 ```
 
-The shipped YAML targets `outputs/experiments/mirage_main_v1` and uses this
-predeclared allocation:
-
-| Variants | Seeds per variant | Runs |
-|---|---|---:|
-| `full` | 7, 13, 42, 44, 46 | 5 |
-| `static`, `independent`, `conditional_gating` | 7, 13, 42, 44, 46 | 15 |
-| `text_only`, `image_only`, `concat_mlp`, `late_fusion`, `cross_attention`, `text_to_vision`, `image_to_text`, `no_preservation`, `no_relation` | 42 | 9 |
-| **Total** | | **29** |
-
-These are total planned active runs, including attributable runs already
-completed. They are not 29 additional trainings. The full reference retains
-the same five seeds as the three selected mechanistic controls. All scientific
-settings remain those of `config/mirage_news.yaml`; the controller does not tune
-this seed selection using test results.
-
-For a fresh destination, planning materializes exactly 29 independent YAMLs.
-For an existing 21- or 39-run suite, `plan.json`, its checksums, existing generated
-YAML bytes and existing result identities remain unchanged. A sealed
-`plan_extension.json` adds only the 16 missing variant/seed entries: four new
-seeds (7, 13, 44 and 46) for each of full, static, independent and conditional
-gating. The effective run catalog then contains 37 or 55 entries, respectively;
-only **29** are active. Catalog size is not the number of remaining trainings.
-Completed seed-42 runs can therefore be reused without relabeling or restarting
-them. No existing seed-123/2026 result is deleted or renamed to another seed.
-
-The extension is bound to the base-plan checksum. Its durable
-`plan_extension.pending.json` journal retains the intended new configuration
-bytes so an interrupted extension can be completed consistently. Existing
-ledger records and their base-plan binding are retained. The new sealed
-`execution_policy.json` binds the active IDs and retention setting to both base
-plan and extension; previous policies remain in `execution_policy_revisions/`.
-This separates an appended experiment definition from changes to an already
-measured scientific run.
-Existing scientific base-config differences are rejected rather than rewriting
-old results or their provenance. Extra completed seeds remain in their original
-run directories and are listed in `inactive_runs.csv`; their measured rows are
-exported to `inactive_summary.csv`. They are not silently counted as part of a
-single-seed control's main result.
-
-`config/mirage_experiments.yaml` keeps all controller paths and runtime choices
-in YAML. `action: execute` applies the policy, verifies/reclaims completed-run
-checkpoints, continues selected runs and updates reports. Optional
-`action: configure` applies the policy and completed-run cleanup without starting
-training; `action: summarize` reads the existing plan/policy and refreshes its
-reports without training or checkpoint deletion. The controller adds no package
-requirements and creates no VM or virtual environment.
-
-## Completed-run checkpoint retention
-
-Dataset YAMLs now default to `logging.save_history_csv: false`. The controller
-copies this boolean into the sealed execution policy, so it also controls future
-runs from an existing plan. Only this declared reporting difference is accepted
-between a generated config and the effective saved evaluation config; other
-configuration differences still fail. The legacy base-config compatibility check
-allows only a true-to-false change of this flag, with every other byte-normalized
-setting covered by the original base digest.
-
-New runs therefore export test prediction/confusion CSVs, `summary.csv` and suite
-aggregates, without a training-epoch CSV. Checkpoint/threshold selection metadata
-remains necessary provenance in test tables. Training history remains inside
-checkpoints until their retirement; early stopping, resume, console progress and
-text diagnostic logs are unchanged. Completed historical runs keep their exact
-saved config and existing history CSV/retention hashes. No historical research
-artifacts are removed or rewritten by this reporting change.
-
-With `cleanup_checkpoints: true`, startup examines **all completed original run
-entries**, including extra seeds now outside the active policy. Existing run
-CSVs and result provenance are validated, and suite-level CSVs/reports are
-serialized before reclaiming their weights. Subsequent active runs train and
-evaluate normally, serialize their result CSVs and update suite reports before
-their completed checkpoints are retired.
-
-Cleanup targets only the completed run's regular `best.pt` and `last.pt` after
-verification. It keeps predictions/probabilities and sample IDs, confusion
-matrices, `summary.csv`, evaluation/configuration manifests, training history,
-logs, runtime/source/data identities and any inference profile. A durable
-`checkpoint_retention.json` records the checkpoint identities and preserved
-artifact hashes. A partial cleanup can be resumed using that receipt; changed
-or missing evidence is an error. Missing checkpoints without an attributable
-retention receipt are not treated as successful completion.
-
-Datasets, pretrained caches, inactive partial attempts and arbitrary checkpoint
-files outside the explicitly owned completed-run targets are not removed.
-No recursive checkpoint deletion is used. Archived results remain usable for
-aggregation and paired prediction analysis; the deleted weights cannot support
-new model inference or optimizer resume. Re-running the suite verifies archived
-evidence and current test fingerprints, then skips completed training rather
-than recreating deleted checkpoints. Standalone `train.py` checkpoint saving
-remains unchanged.
-
-## Partial attempts, source changes and locks
-
-Same-source interrupted runs use the original epoch-boundary resume checks,
-including optimizer/scheduler, RNG, early stopping and source/runtime identity.
-`restart_incomplete_after_code_update: true` is an explicit fresh-restart policy
-for **selected incomplete** runs whose recorded source hash changed. The whole
-old run is preserved by a confined atomic rename into `interrupted_runs/`, with
-a durable move receipt, before training from initialization under the same
-planned run identity. This does not bypass or relax exact resume validation.
-Completed evaluations and retired-checkpoint receipts are never overwritten by
-this path; malformed result artifacts still stop execution.
-
-An inactive partial attempt, such as the observed `concat_mlp__seed_123`, is left
-in place with its checkpoint. It is outside the new seed selection and is not
-resumed or discarded automatically. Preserved interrupted attempts still occupy
-disk; their checkpoints are not included in completed-result cleanup.
-
-The suite uses an exclusive `.execution.lock` for configuration/cleanup and
-training execution. Stop the old process before updating or continuing. A lock
-is not removed automatically merely because it exists. Following a forced
-termination, confirm that the recorded process has stopped before deliberately
-removing a stale lock. Ordinary Ctrl+C cleanup releases the lock.
-
-## Optional legacy uniform-seed interface
-
-The earlier CLI remains available for separate uniform-seed plans:
-
-```powershell
-python scripts/experiments.py plan config/mirage_news.yaml --output outputs/experiments/mirage_main --preset main
-python scripts/experiments.py execute outputs/experiments/mirage_main
-python scripts/experiments.py summarize outputs/experiments/mirage_main
+```bash
+python scripts/run.py config/mm_health.yaml
 ```
 
-Use `config/mm_health.yaml` or `config/snli_ve.yaml` to create separate suites.
-Legacy default seeds are `42 123 2026`; uniform main planning creates 39 runs.
-A newly planned suite directory must be fresh; `configs/` holds a distinct YAML
-for every variant/seed. `plan.json` hashes the definition and exact YAML bytes.
-Changing a generated YAML is refused; create a new plan after changing its base
-configuration. All variants share backbone revisions, preprocessing, data,
-optimizer and effective batch budget. Actual head sizes and runtime may differ.
+Run each command separately from the repository root in the existing Vast
+Python/CUDA container. Startup validates dependencies and hardware, reuses matching
+preparation, and processes experiments sequentially. No VM is created, no package
+is installed during training, and raw datasets are not downloaded automatically.
+The shared control flow is `scripts/run.py` -> `experiments/benchmark.py` ->
+controller/suite -> common preparation/training/evaluation -> research capture ->
+verified checkpoint retirement -> prediction-only analysis.
 
-## Experiment presets
+## Main study: 31 trainings per benchmark
 
-| Preset | Purpose | Variants |
+| Variant | Scientific role | Seeds |
 |---|---|---|
-| `main` | Research Tables 4 and 5 | Full; text-only; image-only; concatenation MLP; late fusion; cross-attention; static; independent; text→vision; vision→text; no preservation; no relation; conditional gating |
-| `mechanism` | Table 5 and conditional transformation control | Full and the seven geometry controls above |
-| `solver` | Table 7 | Full default steps; independently trained static; independently trained 5/10/20/30/50-step models, deduplicated against full |
-| `sensitivity` | Table S3 | Full; one-at-a-time grids; trust radius × preservation and rank × prototype interactions |
+| `full` | Original coupled geometric adaptation | 7, 13, 42, 44, 46 |
+| `static` | Learned fixed geometry | 7, 13, 42, 44, 46 |
+| `independent` | Bidirectional modulation without reciprocal joint optimization | 7, 13, 42, 44, 46 |
+| `conditional_gating` | Matched-head conditional metric control | 7, 13, 42, 44, 46 |
+| `text_only`, `image_only` | Modality controls and fixed-reference predictions | 42 |
+| `concat_mlp`, `late_fusion`, `cross_attention` | Conventional supervised fusion | 42 |
+| `capacity_mlp` | Approximately matched MLP head, hidden dimension 160 | 42 |
+| `text_to_vision`, `image_to_text` | One adaptation direction at a time | 42 |
+| `no_preservation`, `no_relation` | Component removal with retraining | 42 |
+| `full_metric_regularizer` | Original coupled solver with displacement-space outer regularization | 42 |
 
-The legacy uniform main suite contains 39 training runs; the shipped selective
-MiRAGeNews controller activates 29. `static` and `no_joint` are
-equivalent in the current mathematics; only `static` is included. Conditional
-gating uses the geometry head's exact active parameter budget. Other fusion
-baselines report their actual head sizes without claiming compute equivalence.
-The directional controls pin one modality to its base metric. Independent
-optimization does not feed the adapted opposing metric back into either solve.
+There are 15 configurations: four use five seeds and eleven use seed 42 once.
+Single-seed controls have no estimated across-seed SD or paired-seed significance.
+The full reference is ordered before controls on a fresh plan. Each training uses
+the configured maximum of 12 epochs with validation early stopping, not 12
+guaranteed epochs. No local full-data execution was performed for this update.
 
-The sensitivity grids are rank `[8,16,32]`, prototypes `[2,3,5]`, trust radius
-`[.20,.45,.80]`, preservation `[0,.10,.30,.60]`, proximal `[.25,.50,1,2]`,
-softmin temperature `[.07,.15,.30]`, steps `[5,10,20,30,50]`, relation scale
-`[.05,.10,.20]`, and relation regularizer `[0,.02,.05]`. Full and duplicate
-configurations are deduplicated. Incompatible grids, such as rank larger than
-embedding dimension, fail production validation instead of silently changing
-the experiment. Configuration selection must use validation results; these
-test tables are for final reporting.
+The canonical `experiments` section declares `seeds`, `single_seed`,
+`multiseed_variants`, named `variants`, suite paths, restart and retention policy,
+research protocol, statistical analysis and optional studies. Generated per-run
+YAMLs contain the resolved scientific configuration and no nested experiment
+dispatcher. Changes to data membership, paths or training budget cannot be
+smuggled into model/geometry variant overrides.
 
-Solver plans enable fixed-input profiling using the base YAML's profile settings
-(defaults: batch size 8, five warmup forwards, 20 measured forwards). See the
-evaluator's `inference_profile.yaml` for device,
-precision, batch size and timing provenance. This profiles model inference on
-preprocessed inputs; it excludes loading/tokenization, optimizer and backward.
-Keep the same hardware and batch size across methods. CPU GPU-memory fields
-remain unavailable. Solver stationarity and classification accuracy are
-separate measurements; finite PGD unrolling does not certify an exact solution.
+## Preparation and dataset protocols
 
-## Selecting work and resuming
+On a server with raw data, these optional explicit preparation stages run before
+the corresponding public research command:
 
-```powershell
-python scripts/experiments.py plan config/mirage_news.yaml --output outputs/experiments/small --preset main --only full static no_preservation --seeds 42
-python scripts/experiments.py execute outputs/experiments/small --only full__seed_42
-python scripts/experiments.py execute outputs/experiments/small --continue-on-error
+```bash
+python scripts/check_env.py config/mirage_news.yaml
 ```
 
-`plan --only` selects variant names. `execute --only` selects concrete run IDs
-from `plan.json`. Execution is sequential on the current machine. A per-suite
-exclusive `.execution.lock` prevents simultaneous writers. Following a process
-crash, first confirm the recorded process no longer runs, then remove its stale
-lock. `execution.json` records attempts, start/end times and failure messages.
-Retries use the normal verified epoch-boundary checkpoint resume contract.
-Incomplete evaluation destinations still require a deliberate fresh destination
-or artifact repair under the evaluator's exclusive-output policy; they are never
-silently deleted. Completed evaluations are skipped only after checking their
-configuration, checkpoint identity, validation-only threshold, split coverage
-and test fingerprints. Execution rehashes an existing selected checkpoint, or
-verifies the authorized retention receipt and saved artifact hashes after its
-deletion, and checks current prepared test records/images before reuse; changed
-live inputs are refused. Archive-only summarization does not reopen checkpoints
-or raw inputs. Once a selective policy is present, `execute --only` must choose
-active IDs from that policy.
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
 
-## Reporting
+```bash
+python scripts/check_env.py config/mm_health.yaml
+```
 
-Summarization writes suite-level `summary.csv` with one row per completed active
-run/test split, `aggregate.csv` with seed-level statistics, and `report.json` /
-`report.md` with completion counts and measured tables. An active seed-42 run
-therefore contributes five measured rows to MiRAGeNews's flat summary, not five
-independently trained models. When no run has completed, the flat summary has
-headers and no fabricated result rows. Reports use only complete evaluation
-artifacts. They do not import document scores or published
-baselines. Missing runs remain `TBD`; one measured seed has no sample SD.
-Completed counts remain visible even when only part of a suite has finished.
-Available-seed means must not be described as complete planned-seed replications.
-Expected seed counts follow each variant's active allocation: five for full
-and the three selected ablations, one for the other controls. Their one-seed SD
-is `TBD`; a paired delta uses only the common seed, rather than comparing a
-single-seed score with the full model's five-seed mean. Previously completed
-inactive seeds are disclosed in `inactive_runs.csv` and the JSON report, with
-their completed per-split measurements preserved in `inactive_summary.csv`.
+```bash
+python scripts/prepare_data.py config/mm_health.yaml
+```
 
-Every metric is aggregated separately by variant and test split. Classification
-scores retain the evaluator's `[0,1]` scale; loss, timing, memory and counts retain
-their native units. Sample SD uses `n-1`. `delta_vs_full` is **variant − full**
-on exactly the available matched seeds; `paired_seeds` reports its sample count.
-This is a paired effect estimate, without a significance claim.
+Skip explicit preparation if a matching completed preparation exists. The workflow
+verifies its configuration before reuse; the preparation script protects existing
+manifests instead of overwriting them.
 
-For MiRAGeNews, `ood_mean` averages the four OOD split scores within each seed,
-then averages those seed-level values and computes their SD. Repeated real
-articles across generator splits are not pooled into an independent-article
-confidence interval. Wilson intervals are deliberately not averaged. All runs
-must have identical exact test fingerprints before comparison. Binary-only
-metrics are excluded from three-class tables. Reported head parameters,
-calibration, solver residual and fixed-input profile fields are aggregated when
-the evaluator actually provides them; missing measurements remain `TBD`.
-Profile aggregation also requires identical recorded hardware, precision, input
-shapes, warmup and repetition budgets; mixed devices are refused.
-Generic or unknown CPU names cannot establish comparable hardware and are
-refused for profile aggregation.
+MiRAGeNews keeps official train/validation and the five named tests. It reports ID
+separately and averages the four OOD split metrics equally within each seed.
+MM-Health uses the authorized cleaned original-text/first-original-image Task 1
+protocol, with test priority over validation over train for exact-pair exclusions.
+The canonical data roots remain `data/Mirage-news/` and `data/MM-Health/`.
+Prepared data and raw splits are never rewritten to accommodate a smoke test.
+Protocol caveats and known overlap remain in [DATA_CONTRACT.md](DATA_CONTRACT.md).
+
+## Research capture before deleting weights
+
+Each run loads its best validation-selected checkpoint and restores its selected
+binary threshold. Test labels never enter threshold or checkpoint selection.
+Normal test output includes direct sklearn reports before `summary.csv`,
+predictions/probabilities, IDs, confusion matrices and provenance.
+
+`experiments.research` is copied into the generated run's `evaluation.research`.
+The evaluator captures these checkpoint-dependent files under
+`runs/<variant>__seed_<seed>/evaluation/research/`:
+
+| File | Contents |
+|---|---|
+| `per_sample_predictions.csv` | Fixed-checkpoint logits, probabilities, saved threshold, IDs and measured transitions |
+| `adaptation_effectiveness.csv` | Base/adapted utility and same-checkpoint intervention effects |
+| `modality_diagnostics.csv` | Geometric base text/vision scores where applicable |
+| `geometry_diagnostics.csv` | Per-sample objective, residual, feasibility and displacement diagnostics |
+| `solver_sweep.csv` | Fixed-checkpoint iteration sweeps and numerical-reference diagnostics |
+| `profiling.csv` | Synchronized geometry-only timing and CUDA allocation where available |
+| `robustness_summary.csv` | Clean/corrupted metrics and normalized severity areas |
+| `research_manifest.yaml` | Settings, checkpoint/data identities, reference information and file hashes |
+
+Stages that do not apply to a conventional or unimodal head are explicitly marked
+unavailable, not populated with fake zero measurements. Solver and mechanism
+capture default to geometric mode `bmrga`; robustness runs on all declared methods.
+The ordinary evaluator also captures separately scoped end-to-end profiling when
+enabled by the suite's declared profiling policy.
+
+Geometric capture also includes metric spectrum/rank diagnostics, prototype
+within/between-class separation and sufficient logit-stability certificates.
+For rank below embedding dimension, the minimum eigenvalue includes the structural
+epsilon complement; FP32 Gram roundoff is recorded separately. Prototype separation
+is measured within the checkpoint, not claimed to be cross-seed prototype alignment.
+
+With `cleanup_checkpoints: true`, `best.pt` and `last.pt` are deleted only after
+normal evaluation and the complete research inventory are verified. A durable
+`checkpoint_retention.json` binds the identities and preserved evidence hashes.
+An interrupted deletion can finish using that receipt; changed evidence stops
+cleanup. Dataset files, pretrained caches, arbitrary checkpoints and incomplete
+runs are outside completed-run deletion.
+
+CSV-only aggregation, shared-reference groups, statistics and diagnostic curves
+need predictions rather than weights and can finish after retirement. This bounds
+disk use to incomplete/active training weights plus retained evidence. It does not
+erase the pretrained cache or promise that prediction artifacts occupy no space.
+After retirement, new checkpoint-dependent interventions require retraining.
+
+No `train_history.csv` is produced by the shipped YAMLs. Checkpoint history is
+retained until retirement for resume and early stopping. Validation reports,
+console progress and separate diagnostic text logs remain available. Historical
+history CSVs already covered by older retention receipts are preserved.
+
+## Fixed interventions and degradation
+
+Mechanism interventions use the same checkpoint, encoded clean inputs and saved
+validation threshold: base metric, original full adaptation, no preservation,
+identity relation, each adaptation direction, validation-mean relation and
+shuffled relation. They do not mutate the trained module. The mean relation is
+sample-weighted over the declared train/validation reference with no label fitting.
+The shuffled relation is a seed-fixed whole-split derangement, independent of
+batch order and labels. These are sensitivity interventions, not retrained
+ablation scores or evidence of semantic causality.
+
+The solver sweep uses 0/5/10/20/30/50/100 steps on a fixed checkpoint. Its independent
+float64 L-BFGS-B reference minimizes the same box-constrained objective outside
+autograd. It records its own convergence, stationarity and optimizer status; an
+objective gap is available only when the reference meets the declared convergence
+criterion. It is not an exact QP backend or a differentiable training layer.
+
+Controlled image perturbations operate on decoded RGB before the image processor;
+token perturbations operate before the text encoder. A deterministic seed derives
+from the configured seed, split, sample ID and condition, giving every method the
+same perturbation. Masking/truncation preserves special tokens and nonempty
+attention. Here truncation removes trailing eligible content tokens through the
+attention mask; it does not regenerate raw text. JPEG quality and every severity
+are explicit in YAML. Zero severity reuses exact clean predictions. Original
+images, text and manifests remain unchanged.
+
+Natural correctness subsets use the same fixed seed-42 text-only and image-only
+reference predictions for every method and seed. Labels define retrospective
+both-correct/text-dominant/image-dominant/both-wrong groups, with support and class
+balance reported; they do not choose inference reliability. Shared-reference and
+within-checkpoint operating regions have distinct baselines. The shipped bin
+edges are prespecified YAML values, not fitted test cutoffs. Normalized
+Macro-F1-versus-severity area is distinct from ROC-AUC, and the combined score uses
+fixed YAML weights across corruption kinds. Label validity of corruption levels
+still requires scientific review.
+
+## Aggregate tables and uncertainty
+
+The main suites write to `outputs/experiments/<dataset>/main/`.
+`summary.csv` contains one test row per completed active run and split;
+`aggregate.csv` contains measured seed aggregates. `research_tables/` collects
+effectiveness, geometry, solver, profiling, robustness, dataset, sensitivity,
+shared-reference subgroup and operating-region tables. A partial collection is
+marked partial while required runs or fixed references are missing.
+Additional `*_seed_statistics.csv` files summarize subgroup, shared/own operating
+region and robustness values with across-training-seed t intervals. Empty groups
+and single-seed cases remain explicitly unavailable; these are not per-bin sample
+bootstrap intervals.
+
+After complete main execution, `outputs/analysis/<dataset>/main/` receives paired
+seed statistics, per-seed paired group-bootstrap reports, reliability curves and
+diagnostic threshold-sensitivity curves. The primary family is full versus
+static/gating/independent on OOD mean Macro-F1 for MiRAGeNews and test Macro-F1 for
+MM-Health. Holm correction applies to that prespecified family when complete.
+Seed intervals use paired per-seed differences, not five test splits as five
+independent seeds. Fewer than two matched seeds gives an unavailable interval.
+
+The sample bootstrap preserves exact-pair groups across splits and estimates an
+equal-weight mean of split metrics, not Macro-F1 after pooling all observations.
+It is separate from seed uncertainty. Exact-pair hashes do not recover every
+article family or near-duplicate photo; group validity remains a scientific limit.
+Threshold curves are diagnostic only and never replace saved validation thresholds.
+
+The standalone prediction-only entrypoint also accepts the canonical YAML:
+
+```bash
+python scripts/analyze_research.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/analyze_research.py config/mm_health.yaml
+```
+
+The main command already runs this analysis automatically. The standalone command
+reserves a fresh analysis destination; use a new YAML `experiments.analysis.output_dir`
+for a deliberate reanalysis rather than overwriting completed evidence.
+
+## Optional studies in the same YAML
+
+All three entries under `experiments.studies` ship with `enabled: false`:
+
+| Study | What changes | Declared default budget when enabled |
+|---|---|---:|
+| `frozen` | Both encoder towers frozen; projections and heads remain trainable | 18 runs |
+| `alternative` | Pinned DeBERTa-v3-small + SigLIP-base-patch16-224 | 17 runs |
+| `sensitivity` | One-at-a-time grids and three Cartesian interactions | Materialized from YAML |
+
+Frozen and alternative studies retain five paired seeds for full/static/gating;
+their additional conventional controls use seed 42. Sensitivity includes rank,
+prototype count, softmin temperature, radius, preservation/proximal strengths,
+margin tolerance/stability threshold, relation scale/regularizer, and
+radius-by-preservation, rank-by-prototypes and relation-scale-by-proximal grids.
+Training-dependent settings are retrained, not changed on an already trained
+checkpoint. Every declared configuration has its own result identity. Optional
+study bootstrap/curve analysis is separately disabled by default.
+
+Enable only the intended study, review its YAML paths and budget, then run the
+same benchmark command. Main completed results are verified and reused first.
+No additional versioned YAML or entrypoint is needed.
+
+## Resume, locks and historical compatibility
+
+Same-source incomplete runs use strict epoch-boundary resume, restoring optimizer,
+scheduler, scaler, RNG, selection threshold, history and early-stopping state.
+With the explicit `restart_incomplete_after_code_update` policy, a selected
+incomplete attempt with changed source is archived under `interrupted_runs/`
+before a fresh attempt. This is not an exact continuation across changed code.
+Those archived attempts remain on disk and are not silently deleted.
+
+The suite uses an exclusive execution lock. Stop an active process with Ctrl+C
+before updating source. A stale lock after forced termination must be investigated;
+the controller does not assume a lock means its owner is dead. Completed evidence
+is immutable and reused only after identity and artifact validation.
+
+The older `config/mirage_experiments.yaml` controller and historical
+`outputs/experiments/mirage_main_v1/` remain for attributable old runs. They are not
+the current 31-run protocol. Historical seed extensions, inactive runs, retained
+CSVs and receipts are not rewritten. New suites deliberately use fresh canonical
+paths; missing historical checkpoints cannot provide the new mechanism evidence.
+SNLI-VE support remains separate and outside the current research claim.
+
+The document's ten tables describe intended evidence, not proof that the full model
+will win. Read [RESEARCH_UPDATE.md](RESEARCH_UPDATE.md) and
+[STATUS.md](STATUS.md) before interpreting measurements as scientific conclusions.

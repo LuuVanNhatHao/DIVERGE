@@ -1,5 +1,66 @@
 # BMRGA mathematical mechanism and Task 3 verification
 
+## Checkpoint-bound research diagnostics, 2026-11-21
+
+The default inner objective, ten-step training model and parameter initialization
+remain unchanged. `encode_modalities` and `classify_embeddings` expose the same
+forward in two stages, allowing fixed encoder features to be reused without a
+direct classification bypass.
+
+Nonmutating inference interventions include the base metric, no preservation,
+identity relation, both single directions, mean relation and shuffled relation.
+Mean relation/bias is estimated on train or validation without labels. A
+deterministic whole-split ID derangement supplies shuffled relations independent
+of batching and targets. Same-checkpoint interventions are distinct from
+separately retrained ablations. All use the saved validation threshold.
+
+W-to-C and C-to-W rates both divide by the total N, so
+`100*(W_to_C-C_to_W)/N` equals the accuracy change in percentage points. Raw
+true-class margins and threshold-aware margins are separate. The binary latter
+is `(2*y-1)*(logit_1-logit_0-log(t/(1-t)))`. Targets enter retrospective metrics
+only, never inner optimization or relation substitution.
+
+The solver sweep changes inference steps on one checkpoint. Its independent
+reference in `utils/optimization.py` uses NumPy float64 derivatives and SciPy
+L-BFGS-B on the fixed squared-hinge box problem. It is inference-only and **not an
+exact QP solver**. Optimizer status, residual, objective, feasibility and elapsed
+time are retained; objective gaps require every reference example to satisfy
+the configured stationarity tolerance. The existing exhaustive tiny active-set
+QP test remains a separate verification. Empty alignment/hinge row sets are
+valid for the reference; variables must remain nonempty. No test score selects
+the training solver or its iteration budget.
+
+Actual-checkpoint diagnostics include spectra, effective ranks, prototype
+separation and stability certificates. For
+`V=sqrt(d/r)*Uhat*diag(sqrt(w))`, the nonzero eigenvalues of `V*V.T` equal those
+of `V.T*V`. Adding epsilon and the `d-r` complement yields the full metric
+spectrum. For `r<d`, its minimum is epsilon structurally; a flag distinguishes
+this identity from a full-rank numerical minimum. Negative FP32 Gram roundoff
+is clamped and recorded. Entropy rank is `exp(H(eigenvalues/trace))` and
+participation rank is `trace(M)^2/trace(M^2)`; the low-rank-only entropy rank
+excludes the epsilon complement and is zero for zero low-rank mass.
+Normalized prototype within/between-class distances measure static spread and
+collapse, **not cross-seed prototype stability or semantic alignment**.
+
+For actual coordinate box radii `r_i`, anchor bound `B_j=sum_i |Q_ji|*r_i`
+follows directly from the trust constraint. Log-sum-exp is 1-Lipschitz in the
+infinity norm; a class's combined logit bound sums each modality's largest
+anchor bound within that class. With base winner b, a sufficient argmax
+certificate is `min_c!=b(l0_b-l0_c-B_b-B_c)>0`. The binary threshold certificate
+is `abs(l0_1-l0_0-log(t/(1-t)))>B_0+B_1`. Certificates predict stability, not
+correctness; uncertified samples can still be stable. Actual bound/certificate
+violations are exported.
+
+Optional `geometry.regularization_space: metric_displacement` sets the **outer**
+penalty to `relation_regularizer*mean((concat(wT,wV)-concat(wT0,wV0))^2)`,
+matching the gating penalty's space. Default `legacy` preserves the original
+relation/bias regularizer. Inner objective, constraints and logits at fixed
+parameters are identical. This control requires separate training and cannot
+reinterpret historical runs.
+
+Current verification is recorded in [RESEARCH_VERIFICATION.md](RESEARCH_VERIFICATION.md).
+The derivation and historical numerical evidence below remain applicable.
+
 Task 5 extension: this derivation still governs the unchanged default `bmrga`
 mode. Controlled alternative constraints/objectives and the explicitly
 non-optimization gate are documented in [ABLATIONS.md](ABLATIONS.md). All nine

@@ -1,5 +1,16 @@
 # Task 5: validation-locked evaluation
 
+2026-11-21 research extension: the common suite injects its YAML-declared
+`evaluation.research` protocol into each generated run. Evaluation seals
+per-sample interventions, geometry/solver diagnostics and raw-input corruption
+results before the controller may retire weights. Test thresholds stay fixed
+at the checkpoint's validation choice. The research inventory and original test
+outputs must both pass independent hash/coverage validation before reuse or
+deletion. Shared-reference groups and seed/group statistics use retained CSVs;
+they need no retired weights. Their distinct estimands and numerical-reference
+limitations are in [RESEARCH_UPDATE.md](RESEARCH_UPDATE.md). Historical Task 5
+evidence below does not establish that these new studies have been measured.
+
 2026-11-19: evaluation exports fusion mode, actual head parameters, full-test
 solver diagnostics, ECE/Brier, and conditional within-split Wilson intervals.
 SNLI-VE uses argmax with no binary threshold fitting; its repeated image

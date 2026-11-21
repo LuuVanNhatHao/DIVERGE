@@ -27,11 +27,19 @@ class ImageTextDataset(Dataset):
     def __len__(self):return len(self.rows)
 
     def __getitem__(self,index):
+        return self.get_item(index)
+
+    def get_item(self,index,*,image_transform=None):
+        """Optional raw RGB transformation for explicitly configured evaluations."""
         item=self.rows[index]
         path=dataset_path(self.cfg,item['image_path'],f'image {item["id"]}')
         try:
             with Image.open(path) as im:
                 image=ImageOps.exif_transpose(im).convert('RGB')
+                if image_transform is not None:
+                    image=image_transform(image)
+                    if not isinstance(image,Image.Image) or image.mode!='RGB':
+                        raise ValueError('Evaluation image transformation must return a PIL RGB image')
                 size=int(self.cfg['model']['image_size'])
                 # Explicit YAML size, with shape assertion so processor cannot silently override it.
                 # The configured processor performs its published resize/resampling.

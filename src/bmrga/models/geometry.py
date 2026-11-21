@@ -39,6 +39,7 @@ class BMRGAGeometry(nn.Module):
         self.radius = float(params['trust_radius'])
         self.rel_scale = float(params['relational_scale'])
         self.rel_reg = float(params['relation_regularizer'])
+        self.regularization_space = params.get('regularization_space','legacy')
         self.temperature = float(params['prototype_softmin_temperature'])
         self.eps = float(params['metric_epsilon'])
         self.base_offset = float(params['base_weight_offset'])
@@ -176,7 +177,7 @@ class BMRGAGeometry(nn.Module):
     def _project(weights, problem):
         return torch.maximum(torch.minimum(weights, problem['upper']), problem['lower'])
 
-    def _solve(self, problem, return_trace=False):
+    def _solve(self, problem, return_trace=False, *, steps=None):
         # Keep the curvature bound attached: differentiating a detached step would
         # not give the derivative of the actual parameter-dependent algorithm.
         requested = torch.full_like(problem['lipschitz_bound'], self.step)
@@ -188,7 +189,9 @@ class BMRGAGeometry(nn.Module):
         initial_objective = objective
         trace = [weights] if return_trace else []
         objective_trace = [objective] if return_trace else []
-        iterations = 0 if self.mode in ('static','no_joint','conditional_gating') else self.steps
+        if steps is not None and (type(steps) is not int or steps < 0):
+            raise ValueError('Inference solver steps must be a nonnegative integer')
+        iterations = 0 if self.mode in ('static','no_joint','conditional_gating') else (self.steps if steps is None else steps)
         for _ in range(iterations):
             weights = self._project(weights - step[:, None] * gradient, problem)
             objective, gradient = self._objective_and_grad(problem, weights)
@@ -235,7 +238,89 @@ class BMRGAGeometry(nn.Module):
         shape = (distances.shape[0], self.classes, self.k)
         return self.temperature * torch.logsumexp(-distances.reshape(shape) / self.temperature, dim=-1)
 
-    def forward(self, text: torch.Tensor, vision: torch.Tensor, *, return_solver_state=False):
+    @torch.no_grad()
+    def _metric_spectrum_diagnostics(self, basis, weights):
+        """Spectrum of eps*I+V*V.T using only the rank-by-rank Gram matrix.
+
+        V=sqrt(d/r)*Uhat*diag(sqrt(w)). Its nonzero eigenvalues equal those
+        of V.T*V, including multiplicities; append d-r exact zero eigenvalues
+        before adding eps. For r<d, lambda_min(M)=eps algebraically. This is
+        a structural identity, not an eigensolver measurement of a dense M.
+        Tiny negative Gram eigenvalues caused by FP32 roundoff are clamped to
+        zero, and their magnitude is retained explicitly as a diagnostic.
+        """
+        normalized = F.normalize(basis.detach(), dim=0)
+        factor = normalized.unsqueeze(0)*weights.detach().clamp_min(0).sqrt().unsqueeze(1)
+        gram = (self.dim/self.rank)*torch.bmm(factor.transpose(1, 2), factor)
+        eigenvalues = torch.linalg.eigvalsh(gram)
+        negative_roundoff = F.relu(-eigenvalues[:, 0])
+        lowrank = eigenvalues.clamp_min(0)
+        spectrum = lowrank+self.eps
+        if self.rank < self.dim:
+            complement = spectrum.new_full((len(weights), self.dim-self.rank), self.eps)
+            spectrum = torch.cat((spectrum, complement), dim=-1)
+        probabilities = spectrum/spectrum.sum(-1, keepdim=True)
+        lowrank_mass = lowrank.sum(-1, keepdim=True)
+        lowrank_probabilities = lowrank/lowrank_mass.clamp_min(torch.finfo(lowrank.dtype).tiny)
+        entropy = -(lowrank_probabilities*lowrank_probabilities.clamp_min(torch.finfo(lowrank.dtype).tiny).log()).sum(-1)
+        result = {
+            'metric_min_eigenvalue': spectrum.amin(-1),
+            'metric_min_eigenvalue_structural': weights.new_full((len(weights),), float(self.rank < self.dim)),
+            'metric_entropy_rank': (-(probabilities*probabilities.log()).sum(-1)).exp(),
+            'metric_participation_rank': spectrum.sum(-1).square()/spectrum.square().sum(-1),
+            'metric_lowrank_entropy_rank': torch.where(lowrank_mass.squeeze(-1)>0, entropy.exp(), torch.zeros_like(entropy)),
+            'metric_gram_negative_roundoff': negative_roundoff,
+        }
+        self._finite('checkpoint metric spectrum diagnostics', *result.values())
+        return result
+
+    @torch.no_grad()
+    def _prototype_separation_diagnostics(self, prototypes, batch):
+        """Euclidean spread of normalized prototypes in this checkpoint.
+
+        These are static within/between-class separation measurements. They
+        do not imply prototype stability or alignment across seeds/checkpoints.
+        """
+        normalized = F.normalize(prototypes.detach(), dim=-1)
+        count = normalized.shape[1]
+        within = (normalized[:, :, None]-normalized[:, None, :]).square().sum(-1).sqrt()
+        upper = torch.triu(torch.ones(count, count, dtype=torch.bool, device=within.device), diagonal=1)
+        distances = within[:, upper]
+        flat = normalized.flatten(0, 1)
+        between = (flat[:, None]-flat[None, :]).square().sum(-1).sqrt()
+        classes = torch.arange(self.classes, device=flat.device).repeat_interleave(count)
+        different = classes[:, None] != classes[None, :]
+        # A singleton set has zero within-class spread by definition; it has
+        # no pairwise observations. Record that count to distinguish the case
+        # from measured collapse of two or more prototypes.
+        minimum = distances.min() if distances.numel() else within.new_zeros(())
+        mean = distances.mean() if distances.numel() else within.new_zeros(())
+        return {
+            'prototype_min_within_distance': minimum.expand(batch),
+            'prototype_mean_within_distance': mean.expand(batch),
+            'prototype_within_pair_count': within.new_full((batch,), distances.numel()),
+            'prototype_min_between_distance': between[different].min().expand(batch),
+        }
+
+    def forward(self, text: torch.Tensor, vision: torch.Tensor, *, return_solver_state=False,
+                return_research_state=False, intervention='full', solver_steps=None,
+                relation_override=None, reference_options=None):
+        interventions = {'full', 'base', 'no_preservation', 'identity_relation',
+                         'text_to_vision', 'image_to_text', 'override_relation', 'reference'}
+        if intervention not in interventions:
+            raise ValueError(f'Unknown same-checkpoint intervention: {intervention!r}')
+        if solver_steps is not None and (type(solver_steps) is not int or solver_steps < 0):
+            raise ValueError('Inference solver steps must be a nonnegative integer')
+        if (intervention == 'override_relation') != (relation_override is not None):
+            raise ValueError('An explicit relation override is required only for override_relation')
+        if intervention == 'reference' and (reference_options is None or solver_steps is not None):
+            raise ValueError('Reference intervention requires reference_options and no fixed solver_steps')
+        if intervention != 'reference' and reference_options is not None:
+            raise ValueError('Reference options belong only to the reference intervention')
+        if intervention == 'reference' and (torch.is_grad_enabled() or self.mode in ('static', 'no_joint', 'conditional_gating')):
+            raise ValueError('Reference optimization is inference-only and requires an optimizing geometry mode')
+        if self.gate is not None and intervention not in ('full', 'base'):
+            raise ValueError('Conditional gating supports only full/base within-checkpoint analysis')
         if text.ndim != 2 or text.shape != vision.shape or text.shape[0] < 1 or text.shape[-1] != self.dim:
             raise ValueError(f'Expected matching nonempty [batch,{self.dim}] embeddings')
         if text.device != vision.device:
@@ -256,11 +341,47 @@ class BMRGAGeometry(nn.Module):
                 raw_relation = self.relation(torch.cat((text, vision), dim=-1))
                 relation = relation + self.rel_scale * torch.tanh(raw_relation[:, :self.anchors**2].reshape(-1, self.anchors, self.anchors))
                 bias = self.rel_scale * torch.tanh(raw_relation[:, self.anchors**2:])
+            if intervention == 'identity_relation':
+                relation, bias = identity.expand(text.shape[0], -1, -1), torch.zeros_like(bias)
+            elif intervention == 'override_relation':
+                if not isinstance(relation_override, (tuple, list)) or len(relation_override) != 2:
+                    raise ValueError('Relation override must contain exactly an R matrix and b vector')
+                relation, bias = (torch.as_tensor(value, device=text.device, dtype=torch.float32)
+                                  for value in relation_override)
+                if relation.shape == (self.anchors, self.anchors):
+                    relation = relation.unsqueeze(0).expand(text.shape[0], -1, -1)
+                if bias.shape == (self.anchors,):
+                    bias = bias.unsqueeze(0).expand(text.shape[0], -1)
+                if relation.shape != (text.shape[0], self.anchors, self.anchors) or bias.shape != (text.shape[0], self.anchors):
+                    raise ValueError('Relation override must match the batch and anchor dimensions')
+                self._finite('intervention relation/bias', relation, bias)
             regularizer = ((relation - identity).square().mean() + bias.square().mean()) * self.rel_reg
             problem = self._build_problem(qt, bt, qv, bv, relation, bias, wt0, wv0)
             problem = self._ablation_problem(problem)
-            solution = self._solve(problem, return_trace=return_solver_state)
-            if self.gate is not None:
+            if intervention == 'no_preservation':
+                problem = {**problem, 'gamma': torch.zeros_like(problem['gamma']),
+                           'lipschitz_bound': problem['A'].square().sum(dim=(1, 2))+self.lam}
+            elif intervention in ('text_to_vision', 'image_to_text'):
+                lower, upper = problem['lower'].clone(), problem['upper'].clone()
+                frozen = slice(0, self.rank) if intervention == 'text_to_vision' else slice(self.rank, None)
+                lower[:, frozen] = problem['base'][:, frozen]
+                upper[:, frozen] = problem['base'][:, frozen]
+                problem = {**problem, 'lower': lower, 'upper': upper}
+            solution = self._solve(problem, return_trace=return_solver_state,
+                                   steps=0 if intervention in ('base', 'reference') else solver_steps)
+            reference_records = None
+            if intervention == 'reference':
+                from ..utils.optimization import solve_reference
+                reference = solve_reference(problem, self.lam, reference_options)
+                weights = torch.as_tensor(reference['weights'], device=text.device, dtype=torch.float32)
+                objective, gradient = self._objective_and_grad(problem, weights)
+                solution.update(weights=weights, objective=objective, gradient=gradient,
+                    projected_residual=(weights-self._project(weights-gradient, problem)).abs().amax(dim=-1),
+                    constraint_violation=torch.maximum(F.relu(problem['lower']-weights), F.relu(weights-problem['upper'])).amax(dim=-1),
+                    trace=[weights] if return_solver_state else [],
+                    objective_trace=[objective] if return_solver_state else [], iterations=None)
+                reference_records = reference['records']
+            if self.gate is not None and intervention != 'base':
                 features=torch.tanh(self.gate(torch.cat((text,vision),dim=-1)))
                 displacement=self.radius*torch.tanh(features@self.gate_mixing)
                 weights=self._project(problem['base']+displacement,problem)
@@ -272,6 +393,8 @@ class BMRGAGeometry(nn.Module):
                     trace=[weights] if return_solver_state else [],
                     objective_trace=[objective] if return_solver_state else [])
             wt, wv = solution['weights'].split(self.rank, dim=-1)
+            if self.regularization_space == 'metric_displacement':
+                regularizer=(solution['weights']-problem['base']).square().mean()*self.rel_reg
             dt = torch.einsum('bar,br->ba', qt, wt) + bt
             dv = torch.einsum('bar,br->ba', qv, wv) + bv
             base_dt = torch.einsum('bar,br->ba', qt, problem['base'][:, :self.rank]) + bt
@@ -310,9 +433,10 @@ class BMRGAGeometry(nn.Module):
                 diagnostics['relation_bias_norm'] = torch.linalg.vector_norm(bias, dim=-1).mean()
                 diagnostics['basis_min_singular_t'] = torch.linalg.svdvals(F.normalize(self.basis_t, dim=0)).min()
                 diagnostics['basis_min_singular_v'] = torch.linalg.svdvals(F.normalize(self.basis_v, dim=0)).min()
-            optimization_ran=self.mode not in ('static','no_joint','conditional_gating')
+            has_solver_objective = self.mode not in ('static','no_joint','conditional_gating')
+            optimization_ran = has_solver_objective and (intervention == 'reference' or solution['iterations'] > 0)
             diagnostics['optimization_ran']=text.new_tensor(float(optimization_ran))
-            if not optimization_ran:
+            if not has_solver_objective:
                 for key in ('objective_initial','objective_final','max_projected_residual',
                             'mean_projected_residual',
                             'converged_fraction','step_size_min','step_size_max','lipschitz_bound_max'):
@@ -320,9 +444,59 @@ class BMRGAGeometry(nn.Module):
             self._finite('scores/regularizer', logits, regularizer)
             output = {'logits': logits, 'relation_regularizer': regularizer,
                       'text_logits': text_logits, 'vision_logits': vision_logits,
+                      'base_logits': base_text+base_vision,
+                      'base_text_logits': base_text, 'base_vision_logits': base_vision,
                       'weights_t': wt, 'weights_v': wv, 'diagnostics': diagnostics}
+            if return_research_state:
+                displacement = (solution['weights']-problem['base']).abs()
+                radii = torch.maximum((problem['upper']-problem['base']).abs(),
+                                      (problem['lower']-problem['base']).abs())
+                bound_t = torch.einsum('bar,br->ba', qt.abs(), radii[:, :self.rank])
+                bound_v = torch.einsum('bar,br->ba', qv.abs(), radii[:, self.rank:])
+                class_bound = bound_t.reshape(-1, self.classes, self.k).amax(-1)+bound_v.reshape(-1, self.classes, self.k).amax(-1)
+                p_t = F.softmax(-dt.reshape(-1, self.classes, self.k)/self.temperature, dim=-1)
+                p_v = F.softmax(-dv.reshape(-1, self.classes, self.k)/self.temperature, dim=-1)
+                per_sample = {'delta_t': displacement[:, :self.rank].mean(-1),
+                    'delta_v': displacement[:, self.rank:].mean(-1),
+                    'preservation_penalty': (0.5*problem['gamma']*violation.square()).sum(-1),
+                    'selected_t': problem['margin_t']['selected'], 'selected_v': problem['margin_v']['selected'],
+                    'objective_initial': solution['initial_objective'], 'objective_final': solution['objective'],
+                    'projected_residual': solution['projected_residual'],
+                    'constraint_violation': solution['constraint_violation'],
+                    'step_size': solution['step_size'], 'lipschitz_bound': solution['lipschitz_bound'],
+                    'max_preservation_violation': (violation*selected).amax(-1),
+                    'logit_perturbation_bound': class_bound.amax(-1),
+                    'anchor_bound_violation': torch.maximum(
+                        F.relu((dt-base_dt).abs()-bound_t).amax(-1),
+                        F.relu((dv-base_dv).abs()-bound_v).amax(-1)),
+                    'assignment_entropy_t': -(p_t*F.log_softmax(-dt.reshape(-1, self.classes, self.k)/self.temperature, dim=-1)).sum(-1).mean(-1),
+                    'assignment_entropy_v': -(p_v*F.log_softmax(-dv.reshape(-1, self.classes, self.k)/self.temperature, dim=-1)).sum(-1).mean(-1)}
+                for suffix, basis, weights, prototypes in (
+                        ('t', self.basis_t, wt, self.prototypes_t),
+                        ('v', self.basis_v, wv, self.prototypes_v)):
+                    spectrum = self._metric_spectrum_diagnostics(basis, weights)
+                    separation = self._prototype_separation_diagnostics(prototypes, text.shape[0])
+                    per_sample.update({f'{key}_{suffix}': value for key, value in {**spectrum, **separation}.items()})
+                # A sufficient, label-free certificate for all feasible metrics:
+                # l0[b]-l0[c] > B[b]+B[c] for every competitor c. B is the
+                # class-specific trust-box logit bound, not the actual shift.
+                base_logits = base_text+base_vision
+                base_winner = base_logits.argmax(-1)
+                own = F.one_hot(base_winner, self.classes).bool()
+                gaps = base_logits.gather(1, base_winner[:, None])-base_logits
+                slack = gaps-class_bound.gather(1, base_winner[:, None])-class_bound
+                per_sample['argmax_base_margin'] = gaps.masked_fill(own, float('inf')).amin(-1)
+                per_sample['argmax_certificate_slack'] = slack.masked_fill(own, float('inf')).amin(-1)
+                per_sample['argmax_stability_certified'] = per_sample['argmax_certificate_slack'] > 0
+                per_sample['logit_bound_violation'] = F.relu((logits-base_logits).abs()-class_bound).amax(-1)
+                per_sample.update({f'class_logit_bound_{index}': class_bound[:, index] for index in range(self.classes)})
+                output['research_state'] = {'relation': relation.detach(), 'bias': bias.detach(),
+                    'per_sample': {key: value.detach() for key, value in per_sample.items()},
+                    'class_logit_bounds': class_bound.detach(), 'reference_records': reference_records,
+                    'intervention': intervention, 'iterations': solution['iterations'],
+                    'optimization_ran': optimization_ran}
             if return_solver_state:
-                if not optimization_ran:
+                if not has_solver_objective:
                     for key in ('gradient','projected_residual','step_size','lipschitz_bound'):
                         solution.pop(key)
                 output['solver_state'] = {**solution, 'problem': problem,'optimization_ran':optimization_ran,
