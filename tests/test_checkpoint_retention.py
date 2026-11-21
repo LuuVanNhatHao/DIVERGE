@@ -26,6 +26,7 @@ class CheckpointRetentionTests(unittest.TestCase):
         self.cfg=read_config('config/mirage_news.yaml')
         self.cfg['project'].update(output_dir=str(self.root),run_name='fixture')
         self.cfg['logging']['tqdm']=False
+        self.cfg['logging']['save_history_csv']=True  # Historical receipt/history protection remains supported.
         self.run=complete_fixture(self.cfg)
         self.destination=self.run/'evaluation'
         self.result=self.result_from_disk()

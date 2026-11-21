@@ -50,6 +50,16 @@ The suite-level `summary.csv` keeps one row per completed active run/test split;
 completed checkpoints are removed, while extra old seeds remain separately
 available in `inactive_summary.csv`.
 
+CSV exports contain test results: per-split predictions/confusions and summaries,
+plus their suite aggregates. All dataset YAMLs set
+`logging.save_history_csv: false`, so future runs do not create `train_history.csv`. Validation selection
+metadata (checkpoint epoch, score and threshold) remains attached to test results.
+Training progress and validation reports remain visible; diagnostic text logs
+remain separate. Checkpoint history still supports early stopping and resume.
+For an existing suite, a sealed reporting policy applies this flag to future
+runs without rewriting old configs or results. Existing history CSVs bound into
+retention receipts remain preserved.
+
 All runs still use the same preparation, validation-selected checkpoint/threshold
 and test evaluation protocol. The single-seed controls have no measured seed SD.
 No extra VM, environment or dependency installation is needed for this change.

@@ -169,7 +169,7 @@ logging:
   tqdm: true
   tqdm_mininterval: 0.2
   log_every_steps: 10
-  save_history_csv: true
+  save_history_csv: false  # CSV exports contain test results; resume history stays in checkpoints.
   log_file: training.log
 workflow:
   prepare_if_missing: true

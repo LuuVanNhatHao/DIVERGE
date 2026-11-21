@@ -64,6 +64,22 @@ requirements and creates no VM or virtual environment.
 
 ## Completed-run checkpoint retention
 
+Dataset YAMLs now default to `logging.save_history_csv: false`. The controller
+copies this boolean into the sealed execution policy, so it also controls future
+runs from an existing plan. Only this declared reporting difference is accepted
+between a generated config and the effective saved evaluation config; other
+configuration differences still fail. The legacy base-config compatibility check
+allows only a true-to-false change of this flag, with every other byte-normalized
+setting covered by the original base digest.
+
+New runs therefore export test prediction/confusion CSVs, `summary.csv` and suite
+aggregates, without a training-epoch CSV. Checkpoint/threshold selection metadata
+remains necessary provenance in test tables. Training history remains inside
+checkpoints until their retirement; early stopping, resume, console progress and
+text diagnostic logs are unchanged. Completed historical runs keep their exact
+saved config and existing history CSV/retention hashes. No historical research
+artifacts are removed or rewritten by this reporting change.
+
 With `cleanup_checkpoints: true`, startup examines **all completed original run
 entries**, including extra seeds now outside the active policy. Existing run
 CSVs and result provenance are validated, and suite-level CSVs/reports are

@@ -256,7 +256,7 @@ def load_plan(directory, *, allow_pending_extension=False):
     return root, plan
 
 
-def _evaluation(root, entry):
+def _evaluation(root, entry, *, save_history_csv=None):
     """Read only complete, attributable results; partial artifacts are never scores."""
     cfg = read_config(str(root/entry['config']))
     run = Path(entry['run_dir'])
@@ -275,7 +275,14 @@ def _evaluation(root, entry):
         return None
     saved = yaml.safe_load((dest/'evaluation_config.yaml').read_text(encoding='utf8'))
     if saved != cfg:
-        raise ValueError(f'Evaluation configuration differs from plan: {entry["id"]}')
+        effective = copy.deepcopy(cfg)
+        if save_history_csv is not None:
+            effective['logging']['save_history_csv'] = save_history_csv
+        if saved != effective:
+            raise ValueError(f'Evaluation configuration differs from plan: {entry["id"]}')
+        # Only the explicit policy's reporting flag may differ. Retention checks
+        # use the actual saved config, preserving old receipts/history evidence.
+        cfg = saved
     identity = manifest['identity']
     expected = {'dataset': cfg['data']['dataset'], 'run_name': cfg['project']['run_name'],
                 'seed': entry['seed'], 'geometry_mode': cfg['model']['geometry_mode'],
@@ -402,9 +409,11 @@ def _archive_completed(root, plan, *, verify_function=None):
     from tqdm.auto import tqdm
     from .retention import archive_checkpoints
     verifier = _verify_live_evaluation if verify_function is None else verify_function
+    policy, _ = _active_entries(root, plan)
+    history_csv = policy['settings'].get('save_history_csv') if policy else None
     completed = []
     for entry in tqdm(plan['runs'], desc='Verify completed runs and reclaim checkpoints', unit='run'):
-        result = _evaluation(root, entry)
+        result = _evaluation(root, entry, save_history_csv=history_csv)
         if result is None:
             continue
         verifier(result['config'], result)
@@ -431,6 +440,7 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
     if not selected or selected - active_ids:
         raise ValueError('only must select existing nonempty active run IDs')
     cleanup = bool(policy and policy['settings']['cleanup_checkpoints'])
+    history_csv = policy['settings'].get('save_history_csv') if policy else None
     if run_function is None:
         from ..engine.workflow import run as run_function
     if verify_function is None:
@@ -453,7 +463,7 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
         for entry in plan['runs']:
             if entry['id'] not in selected:
                 continue
-            completed = _evaluation(root, entry)
+            completed = _evaluation(root, entry, save_history_csv=history_csv)
             if completed is not None:
                 verify_function(completed['config'], completed)
                 if cleanup:
@@ -478,8 +488,11 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
                     if preserved:
                         record['preserved_interrupted_attempt'] = preserved
                         _atomic_json(ledger_path, ledger)
-                run_function(read_config(str(root/entry['config'])))
-                completed = _evaluation(root, entry)
+                effective = read_config(str(root/entry['config']))
+                if history_csv is not None:
+                    effective['logging']['save_history_csv'] = history_csv
+                run_function(effective)
+                completed = _evaluation(root, entry, save_history_csv=history_csv)
                 if completed is None:
                     raise RuntimeError('Workflow returned without complete evaluation artifacts')
                 verify_function(completed['config'], completed)
@@ -526,11 +539,12 @@ def summarize_plan(directory):
     """
     root, plan = load_plan(directory)
     policy, entries = _active_entries(root, plan)
+    history_csv = policy['settings'].get('save_history_csv') if policy else None
     records, measured, fingerprint_reference, profile_reference = [], {}, None, None
     flat_results = []
     variants_order = list(dict.fromkeys(entry['variant'] for entry in entries))
     for entry in entries:
-        result = _evaluation(root, entry)
+        result = _evaluation(root, entry, save_history_csv=history_csv)
         status = 'pending'
         if result is not None:
             profile = result['profile']
@@ -594,7 +608,7 @@ def summarize_plan(directory):
     active_ids = {entry['id'] for entry in entries}
     for entry in plan['runs']:
         if entry['id'] not in active_ids:
-            result = _evaluation(root, entry)
+            result = _evaluation(root, entry, save_history_csv=history_csv)
             if result:
                 inactive_results.extend({'variant': entry['variant'], **row} for row in result['rows'])
             inactive.append({'run_id': entry['id'], 'variant': entry['variant'], 'seed': entry['seed'],

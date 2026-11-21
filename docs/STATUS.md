@@ -1,5 +1,56 @@
 # Implementation status and scientific honesty (v0.1)
 
+## Test-only result CSV exports, 2026-11-21
+
+The user supplied a server log reporting `Active experiment results: 29/29
+complete` and retirement of the final conditional-gating seed-46 checkpoints.
+This is evidence of reported suite completion, not independent local inspection
+of those benchmark CSVs. No server experiment was restarted or modified here.
+
+All five dataset YAMLs now set `logging.save_history_csv: false`. Test summaries,
+predictions, confusion matrices and suite aggregates remain enabled; epoch-wise
+training CSVs are no longer exported. Checkpoint-selection metadata stays in test
+tables. Console progress, direct sklearn validation reports and separate text
+diagnostic logs remain enabled. Authoritative history remains in checkpoints
+during training for early stopping, threshold state and exact resume.
+
+`experiments/controller.py` sources the reporting flag from the base YAML and
+seals it in the execution policy. It accepts an old base hash only when changing
+this one boolean from true to false reproduces the entire original digest.
+`policy.py` validates the optional boolean while retaining old policy support.
+`suite.py` applies it to future training/evaluation configs, even for existing
+plans, and accepts exactly that declared difference when reading their results.
+Retention always uses the actual saved evaluation config: historical receipts,
+generated YAMLs, history CSVs and results are left unchanged. New runs without a
+history CSV still complete verification, serialize test tables and retire their
+weights. Other configuration changes remain errors. No model, objective,
+preprocessing, threshold-selection or optimizer code changed.
+
+Actual verification: **50 cases, 49 passed and one Windows symlink-privilege
+skip**. Only one local epoch was executed, using four train/four validation
+examples, batch size two and two training batches. Test-only encoders fed the
+real BMRGA geometry. Optimizer updates changed weights; checkpoint history,
+direct validation classification_report, validation threshold selection and
+no-op resume passed with no `train_history.csv`. This did not validate real
+pretrained encoders or benchmark performance.
+
+| Command/runner | Outcome |
+|---|---|
+| `python -B -m unittest discover -s tests -p test_test_only_csv.py -v` | 7 passed, 64.626s |
+| Targeted `TrainingEngineTests.test_test_only_csv_one_epoch_keeps_checkpoint_history_and_resume` via `python -B -` and `unittest.TestSuite` | 1 passed, 39.657s; one epoch, no additional epoch on resume |
+| `python -B -m unittest discover -s tests -p test_checkpoint_retention.py -v` | 18 cases, 17 passed/1 skip, 10.079s |
+| `python -B -m unittest discover -s tests -p test_experiment_policy.py -v` | 8 passed, 0.236s |
+| `python -B -m unittest discover -s tests -p test_experiment_suite.py -v` | 13 passed, 21.989s |
+| Targeted controller cases: `test_old_39_configs_unchanged_completed_inactive_weights_reclaimed_and_reuse_skips`, `test_execute_yaml_connects_policy_execution_results_and_cleanup`, `test_fresh_one_yaml_plan_is_21_and_single_seed_has_no_sd` via `python -B -` | 3 passed, 50.413s |
+
+The targeted runners construct explicit `unittest.TestSuite` instances and use
+`unittest.TextTestRunner(verbosity=2)`. All 43 production Python and 31 test ASTs,
+experiment imports and all five dataset configurations passed validation. Git
+whitespace checks passed. New fixtures are automatically removed; no dependencies, large models or
+datasets were downloaded. Existing raw/prepared data and scientific outputs
+were not changed. README/EXPERIMENTS document CSV scope and historical evidence
+preservation. Existing dataset-protocol and mathematical limitations still apply.
+
 ## Current five-seed continuation, 2026-11-20
 
 `config/mirage_experiments.yaml` now selects **[7, 13, 42, 44, 46]** for

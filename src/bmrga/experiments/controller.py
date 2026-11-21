@@ -53,10 +53,16 @@ def configure_experiments(config_path, *, verify_function=None):
         for key, value in (('batch_size', 8), ('warmup_batches', 5), ('measured_batches', 20)):
             profile.setdefault(key, value)
     if _digest(normalized) != plan['base_config_sha256']:
-        raise ValueError('Existing suite scientific base configuration differs; old results/configs are never rewritten')
+        legacy = copy.deepcopy(normalized)
+        legacy['logging']['save_history_csv'] = True
+        if (normalized['logging']['save_history_csv'] is not False
+                or _digest(legacy) != plan['base_config_sha256']):
+            raise ValueError('Existing suite scientific base configuration differs; old results/configs are never rewritten')
+        print('Applying test-only CSV export to future runs; original plan/result configurations remain unchanged', flush=True)
     # Do not change any old generated YAML: its exact bytes bind checkpoints/results.
     policy_settings = {key: settings[key] for key in
                        ('seeds', 'single_seed', 'multiseed_variants', 'cleanup_checkpoints')}
+    policy_settings['save_history_csv'] = base['logging']['save_history_csv']
     with _suite_lock(root):
         # Resolve any interrupted append before loading/validating the effective
         # catalog. Base plan/config bytes and execution ledger identity stay fixed.

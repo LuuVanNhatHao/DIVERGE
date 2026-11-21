@@ -159,7 +159,7 @@ class TrainingEngineTests(unittest.TestCase):
                                learning_rate=0.001, head_learning_rate=0.003, warmup_ratio=0.0)
         cfg['training']['threshold'].update(enabled=True, min=0.25, max=0.75, num_steps=5,
                                            objective='macro_f1', tie_break='closest_to_0.5')
-        cfg['logging'].update(tqdm=True, tqdm_mininterval=0.0, log_every_steps=1)
+        cfg['logging'].update(tqdm=True, tqdm_mininterval=0.0, log_every_steps=1, save_history_csv=True)
         prepared = Path(cfg['data']['prepared_dir'])
         prepared.mkdir(parents=True)
         for split, color_offset in (('train', 0), ('validation', 30)):
@@ -440,6 +440,43 @@ class TrainingEngineTests(unittest.TestCase):
         state = runner._selection_update(minimum, 0.495, 0.7, 2, state)
         self.assertFalse(state['improved'])
         self.assertEqual(state['best_threshold'], 0.3)
+
+    def test_test_only_csv_one_epoch_keeps_checkpoint_history_and_resume(self):
+        from sklearn.metrics import classification_report
+        cfg, config_path = self.fixture()
+        cfg['logging']['save_history_csv'] = False
+        config_path.write_text(yaml.safe_dump(cfg), encoding='utf8')
+        models, initial = [], []
+        def construct(settings):
+            model = FixtureNetwork(settings)
+            models.append(model); initial.append(copy.deepcopy(model.state_dict()))
+            return model
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch.object(runner, 'load_processors', return_value=self.processors()), \
+             patch.object(runner, 'BMRGANet', side_effect=construct), \
+             patch('sklearn.metrics.classification_report', wraps=classification_report) as report, \
+             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.run_entrypoint(config_path)
+            dest = Path(cfg['project']['output_dir'])/cfg['project']['run_name']
+            last = runner._safe_load(dest/'last.pt')
+            self.assertEqual(len(last['history']), 1)
+            self.assertEqual(last['optimizer_steps'], 1)
+            self.assertEqual(models[0].training_calls, 2)
+            self.assertEqual(models[0].validation_calls, 2)
+            self.assertTrue(any(not torch.equal(value, initial[0][name])
+                                for name, value in models[0].state_dict().items()))
+            self.assertFalse((dest/'train_history.csv').exists())
+            self.assertEqual(report.call_count, 1)
+            resumed = copy.deepcopy(cfg); resumed['training']['checkpoint']['resume'] = True
+            config_path.write_text(yaml.safe_dump(resumed), encoding='utf8')
+            original = (dest/'last.pt').read_bytes()
+            self.run_entrypoint(config_path)
+            self.assertEqual(models[1].forward_calls, 0)
+            self.assertFalse((dest/'train_history.csv').exists())
+            self.assertEqual((dest/'last.pt').read_bytes(), original)
+            self.assertEqual(report.call_count, 1)
+        self.assertIn('VALIDATION classification_report', stdout.getvalue())
+        self.assertIn('2/2', stderr.getvalue())
 
     def test_one_epoch_real_loader_report_threshold_checkpoint_and_noop_resume(self):
         from sklearn.metrics import classification_report

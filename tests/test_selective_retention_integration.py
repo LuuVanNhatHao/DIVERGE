@@ -76,7 +76,8 @@ def complete_fixture(cfg):
         {'status': 'complete', 'identity': identity, 'test_fingerprints': fingerprints}), encoding='utf8')
     (run/'resolved_config.yaml').write_text(yaml.safe_dump(cfg), encoding='utf8')
     (run/'environment_versions.yaml').write_text(yaml.safe_dump({'source_sha256': _current_source_identity()}), encoding='utf8')
-    csv_write(run/'train_history.csv', [{'epoch': 1, 'macro_f1': 1., 'threshold': .5}])
+    if cfg['logging']['save_history_csv']:
+        csv_write(run/'train_history.csv', [{'epoch': 1, 'macro_f1': 1., 'threshold': .5}])
     return run
 
 

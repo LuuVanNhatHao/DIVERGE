@@ -51,10 +51,12 @@ def variant_seed_selection(variants, seeds, single_seed, multiseed_variants):
 
 
 def _selection(plan, settings):
-    if not isinstance(settings, dict) or set(settings) != SETTINGS:
+    if not isinstance(settings, dict) or set(settings) not in (SETTINGS, SETTINGS | {'save_history_csv'}):
         raise ValueError('Policy settings require seeds, single_seed, multiseed_variants and cleanup_checkpoints')
     if type(settings['cleanup_checkpoints']) is not bool:
         raise ValueError('cleanup_checkpoints must be a boolean')
+    if 'save_history_csv' in settings and type(settings['save_history_csv']) is not bool:
+        raise ValueError('save_history_csv must be a boolean')
     if not isinstance(plan, dict) or not _checksum(plan.get('definition_sha256')):
         raise ValueError('Policy requires a sealed plan definition')
     runs = plan.get('runs')

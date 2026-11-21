@@ -122,7 +122,7 @@ class PipelineIntegrationTests(unittest.TestCase):
         # restoration inspectable without changing predictions or test labels.
         cfg['training'].update(batch_size='auto',eval_batch_size='auto',effective_batch_size=2,batch_size_candidates=[1,2])
         cfg['training']['threshold'].update(min=.55,max=.75,num_steps=3)
-        cfg['logging'].update(tqdm=True,tqdm_mininterval=0.,log_every_steps=1)
+        cfg['logging'].update(tqdm=True,tqdm_mininterval=0.,log_every_steps=1,save_history_csv=True)
         raw=Path(cfg['data']['parquet_dir']);raw.mkdir(parents=True)
         colors={}
         for split_index,split in enumerate(cfg['data']['required_splits']):
