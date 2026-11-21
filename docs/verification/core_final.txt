@@ -1,0 +1,192 @@
+test_binary_entropy_and_js_match_independent_closed_forms (test_reliability.ReliabilityTests) ... ok
+test_confident_agreement_and_conflict_are_distinct_without_labels (test_reliability.ReliabilityTests) ... ok
+test_gpu_autocast_keeps_proxy_outputs_and_gradients_finite (test_reliability.ReliabilityTests) ... skipped 'CUDA is unavailable; GPU proxy verification remains pending'
+test_invalid_settings_and_inputs_fail_explicitly (test_reliability.ReliabilityTests) ... ok
+test_large_finite_logits_remain_finite_with_underflowed_probabilities (test_reliability.ReliabilityTests) ... ok
+test_modality_swap_and_logit_shift_preserve_the_declared_metrics (test_reliability.ReliabilityTests) ... ok
+test_proxy_runs_in_fp32_inside_cpu_encoder_autocast (test_reliability.ReliabilityTests) ... ok
+test_shapes_finite_values_and_outer_gradients_for_all_class_counts (test_reliability.ReliabilityTests) ... ok
+test_temperature_changes_confidence_but_not_raw_classifier_margin (test_reliability.ReliabilityTests) ... ok
+test_uniform_predictions_have_zero_confidence_and_zero_disagreement (test_reliability.ReliabilityTests) ... ok
+test_coupled_four_variable_active_hinge_has_constructed_exact_minimizer (test_weighted_reference.WeightedReferenceTests) ... ok
+test_invalid_weighted_coefficients_are_rejected_before_optimization (test_weighted_reference.WeightedReferenceTests) ... ok
+test_legacy_coefficients_match_explicit_unit_alignment_and_uniform_proximal (test_weighted_reference.WeightedReferenceTests) ... ok
+test_optimizer_success_does_not_override_failed_stationarity (test_weighted_reference.WeightedReferenceTests) ... ok
+test_weighted_analytic_derivative_matches_central_differences (test_weighted_reference.WeightedReferenceTests) ... ok
+test_weighted_separable_box_minimizer_matches_closed_form (test_weighted_reference.WeightedReferenceTests) ... ok
+test_zero_alignment_and_fixed_boxes_have_valid_stationarity (test_weighted_reference.WeightedReferenceTests) ... ok
+test_auxiliary_terms_share_weights_and_backpropagate_to_each_real_branch (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_enabled_auxiliary_fields_must_be_actual_paired_finite_logits (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_network_forwards_explicit_adaptive_stopping_inside_the_fp32_head_boundary (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_omitted_and_zero_coefficients_equal_the_exact_legacy_weighted_ce (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_partial_weighted_accumulation_matches_combined_auxiliary_objective (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_adaptive_stopping_is_explicit_inference_only_and_counts_each_sample (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_all_reliability_switches_disabled_match_symmetric_budgets_with_new_preservation (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_all_unrolled_iterates_are_feasible_descending_and_receive_gradients (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_anchor_drift_hinges_equal_absolute_drift_and_use_the_softmin_winner (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_archived_symmetric_configs_preserve_old_state_dict_and_exact_predictions (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_coefficients_are_fixed_in_the_inner_variable_and_confidence_budgets_are_symmetric (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_confident_conflict_reduces_alignment_without_selecting_a_preferred_modality (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_gpu_encoder_autocast_keeps_geometry_fp32_and_measures_tiny_peak (test_reliability_geometry.ReliabilityGeometryTests) ... skipped 'CUDA is unavailable; real GPU geometry validation remains pending'
+test_identity_relation_retains_alignment_while_disabling_it_has_the_base_optimum (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_label_free_forward_keeps_geometry_fp32_under_cpu_encoder_autocast (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_long_tiny_pgd_matches_independent_float64_reference (test_reliability_geometry.ReliabilityGeometryTests) ... Revised tiny PGD/reference max objective gap=6.939e-18
+ok
+test_numerical_reference_reports_its_actual_iteration_metadata (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_positive_proximal_hessian_and_declared_lipschitz_bound (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_psd_affinity_output_contract_and_gradients_across_class_counts_and_ranks (test_reliability_geometry.ReliabilityGeometryTests) ... D:\task-November\BMRGA-Net\tests\test_reliability_geometry.py:337: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:836.)
+  self.assertGreaterEqual(float(torch.linalg.eigvalsh(matrix.double()).min()),model.eps-2e-6)
+ok
+test_unrolled_input_derivative_matches_finite_differences_away_from_selection_boundaries (test_reliability_geometry.ReliabilityGeometryTests) ... Revised FP32 unrolled finite-difference error cap=0.012: 1.071e-05
+Revised FP32 unrolled finite-difference error cap=1.0: 1.289e-05
+ok
+test_weighted_conditional_gradient_matches_independent_autograd_and_differences (test_reliability_geometry.ReliabilityGeometryTests) ... Reliability-weighted independent finite-difference gradient error=1.755e-10
+ok
+test_zero_step_is_exact_base_and_directional_controls_freeze_the_declared_modality (test_reliability_geometry.ReliabilityGeometryTests) ... ok
+test_active_label_free_margin_gradient_matches_independent_objective (test_geometry.GeometryTests) ... ok
+test_all_unrolled_iterates_remain_feasible_and_receive_gradients (test_geometry.GeometryTests) ... ok
+test_anchor_affinity_matches_explicit_psd_metric (test_geometry.GeometryTests) ... ok
+test_bidirectional_conditioning_exists_with_identity_relation (test_geometry.GeometryTests) ... Identity-relation reciprocal weight changes: text->vision=7.672e-04, vision->text=1.399e-03
+ok
+test_binary_witness_changes_class_rank_and_nonproportional_metric (test_geometry.GeometryTests) ... Binary identity-relation text-class flip: 1->0; best metric scalar-fit residual=0.154959
+ok
+test_end_to_end_unrolled_input_derivative_matches_finite_difference (test_geometry.GeometryTests) ... FP32 unrolled derivative cap=0.012: absolute error=5.791e-05
+FP32 unrolled derivative cap=1.0: absolute error=1.448e-05
+ok
+test_full_joint_objective_and_gradient_match_autograd_and_central_difference (test_geometry.GeometryTests) ... Joint analytic/autograd/finite-difference maximum error: 3.098e-10
+ok
+test_geometry_rejects_bad_inputs_and_non_fp32_module_conversion (test_geometry.GeometryTests) ... ok
+test_inference_has_no_ground_truth_argument_and_keeps_fp32 (test_geometry.GeometryTests) ... ok
+test_lipschitz_bound_dominates_actual_piecewise_hessian (test_geometry.GeometryTests) ... ok
+test_lipschitz_policy_fixes_the_reproduced_aligned_basis_oscillation (test_geometry.GeometryTests) ... Aligned bases: initial/fixed/safe objective: 2281.76171875 11852.5224609375 0.890965461730957
+ok
+test_nonconvex_nonfinite_and_unsupported_settings_are_rejected (test_geometry.GeometryTests) ... ok
+test_positive_projection_allows_zero_and_stays_in_trust_region (test_geometry.GeometryTests) ... ok
+test_projected_solver_matches_independent_active_set_qp_reference (test_geometry.GeometryTests) ... Independent tiny QP: weight error=9.770e-15, objective gap=6.939e-17, residual=9.104e-15
+ok
+test_shapes_and_all_parameter_gradients_across_eighteen_configurations (test_geometry.GeometryTests) ... ok
+test_static_mode_is_the_unchanged_global_metric_baseline (test_geometry.GeometryTests) ... ok
+test_active_squared_hinge_closed_form (test_qp_reference.ExactQPReferenceTests) ... ok
+test_box_active_closed_form_without_hinges (test_qp_reference.ExactQPReferenceTests) ... ok
+test_four_variable_coupled_kkt_and_objective (test_qp_reference.ExactQPReferenceTests) ... ok
+test_nonconvex_or_singular_reference_is_explicitly_rejected (test_qp_reference.ExactQPReferenceTests) ... ok
+test_conditional_gate_matches_active_parameter_budget (test_ablations.AblationTests) ... Ablations: all nine modes/C2-4 backward; one-way response; exact active gate parameter counts C2-4/r8,16
+ok
+test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) ... ok
+test_independent_problem_has_no_optimization_cross_block (test_ablations.AblationTests) ... ok
+test_network_routes_yaml_mode_with_common_encoders_and_optimizer (test_ablations.AblationTests) ... ok
+test_no_joint_is_exactly_static_and_preservation_control_is_explicit (test_ablations.AblationTests) ... ok
+test_one_direction_freezes_opposite_geometry_and_responds_to_perturbation (test_ablations.AblationTests) ... ok
+test_all_controls_have_real_encoder_gradients_and_common_head_lr (test_fusion_controls.FusionControlTests) ... ok
+test_cross_attention_uses_tokens_and_masks_padding (test_fusion_controls.FusionControlTests) ... ok
+test_late_fusion_is_mean_of_independent_class_logits (test_fusion_controls.FusionControlTests) ... ok
+test_unimodal_initialization_never_loads_the_other_checkpoint (test_fusion_controls.FusionControlTests) ... ok
+test_unimodal_networks_are_invariant_to_unused_modality (test_fusion_controls.FusionControlTests) ... ok
+test_checkpoint_diagnostics_bound_observed_shifts_without_changing_predictions (test_mechanism.MechanismTests) ... ok
+test_float64_reference_matches_an_independent_separable_box_solution (test_mechanism.MechanismTests) ... ok
+test_interventions_are_nonmutating_and_base_is_the_actual_fixed_metric (test_mechanism.MechanismTests) ... ok
+test_lowrank_spectrum_diagnostics_match_independent_dense_metrics (test_mechanism.MechanismTests) ... ok
+test_metric_regularization_changes_only_the_outer_penalty (test_mechanism.MechanismTests) ... ok
+test_singleton_prototype_spread_has_an_explicit_zero_pair_count (test_mechanism.MechanismTests) ... ok
+test_transitions_use_total_support_and_the_saved_threshold_boundary (test_mechanism.MechanismTests) ... ok
+test_whole_split_derangement_is_batch_order_invariant_and_label_free (test_mechanism.MechanismTests) ... ok
+test_zero_trust_box_certifies_unique_argmax_and_reports_prototype_collapse (test_mechanism.MechanismTests) ... ok
+test_adaptive_settings_require_explicit_positive_limits (test_reliability_config.ReliabilityConfigTests) ... ok
+test_auxiliary_schema_rejects_missing_branches_and_invalid_coefficients (test_reliability_config.ReliabilityConfigTests) ... ok
+test_canonical_settings_share_the_revised_protocol_and_archive_is_explicit (test_reliability_config.ReliabilityConfigTests) ... ok
+test_nested_scientific_controls_are_sealed_without_permitting_training_budget_changes (test_reliability_config.ReliabilityConfigTests) ... ok
+test_reliability_ranges_and_boolean_switches_are_strict (test_reliability_config.ReliabilityConfigTests) ... ok
+test_revised_strong_convexity_and_safe_step_policy_are_required (test_reliability_config.ReliabilityConfigTests) ... ok
+test_real_geometry_research_reports_then_safe_retirement (test_research_integration.ResearchIntegrationTests) ...
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]
+Validate test1_nyt_mj:  50%|█████     | 1/2 [00:00<00:00, 184.30row/s]
+Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 139.52row/s]
+Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 135.04row/s]
+
+Fingerprint TEST test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]
+Fingerprint TEST test1_nyt_mj:  50%|█████     | 1/2 [00:00<00:00, 1973.79row/s]
+Fingerprint TEST test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 1246.67row/s]
+Fingerprint TEST test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 755.93row/s]
+
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s]
+Validate test2_bbc_dalle:  50%|█████     | 1/2 [00:00<00:00, 138.89row/s]
+Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 119.97row/s]
+Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 122.47row/s]
+
+Fingerprint TEST test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s]
+Fingerprint TEST test2_bbc_dalle:  50%|█████     | 1/2 [00:00<00:00, 333.38row/s]
+Fingerprint TEST test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 332.61row/s]
+Fingerprint TEST test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 266.33row/s]
+
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s]
+Validate test3_cnn_dalle:  50%|█████     | 1/2 [00:00<00:00, 188.26row/s]
+Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 163.79row/s]
+Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 167.05row/s]
+
+Fingerprint TEST test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s]
+Fingerprint TEST test3_cnn_dalle:  50%|█████     | 1/2 [00:00<00:00, 432.80row/s]
+Fingerprint TEST test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 367.02row/s]
+Fingerprint TEST test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 375.58row/s]
+
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]
+Validate test4_bbc_sdxl:  50%|█████     | 1/2 [00:00<00:00, 192.31row/s]
+Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 196.59row/s]
+Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 178.46row/s]
+
+Fingerprint TEST test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]
+Fingerprint TEST test4_bbc_sdxl:  50%|█████     | 1/2 [00:00<00:00, 333.25row/s]
+Fingerprint TEST test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 414.36row/s]
+Fingerprint TEST test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 326.49row/s]
+
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]
+Validate test5_cnn_sdxl:  50%|█████     | 1/2 [00:00<00:00, 207.83row/s]
+Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 173.96row/s]
+Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 163.72row/s]
+
+Fingerprint TEST test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]
+Fingerprint TEST test5_cnn_sdxl:  50%|█████     | 1/2 [00:00<00:00, 500.10row/s]
+Fingerprint TEST test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 386.39row/s]
+Fingerprint TEST test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 400.03row/s]
+
+Validate exported predictions and metrics:   0%|          | 0/5 [00:00<?, ?split/s]
+Validate exported predictions and metrics:  20%|██        | 1/5 [00:00<00:00, 19.91split/s]
+Validate exported predictions and metrics:  40%|████      | 2/5 [00:00<00:00, 20.88split/s]
+Validate exported predictions and metrics:  60%|██████    | 3/5 [00:00<00:00, 19.71split/s]
+Validate exported predictions and metrics:  80%|████████  | 4/5 [00:00<00:00, 21.37split/s]
+Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 22.14split/s]
+Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 21.40split/s]
+
+Verify checkpoint best.pt:   0%|          | 0.00/76.8k [00:00<?, ?B/s]
+Verify checkpoint best.pt: 100%|██████████| 76.8k/76.8k [00:00<?, ?B/s]
+Verify checkpoint best.pt: 100%|██████████| 76.8k/76.8k [00:00<00:00, 76.8MB/s]
+
+Verify checkpoint last.pt:   0%|          | 0.00/39.0 [00:00<?, ?B/s]
+Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<?, ?B/s]
+Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<?, ?B/s]
+
+Verify checkpoint best.pt:   0%|          | 0.00/76.8k [00:00<?, ?B/s]
+Verify checkpoint best.pt: 100%|██████████| 76.8k/76.8k [00:00<00:00, 76.5MB/s]
+Verify checkpoint best.pt: 100%|██████████| 76.8k/76.8k [00:00<00:00, 38.4MB/s]
+
+Verify checkpoint last.pt:   0%|          | 0.00/39.0 [00:00<?, ?B/s]
+Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 26.3kB/s]
+Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 15.6kB/s]
+
+Verify checkpoint best.pt:   0%|          | 0.00/76.8k [00:00<?, ?B/s]
+Verify checkpoint best.pt: 100%|██████████| 76.8k/76.8k [00:00<00:00, 76.9MB/s]
+Verify checkpoint best.pt: 100%|██████████| 76.8k/76.8k [00:00<00:00, 38.4MB/s]
+
+Verify checkpoint last.pt:   0%|          | 0.00/39.0 [00:00<?, ?B/s]
+Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 39.0kB/s]
+Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 19.5kB/s]
+Checkpoint cleanup complete: fixture | deleted 76,875 bytes; result CSVs preserved
+ok
+
+----------------------------------------------------------------------
+Ran 88 tests in 32.892s
+
+OK (skipped=2)
+Elapsed: 52.99522569999681

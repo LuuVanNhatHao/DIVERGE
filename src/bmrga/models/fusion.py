@@ -65,10 +65,13 @@ class FusionBaseline(nn.Module):
     def forward(self, text, vision, *, text_tokens=None, vision_tokens=None,
                 text_mask=None, return_solver_state=False):
         """Late fusion averages class logits; all other controls learn one head."""
+        text_logits=vision_logits=None
         if self.mode == 'text_only':
             logits = self.classifier(self._embedding(text, 'text'))
+            text_logits=logits
         elif self.mode == 'image_only':
             logits = self.classifier(self._embedding(vision, 'vision'))
+            vision_logits=logits
         else:
             text, vision = self._embedding(text, 'text'), self._embedding(vision, 'vision')
             if text.shape != vision.shape or text.device != vision.device:
@@ -92,10 +95,17 @@ class FusionBaseline(nn.Module):
                 logits = self.classifier(torch.cat((text, vision), dim=-1))
         if not torch.isfinite(logits).all():
             raise FloatingPointError('Nonfinite fusion logits')
-        output = {'logits': logits, 'relation_regularizer': logits.new_zeros(()),
+        # The same head is the base because conventional controls perform no
+        # metric adaptation. Missing modality classifiers/geometry are explicit
+        # None values, never fabricated confidence scores or unused heads.
+        output = {'logits': logits, 'base_logits': logits,
+                  'text_logits': text_logits, 'vision_logits': vision_logits,
+                  'base_text_logits': text_logits, 'base_vision_logits': vision_logits,
+                  'weights_t': None, 'weights_v': None,
+                  'base_weights_t': None, 'base_weights_v': None,
+                  'reliability_t': None, 'reliability_v': None,
+                  'relation_regularizer': logits.new_zeros(()),
                   'diagnostics': {'optimization_ran': logits.new_zeros(())}}
-        if self.mode == 'late_fusion':
-            output.update(text_logits=text_logits, vision_logits=vision_logits)
         if return_solver_state:
             output['solver_state'] = {'optimization_ran': False, 'iterations': 0,
                                       'objective_kind': 'not_applicable'}

@@ -131,7 +131,8 @@ def _run_model_probe(model,example,cfg,device,batch_size,training):
             regularizer=output['relation_regularizer']
             if not isinstance(regularizer,torch.Tensor) or regularizer.ndim!=0:
                 raise ValueError('Calibration relation_regularizer must be a scalar tensor')
-            loss=(F.cross_entropy(logits,labels)+regularizer)/accumulation
+            from .runner import _classification_numerator
+            loss=(_classification_numerator(output,labels,cfg)/labels.numel()+regularizer)/accumulation
             if not torch.isfinite(loss):
                 raise FloatingPointError('Nonfinite calibration loss; inspect model before training')
             loss.backward()

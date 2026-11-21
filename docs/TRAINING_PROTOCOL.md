@@ -1,5 +1,20 @@
 # Task 4: training and validation protocol
 
+## Reliability-aware core follow-up
+
+The canonical full model uses the mechanism in
+[RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md). Optional
+`training.auxiliary_losses.eta_base` and `eta_modality` add genuine base joint and
+base unimodal CE branches; both default to zero. All enabled classification sums
+use the same class-weight denominator within an accumulation window, while the
+relation regularizer retains its sample-mean scaling. Memory calibration includes
+the enabled branches. Validation/test report classification-only loss, including
+enabled auxiliary CEs, preserving the historical separation from regularization.
+Direct sklearn reports, threshold selection and early stopping remain unchanged.
+Exact resume still binds configuration/source/runtime; archived weight
+compatibility is not permission to resume under revised geometry. Current tiny
+training/resume evidence is in [CORE_VERIFICATION.md](CORE_VERIFICATION.md).
+
 2026-11-18 update: [VAST_RUNTIME.md](VAST_RUNTIME.md) documents automatic startup
 checks and hardware microbatches, with requested/effective settings separated.
 Checkpoints now also save resolved_batching and restore it without profiling;

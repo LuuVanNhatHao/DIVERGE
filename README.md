@@ -1,8 +1,8 @@
 # BMRGA-Net
 
 Bidirectional Margin-Regularized Geometry Adaptation for image-text classification.
-DeBERTa-v3 and SigLIP 2 encode each modality; a coupled constrained optimization
-layer adapts their low-rank metrics. Its solver is a finite unrolled projected
+DeBERTa-v3 and SigLIP 2 encode each modality; a confidence-conditioned coupled constrained optimization
+layer adapts their low-rank metrics with classifier-consistent anchor-drift preservation. Its solver is a finite unrolled projected
 gradient approximation, not an exact QP layer. Geometry runs in FP32. No graph,
 GNN or generative LLM is part of the classifier.
 
@@ -18,7 +18,7 @@ python scripts/run.py config/mirage_news.yaml
 python scripts/run.py config/mm_health.yaml
 ```
 
-These commands run a **31-run research suite per benchmark**, rather than one
+These commands run a **42-run research suite per benchmark**, rather than one
 training run. Each run prepares or verifies the common manifests, trains, selects
 its checkpoint and threshold on validation, evaluates, captures research
 diagnostics, verifies artifacts, and then releases completed checkpoint disk space.
@@ -81,7 +81,8 @@ Both canonical YAMLs declare the same allocation under `experiments`:
 | Full BMRGA, static geometry, independent adaptation, conditional gating | 7, 13, 42, 44, 46 | 20 |
 | Text only, image only, concat MLP, late fusion, cross-attention | 42 | 5 |
 | Capacity-matched MLP, text-to-vision, image-to-text, no preservation, no relation, matched metric-regularization control | 42 | 6 |
-| **Total: 15 method configurations** | | **31** |
+| Legacy symmetric, no reliability, symmetric trust, fixed proximal/preservation, unweighted alignment, legacy margin, no alignment and three auxiliary-supervision controls | 42 | 11 |
+| **Total: 26 method configurations** | | **42** |
 
 The five full-model runs execute before the controls in a fresh plan. Methods use
 the same prepared examples, encoder revisions, optimizer budgets and validation
@@ -97,19 +98,27 @@ declared suite directory prevents mixing regimes. The smaller pair is pinned
 DeBERTa-v3-small plus SigLIP-base-patch16-224. Metadata was checked; actual
 pretrained forward/backward and full GPU results remain to be verified.
 
-The original inner objective and default full-model regularization are preserved.
-The separate `full_metric_regularizer` control tests the known difference in outer
-regularization between the original full and gating methods.
+The PSD/affine foundation and archived symmetric computation remain available.
+Current full BMRGA uses confidence-dependent trust/proximal/preservation/alignment
+coefficients and a convex anchor-drift surrogate tied to the base softmin margin.
+The default outer loss still uses adapted CE plus relation regularization;
+auxiliary CEs are disabled unless selected by an explicit control. See
+[the revised mathematical specification](docs/RELIABILITY_GEOMETRY.md).
+
+`config/archive/*_symmetric.yaml` preserves the exact old base configurations.
+The historical controller uses that archive; current canonical suites use fresh
+`reliability/main` namespaces. State dictionaries remain loadable, while exact
+optimizer resume still requires the recorded source/runtime identity.
 
 ## Outputs and disk use
 
 | Evidence | MiRAGeNews | MM-Health |
 |---|---|---|
-| Main suite | `outputs/experiments/mirage_news/main/` | `outputs/experiments/mm_health/main/` |
+| Main suite | `outputs/experiments/mirage_news/reliability/main/` | `outputs/experiments/mm_health/reliability/main/` |
 | Per-run test outputs | `runs/<method>__seed_<seed>/evaluation/` | Same layout |
 | Per-run checkpoint-bound diagnostics | `evaluation/research/` | Same layout |
 | Combined research tables | `research_tables/` inside the suite | Same layout |
-| Prediction-only analysis | `outputs/analysis/mirage_news/main/` | `outputs/analysis/mm_health/main/` |
+| Prediction-only analysis | `outputs/analysis/mirage_news/reliability/main/` | `outputs/analysis/mm_health/reliability/main/` |
 
 `summary.csv` contains one measured test row per method/seed/split. `aggregate.csv`
 contains the corresponding seed aggregates. Predictions retain IDs, labels,
@@ -154,7 +163,7 @@ threshold without retuning. Retrospective correctness groups use labels only for
 measurement. Diagnostic test threshold curves never select a deployed threshold.
 
 The ten-table evidence framework is implemented, but new full-data measurements
-are pending. Existing results do not establish that full BMRGA outperforms static
+are pending. Historical symmetric results do not establish that full BMRGA outperforms static
 geometry or conditional gating on OOD, nor prove the proposed novelty. Numerical
 feasibility and a decreasing objective do not imply convergence or improved
 accuracy. The float64 reference is a numerical optimizer, not an exact QP oracle.

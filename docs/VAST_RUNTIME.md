@@ -1,7 +1,7 @@
 # Direct Vast execution, 2026-11-18
 
 Current research entrypoint (2026-11-21): both canonical dataset YAMLs now run
-the same 31-run suite through `python scripts/run.py config/<dataset>.yaml`.
+the same 42-run suite through `python scripts/run.py config/<dataset>.yaml`.
 See [EXPERIMENTS.md](EXPERIMENTS.md) for seed allocation, optional studies,
 checkpoint-bound research capture and automatic disk reclamation. Matching
 prepared data is reused. The separate `train.py` / `evaluate.py` commands below

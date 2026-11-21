@@ -1,5 +1,96 @@
 # Implementation status and scientific honesty
 
+## Reliability-aware core redesign, 2026-11-21
+
+**Core implementation and bounded verification: PASS. Scientific benefit and
+real GPU/pretrained deployment: NOT VERIFIED.** This supersedes the symmetric
+canonical defaults described in the earlier integration record below. The new
+mechanism is derived in [RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md).
+
+The implementation adds fixed base-logit confidence proxies, separately enabled
+modality trust/proximal/preservation budgets, weighted relational coupling and
+convex anchor-drift preservation based on actual softmin margins. The revised
+objective has positive coordinate proximal coefficients, a verified analytical
+gradient and a valid smoothness bound. Training remains fixed-budget FP32
+unrolling. Adaptive inference is explicit, disabled by default, and reports its
+actual stopping policy/counts. Legacy mean-distance preservation and exact
+symmetric base configurations remain available under `config/archive/`.
+
+The default supervised objective remains adapted CE plus relation regularization.
+Optional base/unimodal CE coefficients default to zero and have separate controls.
+Conventional heads share the output contract with explicit unavailable fields;
+no new fake classifier outputs or unused parameters were introduced. The
+solver-free gate retains the parameter budget with a declared bounded-affine
+parameterization and nonzero output initialization for revised experiments.
+
+Current canonical suites declare **26 configurations / 42 runs per benchmark**.
+Full/static/independent/gating retain seeds 7/13/42/44/46; the other 22 controls
+use seed 42. New controls isolate each confidence rule, the legacy surrogate,
+alignment removal and auxiliary supervision. Effective sensitivity parameters
+replace legacy scalars bypassed by the new rules. Optional studies stay disabled.
+Fresh suites use `outputs/experiments/<dataset>/reliability/main/` and matching
+analysis namespaces, preserving all earlier research outputs.
+
+Verification covered **127 distinct tests: 124 passed, three CUDA checks skipped**.
+The final core group ran 88 tests in 32.892s; integration ran 45 tests in 66.005s,
+with seven cases overlapping the core group. One selected one-epoch training case
+passed in 11.882s with both auxiliary coefficients 0.1, four train/four validation
+examples, batch 2, direct sklearn report, validation threshold, checkpoint and
+no-op resume. A repeated compatibility check passed all nine geometry modes on
+both archived configurations against the 429c0d6 implementation with exact logits
+and strict state-dictionary loading. No full-data training/evaluation was run.
+
+| Mathematical evidence | Actual local result |
+|---|---|
+| Revised analytic derivative vs independent autograd/finite differences | Maximum finite-difference error 1.755e-10 |
+| Full FP32 unrolled input derivative, requested caps 0.012 and 1.0 | Errors 1.071e-5 and 1.289e-5 |
+| Tiny 4-variable long PGD versus independent FP64 reference | Maximum objective gap 6.939e-18 |
+| C2/3/4, ranks8/16, PSD/affine equivalence/nonorthogonal bases/backward | Passed on tiny synthetic tensors |
+| Feasibility, descent, strong-convexity bound, frozen direction, zero step | Passed |
+| Adaptive policy, actual reference iteration metadata, disabled controls | Passed |
+| Source syntax / package imports | 99 Python files compiled; all package modules imported without model construction |
+
+Executed commands and complete logs are linked in
+[CORE_VERIFICATION.md](CORE_VERIFICATION.md). The initial zero-radius fixture
+failure was corrected to set both confidence-conditioned radius endpoints to zero;
+final regressions pass. No package installation or model download occurred.
+Local Transformers remains below the declared production floor and gdown is
+missing, so this CPU environment is not certified for full deployment.
+
+Run the same canonical entrypoint on Vast after environment checks:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/check_env.py config/mm_health.yaml
+```
+
+```bash
+python scripts/run.py config/mm_health.yaml
+```
+
+Matching prepared data is reused; data/encoder configuration fields are unchanged.
+The historical `mirage_experiments.yaml` controller now points to the exact archived
+symmetric base, rather than silently applying new geometry to old plans. Strict
+epoch-boundary resume still rejects source/runtime changes. Weight compatibility
+does not authorize resuming old optimization under the new mechanism.
+
+Remaining scientific gates: real CUDA/BF16/Blackwell execution, real pretrained
+forward/backward, full-data protocol audits, empirical convergence/reference gaps,
+confidence calibration validity, negative-transfer rates and matched-seed evidence.
+Soft preservation can be violated; preserving unimodal argmaxes does not guarantee
+the fused or thresholded prediction. High-confidence wrong evidence, basis/rank
+collapse and classifier-like relation shortcuts remain possible. The hypothesis
+must survive the controls; no new benchmark improvement or SOTA is claimed.
+
+The following records concern earlier implementations and their original scopes.
+
 ## Shared benchmark research pipeline, 2026-11-21
 
 **Engineering verification: PASS within the bounded CPU/fixture scope. GPU and

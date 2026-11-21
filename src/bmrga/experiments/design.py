@@ -8,12 +8,17 @@ import re
 
 
 def _override(cfg, dotted, value):
-    if not isinstance(dotted, str) or dotted.count('.') != 1:
+    if not isinstance(dotted, str) or '.' not in dotted:
         raise ValueError('Variant overrides require section.key names')
-    section, key = dotted.split('.')
-    if (section not in ('model', 'geometry')
-            or (key not in cfg[section] and (section, key) not in (('model', 'fusion_hidden_dim'),('geometry','regularization_space')))):
+    section,*keys=dotted.split('.');key='.'.join(keys)
+    if section not in ('model','geometry') and dotted not in ('training.auxiliary_losses.eta_base','training.auxiliary_losses.eta_modality'):
         raise ValueError(f'Unknown or forbidden scientific variant override: {dotted}')
+    current=cfg[section]
+    for part in keys[:-1]:
+        if not isinstance(current,dict) or part not in current:raise ValueError(f'Unknown scientific variant override: {dotted}')
+        current=current[part]
+    if keys[-1] not in current and (section,key) not in (('model','fusion_hidden_dim'),('geometry','regularization_space')):
+        raise ValueError(f'Unknown scientific variant override: {dotted}')
     if isinstance(value, float) and not math.isfinite(value):
         raise ValueError(f'Nonfinite scientific variant override: {dotted}')
     # Full field validation still uses the production YAML reader after creation.

@@ -6,6 +6,12 @@ experimental proposal, not a source of newly measured results or instructions to
 replace the repository's coupled geometry. Its ten-table framework is implemented
 within the existing modules and two canonical dataset configurations.
 
+Core redesign follow-up: current canonical full BMRGA now follows
+[RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md), with 26 variants / 42 runs
+and fresh `reliability/main` output namespaces. The supplied 29-run numerical
+results below concern the archived symmetric model, not measurements of the new
+mechanism. All newly proposed comparisons remain unmeasured until execution.
+
 ## Research question and evidence boundary
 
 The proposed contribution is **sample-conditioned bidirectional adaptation of
@@ -95,8 +101,10 @@ an execution of this repository.
 
 ## Controls without altering the central objective
 
-The default geometry, ten-step solver, encoders and supervised loss remain the
-existing full model. The new forward interface exposes encoded modalities and
+The prior integration preserved the symmetric full model, archived in
+`config/archive/`. The current core redesign preserves its PSD/affine foundation,
+encoders and default outer loss, while changing conditional inner coefficients
+and preservation as specified in RELIABILITY_GEOMETRY.md. The new forward interface exposes encoded modalities and
 fixed-checkpoint geometric interventions without mutating parameters or changing
 the normal prediction path.
 
@@ -200,8 +208,8 @@ python scripts/run.py config/mirage_news.yaml
 python scripts/run.py config/mm_health.yaml
 ```
 
-The main allocation is 31 trainings per benchmark: full/static/independent/gating
-on seeds 7/13/42/44/46 and eleven other controls on seed 42. Frozen, alternative
+The main allocation is 42 trainings per benchmark: full/static/independent/gating
+on seeds 7/13/42/44/46 and twenty-two other controls on seed 42. Frozen, alternative
 and sensitivity studies are nested and disabled by default, with separate output
 paths. The main full model runs first on a fresh plan. See
 [EXPERIMENTS.md](EXPERIMENTS.md) for all stages, settings and command details.
@@ -214,9 +222,9 @@ weights deleted; incomplete resumes remain protected. No training-epoch CSV is
 exported. Text logs, console reports and checkpoint histories while active remain
 available.
 
-New suites use `outputs/experiments/<dataset>/main/`, with per-run
+New suites use `outputs/experiments/<dataset>/reliability/main/`, with per-run
 `evaluation/research/`, suite `research_tables/` and
-`outputs/analysis/<dataset>/main/`. They do not rewrite the prior 29-run suite,
+`outputs/analysis/<dataset>/reliability/main/`. They do not rewrite the prior 29-run suite,
 its results or retention receipts. Historic deleted weights cannot produce the
 new checkpoint-bound evidence. Completed current results can be reused only
 after configuration, threshold, data and artifact identities are verified.

@@ -3,7 +3,7 @@ project:
   seed: 42
   deterministic: false
   output_dir: outputs/mm_health
-  run_name: clean_original_v1
+  run_name: reliability
 
 data:
   dataset: mm_health
@@ -79,7 +79,7 @@ model:
 geometry:
   qp_steps: 10
   qp_step_policy: lipschitz  # fixed is an explicit unsafe legacy/audit option.
-  qp_step_size: 0.012
+  qp_step_size: 1.0
   qp_step_safety: 0.9
   qp_lipschitz_floor: 0.00000001
   qp_stationarity_tolerance: 0.0001
@@ -95,6 +95,32 @@ geometry:
   relation_regularizer: 0.02
   prototype_softmin_temperature: 0.15
   metric_epsilon: 0.001
+
+  preservation_mode: anchor_drift
+  drift_budget_fraction: 0.45
+  relation_mode: learned
+  gate_parameterization: bounded_affine
+  gate_output_init_std: 0.01
+  reliability:
+    enabled: true
+    temperature_text: 1.0
+    temperature_vision: 1.0
+    eps: 1.0e-07
+    asymmetric_trust_regions: true
+    reliability_proximal: true
+    reliability_preservation: true
+    reliability_alignment: true
+    rho_min: 0.05
+    rho_max: 0.45
+    lambda_min: 1.0
+    proximal_alpha: 2.0
+    beta_min: 0.3
+    preservation_gamma: 0.6
+    omega_min: 0.05
+  adaptive_inference:
+    enabled: false
+    max_steps: 100
+    tolerance: 0.0001
 
 training:
   device: auto  # auto | cpu | cuda
@@ -145,6 +171,10 @@ training:
     save_last: true
     resume: false  # Epoch-boundary resume requires the same planned epochs/settings.
 
+  auxiliary_losses:
+    eta_base: 0.0
+    eta_modality: 0.0
+
 environment:
   requirements_file: requirements.txt
   log_file: environment.log
@@ -182,6 +212,7 @@ workflow:
   evaluate_after_training: true
 
 # Shared benchmark research pipeline; original scientific defaults above are unchanged.
+
 experiments:
   action: execute
   preset: custom
@@ -231,8 +262,35 @@ experiments:
       model.geometry_mode: conditional_gating
     full_metric_regularizer:
       geometry.regularization_space: metric_displacement
+    legacy_symmetric:
+      geometry.qp_step_size: 0.012
+      geometry.reliability.enabled: false
+      geometry.preservation_mode: legacy_mean
+      geometry.gate_parameterization: legacy
+      geometry.gate_output_init_std: 0.0
+    no_reliability:
+      geometry.reliability.enabled: false
+    symmetric_trust:
+      geometry.reliability.asymmetric_trust_regions: false
+    fixed_proximal:
+      geometry.reliability.reliability_proximal: false
+    fixed_preservation:
+      geometry.reliability.reliability_preservation: false
+    unweighted_alignment:
+      geometry.reliability.reliability_alignment: false
+    legacy_margin:
+      geometry.preservation_mode: legacy_mean
+    no_alignment:
+      geometry.relation_mode: disabled
+    aux_base:
+      training.auxiliary_losses.eta_base: 0.1
+    aux_modality:
+      training.auxiliary_losses.eta_modality: 0.1
+    aux_combined:
+      training.auxiliary_losses.eta_base: 0.1
+      training.auxiliary_losses.eta_modality: 0.1
   enabled: true
-  suite_dir: outputs/experiments/mm_health/main
+  suite_dir: outputs/experiments/mm_health/reliability/main
   research:
     enabled: true
     output_subdir: research
@@ -331,7 +389,7 @@ experiments:
         severity: 0.75
         jpeg_quality: 25
       reference_fusion_threshold: 0.5
-      reference_suite: outputs/experiments/mm_health/main
+      reference_suite: outputs/experiments/mm_health/reliability/main
       auc_weights:
         text_mask: 0.25
         text_truncate: 0.25
@@ -355,7 +413,7 @@ experiments:
       primary_scope: test
     suite_output_subdir: research_tables
   analysis:
-    output_dir: outputs/analysis/mm_health/main
+    output_dir: outputs/analysis/mm_health/reliability/main
     log_file: analysis.log
     bootstrap:
       enabled: true
@@ -376,7 +434,7 @@ experiments:
   studies:
     frozen:
       enabled: false
-      suite_dir: outputs/experiments/mm_health/frozen
+      suite_dir: outputs/experiments/mm_health/reliability/frozen
       preset: custom
       base_overrides:
         model.freeze_text: true
@@ -398,10 +456,10 @@ experiments:
           model.fusion_mode: concat_mlp
           model.fusion_hidden_dim: 160
       analysis_enabled: false
-      analysis_output_dir: outputs/analysis/mm_health/frozen
+      analysis_output_dir: outputs/analysis/mm_health/reliability/frozen
     alternative:
       enabled: false
-      suite_dir: outputs/experiments/mm_health/alternative
+      suite_dir: outputs/experiments/mm_health/reliability/alternative
       preset: custom
       base_overrides:
         model.text_id: microsoft/deberta-v3-small
@@ -421,7 +479,7 @@ experiments:
           model.fusion_mode: concat_mlp
           model.fusion_hidden_dim: 160
       analysis_enabled: false
-      analysis_output_dir: outputs/analysis/mm_health/alternative
+      analysis_output_dir: outputs/analysis/mm_health/reliability/alternative
     sensitivity:
       preset: sensitivity
       sensitivity_grid:
@@ -437,24 +495,34 @@ experiments:
         - 0.07
         - 0.15
         - 0.3
-        geometry.trust_radius:
+        geometry.reliability.rho_max:
         - 0.2
         - 0.45
         - 0.8
-        geometry.preservation_strength:
+        geometry.reliability.beta_min:
         - 0.0
         - 0.1
         - 0.3
         - 0.6
-        geometry.proximal_strength:
+        geometry.reliability.preservation_gamma:
+        - 0.0
+        - 0.3
+        - 0.6
+        - 1.2
+        geometry.reliability.lambda_min:
         - 0.25
         - 0.5
         - 1.0
         - 2.0
-        geometry.margin_tolerance:
-        - 0.03
-        - 0.06
-        - 0.12
+        geometry.reliability.proximal_alpha:
+        - 0.0
+        - 1.0
+        - 2.0
+        - 4.0
+        geometry.drift_budget_fraction:
+        - 0.15
+        - 0.3
+        - 0.45
         geometry.margin_stability_threshold:
         - 0.06
         - 0.12
@@ -467,17 +535,25 @@ experiments:
         - 0.0
         - 0.02
         - 0.05
+        geometry.reliability.temperature_text:
+        - 0.5
+        - 1.0
+        - 2.0
+        geometry.reliability.temperature_vision:
+        - 0.5
+        - 1.0
+        - 2.0
       sensitivity_interactions:
-      - - geometry.trust_radius
-        - geometry.preservation_strength
+      - - geometry.reliability.rho_max
+        - geometry.reliability.beta_min
       - - model.metric_rank
         - model.subprototypes_per_class
       - - geometry.relational_scale
-        - geometry.proximal_strength
+        - geometry.reliability.lambda_min
       enabled: false
-      suite_dir: outputs/experiments/mm_health/sensitivity
+      suite_dir: outputs/experiments/mm_health/reliability/sensitivity
       base_overrides:
         evaluation.research.robustness.enabled: false
         evaluation.research.statistics.enabled: false
       analysis_enabled: false
-      analysis_output_dir: outputs/analysis/mm_health/sensitivity
+      analysis_output_dir: outputs/analysis/mm_health/reliability/sensitivity

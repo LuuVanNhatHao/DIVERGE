@@ -146,6 +146,7 @@ class MechanismTests(unittest.TestCase):
 
     def test_zero_trust_box_certifies_unique_argmax_and_reports_prototype_collapse(self):
         model=self.model();model.radius=0.
+        model.reliability.update(rho_min=0.,rho_max=0.)
         direction=torch.zeros(16);direction[0]=1.
         with torch.no_grad():
             model.basis_t.copy_(torch.eye(16)[:,:8]);model.basis_v.copy_(model.basis_t)

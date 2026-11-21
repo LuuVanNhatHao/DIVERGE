@@ -32,6 +32,7 @@ class ResearchIntegrationTests(unittest.TestCase):
         source=fixtures.EvaluationTests('runTest'); source.setUp()
         self.addCleanup(source.cleanup)
         cfg,_,checkpoint,run=source.fixture()
+        cfg['geometry']['adaptive_inference'].update(enabled=True,max_steps=2)
         research=yaml.safe_load((ROOT/'config/mirage_news.yaml').read_text(encoding='utf8'))['experiments']['research']
         research['solver']['steps']=[0,1,2]
         research['solver']['profile'].update(batch_size=2,warmup_batches=0,measured_batches=1)
@@ -71,7 +72,12 @@ class ResearchIntegrationTests(unittest.TestCase):
             self.assertAlmostEqual(float(row['net_gain_pp']),float(row['delta_accuracy_pp']))
         self.assertTrue(all(row['threshold_certificate_violation']=='False' for row in predictions
             if row.get('threshold_certificate_violation')))
-        self.assertTrue(all(float(row['metric_min_eigenvalue_t'])>0 for row in rows('geometry_diagnostics.csv')))
+        geometry_rows=rows('geometry_diagnostics.csv')
+        self.assertTrue(all(float(row['metric_min_eigenvalue_t'])>0 for row in geometry_rows))
+        for condition in ('full','identity_relation','mean_relation','shuffled_relation'):
+            self.assertTrue(all(row['stopping_mode']=='adaptive_inference' for row in geometry_rows if row['condition']==condition))
+        self.assertTrue(all(row['stopping_mode']=='fixed_budget' for row in geometry_rows if row['condition']=='base'))
+        self.assertTrue(all(row['stopping_mode']=='numerical_reference' for row in geometry_rows if row['condition']=='solver_reference'))
         self.assertEqual(len(rows('solver_sweep.csv')),20)
         self.assertTrue(any(row['condition']=='solver_reference' for row in rows('solver_sweep.csv')))
         self.assertTrue(any(row['condition']=='image_noise:auc' for row in rows('robustness_summary.csv')))

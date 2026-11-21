@@ -1,9 +1,20 @@
 # BMRGA mathematical mechanism and Task 3 verification
 
+## Current confidence-conditioned mechanism
+
+The canonical full model now uses the reliability-aware redesign specified in
+[RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md): fixed base-logit confidence
+proxies, per-modality budgets/penalties, weighted coupled alignment and convex
+anchor-drift preservation derived from actual softmin margins. The optional
+auxiliary losses default to zero. Archived symmetric configurations retain the
+formula below, unchanged, and are verified against commit 429c0d6. The following
+historical sections describe that symmetric mechanism; their old default values
+must not be read as the current revised YAML defaults.
+
 ## Checkpoint-bound research diagnostics, 2026-11-21
 
-The default inner objective, ten-step training model and parameter initialization
-remain unchanged. `encode_modalities` and `classify_embeddings` expose the same
+For the archived symmetric configuration, the inner objective, ten-step model
+and parameter initialization remain unchanged. `encode_modalities` and `classify_embeddings` expose the same
 forward in two stages, allowing fixed encoder features to be reused without a
 direct classification bypass.
 

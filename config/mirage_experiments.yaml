@@ -1,7 +1,7 @@
 # One-command continuation of fresh, 21-run or 39-run suites (29 active runs).
 # Existing completed extra-seed results remain available in inactive_runs.csv.
 action: execute
-base_config: config/mirage_news.yaml
+base_config: config/archive/mirage_news_symmetric.yaml
 suite_dir: outputs/experiments/mirage_main_v1
 preset: main
 seeds: [7, 13, 42, 44, 46]

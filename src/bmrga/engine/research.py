@@ -85,7 +85,8 @@ class ResearchEvaluator:
                 for original in progress(loader, self.cfg, desc=f'Mean relation reference ({split}, no labels)', unit='batch'):
                     batch = move_batch(original, self.cfg, self.device)
                     encoded = self.model.encode_modalities(**{key: batch[key] for key in ('input_ids', 'attention_mask', 'pixel_values')})
-                    out = self.model.classify_embeddings(encoded, return_research_state=True)
+                    out = self.model.classify_embeddings(encoded, return_research_state=True,
+                        intervention='base',adaptive_stopping=False)
                     relation, bias = out['research_state']['relation'], out['research_state']['bias']
                     remaining = settings['reference_sample_limit']
                     take = len(relation) if remaining is None else min(len(relation), remaining-count)
@@ -142,7 +143,8 @@ class ResearchEvaluator:
                 numeric = {key: float(value[index].detach().cpu()) for key, value in per_sample.items()}
                 state=output['research_state']
                 self._record('geometry_diagnostics.csv', split, condition, id=sample,
-                    optimization_ran=state['optimization_ran'],solver_iterations=state['iterations'],**numeric)
+                    optimization_ran=state['optimization_ran'],solver_iterations=state['iterations'],
+                    stopping_mode=state['stopping_mode'],**numeric)
 
     def _metrics(self, targets, logits, probabilities):
         _, _, metrics, _ = report_and_metrics(targets, probabilities, self.cfg['data']['labels'],
@@ -182,7 +184,7 @@ class ResearchEvaluator:
 
     def clean(self, loader, effective, split, stats):
         """Return the normal evaluator tuple, with the clean encoder run once."""
-        from .runner import _diagnostics, _accumulate_diagnostics, _diagnostic_summary
+        from .runner import _diagnostics, _accumulate_diagnostics, _diagnostic_summary,_classification_numerator
         labels=[]; probabilities=[]; logits=[]; ids=[]; cache=[]; base=[]; base_probs=[]
         loss_sum=0.; totals={}; source={row['id']: row for row in loader.dataset.rows}
         with torch.inference_mode():
@@ -191,7 +193,7 @@ class ResearchEvaluator:
                 encoded=self.model.encode_modalities(**{key:batch[key] for key in ('input_ids','attention_mask','pixel_values')})
                 out=self.model.classify_embeddings(encoded, return_research_state=self.geometric)
                 scores=out['logits']; true=_numpy(batch['labels']).astype(np.int64); probs=_numpy(scores.softmax(-1))
-                loss_sum+=float(torch.nn.functional.cross_entropy(scores, batch['labels'], reduction='sum'))
+                loss_sum+=float(_classification_numerator(out,batch['labels'],self.cfg))
                 values=_diagnostics(out); _accumulate_diagnostics(totals,values,len(true))
                 labels.extend(true.tolist()); probabilities.append(probs); logits.append(_numpy(scores)); ids.extend(batch['id'])
                 baseline=_numpy(out['base_logits']) if self.geometric else None
@@ -230,11 +232,12 @@ class ResearchEvaluator:
         tasks=[]
         if self.mechanism:
             for name in self.settings['mechanism']['interventions']:
-                if name!='full': tasks.append((name,{'intervention':name if name not in ('mean_relation','shuffled_relation') else 'override_relation'},False))
+                if name!='full': tasks.append((name,{'intervention':name if name not in ('mean_relation','shuffled_relation') else 'override_relation',
+                    'adaptive_stopping':False if name=='base' else None},False))
         if self.solver:
-            tasks.extend((f'solver_{steps}',{'solver_steps':steps},True) for steps in self.settings['solver']['steps'])
+            tasks.extend((f'solver_{steps}',{'solver_steps':steps,'adaptive_stopping':False},True) for steps in self.settings['solver']['steps'])
             if self.settings['solver']['reference']['enabled']:
-                tasks.append(('solver_reference',{'intervention':'reference','reference_options':self.settings['solver']['reference']['options']},True))
+                tasks.append(('solver_reference',{'intervention':'reference','reference_options':self.settings['solver']['reference']['options'],'adaptive_stopping':False},True))
         for name,options,is_solver in progress(tasks,self.cfg,desc=f'Research interventions {split}',unit='condition'):
             scored=[]; bases=[]; truths=[]; probs=[]; bp=[]; diagnostics=[]; reference_records=[]; offset=0; profile={}
             for batch in cache:

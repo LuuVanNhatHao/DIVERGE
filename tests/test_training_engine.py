@@ -445,6 +445,7 @@ class TrainingEngineTests(unittest.TestCase):
         from sklearn.metrics import classification_report
         cfg, config_path = self.fixture()
         cfg['logging']['save_history_csv'] = False
+        cfg['training']['auxiliary_losses'] = {'eta_base':0.1,'eta_modality':0.1}
         config_path.write_text(yaml.safe_dump(cfg), encoding='utf8')
         models, initial = [], []
         def construct(settings):

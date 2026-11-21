@@ -87,8 +87,9 @@ def _atomic_json(path, value):
 
 
 def _set(cfg, dotted, value):
-    section, key = dotted.split('.')
-    cfg[section][key] = value
+    keys=dotted.split('.');section=cfg
+    for key in keys[:-1]:section=section[key]
+    section[keys[-1]]=value
 
 
 def _name(value):

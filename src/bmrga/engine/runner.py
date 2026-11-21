@@ -7,6 +7,7 @@ import inspect
 import itertools
 import logging
 import math
+from numbers import Real
 from pathlib import Path
 
 import numpy as np
@@ -106,6 +107,48 @@ def _logits(out,labels,cfg):
         raise ValueError('Logits must have shape [samples,configured classes]')
     _finite('logits',value)
     return value
+
+
+def _auxiliary_coefficients(cfg):
+    """Optional supervision; omitted settings preserve the historical loss."""
+    settings=cfg['training'].get('auxiliary_losses',{})
+    names=('eta_base','eta_modality')
+    if not isinstance(settings,dict) or set(settings)-set(names):
+        raise ValueError('training.auxiliary_losses must contain only eta_base and eta_modality')
+    result=[]
+    for name in names:
+        value=settings.get(name,0.)
+        if isinstance(value,bool) or not isinstance(value,Real) or not math.isfinite(value) or value<0:
+            raise ValueError(f'training.auxiliary_losses.{name} must be finite and nonnegative')
+        result.append(float(value))
+    return tuple(result)
+
+
+def _classification_numerator(out,labels,cfg,weights=None):
+    """Sum the declared supervised terms using one common class-weight policy.
+
+    The caller supplies the weighted-CE denominator for accumulation. Keeping
+    that denominator separate also preserves short/unequal accumulation windows.
+    Validation/test call with no weights and report classification terms only;
+    the relation regularizer remains the historical separate training penalty.
+    """
+    eta_base,eta_modality=_auxiliary_coefficients(cfg)
+    logits=_logits(out,labels,cfg)
+    numerator=F.cross_entropy(logits,labels,weight=weights,reduction='sum')
+    # Do not touch optional outputs when both coefficients are zero: legacy
+    # fixtures and checkpoints need only their original logits/regularizer.
+    terms=[]
+    if eta_base:terms.append(('base_logits',eta_base))
+    if eta_modality:terms.extend((('base_text_logits',eta_modality),('base_vision_logits',eta_modality)))
+    for name,coefficient in terms:
+        value=out.get(name)
+        if (not isinstance(value,torch.Tensor) or value.shape!=logits.shape
+                or value.device!=logits.device or not value.is_floating_point()):
+            raise ValueError(f'Enabled auxiliary supervision requires paired floating {name}')
+        _finite(name,value)
+        numerator=numerator+coefficient*F.cross_entropy(value.float(),labels,weight=weights,reduction='sum')
+    _finite('supervised objective numerator',numerator)
+    return numerator
 
 
 def _diagnostics(out):
@@ -219,8 +262,7 @@ def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoc
                 count=y.numel()
                 with autocast_context(cfg['training']['precision'],device):
                     out=model(**{key:batch[key] for key in ('input_ids','attention_mask','pixel_values')})
-                    logits=_logits(out,y,cfg)
-                    numerator=F.cross_entropy(logits,y,weight=weights,reduction='sum')
+                    numerator=_classification_numerator(out,y,cfg,weights)
                     regularizer=out['relation_regularizer']
                     if not isinstance(regularizer,torch.Tensor) or regularizer.ndim!=0:
                         raise ValueError('relation_regularizer must be a scalar tensor')
@@ -258,7 +300,7 @@ def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None):
             with autocast_context(cfg['training']['precision'],device):
                 out=model(**{key:batch[key] for key in ('input_ids','attention_mask','pixel_values')})
             logits=_logits(out,y,cfg)
-            loss=F.cross_entropy(logits,y,reduction='sum')
+            loss=_classification_numerator(out,y,cfg)
             _finite(f'{name} classification loss',loss)
             proba=logits.softmax(-1)
             _finite(f'{name} probabilities',proba)
@@ -342,6 +384,8 @@ def train(cfg:dict):
             raise FileExistsError('Run artifacts already exist; use verified resume or a fresh YAML run_name/output_dir')
     init_runtime(cfg,'TRAIN')
     preflight(cfg)
+    eta_base,eta_modality=_auxiliary_coefficients(cfg)
+    logging.info('Outer supervision | adapted CE + relation regularizer | eta_base=%g | eta_modality=%g',eta_base,eta_modality)
     device=_device(cfg)
     versions=environment_identity(device)
     logging.info('Loading configured pretrained processors/models; training will open train and validation only')

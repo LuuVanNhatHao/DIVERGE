@@ -41,7 +41,8 @@ class BMRGANet(nn.Module):
 
     def classify_embeddings(self, encoded, *, return_solver_state=False,
                             return_research_state=False, intervention='full',
-                            solver_steps=None, relation_override=None, reference_options=None):
+                            solver_steps=None, relation_override=None, reference_options=None,
+                            adaptive_stopping=None):
         """Apply the existing FP32 head without recomputing encoder features."""
         if not isinstance(encoded, dict) or 'text' not in encoded or 'vision' not in encoded:
             raise ValueError('Encoded modalities must contain text and vision entries')
@@ -61,7 +62,10 @@ class BMRGANet(nn.Module):
                 extra.update(return_research_state=return_research_state,
                              intervention=intervention, solver_steps=solver_steps,
                              relation_override=relation_override, reference_options=reference_options)
-            elif intervention != 'full' or solver_steps is not None or relation_override is not None or reference_options is not None:
+                if adaptive_stopping is not None:
+                    extra['adaptive_stopping']=adaptive_stopping
+            elif (intervention != 'full' or solver_steps is not None or relation_override is not None
+                    or reference_options is not None or adaptive_stopping is not None):
                 raise ValueError('Geometric interventions require the BMRGA fusion mode')
             return self.geometry(t.float() if t is not None else None,
                                  v.float() if v is not None else None,
@@ -69,9 +73,9 @@ class BMRGANet(nn.Module):
 
     def forward(self,input_ids,attention_mask,pixel_values,*,return_solver_state=False,
                 return_research_state=False, intervention='full', solver_steps=None,
-                relation_override=None, reference_options=None, **kwargs):
+                relation_override=None, reference_options=None, adaptive_stopping=None, **kwargs):
         encoded = self.encode_modalities(input_ids, attention_mask, pixel_values)
         return self.classify_embeddings(encoded, return_solver_state=return_solver_state,
             return_research_state=return_research_state, intervention=intervention,
             solver_steps=solver_steps, relation_override=relation_override,
-            reference_options=reference_options)
+            reference_options=reference_options, adaptive_stopping=adaptive_stopping)

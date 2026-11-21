@@ -1,0 +1,26 @@
+{
+  "python": "3.10.0",
+  "compiled_python_files": 99,
+  "packages": {
+    "torch": "2.8.0",
+    "transformers": "4.48.3",
+    "safetensors": "0.5.3",
+    "sentencepiece": "0.2.2",
+    "huggingface-hub": "0.30.2",
+    "protobuf": "6.33.6",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "Pillow": "11.3.0",
+    "pyarrow": "25.0.0",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.2",
+    "PyYAML": "6.0.2",
+    "tqdm": "4.67.1",
+    "accelerate": "1.14.0",
+    "packaging": "24.2"
+  },
+  "production_mismatches": [
+    "transformers<5,>=4.49: installed 4.48.3",
+    "gdown: missing"
+  ]
+}

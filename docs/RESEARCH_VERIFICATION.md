@@ -1,4 +1,10 @@
-# Research pipeline verification ? 21 November 2026
+# Research pipeline verification - 21 November 2026
+
+**Historical shared-pipeline verification.**
+
+The following records predate the reliability-aware core redesign. Current
+core verification, numerical outcomes and logs are in
+[CORE_VERIFICATION.md](CORE_VERIFICATION.md).
 
 Final scope: CPU fixtures/synthetic mathematics only. No pretrained weights or
 benchmarks downloaded; no full-data preparation, training or evaluation. Exactly

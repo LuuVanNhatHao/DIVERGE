@@ -32,7 +32,9 @@ class GeometryTests(unittest.TestCase):
 
     def setUp(self):
         torch.manual_seed(811)
-        self.params = copy.deepcopy(read_config(str(ROOT / 'config' / 'mirage_news.yaml'))['geometry'])
+        # Preserve the independent historical mean-distance derivation; the
+        # revised weighted/drift formulation has its own verification module.
+        self.params = copy.deepcopy(read_config(str(ROOT / 'config/archive/mirage_news_symmetric.yaml'))['geometry'])
 
     def module(self, classes=3, subprototypes=2, rank=8, dim=16, mode='bmrga', **settings):
         params = {**self.params, **settings}

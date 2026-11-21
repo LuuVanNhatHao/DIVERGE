@@ -53,6 +53,20 @@ def validate_log_filename(value,field):
         raise ValueError(f'{field} must be a confined filename ending in .log')
 
 
+def reliability_settings(params: dict) -> dict:
+    """Omitted fields retain the historical symmetric checkpoint computation."""
+    defaults={'enabled':False,'temperature_text':1.,'temperature_vision':1.,'eps':1e-7,
+        'asymmetric_trust_regions':False,'reliability_proximal':False,
+        'reliability_preservation':False,'reliability_alignment':False,
+        'rho_min':0.,'rho_max':float(params['trust_radius']),
+        'lambda_min':1.,'proximal_alpha':0.,'beta_min':0.,'preservation_gamma':0.,'omega_min':0.}
+    supplied=params.get('reliability')
+    if supplied is None:return defaults
+    if not isinstance(supplied,dict) or set(supplied)!=set(defaults):
+        raise ValueError('geometry.reliability requires exactly '+', '.join(sorted(defaults)))
+    return dict(supplied)
+
+
 def validate_geometry_settings(params: dict) -> None:
     """Preserve convexity, feasible boxes and a finite, explicit solver policy."""
     if type(params['qp_steps']) is not int or params['qp_steps'] < 1:
@@ -76,6 +90,37 @@ def validate_geometry_settings(params: dict) -> None:
             raise ValueError(f'geometry.{key} must be nonnegative')
     if not 0 < params['qp_step_safety'] <= 1:
         raise ValueError('geometry.qp_step_safety must be in (0,1]')
+    reliability=reliability_settings(params)
+    flags=('enabled','asymmetric_trust_regions','reliability_proximal','reliability_preservation','reliability_alignment')
+    if any(type(reliability[key]) is not bool for key in flags):raise ValueError('Reliability switches must be boolean')
+    for key,value in reliability.items():
+        if key in flags:continue
+        if isinstance(value,bool) or not isinstance(value,Real) or not math.isfinite(value) or value<0:
+            raise ValueError(f'geometry.reliability.{key} must be finite and nonnegative')
+    if (reliability['temperature_text']<=0 or reliability['temperature_vision']<=0 or
+            not 0<reliability['eps']<1 or reliability['lambda_min']<=0 or
+            reliability['rho_max']<reliability['rho_min'] or reliability['omega_min']>1):
+        raise ValueError('Invalid reliability temperature/epsilon/radius/proximal/alignment range')
+    if params.get('preservation_mode','legacy_mean') not in ('legacy_mean','anchor_drift'):
+        raise ValueError('geometry.preservation_mode must be legacy_mean or anchor_drift')
+    fraction=params.get('drift_budget_fraction',.45)
+    if type(fraction) not in (int,float) or not math.isfinite(fraction) or not 0<=fraction<.5:
+        raise ValueError('geometry.drift_budget_fraction must lie in [0,0.5)')
+    if params.get('relation_mode','learned') not in ('learned','identity','disabled'):
+        raise ValueError('geometry.relation_mode must be learned, identity or disabled')
+    if params.get('gate_parameterization','legacy') not in ('legacy','bounded_affine'):
+        raise ValueError('geometry.gate_parameterization must be legacy or bounded_affine')
+    init=params.get('gate_output_init_std',0.)
+    if type(init) not in (int,float) or not math.isfinite(init) or init<0:
+        raise ValueError('geometry.gate_output_init_std must be finite and nonnegative')
+    revised=reliability['enabled'] or params.get('preservation_mode','legacy_mean')=='anchor_drift'
+    if revised and (params['proximal_strength']<=0 or params['qp_step_policy']!='lipschitz'):
+        raise ValueError('Revised geometry requires positive proximal_strength and the Lipschitz step policy')
+    adaptive=params.get('adaptive_inference',{'enabled':False,'max_steps':params['qp_steps'],'tolerance':params['qp_stationarity_tolerance']})
+    if (not isinstance(adaptive,dict) or set(adaptive)!={'enabled','max_steps','tolerance'} or
+            type(adaptive['enabled']) is not bool or type(adaptive['max_steps']) is not int or adaptive['max_steps']<1 or
+            type(adaptive['tolerance']) not in (int,float) or not math.isfinite(adaptive['tolerance']) or adaptive['tolerance']<=0):
+        raise ValueError('geometry.adaptive_inference requires boolean enabled, positive max_steps/tolerance')
 
 
 def validate_training_settings(cfg: dict) -> None:
@@ -86,6 +131,12 @@ def validate_training_settings(cfg: dict) -> None:
     entrypoints before model construction or result files can be changed.
     """
     training = cfg['training']
+    auxiliary=training.get('auxiliary_losses',{'eta_base':0.,'eta_modality':0.})
+    if (not isinstance(auxiliary,dict) or set(auxiliary)!={'eta_base','eta_modality'} or
+            any(type(value) not in (int,float) or not math.isfinite(value) or value<0 for value in auxiliary.values())):
+        raise ValueError('training.auxiliary_losses requires nonnegative finite eta_base/eta_modality')
+    if auxiliary['eta_modality'] and cfg['model'].get('fusion_mode','bmrga') not in ('bmrga','late_fusion'):
+        raise ValueError('Modality auxiliary CE requires both genuine base modality classifiers')
 
     def finite(value, field):
         if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):

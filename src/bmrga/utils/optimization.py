@@ -15,8 +15,38 @@ def _array(value):
     return np.asarray(value)
 
 
+def _objective_and_gradient(x, a, c, g, h, gamma, base, omega, proximal):
+    """Independent NumPy expression for one fixed conditional problem.
+
+    ``proximal`` is either the historical scalar coefficient or a positive
+    coordinate vector. This helper deliberately imports no production geometry
+    operations, and its derivative is checked by central differences.
+    """
+    residual, delta = a@x+c, x-base
+    violation = np.maximum(h-g@x, 0.)
+    alignment = .5*residual@residual
+    alignment_gradient = a.T@residual
+    if omega != 1.:
+        alignment = omega*alignment
+        alignment_gradient = omega*alignment_gradient
+    if np.ndim(proximal) == 0:
+        penalty = .5*proximal*(delta@delta)
+    else:
+        penalty = .5*np.dot(proximal, delta**2)
+    value = alignment+penalty+.5*np.dot(gamma, violation**2)
+    gradient = alignment_gradient+proximal*delta-g.T@(gamma*violation)
+    if not math.isfinite(float(value)) or not np.isfinite(gradient).all():
+        raise FloatingPointError('Nonfinite reference objective or derivative')
+    return float(value), gradient
+
+
 def solve_reference(problem, proximal_strength, options):
     """Numerically minimize each fixed smooth convex box problem in float64.
+
+    Optional ``omega[B]`` weights alignment and ``lambda_vector[B,D]`` supplies
+    strictly positive coordinate proximal penalties. Missing fields retain the
+    historical unit alignment/scalar proximal problem. Other fixed coefficients
+    and bounds have exactly the same contract in both cases.
 
     Analytic derivatives are independently expressed in NumPy. Convergence is
     reported from the unit projected residual, not assumed from an optimizer's
@@ -34,15 +64,15 @@ def solve_reference(problem, proximal_strength, options):
     for key in fields-{'max_iterations', 'max_line_search_steps'}:
         if isinstance(options[key], bool) or not math.isfinite(float(options[key])) or options[key] <= 0:
             raise ValueError(f'Reference {key} must be finite and positive')
-    if not math.isfinite(float(proximal_strength)) or proximal_strength < 0:
+    if isinstance(proximal_strength, bool) or not math.isfinite(float(proximal_strength)) or proximal_strength < 0:
         raise ValueError('Reference proximal strength must be finite and nonnegative')
     arrays = {key: _array(problem[key]).astype(np.float64, copy=False)
               for key in ('A', 'c', 'G', 'h', 'gamma', 'base', 'lower', 'upper')}
     if any(not np.isfinite(value).all() for value in arrays.values()) or not arrays['base'].size:
         raise ValueError('Reference coefficients must be finite and the variable batch nonempty')
     base = arrays['base']
-    if base.ndim != 2 or (arrays['lower'] > arrays['upper']).any() or (arrays['gamma'] < 0).any():
-        raise ValueError('Reference bounds or squared-hinge coefficients are invalid')
+    if base.ndim != 2:
+        raise ValueError('Reference base must have shape [batch,dimensions]')
     batch, dimensions = base.shape
     if (arrays['A'].ndim != 3 or arrays['G'].ndim != 3
             or arrays['A'].shape[0] != batch or arrays['A'].shape[2] != dimensions
@@ -52,18 +82,25 @@ def solve_reference(problem, proximal_strength, options):
             or arrays['gamma'].shape != arrays['G'].shape[:2]
             or arrays['lower'].shape != base.shape or arrays['upper'].shape != base.shape):
         raise ValueError('Reference coefficient shapes disagree')
+    if (arrays['lower'] > arrays['upper']).any() or (arrays['gamma'] < 0).any():
+        raise ValueError('Reference bounds or squared-hinge coefficients are invalid')
+    omega = _array(problem.get('omega', np.ones(batch)))
+    if omega.dtype.kind not in 'fiu' or omega.shape != (batch,) or not np.isfinite(omega).all() or (omega < 0).any():
+        raise ValueError('Reference omega must have finite nonnegative shape [batch]')
+    omega = omega.astype(np.float64, copy=False)
+    proximal = None
+    if 'lambda_vector' in problem:
+        proximal = _array(problem['lambda_vector'])
+        if proximal.dtype.kind not in 'fiu' or proximal.shape != base.shape or not np.isfinite(proximal).all() or (proximal <= 0).any():
+            raise ValueError('Reference lambda_vector must have finite strictly positive shape [batch,dimensions]')
+        proximal = proximal.astype(np.float64, copy=False)
     weights, records = [], []
     for index in range(len(base)):
         a, c, g, h, gamma = (arrays[key][index] for key in ('A', 'c', 'G', 'h', 'gamma'))
         x0, lower, upper = (arrays[key][index] for key in ('base', 'lower', 'upper'))
         def objective(x):
-            residual, delta = a@x+c, x-x0
-            violation = np.maximum(h-g@x, 0.)
-            value = .5*residual@residual+.5*proximal_strength*(delta@delta)+.5*np.dot(gamma, violation**2)
-            gradient = a.T@residual+proximal_strength*delta-g.T@(gamma*violation)
-            if not math.isfinite(float(value)) or not np.isfinite(gradient).all():
-                raise FloatingPointError('Nonfinite reference objective or derivative')
-            return float(value), gradient
+            return _objective_and_gradient(x, a, c, g, h, gamma, x0, omega[index],
+                proximal_strength if proximal is None else proximal[index])
         started = time.perf_counter()
         if np.array_equal(lower, upper):
             optimum, success, iterations, message = lower.copy(), True, 0, 'All variables fixed by the declared box'

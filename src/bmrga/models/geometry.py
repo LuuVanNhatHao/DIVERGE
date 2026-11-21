@@ -10,7 +10,8 @@ import logging
 import torch
 from torch import nn
 from torch.nn import functional as F
-from ..utils.config import validate_geometry_settings, GEOMETRY_MODES
+from ..utils.config import validate_geometry_settings, reliability_settings, GEOMETRY_MODES
+from .reliability import estimate_reliability
 
 
 class BMRGAGeometry(nn.Module):
@@ -40,6 +41,14 @@ class BMRGAGeometry(nn.Module):
         self.rel_scale = float(params['relational_scale'])
         self.rel_reg = float(params['relation_regularizer'])
         self.regularization_space = params.get('regularization_space','legacy')
+        self.reliability = reliability_settings(params)
+        self.preservation_mode = params.get('preservation_mode','legacy_mean')
+        self.drift_budget_fraction = float(params.get('drift_budget_fraction',.45))
+        self.relation_mode = params.get('relation_mode','learned')
+        self.gate_parameterization = params.get('gate_parameterization','legacy')
+        self.adaptive_inference = dict(params.get('adaptive_inference',{
+            'enabled':False,'max_steps':self.steps,'tolerance':self.stationarity_tolerance}))
+        self.revised = self.reliability['enabled'] or self.preservation_mode=='anchor_drift'
         self.temperature = float(params['prototype_softmin_temperature'])
         self.eps = float(params['metric_epsilon'])
         self.base_offset = float(params['base_weight_offset'])
@@ -55,13 +64,15 @@ class BMRGAGeometry(nn.Module):
         self.anchors = classes * subprototypes
         self.relation = None
         self.gate = None
-        if mode not in ('static', 'no_joint', 'no_relation'):
+        if mode=='conditional_gating' or (mode not in ('static','no_joint','no_relation') and self.relation_mode=='learned'):
             mapping = nn.Sequential(nn.Linear(2 * dim, dim // 2), nn.GELU(),
                                     nn.Linear(dim // 2, self.anchors**2 + self.anchors))
             nn.init.zeros_(mapping[-1].weight)
             nn.init.zeros_(mapping[-1].bias)
             if mode == 'conditional_gating':
                 self.gate = mapping
+                if params.get('gate_output_init_std',0.)>0:
+                    nn.init.normal_(mapping[-1].weight,std=float(params['gate_output_init_std']))
                 # Every nonlinear output feature participates in every metric
                 # coordinate. No unused trainable padding matches the budget.
                 rows = torch.arange(1, self.anchors**2 + self.anchors + 1, dtype=torch.float32)
@@ -74,6 +85,8 @@ class BMRGAGeometry(nn.Module):
                      mode, self.steps, self.step_policy, self.step, self.step_safety)
         logging.info('Geometry trainable parameters=%d | conditional gate budget matches full BMRGA exactly',
                      sum(parameter.numel() for parameter in self.parameters() if parameter.requires_grad))
+        logging.info('Geometry preservation=%s | confidence conditioning=%s | relation=%s | adaptive inference=%s',
+                     self.preservation_mode,self.reliability['enabled'],self.relation_mode,self.adaptive_inference['enabled'])
 
     @staticmethod
     def _finite(name, *tensors):
@@ -125,7 +138,32 @@ class BMRGAGeometry(nn.Module):
         penalty = 0.5 * scale * violation.square().sum(dim=1)
         return gradient, penalty, data['selected']
 
-    def _build_problem(self, qt, bt, qv, bv, relation, bias, wt0, wv0):
+    def _proxy(self, text_logits, vision_logits):
+        settings={key:self.reliability[key] for key in ('temperature_text','temperature_vision','eps')}
+        return estimate_reliability(text_logits,vision_logits,settings)
+
+    def _drift_data(self, q, offset, base):
+        """Two linear hinges per anchor bound actual softmin logit changes."""
+        base=self._expand_base(base,len(q))
+        logits=self._class_logits(torch.einsum('bar,br->ba',q,base)+offset)
+        top=logits.topk(2,dim=-1)
+        margin=top.values[:,0]-top.values[:,1]
+        selected=((margin>=self.stability_thresh)&(margin>0)).to(q.dtype)
+        budget=self.drift_budget_fraction*margin
+        qb=torch.einsum('bar,br->ba',q,base)
+        return {'coeff':torch.cat((-q,q),dim=1),
+            'target':torch.cat((-qb-budget[:,None],qb-budget[:,None]),dim=1),
+            'selected':selected,'winner':top.indices[:,0],
+            'baseline_margin':margin,'drift_budget':budget}
+
+    def _curvature(self, problem):
+        """Valid conditional Hessian bound, recomputed after revised ablations."""
+        if 'lambda_vector' not in problem:
+            return problem['A'].square().sum((1,2))+self.lam+(problem['gamma']*problem['G'].square().sum(-1)).sum(-1)
+        return (problem['omega']*problem['A'].square().sum((1,2))+
+            problem['lambda_vector'].amax(-1)+(problem['gamma']*problem['G'].square().sum(-1)).sum(-1))
+
+    def _build_problem(self, qt, bt, qv, bv, relation, bias, wt0, wv0, *, reliability=None):
         batch = qt.shape[0]
         expected_q = (batch, self.anchors, self.rank)
         if tuple(qt.shape) != expected_q or tuple(qv.shape) != expected_q:
@@ -140,6 +178,8 @@ class BMRGAGeometry(nn.Module):
         self._finite('problem inputs', qt, bt, qv, bv, relation, bias, wt0, wv0)
         if (wt0 < 0).any() or (wv0 < 0).any():
             raise ValueError('Base metric weights must be nonnegative')
+        if self.revised:
+            return self._build_revised_problem(qt,bt,qv,bv,relation,bias,wt0,wv0,reliability)
         margin_t = self._margin_data(qt, bt, wt0)
         margin_v = self._margin_data(qv, bv, wv0)
         gt, gv = margin_t['coeff'], margin_v['coeff']
@@ -160,24 +200,81 @@ class BMRGAGeometry(nn.Module):
         return {'A': a, 'c': c, 'G': g, 'h': h, 'gamma': gamma,
                 'base': base, 'lower': lower, 'upper': upper,
                 'lipschitz_bound': lipschitz, 'margin_t': margin_t, 'margin_v': margin_v,
+                'preservation_selected':torch.cat((margin_t['selected'][:,None].expand(-1,self.classes),
+                    margin_v['selected'][:,None].expand(-1,self.classes)),dim=-1),
                 'qt': qt, 'bt': bt, 'qv': qv, 'bv': bv, 'relation': relation, 'bias': bias}
+
+    def _build_revised_problem(self, qt, bt, qv, bv, relation, bias, wt0, wv0, reliability):
+        """All coefficients are constructed once, independently of the iterates."""
+        if reliability is None:
+            reliability=self._proxy(self._class_logits(torch.einsum('bar,br->ba',qt,wt0)+bt),
+                self._class_logits(torch.einsum('bar,br->ba',qv,wv0)+bv))
+        if not isinstance(reliability,dict):raise ValueError('Conditional confidence must be a tensor mapping')
+        for key in ('reliability_t','reliability_v','normalized_js_divergence'):
+            value=reliability.get(key)
+            if (not isinstance(value,torch.Tensor) or value.shape!=(len(qt),) or value.device!=qt.device or
+                    not value.is_floating_point() or not torch.isfinite(value).all() or (value<0).any() or (value>1).any()):
+                raise ValueError(f'Conditional {key} must be finite paired [batch] scores in [0,1]')
+        qt_score=reliability['reliability_t'].to(qt.dtype);qv_score=reliability['reliability_v'].to(qt.dtype)
+        settings=self.reliability; enabled=settings['enabled'];one=torch.ones_like(qt_score)
+        def coefficients(q):
+            rho=settings['rho_min']+(settings['rho_max']-settings['rho_min'])*(1-q) if enabled and settings['asymmetric_trust_regions'] else one*self.radius
+            lam=settings['lambda_min']+settings['proximal_alpha']*q if enabled and settings['reliability_proximal'] else one*self.lam
+            beta=settings['beta_min']+settings['preservation_gamma']*q if enabled and settings['reliability_preservation'] else one*self.beta
+            if self.mode=='no_preservation':beta=torch.zeros_like(beta)
+            return rho,lam,beta
+        rt,lt,betat=coefficients(qt_score);rv,lv,betav=coefficients(qv_score)
+        omega=one
+        if enabled and settings['reliability_alignment']:
+            disagreement=reliability['normalized_js_divergence'].to(qt.dtype)
+            omega=((settings['omega_min']+(1-settings['omega_min'])*torch.maximum(qt_score,qv_score))*
+                (1-qt_score*qv_score*disagreement)).clamp(0,1)
+        if self.relation_mode=='disabled':omega=torch.zeros_like(omega)
+        margins=[(self._drift_data if self.preservation_mode=='anchor_drift' else self._margin_data)(q,b,w)
+                 for q,b,w in ((qt,bt,wt0),(qv,bv,wv0))]
+        mt,mv=margins;gt,gv=mt['coeff'],mv['coeff']
+        g=torch.cat((torch.cat((gt,torch.zeros_like(gt)),dim=-1),torch.cat((torch.zeros_like(gv),gv),dim=-1)),dim=1)
+        selection=torch.cat((mt['selected'][:,None].expand(-1,gt.shape[1]),mv['selected'][:,None].expand(-1,gv.shape[1])),dim=1)
+        scale=1. if self.preservation_mode=='anchor_drift' else 1./(self.classes-1)
+        gamma=scale*torch.cat((betat[:,None].expand(-1,gt.shape[1]),betav[:,None].expand(-1,gv.shape[1])),dim=1)*selection
+        base=torch.cat((wt0,wv0),dim=-1)
+        radius=torch.cat((rt[:,None].expand(-1,self.rank),rv[:,None].expand(-1,self.rank)),dim=-1)
+        problem={'A':torch.cat((qt,-torch.bmm(relation,qv)),dim=-1),
+            'c':bt-torch.bmm(relation,bv.unsqueeze(-1)).squeeze(-1)-bias,'G':g,
+            'h':torch.cat((mt['target'],mv['target']),dim=1),'gamma':gamma,'base':base,
+            'lower':(base-radius).clamp_min(0),'upper':base+radius,'omega':omega,
+            'lambda_vector':torch.cat((lt[:,None].expand(-1,self.rank),lv[:,None].expand(-1,self.rank)),dim=-1),
+            'rho_t':rt,'rho_v':rv,'lambda_t':lt,'lambda_v':lv,'beta_t':betat,'beta_v':betav,
+            'preservation_selected':selection,'margin_t':mt,'margin_v':mv,
+            'qt':qt,'bt':bt,'qv':qv,'bv':bv,'relation':relation,'bias':bias}
+        problem['lipschitz_bound']=self._curvature(problem)
+        self._finite('revised problem coefficients',*(problem[key] for key in ('A','c','G','h','gamma','omega','lambda_vector','lower','upper','lipschitz_bound')))
+        if (problem['lambda_vector']<=0).any() or (gamma<0).any() or (omega<0).any():
+            raise ValueError('Revised inner objective requires positive proximal and nonnegative hinge/alignment coefficients')
+        return problem
 
     def _objective_and_grad(self, problem, weights):
         residual = torch.bmm(problem['A'], weights.unsqueeze(-1)).squeeze(-1) + problem['c']
         delta = weights - problem['base']
         violation = F.relu(problem['h'] - torch.bmm(problem['G'], weights.unsqueeze(-1)).squeeze(-1))
         weighted = problem['gamma'] * violation
-        objective = 0.5 * residual.square().sum(dim=-1) + 0.5 * self.lam * delta.square().sum(dim=-1)
+        if 'lambda_vector' in problem:
+            objective=.5*problem['omega']*residual.square().sum(-1)+.5*(problem['lambda_vector']*delta.square()).sum(-1)
+            alignment_residual=problem['omega'][:,None]*residual
+            proximal=problem['lambda_vector']*delta
+        else:
+            objective = 0.5 * residual.square().sum(dim=-1) + 0.5 * self.lam * delta.square().sum(dim=-1)
+            alignment_residual=residual;proximal=self.lam*delta
         objective = objective + 0.5 * (weighted * violation).sum(dim=-1)
-        gradient = torch.bmm(problem['A'].transpose(1, 2), residual.unsqueeze(-1)).squeeze(-1)
-        gradient = gradient + self.lam * delta - torch.bmm(problem['G'].transpose(1, 2), weighted.unsqueeze(-1)).squeeze(-1)
+        gradient = torch.bmm(problem['A'].transpose(1, 2), alignment_residual.unsqueeze(-1)).squeeze(-1)
+        gradient = gradient + proximal - torch.bmm(problem['G'].transpose(1, 2), weighted.unsqueeze(-1)).squeeze(-1)
         return objective, gradient
 
     @staticmethod
     def _project(weights, problem):
         return torch.maximum(torch.minimum(weights, problem['upper']), problem['lower'])
 
-    def _solve(self, problem, return_trace=False, *, steps=None):
+    def _solve(self, problem, return_trace=False, *, steps=None, adaptive=False):
         # Keep the curvature bound attached: differentiating a detached step would
         # not give the derivative of the actual parameter-dependent algorithm.
         requested = torch.full_like(problem['lipschitz_bound'], self.step)
@@ -191,9 +288,20 @@ class BMRGAGeometry(nn.Module):
         objective_trace = [objective] if return_trace else []
         if steps is not None and (type(steps) is not int or steps < 0):
             raise ValueError('Inference solver steps must be a nonnegative integer')
-        iterations = 0 if self.mode in ('static','no_joint','conditional_gating') else (self.steps if steps is None else steps)
-        for _ in range(iterations):
-            weights = self._project(weights - step[:, None] * gradient, problem)
+        if type(adaptive) is not bool:raise ValueError('Adaptive stopping must be boolean')
+        if adaptive and (self.training or torch.is_grad_enabled() or steps is not None):
+            raise ValueError('Adaptive stopping is inference-only and incompatible with an explicit fixed step budget')
+        budget=self.adaptive_inference['max_steps'] if adaptive else (self.steps if steps is None else steps)
+        budget = 0 if self.mode in ('static','no_joint','conditional_gating') else budget
+        per_sample_iterations=torch.zeros(len(weights),device=weights.device,dtype=torch.long)
+        iterations=0
+        for _ in range(budget):
+            active=(weights-self._project(weights-gradient,problem)).abs().amax(-1)>self.adaptive_inference['tolerance'] if adaptive else torch.ones(len(weights),device=weights.device,dtype=torch.bool)
+            if adaptive and not active.any():break
+            proposed=self._project(weights - step[:, None] * gradient, problem)
+            weights = torch.where(active[:,None],proposed,weights) if adaptive else proposed
+            per_sample_iterations=per_sample_iterations+active.to(torch.long)
+            iterations+=1
             objective, gradient = self._objective_and_grad(problem, weights)
             self._finite('unrolled weights/objective/gradient', weights, objective, gradient)
             if return_trace:
@@ -206,7 +314,9 @@ class BMRGAGeometry(nn.Module):
                 'objective': objective, 'gradient': gradient, 'step_size': step,
                 'lipschitz_bound': problem['lipschitz_bound'],
                 'projected_residual': projected_residual, 'constraint_violation': constraint,
-                'iterations': iterations, 'trace': trace, 'objective_trace': objective_trace}
+                'iterations': iterations,'iterations_per_sample':per_sample_iterations,
+                'stopping_mode':'adaptive_inference' if adaptive else 'fixed_budget',
+                'trace': trace, 'objective_trace': objective_trace}
 
     def _ablation_problem(self, problem):
         """Change only the selected experimental control; default is untouched."""
@@ -222,6 +332,8 @@ class BMRGAGeometry(nn.Module):
             lower[:,frozen]=problem['base'][:,frozen]
             upper[:,frozen]=problem['base'][:,frozen]
             problem={**problem,'lower':lower,'upper':upper}
+            if self.revised:
+                problem['rho_t' if self.mode=='text_to_vision' else 'rho_v']=torch.zeros_like(problem['rho_t'])
         elif self.mode=='independent':
             at,av=problem['A'].split(self.rank,dim=-1)
             bt,bv=problem['base'].split(self.rank,dim=-1)
@@ -232,6 +344,10 @@ class BMRGAGeometry(nn.Module):
             c=torch.cat((problem['c']+torch.bmm(av,bv.unsqueeze(-1)).squeeze(-1),
                          problem['c']+torch.bmm(at,bt.unsqueeze(-1)).squeeze(-1)),dim=1)
             problem={**problem,'A':a,'c':c}
+        if self.relation_mode=='disabled':
+            problem={**problem,'A':torch.zeros_like(problem['A']),'c':torch.zeros_like(problem['c'])}
+            if 'omega' in problem:problem['omega']=torch.zeros_like(problem['omega'])
+        if self.revised:problem={**problem,'lipschitz_bound':self._curvature(problem)}
         return problem
 
     def _class_logits(self, distances):
@@ -304,7 +420,7 @@ class BMRGAGeometry(nn.Module):
 
     def forward(self, text: torch.Tensor, vision: torch.Tensor, *, return_solver_state=False,
                 return_research_state=False, intervention='full', solver_steps=None,
-                relation_override=None, reference_options=None):
+                relation_override=None, reference_options=None,adaptive_stopping=None):
         interventions = {'full', 'base', 'no_preservation', 'identity_relation',
                          'text_to_vision', 'image_to_text', 'override_relation', 'reference'}
         if intervention not in interventions:
@@ -321,6 +437,11 @@ class BMRGAGeometry(nn.Module):
             raise ValueError('Reference optimization is inference-only and requires an optimizing geometry mode')
         if self.gate is not None and intervention not in ('full', 'base'):
             raise ValueError('Conditional gating supports only full/base within-checkpoint analysis')
+        if adaptive_stopping is not None and type(adaptive_stopping) is not bool:
+            raise ValueError('adaptive_stopping must be boolean or null')
+        adaptive=(self.adaptive_inference['enabled'] and not self.training and not torch.is_grad_enabled()) if adaptive_stopping is None else adaptive_stopping
+        if adaptive and (self.training or torch.is_grad_enabled() or solver_steps is not None or intervention in ('base','reference')):
+            raise ValueError('Adaptive stopping requires inference with no fixed steps/base/reference override')
         if text.ndim != 2 or text.shape != vision.shape or text.shape[0] < 1 or text.shape[-1] != self.dim:
             raise ValueError(f'Expected matching nonempty [batch,{self.dim}] embeddings')
         if text.device != vision.device:
@@ -334,6 +455,9 @@ class BMRGAGeometry(nn.Module):
             qv, bv = self._anchors(vision, self.prototypes_v, self.basis_v)
             wt0 = F.softplus(self.raw_base_t) + self.base_offset
             wv0 = F.softplus(self.raw_base_v) + self.base_offset
+            base_text_logits=self._class_logits(torch.einsum('bar,r->ba',qt,wt0)+bt)
+            base_vision_logits=self._class_logits(torch.einsum('bar,r->ba',qv,wv0)+bv)
+            reliability=self._proxy(base_text_logits,base_vision_logits)
             identity = torch.eye(self.anchors, device=text.device, dtype=torch.float32).unsqueeze(0)
             relation=identity.expand(text.shape[0],-1,-1)
             bias=text.new_zeros((text.shape[0],self.anchors))
@@ -356,19 +480,23 @@ class BMRGAGeometry(nn.Module):
                     raise ValueError('Relation override must match the batch and anchor dimensions')
                 self._finite('intervention relation/bias', relation, bias)
             regularizer = ((relation - identity).square().mean() + bias.square().mean()) * self.rel_reg
-            problem = self._build_problem(qt, bt, qv, bv, relation, bias, wt0, wv0)
+            problem = self._build_problem(qt, bt, qv, bv, relation, bias, wt0, wv0,reliability=reliability)
             problem = self._ablation_problem(problem)
             if intervention == 'no_preservation':
-                problem = {**problem, 'gamma': torch.zeros_like(problem['gamma']),
-                           'lipschitz_bound': problem['A'].square().sum(dim=(1, 2))+self.lam}
+                problem = {**problem, 'gamma': torch.zeros_like(problem['gamma'])}
+                if self.revised:
+                    problem.update(beta_t=torch.zeros_like(problem['beta_t']),beta_v=torch.zeros_like(problem['beta_v']))
+                problem['lipschitz_bound']=self._curvature(problem)
             elif intervention in ('text_to_vision', 'image_to_text'):
                 lower, upper = problem['lower'].clone(), problem['upper'].clone()
                 frozen = slice(0, self.rank) if intervention == 'text_to_vision' else slice(self.rank, None)
                 lower[:, frozen] = problem['base'][:, frozen]
                 upper[:, frozen] = problem['base'][:, frozen]
                 problem = {**problem, 'lower': lower, 'upper': upper}
+                if self.revised:
+                    problem['rho_t' if intervention=='text_to_vision' else 'rho_v']=torch.zeros_like(problem['rho_t'])
             solution = self._solve(problem, return_trace=return_solver_state,
-                                   steps=0 if intervention in ('base', 'reference') else solver_steps)
+                                   steps=0 if intervention in ('base', 'reference') else solver_steps,adaptive=adaptive)
             reference_records = None
             if intervention == 'reference':
                 from ..utils.optimization import solve_reference
@@ -379,11 +507,15 @@ class BMRGAGeometry(nn.Module):
                     projected_residual=(weights-self._project(weights-gradient, problem)).abs().amax(dim=-1),
                     constraint_violation=torch.maximum(F.relu(problem['lower']-weights), F.relu(weights-problem['upper'])).amax(dim=-1),
                     trace=[weights] if return_solver_state else [],
-                    objective_trace=[objective] if return_solver_state else [], iterations=None)
+                    objective_trace=[objective] if return_solver_state else [], iterations=None,
+                    stopping_mode='numerical_reference',iterations_per_sample=torch.tensor(
+                        [record['iterations'] for record in reference['records']],device=text.device,dtype=torch.long))
                 reference_records = reference['records']
             if self.gate is not None and intervention != 'base':
-                features=torch.tanh(self.gate(torch.cat((text,vision),dim=-1)))
-                displacement=self.radius*torch.tanh(features@self.gate_mixing)
+                features=self.gate(torch.cat((text,vision),dim=-1))
+                if self.gate_parameterization=='legacy':features=torch.tanh(features)
+                radius=self.radius if not self.revised and self.gate_parameterization=='legacy' else problem['upper']-problem['base']
+                displacement=radius*torch.tanh(features@self.gate_mixing)
                 weights=self._project(problem['base']+displacement,problem)
                 regularizer=(weights-problem['base']).square().mean()*self.rel_reg
                 objective,gradient=self._objective_and_grad(problem,weights)
@@ -403,8 +535,7 @@ class BMRGAGeometry(nn.Module):
             base_text, base_vision = self._class_logits(base_dt), self._class_logits(base_dv)
             logits = text_logits + vision_logits
             violation = F.relu(problem['h'] - torch.bmm(problem['G'], solution['weights'].unsqueeze(-1)).squeeze(-1))
-            selected = torch.cat((problem['margin_t']['selected'][:, None].expand(-1, self.classes),
-                                  problem['margin_v']['selected'][:, None].expand(-1, self.classes)), dim=-1)
+            selected = problem['preservation_selected']
             diagnostics = {
                 'delta_t': (wt - problem['base'][:, :self.rank]).abs().mean().detach(),
                 'delta_v': (wv - problem['base'][:, self.rank:]).abs().mean().detach(),
@@ -436,6 +567,12 @@ class BMRGAGeometry(nn.Module):
             has_solver_objective = self.mode not in ('static','no_joint','conditional_gating')
             optimization_ran = has_solver_objective and (intervention == 'reference' or solution['iterations'] > 0)
             diagnostics['optimization_ran']=text.new_tensor(float(optimization_ran))
+            diagnostics['solver_iterations_mean']=solution['iterations_per_sample'].float().mean()
+            diagnostics['adaptive_stopping']=text.new_tensor(float(solution['stopping_mode']=='adaptive_inference'))
+            diagnostics.update({key:value.mean().detach() for key,value in reliability.items() if value.ndim==1})
+            if self.revised:
+                diagnostics.update({key:problem[key].mean().detach() for key in ('omega','rho_t','rho_v','lambda_t','lambda_v','beta_t','beta_v')})
+                diagnostics['strong_convexity_lower_bound']=problem['lambda_vector'].amin().detach()
             if not has_solver_objective:
                 for key in ('objective_initial','objective_final','max_projected_residual',
                             'mean_projected_residual',
@@ -446,7 +583,10 @@ class BMRGAGeometry(nn.Module):
                       'text_logits': text_logits, 'vision_logits': vision_logits,
                       'base_logits': base_text+base_vision,
                       'base_text_logits': base_text, 'base_vision_logits': base_vision,
-                      'weights_t': wt, 'weights_v': wv, 'diagnostics': diagnostics}
+                      'weights_t': wt, 'weights_v': wv,
+                      'base_weights_t':problem['base'][:,:self.rank],'base_weights_v':problem['base'][:,self.rank:],
+                      'reliability_t':reliability['reliability_t'],'reliability_v':reliability['reliability_v'],
+                      'diagnostics': diagnostics}
             if return_research_state:
                 displacement = (solution['weights']-problem['base']).abs()
                 radii = torch.maximum((problem['upper']-problem['base']).abs(),
@@ -471,6 +611,21 @@ class BMRGAGeometry(nn.Module):
                         F.relu((dv-base_dv).abs()-bound_v).amax(-1)),
                     'assignment_entropy_t': -(p_t*F.log_softmax(-dt.reshape(-1, self.classes, self.k)/self.temperature, dim=-1)).sum(-1).mean(-1),
                     'assignment_entropy_v': -(p_v*F.log_softmax(-dv.reshape(-1, self.classes, self.k)/self.temperature, dim=-1)).sum(-1).mean(-1)}
+                per_sample.update({key:value for key,value in reliability.items() if value.ndim==1})
+                per_sample['executed_iterations']=solution['iterations_per_sample']
+                if self.revised:
+                    per_sample.update({key:problem[key] for key in ('omega','rho_t','rho_v','lambda_t','lambda_v','beta_t','beta_v')})
+                    per_sample['strong_convexity_lower_bound']=problem['lambda_vector'].amin(-1)
+                for suffix,initial,current,margin in (('t',base_text,text_logits,problem['margin_t']),('v',base_vision,vision_logits,problem['margin_v'])):
+                    winner=initial.argmax(-1);own=F.one_hot(winner,self.classes).bool()
+                    before=initial.gather(1,winner[:,None]).squeeze(1)-initial.masked_fill(own,float('-inf')).amax(-1)
+                    after=current.gather(1,winner[:,None]).squeeze(1)-current.masked_fill(own,float('-inf')).amax(-1)
+                    per_sample[f'base_classifier_margin_{suffix}']=before
+                    per_sample[f'adapted_base_winner_margin_{suffix}']=after
+                    per_sample[f'classifier_margin_change_{suffix}']=after-before
+                    per_sample[f'base_winner_changed_{suffix}']=current.argmax(-1)!=winner
+                    if 'drift_budget' in margin:
+                        per_sample[f'drift_budget_{suffix}']=margin['drift_budget']
                 for suffix, basis, weights, prototypes in (
                         ('t', self.basis_t, wt, self.prototypes_t),
                         ('v', self.basis_v, wv, self.prototypes_v)):
@@ -494,6 +649,7 @@ class BMRGAGeometry(nn.Module):
                     'per_sample': {key: value.detach() for key, value in per_sample.items()},
                     'class_logit_bounds': class_bound.detach(), 'reference_records': reference_records,
                     'intervention': intervention, 'iterations': solution['iterations'],
+                    'stopping_mode':solution['stopping_mode'],
                     'optimization_ran': optimization_ran}
             if return_solver_state:
                 if not has_solver_objective:

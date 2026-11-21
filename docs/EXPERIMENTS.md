@@ -19,11 +19,11 @@ The shared control flow is `scripts/run.py` -> `experiments/benchmark.py` ->
 controller/suite -> common preparation/training/evaluation -> research capture ->
 verified checkpoint retirement -> prediction-only analysis.
 
-## Main study: 31 trainings per benchmark
+## Main study: 42 trainings per benchmark
 
 | Variant | Scientific role | Seeds |
 |---|---|---|
-| `full` | Original coupled geometric adaptation | 7, 13, 42, 44, 46 |
+| `full` | Confidence-conditioned coupled adaptation with anchor-drift preservation | 7, 13, 42, 44, 46 |
 | `static` | Learned fixed geometry | 7, 13, 42, 44, 46 |
 | `independent` | Bidirectional modulation without reciprocal joint optimization | 7, 13, 42, 44, 46 |
 | `conditional_gating` | Matched-head conditional metric control | 7, 13, 42, 44, 46 |
@@ -32,9 +32,18 @@ verified checkpoint retirement -> prediction-only analysis.
 | `capacity_mlp` | Approximately matched MLP head, hidden dimension 160 | 42 |
 | `text_to_vision`, `image_to_text` | One adaptation direction at a time | 42 |
 | `no_preservation`, `no_relation` | Component removal with retraining | 42 |
-| `full_metric_regularizer` | Original coupled solver with displacement-space outer regularization | 42 |
+| `full_metric_regularizer` | Current coupled solver with displacement-space outer regularization | 42 |
 
-There are 15 configurations: four use five seeds and eleven use seed 42 once.
+Additional single-seed controls are `legacy_symmetric`, `no_reliability`,
+`symmetric_trust`, `fixed_proximal`, `fixed_preservation`, `unweighted_alignment`,
+`legacy_margin`, `no_alignment`, `aux_base`, `aux_modality`, and `aux_combined`.
+The legacy control also restores the original requested step cap 0.012; the new
+full model requests 1.0 while retaining its rigorous safety/L cap. No alignment
+is distinct from identity relation, and has the base as its unique optimum under
+positive proximal coefficients. Auxiliary controls use YAML eta values; full
+keeps both eta coefficients zero.
+
+There are 26 configurations: four use five seeds and twenty-two use seed 42 once.
 Single-seed controls have no estimated across-seed SD or paired-seed significance.
 The full reference is ordered before controls on a fresh plan. Each training uses
 the configured maximum of 12 epochs with validation early stopping, not 12
@@ -170,7 +179,7 @@ still requires scientific review.
 
 ## Aggregate tables and uncertainty
 
-The main suites write to `outputs/experiments/<dataset>/main/`.
+The main suites write to `outputs/experiments/<dataset>/reliability/main/`.
 `summary.csv` contains one test row per completed active run and split;
 `aggregate.csv` contains measured seed aggregates. `research_tables/` collects
 effectiveness, geometry, solver, profiling, robustness, dataset, sensitivity,
@@ -181,7 +190,7 @@ region and robustness values with across-training-seed t intervals. Empty groups
 and single-seed cases remain explicitly unavailable; these are not per-bin sample
 bootstrap intervals.
 
-After complete main execution, `outputs/analysis/<dataset>/main/` receives paired
+After complete main execution, `outputs/analysis/<dataset>/reliability/main/` receives paired
 seed statistics, per-seed paired group-bootstrap reports, reliability curves and
 diagnostic threshold-sensitivity curves. The primary family is full versus
 static/gating/independent on OOD mean Macro-F1 for MiRAGeNews and test Macro-F1 for
@@ -220,10 +229,12 @@ All three entries under `experiments.studies` ship with `enabled: false`:
 | `sensitivity` | One-at-a-time grids and three Cartesian interactions | Materialized from YAML |
 
 Frozen and alternative studies retain five paired seeds for full/static/gating;
-their additional conventional controls use seed 42. Sensitivity includes rank,
-prototype count, softmin temperature, radius, preservation/proximal strengths,
-margin tolerance/stability threshold, relation scale/regularizer, and
-radius-by-preservation, rank-by-prototypes and relation-scale-by-proximal grids.
+their additional conventional controls use seed 42. Sensitivity includes rank, prototype count, softmin temperature, effective
+rho_max/beta_min/preservation_gamma/lambda_min/proximal_alpha, drift-budget
+fraction, stability threshold, relation scale/regularizer and both confidence
+temperatures. Interactions use rho_max by beta_min, rank by prototype count,
+and relation scale by lambda_min. Legacy scalar knobs bypassed by enabled
+confidence rules are not presented as effective revised-mechanism sweeps.
 Training-dependent settings are retrained, not changed on an already trained
 checkpoint. Every declared configuration has its own result identity. Optional
 study bootstrap/curve analysis is separately disabled by default.
@@ -246,10 +257,11 @@ before updating source. A stale lock after forced termination must be investigat
 the controller does not assume a lock means its owner is dead. Completed evidence
 is immutable and reused only after identity and artifact validation.
 
-The older `config/mirage_experiments.yaml` controller and historical
+The older `config/mirage_experiments.yaml` controller now points to the exact
+`config/archive/mirage_news_symmetric.yaml` base. That controller and historical
 `outputs/experiments/mirage_main_v1/` remain for attributable old runs. They are not
-the current 31-run protocol. Historical seed extensions, inactive runs, retained
-CSVs and receipts are not rewritten. New suites deliberately use fresh canonical
+the current 42-run protocol. Historical seed extensions, inactive runs, retained
+CSVs and receipts are not rewritten. New suites deliberately use fresh `reliability/main` canonical
 paths; missing historical checkpoints cannot provide the new mechanism evidence.
 SNLI-VE support remains separate and outside the current research claim.
 

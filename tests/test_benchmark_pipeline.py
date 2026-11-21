@@ -44,7 +44,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         for cfg in (left,right):
             exp=cfg['experiments']
             self.assertEqual(exp['seeds'],[7,13,42,44,46])
-            self.assertEqual(sum(5 if name in exp['multiseed_variants'] else 1 for name in exp['variants']),31)
+            self.assertEqual(sum(5 if name in exp['multiseed_variants'] else 1 for name in exp['variants']),42)
             self.assertTrue(exp['cleanup_checkpoints']);self.assertFalse(cfg['logging']['save_history_csv'])
             self.assertEqual(set(exp['studies']),{'frozen','alternative','sensitivity'})
             self.assertTrue(all(not s['enabled'] for s in exp['studies'].values()))
@@ -56,7 +56,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
              contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
             runpy.run_path(str(ROOT/'scripts/run.py'),run_name='__main__')
         _,plan=load_plan(self.root/'suite')
-        self.assertEqual(len(plan['runs']),31)
+        self.assertEqual(len(plan['runs']),42)
         for entry in plan['runs']:
             generated=read_config(str(self.root/'suite'/entry['config']))
             self.assertNotIn('experiments',generated)

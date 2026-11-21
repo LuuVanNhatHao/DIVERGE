@@ -1,5 +1,13 @@
 # Task 5: validation-locked evaluation
 
+The current reliability-aware core records confidence/budget values, actual
+classifier-margin changes and explicit solver stopping metadata. Full and
+same-checkpoint mechanism interventions share the configured adaptive policy;
+the base is explicitly zero-step, and fixed-step sweeps/numerical references are
+separately labeled. Adaptive inference remains disabled by default and cannot
+replace the inference rule used for validation selection after viewing test
+results. See [CORE_VERIFICATION.md](CORE_VERIFICATION.md) for bounded checks.
+
 2026-11-21 research extension: the common suite injects its YAML-declared
 `evaluation.research` protocol into each generated run. Evaluation seals
 per-sample interventions, geometry/solver diagnostics and raw-input corruption
