@@ -5,7 +5,10 @@ mode. Controlled alternative constraints/objectives and the explicitly
 non-optimization gate are documented in [ABLATIONS.md](ABLATIONS.md). All nine
 modes passed tiny C2/3/4 gradients/constraints; the original coupled mathematical
 regressions still pass. No-joint and static are equivalent under the stated
-objective. No scientific ablation effect or novelty claim has been measured.
+objective. The original implementation checks did not measure scientific effects.
+The subsequent 29-run results and 53-test post-experiment audit are documented in
+[POST_EXPERIMENT_AUDIT.md](POST_EXPERIMENT_AUDIT.md): no implementation defect
+was established, and full-model OOD superiority is not supported by those means.
 
 Completion record: 2026-11-17. The mechanism remains **bidirectional margin-regularized geometry adaptation through one coupled constrained optimization problem**. There is no graph/GNN, generative LLM, direct relation-to-logit head, or ground-truth label in the inner solver. The production solver is **finite unrolled projected gradient, not an exact QP solver**.
 

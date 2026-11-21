@@ -1,5 +1,31 @@
 # Implementation status and scientific honesty (v0.1)
 
+## Post-experiment code audit, 2026-11-21
+
+Read-only production-code audit after inspecting the supplied MiRAGeNews
+`summary.csv` / `aggregate.csv`: **53 tests passed; no implementation defect
+was established**. Coverage includes analytic/autograd/finite-difference geometry,
+an independent small QP reference, ablation/fusion routing and gradients,
+weighted accumulation, optimizer/scheduler continuity, validation-only threshold
+selection and rejection of reassigned evaluation checkpoint/threshold metadata.
+No pretrained downloads, full-data processing or end-to-end training epoch ran.
+
+The zero observed convergence fraction is consistent with a correct finite
+ten-step solver and does not by itself identify a bug. An independently solved
+two-example box-QP illustration has feasible descent at ten steps but residuals
+0.42806/0.34216, reaching its analytic optimum under a long test-only unroll.
+This does not establish a trained-model cause or justify changing production
+iterations after examining test results.
+
+The audit records the actual regularization difference between full and gating,
+min-delta-qualified checkpoint selection, unavailable trained/runtime artifacts,
+and the measured full-model deficit against static/gating. No claim that a code
+fix will improve OOD performance follows. The stale ABLATIONS description of
+batch16/accumulation2 was corrected to automatic batching/effective batch32.
+Production code, both result CSVs and all YAML hyperparameters remain unchanged.
+See [POST_EXPERIMENT_AUDIT.md](POST_EXPERIMENT_AUDIT.md) for exact commands,
+outcomes, hashes and remaining scientific verification.
+
 ## Test-only result CSV exports, 2026-11-21
 
 The user supplied a server log reporting `Active experiment results: 29/29

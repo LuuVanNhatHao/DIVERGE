@@ -104,8 +104,9 @@ there is no gate QP solution guarantee.
 
 ## Comparison controls and current evidence
 
-Both YAMLs retain the same encoder revisions, data/split/preprocessing settings,
-12 planned epochs, batch16, accumulation2, optimizer/scheduler, validation metric,
+Both primary YAMLs retain the same encoder revisions, data/split/preprocessing settings,
+12 planned epochs, automatic microbatch/accumulation with effective batch size 32,
+optimizer/scheduler, validation metric,
 threshold grid, early stopping and evaluation definitions. Alter only mode and
 run name for each paired seed. The summary records actual total/trainable/head
 parameter counts and a `comparison_id`: it excludes mode, output run location,
@@ -133,8 +134,14 @@ EVALUATION_PROTOCOL. No pretrained encoder, benchmark training or performance
 comparison was run. The default coupled gradient/finite-difference/QP-reference
 tests still pass unchanged.
 
-Still unmeasured: paired-seed trained accuracy/F1 differences, confidence
+At the original implementation stage, the following were unmeasured: paired-seed trained accuracy/F1 differences, confidence
 intervals, corruption and counterfactual responses, class-ranking effects after
 training, equal-compute alternatives, solver fraction/latency/VRAM, and the
 frequency of binary gating or relation bypass. No novelty, causal-evidence,
 robustness or superiority claim follows from these implementation checks.
+
+The supplied 29-run MiRAGeNews summaries and the subsequent 2026-11-21 code audit
+are now recorded in [POST_EXPERIMENT_AUDIT.md](POST_EXPERIMENT_AUDIT.md). Full
+BMRGA does not outperform static/gating on the reported five-seed OOD means.
+This measured result does not change the objective or turn a short PGD unroll
+into a converged QP solution.
