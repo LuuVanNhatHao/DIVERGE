@@ -20,7 +20,7 @@ OFFICIAL_SPLITS = {
 
 GEOMETRY_MODES = ('bmrga', 'static', 'no_joint', 'text_to_vision',
                   'image_to_text', 'no_preservation', 'no_relation',
-                  'independent', 'conditional_gating')
+                  'independent', 'conditional_gating','reliability_one_way')
 
 FUSION_MODES = ('bmrga', 'text_only', 'image_only', 'concat_mlp',
                 'late_fusion', 'cross_attention')
@@ -59,12 +59,12 @@ def reliability_settings(params: dict) -> dict:
         'asymmetric_trust_regions':False,'reliability_proximal':False,
         'reliability_preservation':False,'reliability_alignment':False,
         'rho_min':0.,'rho_max':float(params['trust_radius']),
-        'lambda_min':1.,'proximal_alpha':0.,'beta_min':0.,'preservation_gamma':0.,'omega_min':0.}
+        'lambda_min':1.,'proximal_alpha':0.,'beta_min':0.,'preservation_gamma':0.,'omega_min':0.,'strength':1.}
     supplied=params.get('reliability')
     if supplied is None:return defaults
-    if not isinstance(supplied,dict) or set(supplied)!=set(defaults):
+    if not isinstance(supplied,dict) or set(supplied) not in (set(defaults),set(defaults)-{'strength'}):
         raise ValueError('geometry.reliability requires exactly '+', '.join(sorted(defaults)))
-    return dict(supplied)
+    return {**defaults,**supplied}
 
 
 def validate_geometry_settings(params: dict) -> None:
@@ -99,7 +99,7 @@ def validate_geometry_settings(params: dict) -> None:
             raise ValueError(f'geometry.reliability.{key} must be finite and nonnegative')
     if (reliability['temperature_text']<=0 or reliability['temperature_vision']<=0 or
             not 0<reliability['eps']<1 or reliability['lambda_min']<=0 or
-            reliability['rho_max']<reliability['rho_min'] or reliability['omega_min']>1):
+            reliability['rho_max']<reliability['rho_min'] or reliability['omega_min']>1 or reliability['strength']>1):
         raise ValueError('Invalid reliability temperature/epsilon/radius/proximal/alignment range')
     if params.get('preservation_mode','legacy_mean') not in ('legacy_mean','anchor_drift'):
         raise ValueError('geometry.preservation_mode must be legacy_mean or anchor_drift')
@@ -110,6 +110,11 @@ def validate_geometry_settings(params: dict) -> None:
         raise ValueError('geometry.relation_mode must be learned, identity or disabled')
     if params.get('gate_parameterization','legacy') not in ('legacy','bounded_affine'):
         raise ValueError('geometry.gate_parameterization must be legacy or bounded_affine')
+    if type(params.get('calibrate_displacement',False)) is not bool:
+        raise ValueError('geometry.calibrate_displacement must be boolean')
+    scale=params.get('displacement_scale',1.)
+    if type(scale) not in (int,float) or not math.isfinite(scale) or scale<0:
+        raise ValueError('geometry.displacement_scale must be finite and nonnegative')
     init=params.get('gate_output_init_std',0.)
     if type(init) not in (int,float) or not math.isfinite(init) or init<0:
         raise ValueError('geometry.gate_output_init_std must be finite and nonnegative')
@@ -121,6 +126,30 @@ def validate_geometry_settings(params: dict) -> None:
             type(adaptive['enabled']) is not bool or type(adaptive['max_steps']) is not int or adaptive['max_steps']<1 or
             type(adaptive['tolerance']) not in (int,float) or not math.isfinite(adaptive['tolerance']) or adaptive['tolerance']<=0):
         raise ValueError('geometry.adaptive_inference requires boolean enabled, positive max_steps/tolerance')
+
+
+def validate_matching_settings(settings):
+    """Validate the YAML search declaration without importing the training engine."""
+    def number(value,field,positive=False):
+        if isinstance(value,bool) or not isinstance(value,Real) or not math.isfinite(value) or value<0 or positive and value<=0:
+            raise ValueError(f'{field} must be finite and '+('positive' if positive else 'nonnegative'))
+        return float(value)
+    fields={'grid','objective','tie_break','tie_tolerance','epsilon','max_relative_mismatch','displacement_definition'}
+    if not isinstance(settings,dict) or set(settings)!=fields:
+        raise ValueError('Displacement matching requires exactly '+', '.join(sorted(fields)))
+    grid=settings['grid']
+    if not isinstance(grid,list) or not grid:raise ValueError('Matching requires a nonempty prespecified scale grid')
+    values=[number(value,'matching scale') for value in grid]
+    if len(set(values))!=len(values):raise ValueError('Matching scale grid must be distinct')
+    if settings['objective'] not in ('absolute','relative','log_relative'):
+        raise ValueError('Unknown validation displacement-matching objective')
+    if settings['tie_break'] not in ('smallest_scale','closest_to_one'):
+        raise ValueError('Unknown matching tie-break rule')
+    if settings['displacement_definition'] not in ('mean_absolute_weight','l2_weight'):
+        raise ValueError('Displacement statistic must explicitly name the metric-weight norm')
+    number(settings['tie_tolerance'],'tie_tolerance')
+    number(settings['epsilon'],'matching epsilon',positive=True)
+    if settings['max_relative_mismatch'] is not None:number(settings['max_relative_mismatch'],'max_relative_mismatch')
 
 
 def validate_training_settings(cfg: dict) -> None:
@@ -193,6 +222,8 @@ def validate_training_settings(cfg: dict) -> None:
         raise ValueError('training.early_stopping.patience must be a positive integer')
     if finite(early['min_delta'], 'training.early_stopping.min_delta') < 0:
         raise ValueError('training.early_stopping.min_delta must be nonnegative')
+    if early.get('selection_rule','legacy_min_delta') not in ('legacy_min_delta','strict_best'):
+        raise ValueError('training.early_stopping.selection_rule must be legacy_min_delta or strict_best')
 
     threshold = training['threshold']
     if type(threshold['enabled']) is not bool:
@@ -213,6 +244,30 @@ def validate_training_settings(cfg: dict) -> None:
         raise ValueError('Binary classification currently requires data.positive_label: 1')
 
     checkpoint = training['checkpoint']
+    if type(checkpoint.get('retain_for_science',False)) is not bool:
+        raise ValueError('training.checkpoint.retain_for_science must be boolean')
+    if type(training.get('verify_frozen_encoders',False)) is not bool:
+        raise ValueError('training.verify_frozen_encoders must be boolean')
+    for key,suffix in (('history_file','.json'),('validation_predictions_file','.csv')):
+        filename=training.get(key)
+        if filename is not None and (not isinstance(filename,str) or not filename or
+                Path(filename).name!=filename or any(char in filename for char in ('/','\\',':')) or
+                Path(filename).suffix!=suffix):
+            raise ValueError(f'training.{key} must be a confined {suffix} filename')
+    matching=training.get('displacement_matching')
+    if matching is not None:
+        if not isinstance(matching,dict) or set(matching)!={'enabled','reference_run','settings'} or type(matching['enabled']) is not bool:
+            raise ValueError('training.displacement_matching requires enabled, reference_run and settings')
+        validate_matching_settings(matching['settings'])
+        if matching['enabled']:
+            if (cfg['model'].get('fusion_mode','bmrga')!='bmrga' or cfg['model']['geometry_mode']!='conditional_gating' or
+                    not cfg['geometry'].get('calibrate_displacement',False) or
+                    not isinstance(matching['reference_run'],str) or not matching['reference_run'].strip()):
+                raise ValueError('Displacement calibration requires a genuine conditional gate and a Full reference run')
+    for section in ('training','evaluation','project'):
+        value=cfg[section].get('data_lock_file')
+        if value is not None and (not isinstance(value,str) or not value.strip() or Path(value).suffix not in ('.yaml','.yml')):
+            raise ValueError(f'{section}.data_lock_file must name a YAML protocol lock')
     for key in ('save_best', 'save_last', 'resume'):
         if type(checkpoint[key]) is not bool:
             raise ValueError(f'training.checkpoint.{key} must be boolean')

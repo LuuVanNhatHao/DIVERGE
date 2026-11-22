@@ -1,5 +1,85 @@
 # Implementation status and scientific honesty
 
+## Complete experimental framework, 2026-11-22
+
+**Task 2 implementation: PASS within bounded CPU verification. New benchmark
+results, pretrained execution and GPU deployment: NOT VERIFIED.** See
+[TASK2_VERIFICATION.md](TASK2_VERIFICATION.md) for commands, actual logs and limits,
+and [SCIENTIFIC_FRAMEWORK.md](SCIENTIFIC_FRAMEWORK.md) for the twelve-table map.
+
+The final regression group ran 168 tests: 166 passed, two CUDA checks skipped.
+The actual immutable catalog test and one connected one-epoch fixture also passed,
+giving 170 core/catalog/pipeline checks (168 pass/two skip). Twenty additional
+CLI/comparison tests passed, bringing the distinct total to 190 (188 pass/two skip).
+All eleven scripts now accept exactly one YAML argument. The fixture used two examples per
+split, one update, a no-op resume and one five-split evaluation. Fifty-five package
+modules imported; 119 Python files parsed. A 19-case solver/reporting follow-up
+checks the final explicit objective-reduction fields. No full benchmark, large
+pretrained model or additional training epoch was executed locally.
+
+Implemented and connected: conventional/capacity controls, all required geometric
+ablations, three encoder regimes, 13 fixed-checkpoint interventions, same-seed
+validation-only displacement calibration, per-sample adaptation/stratum exports,
+solver diagnostics/profiling, active OFAT sensitivity, paired seed statistics,
+registered initial/additional seeds, strict selection/patience separation,
+retained validation/history, frozen-state audits, data locks, artifact coverage,
+failure/recovery records and T1–T8/S1–S4 export. Scientific suites keep best/last
+checkpoints; the earlier automatic cleanup policy below does not apply to them.
+
+Both canonical YAMLs use `outputs/experiments/<dataset>/scientific/`. Main is
+25 independently trained architectures × five initial seeds (125 runs).
+Interventions/solver reuse Full checkpoints; robustness reuses selected checkpoints.
+Frozen, alternative, sensitivity and confirmatory are registered but disabled by
+default. Confirmatory adds 45 preregistered contrast pairs while preserving the
+original 125; sensitivity plans 27 non-default seed-42 settings plus a shared
+actual Full reference. No new full-data family is completed locally. Missing
+data/checkpoints and disabled experiments remain explicit unexecuted/blocked
+statuses, not numerical zeros. Historical outputs remain historical.
+
+Local deployment blockers remain: Transformers 4.48.3 is below requirements
+`>=4.49,<5`, gdown is missing, and PyTorch is CPU-only. Requirements already cover
+all framework dependencies; no package was installed. Server validation must
+check the pinned real encoders, CUDA/BF16/FP32, workers/throughput/VRAM and retained
+disk capacity before full execution. Dataset-protocol caveats and prior test-set
+exposure remain; no blanket leakage-free or research-readiness claim is made.
+Independent confirmatory test data is unavailable. Empirical novelty, calibration,
+negative transfer, convergence, robustness and control superiority are unmeasured.
+
+Execute each command separately from the repo root in the existing Vast container:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/check_env.py config/mm_health.yaml
+```
+
+```bash
+python scripts/prepare_data.py config/mm_health.yaml
+```
+
+```bash
+python scripts/run.py config/mm_health.yaml
+```
+
+Matching completed preparation can be reused. Use the YAML `scientific.action`
+and family flags for planning, validation, dry run, execution, resume or reports;
+see [EXPERIMENTS.md](EXPERIMENTS.md). Full server validation must audit real split
+fingerprints/labels/overlaps, execute matched budgets and retained checkpoint
+families, inspect negative-transfer and solver diagnostics, and report paired
+seed and repeated-group uncertainty. Do not tune the method from OOD test scores.
+
+The records below describe earlier implementations and their original scopes.
+
 ## Reliability-aware core redesign, 2026-11-21
 
 **Core implementation and bounded verification: PASS. Scientific benefit and

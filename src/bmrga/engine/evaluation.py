@@ -64,6 +64,8 @@ def comparison_identity(cfg):
     value.pop('logging',None);value.pop('environment',None);value.pop('evaluation',None)
     for key in ('run_name','output_dir'):
         value['project'].pop(key,None)
+    if cfg['project'].get('protocol_sha256'):
+        return cfg['project']['protocol_sha256']
     for key in ('geometry_mode','cache_dir','local_files_only'):
         value['model'].pop(key,None)
     value['training']['checkpoint'].pop('resume',None)
@@ -140,6 +142,9 @@ def evaluate(cfg, *, batches, load_checkpoint):
                   if cfg['data'].get('allowed_image_content_overlaps') else 'strict'),
               'configured_image_overlap_exceptions':len(cfg['data'].get('allowed_image_content_overlaps',[])),
               'run_name':cfg['project']['run_name'],'seed':cfg['project']['seed'],
+              'variant':cfg['project'].get('variant',cfg['model'].get('fusion_mode','bmrga')),
+              'regime':cfg['project'].get('encoder_regime','frozen' if cfg['model']['freeze_text'] and cfg['model']['freeze_vision'] else 'fine_tuned'),
+              'seed_cohort':cfg['project'].get('seed_cohort','historical'),
               'comparison_id':comparison_identity(cfg),
               'geometry_mode':cfg['model']['geometry_mode'],'checkpoint':str(path),
               'fusion_mode':cfg['model'].get('fusion_mode','bmrga'),
@@ -152,12 +157,17 @@ def evaluate(cfg, *, batches, load_checkpoint):
               'decision_rule':'binary_threshold' if cfg['model']['num_classes']==2 else 'argmax',
               'threshold_applied':cfg['model']['num_classes']==2,
               'label_mapping':json.dumps(dict(enumerate(cfg['data']['labels'])),ensure_ascii=False)}
+    calibration=checkpoint.get('validation_calibration')
+    if calibration is not None:
+        identity['validation_matching_reference_checkpoint_sha256']=calibration['bindings']['reference_checkpoint_sha256']
+        identity['validation_matching_status']=calibration['status']
     token=json.dumps(identity,sort_keys=True,ensure_ascii=False).encode('utf8')
     identity['evaluation_id']=hashlib.sha256(token).hexdigest()
     manifest={'format_version':1,'status':'running','identity':identity,
               'training_versions':checkpoint['versions'],'evaluation_versions':versions,
               'train_validation_fingerprints':checkpoint['data_fingerprints'],
               'test_fingerprints':{}}
+    if calibration is not None:manifest['validation_calibration']=copy.deepcopy(calibration)
     dump_yaml(dest/'evaluation_config.yaml',cfg)
     dump_yaml(dest/'evaluation_manifest.yaml',manifest)
     logging.info('Loading exactly %s with its validation threshold %.8g; no test tuning',path,threshold)
@@ -190,11 +200,8 @@ def evaluate(cfg, *, batches, load_checkpoint):
     if device.type=='cuda':
         import torch
         torch.cuda.reset_peak_memory_stats(device)
-    counts={'parameters_total':sum(value.numel() for value in model.parameters()),
-            'parameters_trainable':sum(value.numel() for value in model.parameters() if value.requires_grad),
-            'parameters_head':sum(value.numel() for value in model.geometry.parameters()),
-            'parameters_geometry':(sum(value.numel() for value in model.geometry.parameters())
-                                   if cfg['model'].get('fusion_mode','bmrga')=='bmrga' else 0)}
+    from .parameter_audit import parameter_counts
+    counts=parameter_counts(model)
     summary=[]
     files=[]
     profile_result=None
@@ -211,6 +218,13 @@ def evaluate(cfg, *, batches, load_checkpoint):
                 if seed_loader is not None and split==cfg['data']['test_splits'][0]
                 else make_loader(effective,split,tokenizer,processor,False))
         manifest['test_fingerprints'][split]=_split_identity(loader,cfg,split)
+        if cfg['evaluation'].get('data_lock_file'):
+            from ..utils.io import lock_fingerprints
+            from ..utils.config import path_of
+            lock=path_of(cfg['evaluation']['data_lock_file'])
+            lock=lock.with_name(lock.stem+'__'+split+lock.suffix)
+            lock_fingerprints(lock,{split:manifest['test_fingerprints'][split]},
+                cfg['data']['dataset']+':'+cfg['data'].get('split_protocol','official')+':'+split)
         stats={}
         signature=inspect.signature(batches)
         accepts_stats='stats' in signature.parameters or any(
@@ -273,6 +287,12 @@ def evaluate(cfg, *, batches, load_checkpoint):
                 for index,label in enumerate(labels)]))
     if before!=_file_identity(path):
         raise RuntimeError('Selected checkpoint changed during evaluation; results are not committed')
+    if cfg['project'].get('data_lock_file'):
+        from ..utils.io import lock_fingerprints
+        from ..utils.config import path_of
+        lock_fingerprints(path_of(cfg['project']['data_lock_file']),
+            {**checkpoint['data_fingerprints'],**manifest['test_fingerprints']},
+            cfg['data']['dataset']+':'+cfg['data'].get('split_protocol','official')+':all_splits')
     fields=list(summary[0])
     if any(list(row)!=fields for row in summary):
         raise ValueError('Evaluation split summaries have inconsistent columns')

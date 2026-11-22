@@ -32,6 +32,10 @@ class ResearchIntegrationTests(unittest.TestCase):
         source=fixtures.EvaluationTests('runTest'); source.setUp()
         self.addCleanup(source.cleanup)
         cfg,_,checkpoint,run=source.fixture()
+        cfg['training']['verify_frozen_encoders']=False  # Historical retirement fixture never executes training/audit.
+        cfg['training']['checkpoint'].pop('retain_for_science',None)
+        cfg['experiments'].pop('retention',None)
+        for field in ('history_file','validation_predictions_file'):cfg['training'].pop(field,None)
         cfg['geometry']['adaptive_inference'].update(enabled=True,max_steps=2)
         research=yaml.safe_load((ROOT/'config/mirage_news.yaml').read_text(encoding='utf8'))['experiments']['research']
         research['solver']['steps']=[0,1,2]

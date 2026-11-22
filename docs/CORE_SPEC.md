@@ -2,6 +2,13 @@
 
 ## Current confidence-conditioned mechanism
 
+Task 2 adds the fixed-checkpoint intervention and reporting protocol in
+[SCIENTIFIC_FRAMEWORK.md](SCIENTIFIC_FRAMEWORK.md). Mean-relation estimates now
+require validation only; the historical train-or-validation statement below is
+superseded. Solver guarantees remain those of finite FP32 projected gradient.
+Reliability-strength interpolation, one-way confidence selection and explicit
+post-solve displacement controls are documented and covered by tiny tensor tests.
+
 The canonical full model now uses the reliability-aware redesign specified in
 [RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md): fixed base-logit confidence
 proxies, per-modality budgets/penalties, weighted coupled alignment and convex

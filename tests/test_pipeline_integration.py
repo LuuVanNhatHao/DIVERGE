@@ -106,7 +106,7 @@ class PipelineIntegrationTests(unittest.TestCase):
         cfg=read_config(str(ROOT/'config'/'mirage_news.yaml'))
         cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         cfg['project'].update(output_dir=str(self.root/'outputs'),run_name='connected-one-epoch',
-                              seed=421,deterministic=True)
+                              seed=421,deterministic=True,data_lock_file=str(self.root/'all_splits_lock.yaml'))
         cfg['data'].update(storage_root='data',root=str(self.root),raw_dir=str(self.root/'raw'),
             parquet_dir=str(self.root/'raw'/'data'),prepared_dir=str(self.root/'prepared'),
             image_dir=str(self.root/'prepared'/'images'),prepare_log=str(self.root/'prepared'/'preparation.log'),
@@ -122,6 +122,11 @@ class PipelineIntegrationTests(unittest.TestCase):
         # restoration inspectable without changing predictions or test labels.
         cfg['training'].update(batch_size='auto',eval_batch_size='auto',effective_batch_size=2,batch_size_candidates=[1,2])
         cfg['training']['threshold'].update(min=.55,max=.75,num_steps=3)
+        cfg['training']['early_stopping']['selection_rule']='strict_best'
+        cfg['training'].update(history_file='training_history.json',
+            validation_predictions_file='validation_predictions.csv',verify_frozen_encoders=True,
+            data_lock_file=str(self.root/'train_validation_lock.yaml'))
+        cfg['evaluation']['data_lock_file']=str(self.root/'test_lock.yaml')
         cfg['logging'].update(tqdm=True,tqdm_mininterval=0.,log_every_steps=1,save_history_csv=True)
         cfg['experiments']['enabled']=False  # Isolate the existing single-run integration fixture.
         raw=Path(cfg['data']['parquet_dir']);raw.mkdir(parents=True)
@@ -237,6 +242,15 @@ class PipelineIntegrationTests(unittest.TestCase):
             self.assertEqual(best['epoch'],1)
             self.assertEqual(best['optimizer_steps'],1)
             self.assertEqual(best['threshold_source'],'validation')
+            self.assertEqual(best['selection_rule'],'strict_best')
+            self.assertEqual(best['patience_epoch'],1)
+            self.assertTrue((run/'parameter_audit.yaml').is_file())
+            self.assertTrue((run/'validation_predictions.manifest.yaml').is_file())
+            with (run/'validation_predictions.csv').open(encoding='utf8',newline='') as handle:
+                selected_validation=list(csv.DictReader(handle))
+            self.assertEqual(len(selected_validation),2)
+            self.assertTrue(all(float(row['threshold'])==best['threshold'] for row in selected_validation))
+            self.assertEqual(json.loads((run/'training_history.json').read_text(encoding='utf8'))['history'],best['history'])
             self.assertGreaterEqual(best['threshold'],.55)
             self.assertLessEqual(best['threshold'],.75)
             self.assert_state_equal(best,last)

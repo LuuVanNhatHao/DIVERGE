@@ -1,3 +1,81 @@
+# Current scientific families, 2026-11-22
+
+The canonical dataset YAMLs now dispatch through `experiments.scientific`.
+The generic controller guide below remains relevant to historical suites; its
+checkpoint-retirement and older seed-allocation examples do not override the
+new scientific retention policy. See [SCIENTIFIC_FRAMEWORK.md](SCIENTIFIC_FRAMEWORK.md).
+
+Run each command separately in the existing Vast container, from the repo root:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+Use `config/mm_health.yaml` in the same three commands for the second benchmark.
+Skip explicit preparation when matching preparation already exists; no official
+split is changed for local smoke testing.
+
+Edit the **existing** `experiments.scientific.action` value in the dataset YAML:
+
+| Value | Behavior |
+|---|---|
+| `validate` | Validate declared protocol/design without training or scanning datasets |
+| `plan` | Materialize immutable configurations and preregistration; no training |
+| `dry_run` | Plan and show available/missing checkpoint-dependent work; no training |
+| `execute` | Run enabled families and verify completed evidence before reuse |
+| `resume` | Resume training; preserve incomplete post-evaluation outputs before retry |
+| `summarize` | Derive reports from recorded evidence; no training |
+
+Select work with the existing `experiments.scientific.families.<name>.enabled`
+values. Generic family names are shared across benchmarks; `mirage_main` means
+the `main` family in the MiRAGeNews YAML, and `health_main` means `main` in the
+MM-Health YAML. The same convention names `mirage_mechanism`, `mirage_frozen`,
+`mirage_alternative`, `mirage_interventions`, `mirage_solver`,
+`mirage_sensitivity`, `mirage_robustness` and `mirage_statistics`.
+
+Main and mechanism share the same catalog and never duplicate an independently
+trained configuration. Default main has 125 runs. Confirmatory adds only the
+registered Full/eight-primary-contrast seed pairs (45 new runs); the original
+125 configurations and plan bytes stay intact. Frozen and alternative each have
+their own independently trained catalog. Sensitivity retrains only non-default
+seed-42 configurations. Its conceptual mappings are declared in
+`scientific.sensitivity_mapping`: preservation/proximal strengths change their
+base coefficient and reliability coefficients together; a zero preservation
+setting therefore removes all its penalties. `margin_tolerance` maps to the
+active `drift_budget_fraction`, in relative margin units.
+
+To run only an already-trained checkpoint family, disable the other families
+or use its dedicated single-YAML entrypoint:
+
+```bash
+python scripts/evaluate_interventions.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/evaluate_solver.py config/mirage_news.yaml
+```
+
+These never silently train a missing checkpoint. Both accept the MM-Health YAML
+unchanged. All families have explicit completion/missing/failure records and
+checksum-validated artifacts. Changing the scientific model/protocol or source
+requires a fresh `scientific.root_dir` and corresponding registration/lock paths;
+completed old-code seeds are not mixed with newly trained seeds.
+
+Scientific suites retain best/last checkpoints and selected-validation evidence.
+Provision disk before the 125-run workload; historical automatic deletion is
+disabled. Additional seeds do not create an independent test set. Alternative,
+frozen, sensitivity and confirmatory are registered but disabled by default.
+
+# Historical experiment controller guide
+
 # Reproducible experiments
 
 The two current benchmarks use one implementation and one public invocation

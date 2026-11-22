@@ -18,11 +18,11 @@ python scripts/run.py config/mirage_news.yaml
 python scripts/run.py config/mm_health.yaml
 ```
 
-These commands run a **42-run research suite per benchmark**, rather than one
-training run. Each run prepares or verifies the common manifests, trains, selects
-its checkpoint and threshold on validation, evaluates, captures research
-diagnostics, verifies artifacts, and then releases completed checkpoint disk space.
-The suite then performs prediction-only statistical analysis.
+These commands run **125 independent trainings per benchmark**: 25 architectures
+at seeds 7, 13, 42, 44 and 46. They then reuse selected checkpoints for interventions,
+solver sweeps and robustness, and export T1–T8/S1–S4 from actual artifacts.
+Checkpoints and validation evidence are retained. No numerical examples from the
+reporting specification are used as results.
 
 ## First run on Vast
 
@@ -78,11 +78,9 @@ Both canonical YAMLs declare the same allocation under `experiments`:
 
 | Methods | Seeds | Trainings |
 |---|---|---:|
-| Full BMRGA, static geometry, independent adaptation, conditional gating | 7, 13, 42, 44, 46 | 20 |
-| Text only, image only, concat MLP, late fusion, cross-attention | 42 | 5 |
-| Capacity-matched MLP, text-to-vision, image-to-text, no preservation, no relation, matched metric-regularization control | 42 | 6 |
-| Legacy symmetric, no reliability, symmetric trust, fixed proximal/preservation, unweighted alignment, legacy margin, no alignment and three auxiliary-supervision controls | 42 | 11 |
-| **Total: 26 method configurations** | | **42** |
+| Full BMRGA and six conventional controls | 7, 13, 42, 44, 46 | 35 |
+| Eighteen retrained geometric/reliability controls | Same five matched seeds | 90 |
+| **Total: 25 architectures** | | **125** |
 
 The five full-model runs execute before the controls in a fresh plan. Methods use
 the same prepared examples, encoder revisions, optimizer budgets and validation
@@ -91,10 +89,11 @@ Cross-attention consumes real encoder token sequences. Unimodal controls load
 only their active tower. The capacity MLP has an approximately matched head size;
 head counts are measured and exported rather than padded with unused parameters.
 
-`experiments.studies` contains optional frozen-encoder, smaller-backbone and
-hyperparameter-sensitivity studies. All are **disabled by default**. Enable the
-desired study in the same dataset YAML and rerun the same command; its separately
-declared suite directory prevents mixing regimes. The smaller pair is pinned
+`experiments.scientific.families` registers main, mechanism, frozen, alternative,
+interventions, solver, sensitivity, robustness, statistics and confirmatory.
+Frozen, alternative, sensitivity and confirmatory are **disabled by default**.
+Enable a desired family in the same YAML and rerun the command. Each encoder
+regime uses a separate namespace. The smaller pair is pinned
 DeBERTa-v3-small plus SigLIP-base-patch16-224. Metadata was checked; actual
 pretrained forward/backward and full GPU results remain to be verified.
 
@@ -107,18 +106,19 @@ auxiliary CEs are disabled unless selected by an explicit control. See
 
 `config/archive/*_symmetric.yaml` preserves the exact old base configurations.
 The historical controller uses that archive; current canonical suites use fresh
-`reliability/main` namespaces. State dictionaries remain loadable, while exact
+`scientific/<regime>/main` namespaces. State dictionaries remain loadable, while exact
 optimizer resume still requires the recorded source/runtime identity.
 
 ## Outputs and disk use
 
 | Evidence | MiRAGeNews | MM-Health |
 |---|---|---|
-| Main suite | `outputs/experiments/mirage_news/reliability/main/` | `outputs/experiments/mm_health/reliability/main/` |
+| Scientific root | `outputs/experiments/mirage_news/scientific/` | `outputs/experiments/mm_health/scientific/` |
+| Main suite | `fine_tuned/main/` inside root | Same layout |
 | Per-run test outputs | `runs/<method>__seed_<seed>/evaluation/` | Same layout |
 | Per-run checkpoint-bound diagnostics | `evaluation/research/` | Same layout |
-| Combined research tables | `research_tables/` inside the suite | Same layout |
-| Prediction-only analysis | `outputs/analysis/mirage_news/reliability/main/` | `outputs/analysis/mm_health/reliability/main/` |
+| Twelve combined tables | `scientific_tables/table_T1.csv` … `table_S4.csv` inside root | Same layout |
+| Execution evidence | `scientific_family_manifest.yaml` inside root | Same layout |
 
 `summary.csv` contains one measured test row per method/seed/split. `aggregate.csv`
 contains the corresponding seed aggregates. Predictions retain IDs, labels,
@@ -126,13 +126,13 @@ probabilities, selected thresholds, exact-pair grouping keys and checkpoint
 identities. No epoch-wise training CSV is exported; console progress, direct
 sklearn validation reports and text logs remain available.
 
-Before deleting a completed run's `best.pt` and `last.pt`, the controller verifies
-normal evaluation artifacts and the full research inventory, including per-sample
-interventions, corruption results and solver sweeps. A hash-bound retention
-receipt preserves their provenance. Only those owned completed checkpoints are
-removed. Incomplete runs retain optimizer/scheduler/RNG/history state for resume.
-Deleted weights cannot later support new inference; add all required
-checkpoint-dependent analyses to the declared protocol before executing.
+Scientific suites disable automatic checkpoint deletion and retain `best.pt`,
+`last.pt`, JSON training history and selected-validation predictions with hashes.
+This supersedes the historical CSV-only cleanup policy. Provision disk for the
+retained weights: using the earlier observed checkpoint size of about 3.3 GB,
+125 best/last pairs would occupy roughly 830 GB; actual sizes vary. Frozen and
+alternative studies add independently trained checkpoints. Historical retirement
+remains available only for configurations without scientific retention.
 
 Re-running the command verifies completed evidence and skips completed training.
 Different scientific configurations require fresh output destinations. Old
@@ -162,7 +162,7 @@ precede summary serialization. Research interventions use the saved validation
 threshold without retuning. Retrospective correctness groups use labels only for
 measurement. Diagnostic test threshold curves never select a deployed threshold.
 
-The ten-table evidence framework is implemented, but new full-data measurements
+The twelve-table evidence framework is implemented, but new full-data measurements
 are pending. Historical symmetric results do not establish that full BMRGA outperforms static
 geometry or conditional gating on OOD, nor prove the proposed novelty. Numerical
 feasibility and a decreasing objective do not imply convergence or improved
@@ -194,6 +194,7 @@ Existing legacy suite controls and SNLI-VE adapters remain available for histori
 compatibility; SNLI-VE is outside the current two-benchmark paper scope.
 
 Read [EXPERIMENTS.md](docs/EXPERIMENTS.md) for configuration and retention,
-[RESEARCH_UPDATE.md](docs/RESEARCH_UPDATE.md) for the ten-table implementation map,
+[SCIENTIFIC_FRAMEWORK.md](docs/SCIENTIFIC_FRAMEWORK.md) for the current twelve-table protocol,
+[TASK2_VERIFICATION.md](docs/TASK2_VERIFICATION.md) for bounded test evidence,
 [CORE_SPEC.md](docs/CORE_SPEC.md) for the mathematics, and
 [STATUS.md](docs/STATUS.md) for actual verification and unresolved scientific gates.

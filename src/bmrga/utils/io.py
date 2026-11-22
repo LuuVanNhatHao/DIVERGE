@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import math
 import os
@@ -14,6 +15,26 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import torch
 import yaml
+
+
+def lock_fingerprints(path, fingerprints, purpose):
+    """Bind real data bytes once; subsequent runs must use the same inventory."""
+    path=Path(path)
+    if path.is_symlink():raise ValueError('Dataset lock cannot be a symlink')
+    if not isinstance(fingerprints,dict) or not fingerprints:raise ValueError('Dataset lock requires actual fingerprints')
+    value={'format_version':1,'purpose':purpose,'fingerprints':fingerprints}
+    value['sha256']=hashlib.sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    path.parent.mkdir(parents=True,exist_ok=True)
+    lock=path.with_suffix(path.suffix+'.lock')
+    with lock.open('x',encoding='utf8') as handle:handle.write(str(os.getpid()))
+    try:
+        if path.exists():
+            if yaml.safe_load(path.read_text(encoding='utf8'))!=value:
+                raise ValueError('Locked dataset membership/content differs; do not mix scientific runs')
+        else:
+            print(f'Locking dataset fingerprints: {path}',flush=True);dump_yaml(path,value)
+    finally:lock.unlink()
+    return value
 
 
 def _assert_finite(value, where='payload'):

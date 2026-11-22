@@ -181,3 +181,11 @@ workflow:
   prepare_if_missing: true
   resume_existing: true
   evaluate_after_training: true
+
+audit:
+  output_dir: outputs/snli_ve_audit
+  batch_size: 4096
+  image_samples_per_split: 3
+  hash_files: false
+  verify_all_images: false
+  processed_jpeg_quality: 92

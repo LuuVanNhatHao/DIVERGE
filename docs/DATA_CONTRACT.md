@@ -1,5 +1,16 @@
 # Dataset contract and Task 1 verification
 
+## Scientific protocol locks, 2026-11-22
+
+Task 2 retains the existing raw paths, preprocessing and split memberships.
+Train/validation fingerprints are locked before optimization, each test split is
+locked before prediction, and a combined data seal is written after complete
+evaluation. Byte identity enforces consistent input data across seeds and
+controls; it is not a leakage audit. No full dataset was read or reprocessed
+locally for this task. Shared reliability subsets use independently trained
+unimodal predictions from the same seed, rather than seed 42 for all models.
+MM-Health remains independently supervised under its declared clean protocol.
+
 ## Shared research pipeline and controlled degradation, 2026-11-21
 
 Both canonical dataset YAMLs now declare the same research workflow under

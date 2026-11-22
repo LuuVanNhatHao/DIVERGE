@@ -30,7 +30,7 @@ def _checksum(value):
     return isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value)
 
 
-def variant_seed_selection(variants, seeds, single_seed, multiseed_variants):
+def variant_seed_selection(variants, seeds, single_seed, multiseed_variants, *, variant_seeds=None):
     """Allocate paired seeds to declared controls and one fixed seed elsewhere."""
     if (not isinstance(variants, (list, tuple)) or not variants
             or any(not isinstance(name, str) or not name.strip() for name in variants)
@@ -47,11 +47,23 @@ def variant_seed_selection(variants, seeds, single_seed, multiseed_variants):
             or len(set(multiseed_variants)) != len(multiseed_variants)
             or 'full' not in multiseed_variants):
         raise ValueError('multiseed_variants must be unique known names including full')
-    return {name: list(seeds) if name in multiseed_variants else [single_seed] for name in variants}
+    allocation={name: list(seeds) if name in multiseed_variants else [single_seed] for name in variants}
+    if variant_seeds is not None:
+        if not isinstance(variant_seeds,dict) or set(variant_seeds)!=set(variants):
+            raise ValueError('Explicit variant_seeds must cover exactly the registered architectures')
+        for name,values in variant_seeds.items():
+            if (not isinstance(values,list) or not values or len(set(values))!=len(values)
+                    or any(type(value) is not int or value not in seeds for value in values)):
+                raise ValueError(f'Invalid explicit seed cohort for {name}')
+        allocation=copy.deepcopy(variant_seeds)
+        if any(not set(values).issubset(allocation['full']) for values in allocation.values()):
+            raise ValueError('Full must cover every explicitly paired seed')
+    return allocation
 
 
 def _selection(plan, settings):
-    if not isinstance(settings, dict) or set(settings) not in (SETTINGS, SETTINGS | {'save_history_csv'}):
+    if (not isinstance(settings,dict) or not SETTINGS.issubset(settings)
+            or set(settings)-SETTINGS-{'save_history_csv','variant_seeds'}):
         raise ValueError('Policy settings require seeds, single_seed, multiseed_variants and cleanup_checkpoints')
     if type(settings['cleanup_checkpoints']) is not bool:
         raise ValueError('cleanup_checkpoints must be a boolean')
@@ -75,7 +87,7 @@ def _selection(plan, settings):
         if run['variant'] not in variants:
             variants.append(run['variant'])
     allocation = variant_seed_selection(variants, settings['seeds'], settings['single_seed'],
-                                        settings['multiseed_variants'])
+                                        settings['multiseed_variants'],variant_seeds=settings.get('variant_seeds'))
     wanted = {(name, seed) for name, seeds in allocation.items() for seed in seeds}
     if not wanted.issubset(available):
         raise ValueError('Requested variant/seed pairs are absent from the original plan')

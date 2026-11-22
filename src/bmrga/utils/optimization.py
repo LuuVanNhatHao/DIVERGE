@@ -98,7 +98,10 @@ def solve_reference(problem, proximal_strength, options):
     for index in range(len(base)):
         a, c, g, h, gamma = (arrays[key][index] for key in ('A', 'c', 'G', 'h', 'gamma'))
         x0, lower, upper = (arrays[key][index] for key in ('base', 'lower', 'upper'))
+        evaluations=0
         def objective(x):
+            nonlocal evaluations
+            evaluations+=1
             return _objective_and_gradient(x, a, c, g, h, gamma, x0, omega[index],
                 proximal_strength if proximal is None else proximal[index])
         started = time.perf_counter()
@@ -119,7 +122,8 @@ def solve_reference(problem, proximal_strength, options):
         weights.append(optimum)
         records.append({'status': 'converged' if converged else 'not_converged',
             'converged': bool(converged), 'optimizer_success': success,
-            'iterations': iterations, 'objective': value, 'projected_residual': residual,
+            'iterations': iterations, 'objective_evaluations':evaluations,
+            'gradient_evaluations':evaluations,'objective': value, 'projected_residual': residual,
             'constraint_violation': violation, 'elapsed_seconds': time.perf_counter()-started,
             'message': message})
     return {'weights': np.stack(weights), 'records': records}

@@ -96,6 +96,8 @@ geometry:
   prototype_softmin_temperature: 0.15
   metric_epsilon: 0.001
 
+  calibrate_displacement: false
+  displacement_scale: 1.0
   preservation_mode: anchor_drift
   drift_budget_fraction: 0.45
   relation_mode: learned
@@ -103,6 +105,7 @@ geometry:
   gate_output_init_std: 0.01
   reliability:
     enabled: true
+    strength: 1.0
     temperature_text: 1.0
     temperature_vision: 1.0
     eps: 1.0e-07
@@ -167,6 +170,7 @@ training:
     num_steps: 91
     tie_break: closest_to_0.5  # closest_to_0.5 | lowest | highest
   checkpoint:
+    retain_for_science: true
     save_best: true
     save_last: true
     resume: false  # Epoch-boundary resume requires the same planned epochs/settings.
@@ -174,6 +178,30 @@ training:
   auxiliary_losses:
     eta_base: 0.0
     eta_modality: 0.0
+
+  history_file: history.json
+  validation_predictions_file: validation_predictions.csv
+  verify_frozen_encoders: true
+  displacement_matching:
+    enabled: false
+    reference_run: outputs/experiments/mm_health/scientific/fine_tuned/main/runs/full__seed_42
+    settings:
+      grid:
+      - 0.0
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      - 1.5
+      - 2.0
+      - 3.0
+      - 4.0
+      objective: relative
+      tie_break: closest_to_one
+      tie_tolerance: 1.0e-10
+      epsilon: 1.0e-08
+      max_relative_mismatch: 0.1
+      displacement_definition: mean_absolute_weight
 
 environment:
   requirements_file: requirements.txt
@@ -213,6 +241,7 @@ workflow:
 
 # Shared benchmark research pipeline; original scientific defaults above are unchanged.
 
+# Revised mechanism: immutable scientific namespace, retained checkpoints.
 experiments:
   action: execute
   preset: custom
@@ -225,10 +254,31 @@ experiments:
   single_seed: 42
   multiseed_variants:
   - full
+  - text_only
+  - image_only
+  - late_fusion
+  - concat_mlp
+  - cross_attention
+  - capacity_matched_mlp
+  - symmetric
   - static
-  - independent
   - conditional_gating
-  cleanup_checkpoints: true
+  - displacement_matched_gating
+  - independent
+  - reliability_independent
+  - text_to_vision
+  - image_to_text
+  - reliability_one_way
+  - no_preservation
+  - legacy_preservation
+  - no_relation
+  - no_reliability
+  - symmetric_trust
+  - fixed_proximal
+  - fixed_preservation
+  - unweighted_alignment
+  - no_alignment
+  cleanup_checkpoints: false
   continue_on_error: false
   restart_incomplete_after_code_update: true
   variants:
@@ -237,37 +287,42 @@ experiments:
       model.fusion_mode: text_only
     image_only:
       model.fusion_mode: image_only
-    concat_mlp:
-      model.fusion_mode: concat_mlp
     late_fusion:
       model.fusion_mode: late_fusion
+    concat_mlp:
+      model.fusion_mode: concat_mlp
     cross_attention:
       model.fusion_mode: cross_attention
-    capacity_mlp:
+    capacity_matched_mlp:
       model.fusion_mode: concat_mlp
       model.fusion_hidden_dim: 160
+    symmetric:
+      geometry.reliability.enabled: false
+      geometry.preservation_mode: legacy_mean
     static:
       model.geometry_mode: static
+    conditional_gating:
+      model.geometry_mode: conditional_gating
+    displacement_matched_gating:
+      model.geometry_mode: conditional_gating
+      geometry.calibrate_displacement: true
     independent:
+      model.geometry_mode: independent
+      geometry.reliability.enabled: false
+    reliability_independent:
       model.geometry_mode: independent
     text_to_vision:
       model.geometry_mode: text_to_vision
     image_to_text:
       model.geometry_mode: image_to_text
+    reliability_one_way:
+      model.geometry_mode: reliability_one_way
     no_preservation:
       model.geometry_mode: no_preservation
+    legacy_preservation:
+      geometry.preservation_mode: legacy_mean
     no_relation:
       model.geometry_mode: no_relation
-    conditional_gating:
-      model.geometry_mode: conditional_gating
-    full_metric_regularizer:
-      geometry.regularization_space: metric_displacement
-    legacy_symmetric:
-      geometry.qp_step_size: 0.012
-      geometry.reliability.enabled: false
-      geometry.preservation_mode: legacy_mean
-      geometry.gate_parameterization: legacy
-      geometry.gate_output_init_std: 0.0
     no_reliability:
       geometry.reliability.enabled: false
     symmetric_trust:
@@ -278,19 +333,10 @@ experiments:
       geometry.reliability.reliability_preservation: false
     unweighted_alignment:
       geometry.reliability.reliability_alignment: false
-    legacy_margin:
-      geometry.preservation_mode: legacy_mean
     no_alignment:
       geometry.relation_mode: disabled
-    aux_base:
-      training.auxiliary_losses.eta_base: 0.1
-    aux_modality:
-      training.auxiliary_losses.eta_modality: 0.1
-    aux_combined:
-      training.auxiliary_losses.eta_base: 0.1
-      training.auxiliary_losses.eta_modality: 0.1
   enabled: true
-  suite_dir: outputs/experiments/mm_health/reliability/main
+  suite_dir: outputs/experiments/mm_health/scientific/fine_tuned/main
   research:
     enabled: true
     output_subdir: research
@@ -298,15 +344,20 @@ experiments:
       enabled: true
       modes:
       - bmrga
-      interventions:
-      - base
+      interventions: &id002
       - full
-      - no_preservation
+      - disable_adaptation
+      - disable_preservation
       - identity_relation
-      - text_to_vision
-      - image_to_text
+      - bias_only
+      - linear_only
+      - text_side_only
+      - vision_side_only
       - mean_relation
       - shuffled_relation
+      - equal_budgets
+      - disable_alignment
+      - displacement_matched_preservation
       relation_reference_split: validation
       reference_sample_limit: null
       shuffle_seed: 42
@@ -389,7 +440,7 @@ experiments:
         severity: 0.75
         jpeg_quality: 25
       reference_fusion_threshold: 0.5
-      reference_suite: outputs/experiments/mm_health/reliability/main
+      reference_suite: outputs/experiments/mm_health/scientific/fine_tuned/main
       auc_weights:
         text_mask: 0.25
         text_truncate: 0.25
@@ -405,15 +456,62 @@ experiments:
       - accuracy
       - macro_f1
       confidence: 0.95
-      primary_controls:
+      primary_controls: &id001
+      - concat_mlp
+      - cross_attention
+      - capacity_matched_mlp
       - static
-      - conditional_gating
+      - displacement_matched_gating
       - independent
+      - reliability_one_way
+      - no_relation
       primary_metric: macro_f1
       primary_scope: test
     suite_output_subdir: research_tables
+    schema_version: 2
+    matching:
+      grid:
+      - 0.0
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      - 1.5
+      - 2.0
+      - 3.0
+      - 4.0
+      objective: relative
+      tie_break: closest_to_one
+      tie_tolerance: 1.0e-10
+      epsilon: 1.0e-08
+      max_relative_mismatch: 0.1
+      displacement_definition: mean_absolute_weight
+    reference_by_seed: true
+    strata:
+      split_metadata:
+        test:
+          publisher: mixed_health_sources
+          image_generator: original
+      reliability_edges:
+      - 0.0
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      margin_edges:
+      - 0.0
+      - 0.5
+      - 2.0
+      - 10.0
+      - null
+      disagreement_edges:
+      - 0.0
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
   analysis:
-    output_dir: outputs/analysis/mm_health/reliability/main
+    output_dir: outputs/experiments/mm_health/scientific/analysis
     log_file: analysis.log
     bootstrap:
       enabled: true
@@ -431,129 +529,374 @@ experiments:
       threshold_steps: 91
       classification_digits: 4
     enabled: true
-  studies:
-    frozen:
-      enabled: false
-      suite_dir: outputs/experiments/mm_health/reliability/frozen
-      preset: custom
-      base_overrides:
-        model.freeze_text: true
-        model.freeze_vision: true
-        evaluation.research.statistics.primary_controls: &id001
+  scientific:
+    action: execute
+    root_dir: outputs/experiments/mm_health/scientific
+    registration_file: outputs/experiments/mm_health/scientific/locks/{regime}/registration.yaml
+    training_data_lock_file: outputs/experiments/mm_health/scientific/locks/{regime}/train_validation.yaml
+    test_data_lock_file: outputs/experiments/mm_health/scientific/locks/{regime}/test.yaml
+    data_lock_file: outputs/experiments/mm_health/scientific/locks/{regime}/all_data.yaml
+    capacity_match: true
+    single_seed: 42
+    protocol:
+      initial_seeds:
+      - 7
+      - 13
+      - 42
+      - 44
+      - 46
+      confirmatory_seeds:
+      - 101
+      - 211
+      - 307
+      - 401
+      - 503
+      primary_controls: *id001
+      test_exposure:
+        prior_test_exposure: true
+        description: Historical official test results were inspected during method
+          development; these revised runs are not an untouched test-set confirmation.
+      independent_confirmatory_set:
+        available: false
+        manifest: null
+        sha256: null
+    reporting:
+      dataset: mm_health
+      classes: 2
+      ood_splits:
+      - test
+      generator_splits: {}
+      matched_seed: 42
+      high_confidence_threshold: 0.9
+      required_interventions: *id002
+      required_solver_steps:
+      - 0
+      - 5
+      - 10
+      - 20
+      - 30
+      - 50
+      - 100
+      required_families:
+      - main
+      - mechanism
+      - frozen
+      - alternative
+      - interventions
+      - solver
+      - sensitivity
+      - robustness
+      - statistics
+      - confirmatory
+    regimes:
+      fine_tuned:
+        model_overrides:
+          freeze_text: false
+          freeze_vision: false
+      frozen:
+        model_overrides:
+          freeze_text: true
+          freeze_vision: true
+      alternative:
+        model_overrides:
+          freeze_text: false
+          freeze_vision: false
+          text_id: microsoft/deberta-v3-small
+          text_revision: a36c739020e01763fe789b4b85e2df55d6180012
+          vision_id: google/siglip-base-patch16-224
+          vision_revision: 7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed
+    families:
+      main:
+        enabled: true
+        regime: fine_tuned
+        variants:
+        - full
+        - text_only
+        - image_only
+        - late_fusion
+        - concat_mlp
+        - cross_attention
+        - capacity_matched_mlp
+        - symmetric
         - static
         - conditional_gating
-      variants:
-        full: {}
-        static:
-          model.geometry_mode: static
-        conditional_gating:
-          model.geometry_mode: conditional_gating
-        concat_mlp:
-          model.fusion_mode: concat_mlp
-        cross_attention:
-          model.fusion_mode: cross_attention
-        capacity_mlp:
-          model.fusion_mode: concat_mlp
-          model.fusion_hidden_dim: 160
-      analysis_enabled: false
-      analysis_output_dir: outputs/analysis/mm_health/reliability/frozen
-    alternative:
-      enabled: false
-      suite_dir: outputs/experiments/mm_health/reliability/alternative
-      preset: custom
-      base_overrides:
-        model.text_id: microsoft/deberta-v3-small
-        model.text_revision: a36c739020e01763fe789b4b85e2df55d6180012
-        model.vision_id: google/siglip-base-patch16-224
-        model.vision_revision: 7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed
-        evaluation.research.statistics.primary_controls: *id001
-      variants:
-        full: {}
-        static:
-          model.geometry_mode: static
-        conditional_gating:
-          model.geometry_mode: conditional_gating
-        concat_mlp:
-          model.fusion_mode: concat_mlp
-        capacity_mlp:
-          model.fusion_mode: concat_mlp
-          model.fusion_hidden_dim: 160
-      analysis_enabled: false
-      analysis_output_dir: outputs/analysis/mm_health/reliability/alternative
-    sensitivity:
-      preset: sensitivity
-      sensitivity_grid:
-        model.metric_rank:
-        - 8
-        - 16
-        - 32
-        model.subprototypes_per_class:
-        - 2
-        - 3
-        - 5
-        geometry.prototype_softmin_temperature:
-        - 0.07
-        - 0.15
-        - 0.3
-        geometry.reliability.rho_max:
-        - 0.2
-        - 0.45
-        - 0.8
-        geometry.reliability.beta_min:
-        - 0.0
-        - 0.1
-        - 0.3
-        - 0.6
-        geometry.reliability.preservation_gamma:
-        - 0.0
-        - 0.3
-        - 0.6
-        - 1.2
-        geometry.reliability.lambda_min:
-        - 0.25
-        - 0.5
-        - 1.0
-        - 2.0
-        geometry.reliability.proximal_alpha:
-        - 0.0
-        - 1.0
-        - 2.0
-        - 4.0
-        geometry.drift_budget_fraction:
-        - 0.15
-        - 0.3
-        - 0.45
-        geometry.margin_stability_threshold:
-        - 0.06
-        - 0.12
-        - 0.24
-        geometry.relational_scale:
-        - 0.05
-        - 0.1
-        - 0.2
-        geometry.relation_regularizer:
-        - 0.0
-        - 0.02
-        - 0.05
-        geometry.reliability.temperature_text:
-        - 0.5
-        - 1.0
-        - 2.0
-        geometry.reliability.temperature_vision:
-        - 0.5
-        - 1.0
-        - 2.0
-      sensitivity_interactions:
-      - - geometry.reliability.rho_max
-        - geometry.reliability.beta_min
-      - - model.metric_rank
-        - model.subprototypes_per_class
-      - - geometry.relational_scale
-        - geometry.reliability.lambda_min
-      enabled: false
-      suite_dir: outputs/experiments/mm_health/reliability/sensitivity
-      base_overrides:
-        evaluation.research.robustness.enabled: false
-        evaluation.research.statistics.enabled: false
-      analysis_enabled: false
-      analysis_output_dir: outputs/analysis/mm_health/reliability/sensitivity
+        - displacement_matched_gating
+        - independent
+        - reliability_independent
+        - text_to_vision
+        - image_to_text
+        - reliability_one_way
+        - no_preservation
+        - legacy_preservation
+        - no_relation
+        - no_reliability
+        - symmetric_trust
+        - fixed_proximal
+        - fixed_preservation
+        - unweighted_alignment
+        - no_alignment
+      mechanism:
+        enabled: false
+        regime: fine_tuned
+        variants:
+        - full
+        - text_only
+        - image_only
+        - late_fusion
+        - concat_mlp
+        - cross_attention
+        - capacity_matched_mlp
+        - symmetric
+        - static
+        - conditional_gating
+        - displacement_matched_gating
+        - independent
+        - reliability_independent
+        - text_to_vision
+        - image_to_text
+        - reliability_one_way
+        - no_preservation
+        - legacy_preservation
+        - no_relation
+        - no_reliability
+        - symmetric_trust
+        - fixed_proximal
+        - fixed_preservation
+        - unweighted_alignment
+        - no_alignment
+      frozen:
+        enabled: false
+        regime: frozen
+        variants:
+        - full
+        - text_only
+        - image_only
+        - late_fusion
+        - concat_mlp
+        - cross_attention
+        - capacity_matched_mlp
+        - symmetric
+        - static
+        - conditional_gating
+        - displacement_matched_gating
+        - independent
+        - reliability_independent
+        - text_to_vision
+        - image_to_text
+        - reliability_one_way
+        - no_preservation
+        - legacy_preservation
+        - no_relation
+        - no_reliability
+        - symmetric_trust
+        - fixed_proximal
+        - fixed_preservation
+        - unweighted_alignment
+        - no_alignment
+      alternative:
+        enabled: false
+        regime: alternative
+        variants:
+        - full
+        - text_only
+        - image_only
+        - late_fusion
+        - concat_mlp
+        - cross_attention
+        - capacity_matched_mlp
+        - symmetric
+        - static
+        - conditional_gating
+        - displacement_matched_gating
+        - independent
+        - reliability_independent
+        - text_to_vision
+        - image_to_text
+        - reliability_one_way
+        - no_preservation
+        - legacy_preservation
+        - no_relation
+        - no_reliability
+        - symmetric_trust
+        - fixed_proximal
+        - fixed_preservation
+        - unweighted_alignment
+        - no_alignment
+      interventions:
+        enabled: true
+        regime: fine_tuned
+        variants:
+        - full
+        evaluation_subdir: evaluation_interventions
+      solver:
+        enabled: true
+        regime: fine_tuned
+        variants:
+        - full
+        evaluation_subdir: evaluation_solver
+      sensitivity:
+        enabled: false
+        regime: fine_tuned
+        variants:
+        - full
+        - text_only
+        - image_only
+        - late_fusion
+        - concat_mlp
+        - cross_attention
+        - capacity_matched_mlp
+        - symmetric
+        - static
+        - conditional_gating
+        - displacement_matched_gating
+        - independent
+        - reliability_independent
+        - text_to_vision
+        - image_to_text
+        - reliability_one_way
+        - no_preservation
+        - legacy_preservation
+        - no_relation
+        - no_reliability
+        - symmetric_trust
+        - fixed_proximal
+        - fixed_preservation
+        - unweighted_alignment
+        - no_alignment
+      robustness:
+        enabled: true
+        regime: fine_tuned
+        variants:
+        - full
+        - static
+        - conditional_gating
+        - displacement_matched_gating
+        - independent
+        - reliability_independent
+        - reliability_one_way
+        - no_relation
+        seeds:
+        - 42
+        evaluation_subdir: evaluation_robustness
+      statistics:
+        enabled: true
+        regime: fine_tuned
+        variants:
+        - full
+        - text_only
+        - image_only
+        - late_fusion
+        - concat_mlp
+        - cross_attention
+        - capacity_matched_mlp
+        - symmetric
+        - static
+        - conditional_gating
+        - displacement_matched_gating
+        - independent
+        - reliability_independent
+        - text_to_vision
+        - image_to_text
+        - reliability_one_way
+        - no_preservation
+        - legacy_preservation
+        - no_relation
+        - no_reliability
+        - symmetric_trust
+        - fixed_proximal
+        - fixed_preservation
+        - unweighted_alignment
+        - no_alignment
+      confirmatory:
+        enabled: false
+        regime: fine_tuned
+        variants:
+        - full
+        - concat_mlp
+        - cross_attention
+        - capacity_matched_mlp
+        - static
+        - displacement_matched_gating
+        - independent
+        - reliability_one_way
+        - no_relation
+    sensitivity_mapping:
+      metric_rank: model.metric_rank
+      prototypes_per_class: model.subprototypes_per_class
+      softmin_temperature: geometry.prototype_softmin_temperature
+      trust_radius: geometry.reliability.rho_max
+      preservation_strength:
+        geometry.preservation_strength: 1
+        geometry.reliability.beta_min: 1
+        geometry.reliability.preservation_gamma: 2
+      proximal_strength:
+        geometry.proximal_strength: 1
+        geometry.reliability.lambda_min: 1
+        geometry.reliability.proximal_alpha: 2
+      margin_tolerance: geometry.drift_budget_fraction
+      stability_threshold: geometry.margin_stability_threshold
+      relation_scale: geometry.relational_scale
+      relation_regularizer: geometry.relation_regularizer
+      reliability_strength: geometry.reliability.strength
+    sensitivity_grid:
+      metric_rank:
+      - 8
+      - 16
+      - 32
+      prototypes_per_class:
+      - 2
+      - 3
+      - 5
+      softmin_temperature:
+      - 0.07
+      - 0.15
+      - 0.3
+      trust_radius:
+      - 0.2
+      - 0.45
+      - 0.8
+      preservation_strength:
+      - 0.0
+      - 0.1
+      - 0.3
+      - 0.6
+      proximal_strength:
+      - 0.25
+      - 0.5
+      - 1.0
+      - 2.0
+      margin_tolerance:
+      - 0.03
+      - 0.06
+      - 0.12
+      stability_threshold:
+      - 0.06
+      - 0.12
+      - 0.24
+      relation_scale:
+      - 0.0
+      - 0.05
+      - 0.1
+      - 0.2
+      relation_regularizer:
+      - 0.0
+      - 0.02
+      - 0.05
+      reliability_strength:
+      - 0.0
+      - 0.25
+      - 0.5
+      - 1.0
+    design_file: outputs/experiments/mm_health/scientific/scientific_design.yaml
+
+prediction_comparison:
+  left:
+  - outputs/experiments/mm_health/scientific/fine_tuned/main/runs/full__seed_42/evaluation/predictions_test.csv
+  right:
+  - outputs/experiments/mm_health/scientific/fine_tuned/main/runs/static__seed_42/evaluation/predictions_test.csv
+  output_dir: outputs/experiments/mm_health/scientific/prediction_comparisons/full_static_seed42
+  group_map: null
+  group_column: group_pair_sha256
+  iterations: 2000
+  rng_seed: 2026
+  independent_groups: false

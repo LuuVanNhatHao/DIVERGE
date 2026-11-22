@@ -1,0 +1,17 @@
+{
+  "problems": [
+    "transformers: installed 4.48.3, requires <5,>=4.49",
+    "gdown: missing (requires <6,>=5)"
+  ],
+  "hardware": {
+    "device": "cpu",
+    "cuda_available": false,
+    "torch_cuda": null,
+    "cuda_probe": "not_run",
+    "capability": null,
+    "compiled_arches": [],
+    "peak_allocated_bytes": null,
+    "encoder_precision": "fp32",
+    "geometry_precision": "fp32"
+  }
+}

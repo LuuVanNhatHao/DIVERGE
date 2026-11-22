@@ -25,6 +25,22 @@ RECEIPT = 'checkpoint_retention.json'
 CHECKPOINTS = ('best.pt', 'last.pt')
 
 
+def retains_scientific_checkpoints(cfg):
+    """The scientific policy wins over any older controller cleanup flag."""
+    training = cfg.get('training', {}).get('checkpoint', {})
+    experiments = cfg.get('experiments', {})
+    if not isinstance(training, dict) or not isinstance(experiments, dict):
+        raise ValueError('Checkpoint retention settings must be mappings')
+    policy = experiments.get('retention', {})
+    if not isinstance(policy, dict):
+        raise ValueError('experiments.retention must be a mapping')
+    choices = ((training, 'retain_for_science'), (policy, 'retain_best'))
+    for section, field in choices:
+        if field in section and type(section[field]) is not bool:
+            raise ValueError(f'Checkpoint retention {field} must be boolean')
+    return any(section.get(field, False) for section, field in choices)
+
+
 def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
                                      allow_nan=False).encode('utf8')).hexdigest()
@@ -102,12 +118,67 @@ def _required_paths(cfg):
         paths.append(subdir/'inference_profile.yaml')
     if cfg['logging']['save_history_csv']:
         paths.append(Path('train_history.csv'))
-    from ..engine.research_settings import ARTIFACTS,research_settings
+    if cfg['training'].get('verify_frozen_encoders',False):
+        paths.append(Path('parameter_audit.yaml'))
+    for field, suffix in (('history_file', '.json'), ('validation_predictions_file', '.csv')):
+        value=cfg['training'].get(field)
+        if value is None:
+            continue  # Historical configurations never promised these artifacts.
+        if (not isinstance(value,str) or not value or Path(value).name!=value
+                or any(char in value for char in ('/','\\',':')) or Path(value).suffix.lower()!=suffix):
+            raise ValueError(f'training.{field} must name a confined {suffix} file')
+        paths.append(Path(value))
+        if field=='validation_predictions_file':
+            paths.append(Path(value).with_suffix('.manifest.yaml'))
+    from ..engine.research_settings import artifact_names,research_settings
     settings=research_settings(cfg)
     if settings is not None:
         root=subdir/settings['output_subdir']
-        paths.extend(root/name for name in (*ARTIFACTS,'research_manifest.yaml'))
+        paths.extend(root/name for name in (*artifact_names(settings),'research_manifest.yaml'))
     return paths
+
+
+def _validate_validation_evidence(run,cfg,identity):
+    """Bind optional newly retained evidence to the selected validation epoch."""
+    history_name=cfg['training'].get('history_file')
+    if history_name is not None:
+        document=json.loads(_file(run,history_name).read_text(encoding='utf8'))
+        history=document.get('history') if isinstance(document,dict) else None
+        expected={'format_version':1,'run_id':cfg['project']['run_name'],
+                  'dataset':cfg['data']['dataset'],'seed':cfg['project']['seed']}
+        if (not isinstance(history,list) or not history
+                or any(document.get(key)!=value for key,value in expected.items())
+                or [row.get('epoch') for row in history]!=list(range(1,len(history)+1))):
+            raise ValueError('Retained training history is malformed or belongs to another run')
+        best_epoch=int(identity['checkpoint_best_epoch'])
+        if not 1<=best_epoch<=len(history):
+            raise ValueError('Selected validation epoch is absent from retained history')
+        score=history[best_epoch-1].get(identity['selection_metric'])
+        if score is None or not math.isclose(float(score),float(identity['selection_score']),rel_tol=1e-10,abs_tol=1e-12):
+            raise ValueError('Retained training history differs from the selected validation score')
+    predictions_name=cfg['training'].get('validation_predictions_file')
+    if predictions_name is None:
+        return
+    predictions=_file(run,predictions_name)
+    manifest_path=Path(predictions_name).with_suffix('.manifest.yaml')
+    manifest=yaml.safe_load(_file(run,manifest_path).read_text(encoding='utf8'))
+    expected={'format_version':1,'status':'complete','split':'validation','threshold_source':'validation',
+              'run_id':cfg['project']['run_name'],'dataset':cfg['data']['dataset'],'seed':cfg['project']['seed'],
+              'checkpoint_epoch':identity['checkpoint_best_epoch'],'selection_metric':identity['selection_metric'],
+              'selection_score':identity['selection_score'],'predictions_file':predictions.name}
+    if not isinstance(manifest,dict) or any(manifest.get(key)!=value for key,value in expected.items()):
+        raise ValueError('Retained validation manifest differs from the selected checkpoint/run')
+    best_sha=_hash(_file(run,'best.pt'),cfg,checkpoint=True)['sha256']
+    if manifest.get('checkpoint_sha256')!=best_sha or manifest.get('predictions_sha256')!=_hash(predictions,cfg)['sha256']:
+        raise ValueError('Retained validation predictions/checkpoint checksums differ')
+    records=_csv(predictions)
+    if len(records)!=manifest.get('samples') or len({row.get('id') for row in records})!=len(records):
+        raise ValueError('Retained validation predictions have missing or repeated sample identities')
+    for row in records:
+        if row.get('checkpoint_sha256')!=best_sha or row.get('split')!='validation':
+            raise ValueError('Retained validation prediction provenance differs from best.pt')
+    if identity['checkpoint_kind']=='best' and manifest.get('selected_threshold')!=identity['threshold']:
+        raise ValueError('Retained validation threshold differs from the best checkpoint')
 
 
 def _actual_test_records(run, cfg, result):
@@ -146,7 +217,10 @@ def _validate_results(run, cfg, result):
         raise ValueError('Evaluation configuration differs from the completed run')
     identity = manifest['identity']
     from ..engine.research_artifacts import verify_research
-    verify_research(destination,cfg,identity,manifest['test_fingerprints'])
+    research_manifest=verify_research(destination,cfg,identity,manifest['test_fingerprints'])
+    if research_manifest is not None:
+        research_root=Path(cfg['evaluation']['output_subdir'])/cfg['evaluation']['research']['output_subdir']
+        paths.extend(research_root/name for name in research_manifest.get('supporting_files',{}))
     selected = 'best.pt' if cfg['evaluation']['test_only_best_checkpoint'] else 'last.pt'
     if (identity.get('checkpoint_kind') != selected[:-3] or identity.get('threshold_source') != 'validation'
             or not math.isfinite(float(identity['threshold'])) or not 0 <= float(identity['threshold']) <= 1):
@@ -156,6 +230,7 @@ def _validate_results(run, cfg, result):
         'geometry_mode': cfg['model']['geometry_mode'], 'fusion_mode': cfg['model'].get('fusion_mode', 'bmrga')}
     if any(identity.get(key) != value for key, value in expected.items()):
         raise ValueError('Completed result identity disagrees with this run')
+    _validate_validation_evidence(run,cfg,identity)
     if cfg['logging']['save_history_csv']:
         history = _csv(run/'train_history.csv')
         if [row.get('epoch') for row in history] != [str(i) for i in range(1, len(history)+1)]:
@@ -297,6 +372,8 @@ def verify_archived_result(run_dir, cfg, result):
 
 def archive_checkpoints(run_dir, cfg, result):
     """Delete only completed run best/last files after durable verified evidence."""
+    if retains_scientific_checkpoints(cfg):
+        raise ValueError('Scientific checkpoint retention prohibits automatic deletion of best.pt and last.pt')
     run = _run_directory(run_dir, cfg)
     prior = verify_archived_result(run, cfg, result)
     if prior and prior['status'] == 'deleted':

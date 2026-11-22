@@ -3,18 +3,28 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from .interventions import MODES
+
 
 ARTIFACTS = ('per_sample_predictions.csv', 'adaptation_effectiveness.csv',
              'modality_diagnostics.csv', 'robustness_summary.csv',
              'geometry_diagnostics.csv', 'solver_sweep.csv', 'profiling.csv')
-INTERVENTIONS = {'base', 'full', 'no_preservation', 'identity_relation',
-                 'text_to_vision', 'image_to_text', 'mean_relation', 'shuffled_relation'}
+SCIENTIFIC_ARTIFACTS = ('intervention_diagnostics.csv', 'adaptation_strata.csv')
+INTERVENTIONS = set(MODES) | {'base', 'no_preservation', 'text_to_vision', 'image_to_text'}
 KINDS = {'text_mask', 'text_truncate', 'image_blur', 'image_noise', 'image_jpeg'}
 
 
 def _boolean(section, key):
     if type(section.get(key)) is not bool:
         raise ValueError(f'Research {key} must be boolean')
+
+
+def artifact_names(settings):
+    """Versioned evidence inventory; historical manifests keep their old schema."""
+    version = settings.get('schema_version', 1)
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError('Research schema_version must be 1 or 2')
+    return ARTIFACTS + (SCIENTIFIC_ARTIFACTS if version == 2 else ())
 
 
 def validate_research_settings(settings):
@@ -26,8 +36,18 @@ def validate_research_settings(settings):
     if not settings['enabled']:
         return
     required = {'enabled', 'output_subdir', 'suite_output_subdir', 'mechanism', 'solver', 'robustness', 'statistics'}
-    if set(settings) != required:
-        raise ValueError(f'Research protocol requires exactly {sorted(required)}')
+    optional = {'schema_version', 'matching', 'strata', 'reporting', 'reference_by_seed'}
+    if not required.issubset(settings) or set(settings) - required - optional:
+        raise ValueError(f'Research protocol requires {sorted(required)} and only known optional settings')
+    artifact_names(settings)
+    for key in ('strata', 'reporting'):
+        if key in settings and not isinstance(settings[key], dict):
+            raise ValueError(f'Research {key} must be a mapping')
+    if 'reference_by_seed' in settings:
+        _boolean(settings, 'reference_by_seed')
+    if 'matching' in settings:
+        from .matching import validate_matching_settings
+        validate_matching_settings(settings['matching'])
     name = settings['output_subdir']
     if not isinstance(name, str) or not name or Path(name).name != name or name in ('.', '..') or '/' in name or '\\' in name:
         raise ValueError('Research output_subdir must be a safe single directory name')
@@ -41,11 +61,13 @@ def validate_research_settings(settings):
         _boolean(section, 'enabled')
     if mechanism['enabled']:
         interventions = mechanism['interventions']
-        if (not isinstance(interventions, list) or not interventions or len(set(interventions)) != len(interventions)
-                or set(interventions)-INTERVENTIONS or not {'base', 'full'}.issubset(interventions)):
-            raise ValueError('Mechanism interventions require unique known names including base and full')
-        if mechanism['relation_reference_split'] not in ('train', 'validation'):
-            raise ValueError('Mean relation may only be estimated on train or validation')
+        if (not isinstance(interventions, list) or not interventions
+                or any(not isinstance(name, str) for name in interventions)
+                or len(set(interventions)) != len(interventions) or set(interventions)-INTERVENTIONS
+                or 'full' not in interventions or not {'base', 'disable_adaptation'}.intersection(interventions)):
+            raise ValueError('Mechanism interventions require unique known names including full and disable_adaptation (or legacy base)')
+        if mechanism['relation_reference_split'] != 'validation':
+            raise ValueError('Mean relation must be estimated on validation only')
         limit = mechanism['reference_sample_limit']
         if limit is not None and (type(limit) is not int or limit < 1):
             raise ValueError('Reference sample limit must be null or a positive integer')

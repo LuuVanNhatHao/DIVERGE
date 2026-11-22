@@ -1,0 +1,120 @@
+test_all_canonical_interventions_and_solver_evidence_share_one_checkpoint (test_scientific_research.ScientificResearchTests) ... ok
+test_threshold_uses_serialized_probability_without_float32_threshold_rounding (test_scientific_research.ScientificResearchTests) ... ok
+test_actual_ood_matching_mismatch_is_reported_without_adjustment (test_scientific_tables.ScientificTableTests) ... Write scientific T1: complete; rows=5
+Write scientific T2: complete; rows=18
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: complete; rows=18
+Write scientific T5: complete; rows=18
+Write scientific T6: complete; rows=24
+Write scientific T7: complete; rows=30
+Write scientific T8: complete; rows=4
+Write scientific S1: partial_or_unexecuted; rows=2
+Write scientific S2: complete; rows=12
+Write scientific S3: complete; rows=1
+Write scientific S4: complete; rows=24
+ok
+test_all_twelve_artifacts_have_real_fields_and_correct_destination (test_scientific_tables.ScientificTableTests) ... Write scientific T1: complete; rows=5
+Write scientific T2: complete; rows=12
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: complete; rows=12
+Write scientific T5: complete; rows=12
+Write scientific T6: complete; rows=18
+Write scientific T7: complete; rows=24
+Write scientific T8: complete; rows=3
+Write scientific S1: partial_or_unexecuted; rows=2
+Write scientific S2: complete; rows=12
+Write scientific S3: complete; rows=1
+Write scientific S4: complete; rows=18
+ok
+test_family_collector_reads_actual_csvs_and_deduplicates_post_full (test_scientific_tables.ScientificTableTests) ... Write scientific T1: complete; rows=5
+Write scientific T2: complete; rows=6
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: complete; rows=6
+Write scientific T5: complete; rows=6
+Write scientific T6: complete; rows=6
+Write scientific T7: complete; rows=12
+Write scientific T8: complete; rows=1
+Write scientific S1: partial_or_unexecuted; rows=1
+Write scientific S2: partial_or_unexecuted; rows=1
+Write scientific S3: partial_or_unexecuted; rows=1
+Write scientific S4: complete; rows=6
+ok
+test_interventions_cannot_change_threshold_or_checkpoint (test_scientific_tables.ScientificTableTests) ... ok
+test_scenario_numbers_are_rejected (test_scientific_tables.ScientificTableTests) ... ok
+test_shared_unimodal_reference_loader_uses_requested_seed (test_scientific_tables.ScientificTableTests) ... ok
+test_summary_cannot_disagree_with_actual_predictions (test_scientific_tables.ScientificTableTests) ... ok
+test_unexecuted_families_and_conditions_are_not_zero_scores (test_scientific_tables.ScientificTableTests) ... Write scientific T1: complete; rows=5
+Write scientific T2: complete; rows=12
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: complete; rows=12
+Write scientific T5: complete; rows=12
+Write scientific T6: complete; rows=18
+Write scientific T7: partial_or_unexecuted; rows=24
+Write scientific T8: complete; rows=3
+Write scientific S1: partial_or_unexecuted; rows=2
+Write scientific S2: complete; rows=12
+Write scientific S3: complete; rows=1
+Write scientific S4: complete; rows=18
+Write scientific T1: partial_or_unexecuted; rows=5
+Write scientific T2: partial_or_unexecuted; rows=5
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=5
+Write scientific T5: partial_or_unexecuted; rows=5
+Write scientific T6: partial_or_unexecuted; rows=5
+Write scientific T7: partial_or_unexecuted; rows=5
+Write scientific T8: partial_or_unexecuted; rows=5
+Write scientific S1: partial_or_unexecuted; rows=5
+Write scientific S2: partial_or_unexecuted; rows=5
+Write scientific S3: partial_or_unexecuted; rows=5
+Write scientific S4: partial_or_unexecuted; rows=5
+ok
+test_all_twelve_tables_report_unexecuted_evidence_without_fabricated_scores (test_adaptation_metrics.AdaptationMetricTests) ... Write scientific T1: partial_or_unexecuted; rows=1
+Write scientific T2: partial_or_unexecuted; rows=1
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=1
+Write scientific T5: partial_or_unexecuted; rows=1
+Write scientific T6: partial_or_unexecuted; rows=1
+Write scientific T7: partial_or_unexecuted; rows=1
+Write scientific T8: partial_or_unexecuted; rows=1
+Write scientific S1: partial_or_unexecuted; rows=1
+Write scientific S2: partial_or_unexecuted; rows=1
+Write scientific S3: partial_or_unexecuted; rows=1
+Write scientific S4: partial_or_unexecuted; rows=1
+ok
+test_four_boolean_cells_partition_support_and_accuracy_change (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_generator_metrics_are_equal_split_means_at_matched_seed (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_locked_threshold_transitions_are_not_argmax_flips (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_measured_table7_difference_is_relative_to_same_checkpoint_full (test_adaptation_metrics.AdaptationMetricTests) ... Write scientific T1: partial_or_unexecuted; rows=1
+Write scientific T2: complete; rows=5
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: complete; rows=5
+Write scientific T5: complete; rows=5
+Write scientific T6: complete; rows=5
+Write scientific T7: complete; rows=10
+Write scientific T8: complete; rows=1
+Write scientific S1: partial_or_unexecuted; rows=1
+Write scientific S2: partial_or_unexecuted; rows=1
+Write scientific S3: partial_or_unexecuted; rows=1
+Write scientific S4: complete; rows=5
+ok
+test_missing_geometry_is_explicit_and_observed_diagnostics_are_retained (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_probability_vectors_and_saved_decisions_are_validated (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_reporting_rejects_scenarios_and_foreign_design_overwrite (test_adaptation_metrics.AdaptationMetricTests) ... Write scientific T1: partial_or_unexecuted; rows=1
+Write scientific T2: partial_or_unexecuted; rows=1
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=1
+Write scientific T5: partial_or_unexecuted; rows=1
+Write scientific T6: partial_or_unexecuted; rows=1
+Write scientific T7: partial_or_unexecuted; rows=1
+Write scientific T8: partial_or_unexecuted; rows=1
+Write scientific S1: partial_or_unexecuted; rows=1
+Write scientific S2: partial_or_unexecuted; rows=1
+Write scientific S3: partial_or_unexecuted; rows=1
+Write scientific S4: partial_or_unexecuted; rows=1
+ok
+test_stratification_never_mixes_runs_and_uses_declared_split_metadata (test_adaptation_metrics.AdaptationMetricTests) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 35.198s
+
+OK

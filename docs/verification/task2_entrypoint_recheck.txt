@@ -1,0 +1,8 @@
+test_audit_options_and_paths_come_from_yaml (test_yaml_entrypoints.YamlEntrypointTests) ... ok
+test_every_public_script_rejects_extra_arguments_before_work (test_yaml_entrypoints.YamlEntrypointTests) ... ok
+test_scientific_controller_uses_the_same_single_yaml_front_door (test_yaml_entrypoints.YamlEntrypointTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 13.687s
+
+OK

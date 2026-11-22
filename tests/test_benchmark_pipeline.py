@@ -31,6 +31,24 @@ class BenchmarkPipelineTests(unittest.TestCase):
 
     def config(self,dataset='mirage_news'):
         cfg=read_config('config/'+dataset+'.yaml')
+        # These tests exercise the historical generic controller; the new
+        # scientific dispatcher has its own data-free orchestration suite.
+        scientific=cfg['experiments'].pop('scientific')
+        cfg['experiments'].pop('retention',None)
+        cfg['training']['checkpoint'].pop('retain_for_science',None)
+        cfg['experiments']['cleanup_checkpoints']=True
+        for key in ('history_file','validation_predictions_file','verify_frozen_encoders','displacement_matching'):
+            cfg['training'].pop(key,None)
+        cfg['experiments']['studies']={}
+        for name in ('frozen','alternative'):
+            cfg['experiments']['studies'][name]={'enabled':False,'analysis_enabled':False,
+                'suite_dir':str(self.root/name),'analysis_output_dir':str(self.root/(name+'-analysis')),
+                'preset':'custom','variants':{'full':{},'static':{'model.geometry_mode':'static'}},
+                'base_overrides':{'model.'+key:value for key,value in scientific['regimes'][name]['model_overrides'].items()}}
+        cfg['experiments']['studies']['sensitivity']={'enabled':False,'analysis_enabled':False,
+            'suite_dir':str(self.root/'sensitivity'),'analysis_output_dir':str(self.root/'sensitivity-analysis'),
+            'preset':'sensitivity','base_overrides':{},'sensitivity_grid':{'model.metric_rank':[8,16]},
+            'sensitivity_interactions':[]}
         cfg['experiments'].update(action='configure',suite_dir=str(self.root/'suite'))
         cfg['experiments']['research']['robustness']['reference_suite']=str(self.root/'suite')
         cfg['experiments']['analysis']['output_dir']=str(self.root/'analysis')
@@ -44,10 +62,10 @@ class BenchmarkPipelineTests(unittest.TestCase):
         for cfg in (left,right):
             exp=cfg['experiments']
             self.assertEqual(exp['seeds'],[7,13,42,44,46])
-            self.assertEqual(sum(5 if name in exp['multiseed_variants'] else 1 for name in exp['variants']),42)
-            self.assertTrue(exp['cleanup_checkpoints']);self.assertFalse(cfg['logging']['save_history_csv'])
-            self.assertEqual(set(exp['studies']),{'frozen','alternative','sensitivity'})
-            self.assertTrue(all(not s['enabled'] for s in exp['studies'].values()))
+            self.assertEqual(sum(5 if name in exp['multiseed_variants'] else 1 for name in exp['variants']),125)
+            self.assertFalse(exp['cleanup_checkpoints']);self.assertFalse(cfg['logging']['save_history_csv'])
+            self.assertEqual(set(exp['scientific']['regimes']),{'fine_tuned','frozen','alternative'})
+            self.assertEqual(exp['scientific']['protocol']['confirmatory_seeds'],[101,211,307,401,503])
         self.assertFalse(list((ROOT/'config').glob('*_v2.yaml')))
 
     def test_public_run_materializes_protocol_without_recursive_experiment_configs(self):
@@ -56,7 +74,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
              contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
             runpy.run_path(str(ROOT/'scripts/run.py'),run_name='__main__')
         _,plan=load_plan(self.root/'suite')
-        self.assertEqual(len(plan['runs']),42)
+        self.assertEqual(len(plan['runs']),125)
         for entry in plan['runs']:
             generated=read_config(str(self.root/'suite'/entry['config']))
             self.assertNotIn('experiments',generated)

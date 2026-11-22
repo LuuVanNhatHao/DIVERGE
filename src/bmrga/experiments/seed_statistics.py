@@ -141,7 +141,7 @@ def seed_contrasts(summary_rows, settings):
                 paired = sorted(left.keys() & right.keys())
                 differences = [left[seed]-right[seed] for seed in paired]
                 delta, sd = _mean_sd(differences)
-                lo = hi = pvalue = tvalue = None
+                lo = hi = pvalue = tvalue = effect_size = None
                 status = 'insufficient_paired_seeds'
                 if len(paired) > 1:
                     if sd == 0:
@@ -152,6 +152,7 @@ def seed_contrasts(summary_rows, settings):
                         half = float(student_t.ppf((1+confidence)/2, len(paired)-1))*standard_error
                         lo, hi = delta-half, delta+half
                         tvalue = delta/standard_error
+                        effect_size = delta/sd
                         pvalue = float(2*student_t.sf(abs(tvalue), len(paired)-1))
                         status = 'measured_exploratory'
                 lm, ls = _mean_sd(list(left.values())); rm, rs = _mean_sd(list(right.values()))
@@ -162,7 +163,8 @@ def seed_contrasts(summary_rows, settings):
                     'paired_seed_ids': json.dumps(paired), 'reference_mean': lm, 'reference_sample_sd': ls,
                     'control_mean': rm, 'control_sample_sd': rs, 'delta_reference_minus_control': delta,
                     'delta_sample_sd': sd, 'ci_lower': lo, 'ci_upper': hi, 'confidence': confidence,
-                    't_statistic': tvalue, 'p_paired_t': pvalue, 'p_holm': None,
+                    't_statistic': tvalue, 'effect_size_dz': effect_size,
+                    'p_paired_t': pvalue, 'p_holm': None,
                     'reference_wins': sum(value > 0 for value in differences),
                     'ties': sum(value == 0 for value in differences), 'primary_family': primary,
                     'holm_family_size': len(controls) if primary else 0,

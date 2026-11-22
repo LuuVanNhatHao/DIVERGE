@@ -21,7 +21,7 @@ def configure_experiments(config_path, *, verify_function=None,settings_override
     fields = {'action', 'base_config', 'suite_dir', 'preset', 'seeds', 'single_seed',
               'multiseed_variants', 'cleanup_checkpoints', 'continue_on_error',
               'restart_incomplete_after_code_update'}
-    optional = {'variants', 'sensitivity_grid', 'sensitivity_interactions','base_overrides'}
+    optional = {'variants', 'sensitivity_grid', 'sensitivity_interactions','base_overrides','variant_seeds'}
     if not isinstance(settings, dict) or not fields.issubset(settings) or set(settings)-fields-optional:
         raise ValueError('Experiment YAML must declare required fields: '+', '.join(sorted(fields)))
     if settings['action'] not in ('configure', 'execute', 'summarize'):
@@ -38,7 +38,8 @@ def configure_experiments(config_path, *, verify_function=None,settings_override
                       'sensitivity_interactions': settings.get('sensitivity_interactions')}
     choices = variants(base, settings['preset'], **design_options)
     selection = variant_seed_selection([name for name, _ in choices], settings['seeds'],
-                                       settings['single_seed'], settings['multiseed_variants'])
+                                       settings['single_seed'], settings['multiseed_variants'],
+                                       variant_seeds=settings.get('variant_seeds'))
     root = path_of(str(settings['suite_dir'])).resolve()
     if settings['action'] == 'summarize':
         return {'settings': settings, 'root': root, 'report': summarize_plan(root)}
@@ -74,6 +75,7 @@ def configure_experiments(config_path, *, verify_function=None,settings_override
     policy_settings = {key: settings[key] for key in
                        ('seeds', 'single_seed', 'multiseed_variants', 'cleanup_checkpoints')}
     policy_settings['save_history_csv'] = base['logging']['save_history_csv']
+    if 'variant_seeds' in settings:policy_settings['variant_seeds']=copy.deepcopy(settings['variant_seeds'])
     with _suite_lock(root):
         # Resolve any interrupted append before loading/validating the effective
         # catalog. Base plan/config bytes and execution ledger identity stay fixed.

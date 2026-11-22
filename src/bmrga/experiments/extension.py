@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 
 import yaml
 
-from .suite import _atomic_json, _digest, _digest_bytes, _now
+from .suite import _atomic_json, _digest, _digest_bytes, _now, stamp_scientific_run
 
 
 def _file(root, relative):
@@ -150,6 +150,7 @@ def recover_pending_extension(root, base):
             raise ValueError('Pending extension configuration checksum changed')
         template = yaml.safe_load(_file(root, templates[entry['variant']]['config']).read_text(encoding='utf8'))
         template['project'].update(seed=entry['seed'], run_name=entry['id'])
+        stamp_scientific_run(template,root,entry['variant'],entry['seed'])
         if yaml.safe_load(encoded) != template:
             raise ValueError('Pending extension changed scientific run settings')
         if path.exists() and path.read_bytes() != encoded:
@@ -208,6 +209,7 @@ def extend_seed_plan(root, plan, selection):
             raise FileExistsError(f'New seed destination exists without an owned append intent: {identity}')
         cfg = yaml.safe_load(_file(root, template['config']).read_text(encoding='utf8'))
         cfg['project'].update(seed=seed, run_name=identity)
+        stamp_scientific_run(cfg,root,variant,seed)
         text = yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True)
         entry['config_sha256'] = _digest_bytes(text.encode('utf8'))
         additions.append(entry); contents[entry['config']] = text

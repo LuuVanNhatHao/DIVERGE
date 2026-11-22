@@ -23,13 +23,13 @@ class ReliabilityConfigTests(unittest.TestCase):
             self.assertEqual(cfg['training']['auxiliary_losses'],{'eta_base':0.,'eta_modality':0.})
             self.assertIsNone(cfg['data']['max_samples_per_split'])
             exp=cfg['experiments']
-            self.assertEqual(sum(len(exp['seeds']) if name in exp['multiseed_variants'] else 1 for name in exp['variants']),42)
-            study=exp['studies']['sensitivity'];grid=study['sensitivity_grid']
-            self.assertFalse({'geometry.trust_radius','geometry.proximal_strength',
-                'geometry.preservation_strength','geometry.margin_tolerance'}.intersection(grid))
-            self.assertIn('geometry.reliability.rho_max',grid)
-            self.assertIn('geometry.drift_budget_fraction',grid)
-            self.assertTrue(variants(cfg,'sensitivity',sensitivity_grid=grid,sensitivity_interactions=study['sensitivity_interactions']))
+            self.assertEqual(sum(len(exp['seeds']) if name in exp['multiseed_variants'] else 1 for name in exp['variants']),125)
+            scientific=exp['scientific'];mapping=scientific['sensitivity_mapping']
+            self.assertEqual(mapping['trust_radius'],'geometry.reliability.rho_max')
+            self.assertEqual(mapping['margin_tolerance'],'geometry.drift_budget_fraction')
+            self.assertEqual(mapping['preservation_strength']['geometry.reliability.preservation_gamma'],2)
+            from bmrga.experiments.scientific import sensitivity_choices
+            self.assertTrue(sensitivity_choices(cfg,scientific))
         for name in ('mirage_news','mm_health'):
             original=read_config('config/archive/'+name+'_symmetric.yaml')
             self.assertNotIn('reliability',original['geometry'])

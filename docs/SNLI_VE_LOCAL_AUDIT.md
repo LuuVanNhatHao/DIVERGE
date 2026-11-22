@@ -1,3 +1,5 @@
+> Current CLI: use one YAML argument. Run `python scripts/audit_snli_ve.py config/snli_ve.yaml`; audit paths/options are in its `audit` section. The multi-argument commands below are historical records. Experiment planning now uses a single controller YAML through `scripts/experiments.py`; see EXPERIMENTS.md.
+
 # Audit SNLI-VE Parquet tại workspace — 19/11/2026
 
 Nguồn kiểm tra: `D:\task-November\data\SNLI-VE`. Đây là release Parquet có ảnh

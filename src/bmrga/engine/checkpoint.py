@@ -7,6 +7,7 @@ from untrusted sources.
 from __future__ import annotations
 
 import copy
+import csv
 import hashlib
 import importlib.metadata
 import json
@@ -23,8 +24,36 @@ import torch
 from ..data.schema import fingerprint
 from ..utils.config import ROOT,available_cpus
 from ..utils.runtime import progress
+from ..utils.io import _atomic_file,_plain,write_csv,dump_yaml
 
 FORMAT_VERSION = 2
+
+
+def selection_rule(early):
+    """Omission preserves the historical min-delta-qualified best checkpoint."""
+    rule=early.get('selection_rule','legacy_min_delta')
+    if rule not in ('legacy_min_delta','strict_best'):
+        raise ValueError('early_stopping.selection_rule must be strict_best or legacy_min_delta')
+    return rule
+
+
+def _strict_history_state(history,early):
+    """Independently reconstruct best selection and the patience anchor."""
+    maximize=early['mode']=='max'
+    initial=-math.inf if maximize else math.inf
+    best=anchor=initial;best_epoch=anchor_epoch=bad=0
+    metric=early['metric']
+    for row in history:
+        value=row.get(metric)
+        if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value):
+            raise ValueError('Strict selection history requires every finite validation metric')
+        if (value>best if maximize else value<best):
+            best=float(value);best_epoch=row['epoch']
+        if (value>anchor+early['min_delta'] if maximize else value<anchor-early['min_delta']):
+            anchor=float(value);anchor_epoch=row['epoch'];bad=0
+        else:bad+=1
+    return {'best_score':best,'best_epoch':best_epoch,'patience_anchor':anchor,
+            'patience_epoch':anchor_epoch,'bad_epochs':bad}
 
 
 def _differences(current, saved, prefix=''):
@@ -67,6 +96,12 @@ def environment_identity(device):
     if device.type=='cuda':
         versions['gpu']=torch.cuda.get_device_name(device)
         versions['capability']=str(torch.cuda.get_device_capability(device))
+    versions['source_sha256']=source_identity()
+    return versions
+
+
+def source_identity():
+    """Identity of executable research code, shared by resume and suite guards."""
     digest=hashlib.sha256()
     files=sorted((ROOT/'src'/'bmrga').rglob('*.py'))+sorted((ROOT/'scripts').glob('*.py'))+[ROOT/'requirements.txt']
     for path in files:
@@ -74,8 +109,7 @@ def environment_identity(device):
         digest.update(len(relative).to_bytes(8,'big')+relative)
         contents=path.read_bytes()
         digest.update(len(contents).to_bytes(8,'big')+contents)
-    versions['source_sha256']=digest.hexdigest()
-    return versions
+    return digest.hexdigest()
 
 
 def dataset_identities(train_loader, validation_loader, cfg):
@@ -146,6 +180,20 @@ def checkpoint_payload(model,optimizer,scheduler,scaler,epoch,state,cfg,history,
              'history':copy.deepcopy(history),'data_fingerprints':copy.deepcopy(data_fingerprints),
              'versions':copy.deepcopy(versions),'loader_seed_policy':'sha256(seed,epoch,role)',
              **capture_rng()}
+    if selection_rule(cfg['training']['early_stopping'])=='strict_best':
+        payload['selection_rule']='strict_best'
+        # Actual training supplies these fields. Serialization-only callers may
+        # omit them; validate_resume still reconstructs the authoritative history.
+        anchor_state=state
+        metric=cfg['training']['early_stopping']['metric']
+        if 'patience_anchor' not in state and history and all(metric in row for row in history):
+            anchor_state=_strict_history_state(history,cfg['training']['early_stopping'])
+        payload['patience_anchor']=float(anchor_state.get('patience_anchor',state['best_score']))
+        payload['patience_epoch']=int(anchor_state.get('patience_epoch',epoch-state['bad_epochs']))
+    calibration=getattr(getattr(model,'geometry',None),'validation_calibration',None)
+    if calibration is not None:
+        if not isinstance(calibration,dict):raise ValueError('Validation calibration evidence must be a mapping')
+        payload['validation_calibration']=copy.deepcopy(calibration)
     if resolved_batching is not None:
         validate_resolved_batching(cfg,resolved_batching)
         payload['resolved_batching']=copy.deepcopy(resolved_batching)
@@ -198,7 +246,16 @@ def validate_resume(checkpoint,cfg,data_fingerprints,total_steps,versions):
         raise ValueError('Best-selection state does not match authoritative history')
     if type(checkpoint['bad_epochs']) is not int or checkpoint['bad_epochs']<0:
         raise ValueError('Invalid early-stopping counter')
-    if checkpoint['bad_epochs']!=epoch-best_epoch:
+    rule=selection_rule(cfg['training']['early_stopping'])
+    if checkpoint.get('selection_rule','legacy_min_delta')!=rule:
+        raise ValueError('Checkpoint selection semantics differ from the saved configuration')
+    if rule=='strict_best':
+        if not {'patience_anchor','patience_epoch'}.issubset(checkpoint):
+            raise ValueError('Strict selection checkpoint lacks its independent patience anchor')
+        expected=_strict_history_state(history,cfg['training']['early_stopping'])
+        if any(checkpoint.get(key)!=value for key,value in expected.items()):
+            raise ValueError('Strict-best/patience state differs from authoritative validation history')
+    elif checkpoint['bad_epochs']!=epoch-best_epoch:
         raise ValueError('Early-stopping counter differs from completed epochs since best selection')
     expected_stop=cfg['training']['early_stopping']['enabled'] and checkpoint['bad_epochs']>=cfg['training']['early_stopping']['patience']
     if checkpoint['early_stopped']!=expected_stop:
@@ -208,3 +265,138 @@ def validate_resume(checkpoint,cfg,data_fingerprints,total_steps,versions):
         raise ValueError('Optimizer update count differs from authoritative history')
     if checkpoint['scheduler'].get('last_epoch')!=steps:
         raise ValueError('Scheduler and optimizer update counters disagree')
+
+def _retained_path(dest,cfg,key,suffix):
+    value=cfg['training'].get(key)
+    if value is None:return None
+    if (not isinstance(value,str) or Path(value).name!=value or not value or
+            any(char in value for char in ('/','\\',':')) or Path(value).suffix.lower()!=suffix):
+        raise ValueError(f'training.{key} must be a confined {suffix} filename')
+    path=dest/value
+    if path.is_symlink():raise ValueError('Retained training evidence cannot be a symlink')
+    return path
+
+
+def _hash_artifact(path,cfg):
+    checksum=hashlib.sha256()
+    with path.open('rb') as handle,progress(None,cfg,total=path.stat().st_size,
+            desc=f'Hash {path.name} for retained evidence',unit='B',unit_scale=True) as bar:
+        for block in iter(lambda:handle.read(cfg['evaluation']['hash_chunk_bytes']),b''):
+            checksum.update(block);bar.update(len(block))
+    return checksum.hexdigest()
+
+
+def _validation_prediction_rows(true,proba,ids,source,cfg,epoch,threshold,score,*,captured=None):
+    """Store the selected validation decisions, never test predictions."""
+    classes=cfg['model']['num_classes'];true=np.asarray(true);proba=np.asarray(proba,dtype=np.float64)
+    if (true.shape!=(len(ids),) or proba.shape!=(len(ids),classes) or not ids or
+            len(set(ids))!=len(ids) or true.dtype.kind not in 'iu' or
+            (true<0).any() or (true>=classes).any() or
+            not np.isfinite(proba).all() or (proba<0).any() or (proba>1).any() or
+            not np.allclose(proba.sum(1),1.,rtol=1e-5,atol=1e-7)):
+        raise ValueError('Retained validation predictions must be nonempty, finite and paired')
+    indexed={str(row['id']):row for row in source}
+    if len(indexed)!=len(source) or set(ids)!=set(indexed):
+        raise ValueError('Validation predictions changed normalized manifest identities')
+    predicted=(proba[:,1]>=threshold).astype(np.int64) if classes==2 else proba.argmax(1)
+    capture=None if captured is None else {row['id']:row for row in captured}
+    if capture is not None and (len(capture)!=len(captured) or set(capture)!=set(ids)):
+        raise ValueError('Captured validation diagnostics changed sample membership')
+    rows=[]
+    for index,sample in enumerate(ids):
+        if int(true[index])!=indexed[sample]['label']:
+            raise ValueError('Validation prediction target differs from normalized source')
+        row={'run_id':cfg['project']['run_name'],'dataset':cfg['data']['dataset'],
+             'data_protocol':cfg['data'].get('split_protocol','official'),'seed':cfg['project']['seed'],
+             'split':'validation','sample_id':sample,'id':sample,'target':int(true[index]),
+             'prediction':int(predicted[index]),'decision_threshold':float(threshold),
+             'threshold':float(threshold),'decision_rule':'binary_threshold' if classes==2 else 'argmax',
+             'threshold_source':'validation','checkpoint_epoch':epoch,'selection_score':float(score),
+             'selection_metric':cfg['training']['early_stopping']['metric'],
+             'group_pair_sha256':fingerprint(indexed[sample]),
+             'label_mapping':json.dumps(dict(enumerate(cfg['data']['labels'])),sort_keys=True)}
+        row.update({f'prob_{label}':float(proba[index,label]) for label in range(classes)})
+        if capture is not None:
+            extra=capture[sample]
+            if (extra.get('target')!=row['target'] or extra.get('group_pair_sha256')!=row['group_pair_sha256'] or
+                    any(extra.get(f'prob_{label}')!=row[f'prob_{label}'] for label in range(classes))):
+                raise ValueError('Captured validation diagnostics differ from selected predictions or source pairs')
+            row.update({key:extra.get(key) for key in ('text_displacement','vision_displacement')})
+        rows.append(row)
+    return rows
+
+
+def _write_training_history(dest,cfg,history):
+    path=_retained_path(dest,cfg,'history_file','.json')
+    if path is None:return
+    if not isinstance(history,list) or not history or [row.get('epoch') for row in history]!=list(range(1,len(history)+1)):
+        raise ValueError('Retained training history requires consecutive completed epochs')
+    if path.exists():
+        previous=json.loads(path.read_text(encoding='utf8'))
+        old=previous.get('history') if isinstance(previous,dict) else None
+        identity={'run_id':cfg['project']['run_name'],'dataset':cfg['data']['dataset'],'seed':cfg['project']['seed'],
+                  'selection_rule':selection_rule(cfg['training']['early_stopping'])}
+        if (not isinstance(old,list) or old!=history[:len(old)] or
+                any(previous.get(key)!=value for key,value in identity.items())):
+            raise ValueError('Retained training history conflicts with the authoritative checkpoint')
+    document={'format_version':1,'run_id':cfg['project']['run_name'],'dataset':cfg['data']['dataset'],
+        'seed':cfg['project']['seed'],'selection_rule':selection_rule(cfg['training']['early_stopping']),
+        'history':history}
+    logging.info('Saving retained training history through epoch %d: %s',len(history),path)
+    with _atomic_file(path) as handle:json.dump(_plain(document),handle,ensure_ascii=False,allow_nan=False,indent=2)
+
+
+def _write_validation_evidence(dest,cfg,best):
+    path=_retained_path(dest,cfg,'validation_predictions_file','.csv')
+    if path is None:return
+    rows=best.get('validation_predictions')
+    if not isinstance(rows,list) or not rows:
+        raise ValueError('Selected checkpoint lacks retained validation predictions; cannot fabricate them')
+    checkpoint=dest/'best.pt'
+    checksum=_hash_artifact(checkpoint,cfg)
+    config_checksum=hashlib.sha256(json.dumps(best['config'],sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')).hexdigest()
+    manifest_path=path.with_suffix('.manifest.yaml')
+    if manifest_path.is_symlink():raise ValueError('Validation evidence manifest cannot be a symlink')
+    if manifest_path.exists():
+        import yaml
+        manifest=yaml.safe_load(manifest_path.read_text(encoding='utf8'))
+        if not isinstance(manifest,dict):raise ValueError('Validation evidence manifest must be a mapping')
+        if manifest.get('checkpoint_sha256')==checksum:
+            expected={'checkpoint_epoch':best['epoch'],'selected_threshold':best['threshold'],
+                'selection_score':best['best_score'],'selection_metric':cfg['training']['early_stopping']['metric'],
+                'run_id':cfg['project']['run_name'],'dataset':cfg['data']['dataset'],'seed':cfg['project']['seed'],
+                'data_fingerprints':best['data_fingerprints'],'threshold_source':'validation',
+                'status':'complete','split':'validation','samples':len(rows),'predictions_file':path.name,
+                'config_sha256':config_checksum,'source_sha256':best['versions'].get('source_sha256'),
+                'decision_rule':'binary_threshold' if cfg['model']['num_classes']==2 else 'argmax',
+                'validation_calibration':best.get('validation_calibration')}
+            if any(manifest.get(key)!=value for key,value in expected.items()):
+                raise ValueError('Retained validation provenance differs from the selected checkpoint')
+            if not path.is_file() or _hash_artifact(path,cfg)!=manifest.get('predictions_sha256'):
+                raise ValueError('Retained validation predictions changed after publication')
+            with path.open(encoding='utf8',newline='') as handle:stored=list(csv.DictReader(handle))
+            expected_rows=[{key:'' if value is None else str(value) for key,value in dict(row,checkpoint_sha256=checksum).items()} for row in rows]
+            if stored!=expected_rows:
+                raise ValueError('Retained validation decisions differ from checkpoint-bound predictions')
+            return
+        if type(manifest.get('checkpoint_epoch')) is not int or manifest['checkpoint_epoch']>=best['epoch']:
+            raise ValueError('Retained validation evidence belongs to an incompatible selected checkpoint')
+        if not path.is_file() or _hash_artifact(path,cfg)!=manifest.get('predictions_sha256'):
+            raise ValueError('Older validation evidence changed; refusing recovery over it')
+        logging.info('Advancing retained validation evidence from epoch %d to %d',manifest['checkpoint_epoch'],best['epoch'])
+    elif path.exists():
+        logging.warning('Recovering incomplete validation evidence from authoritative best.pt')
+    records=[{**row,'checkpoint_sha256':checksum} for row in rows]
+    write_csv(path,progress(records,cfg,desc='Retain best validation predictions',unit='sample'))
+    identity={'format_version':1,'status':'complete','split':'validation',
+        'checkpoint_sha256':checksum,'checkpoint_epoch':best['epoch'],'selected_threshold':best['threshold'],
+        'threshold_source':'validation','selection_metric':cfg['training']['early_stopping']['metric'],
+        'selection_score':best['best_score'],'run_id':cfg['project']['run_name'],
+        'dataset':cfg['data']['dataset'],'seed':cfg['project']['seed'],
+        'decision_rule':'binary_threshold' if cfg['model']['num_classes']==2 else 'argmax',
+        'predictions_file':path.name,'predictions_sha256':_hash_artifact(path,cfg),'samples':len(records),
+        'data_fingerprints':best['data_fingerprints'],'source_sha256':best['versions'].get('source_sha256'),
+        'config_sha256':config_checksum}
+    if 'validation_calibration' in best:identity['validation_calibration']=best['validation_calibration']
+    dump_yaml(manifest_path,identity)
+    logging.info('Retained validation evidence bound to best.pt: %s',path)

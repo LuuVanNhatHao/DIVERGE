@@ -111,6 +111,9 @@ def _preflight(cfg,primary):
 
 def run_benchmark(config_path):
     cfg=read_config(str(config_path)); experiment=cfg.get('experiments')
+    if isinstance(experiment,dict) and 'scientific' in experiment:
+        from .scientific import run_scientific
+        return run_scientific(config_path)
     required={'enabled','action','suite_dir','preset','seeds','single_seed','multiseed_variants',
               'cleanup_checkpoints','continue_on_error','restart_incomplete_after_code_update',
               'variants','studies','research','analysis'}
@@ -147,3 +150,9 @@ def run_benchmark(config_path):
     complete=sum(row['status']=='complete' for row in report['runs'])
     print(f'Benchmark primary results: {complete}/{len(report["runs"])} complete',flush=True)
     return results
+
+
+def run_research_family(config_path, family):
+    """Run one registered scientific family with exactly one dataset YAML."""
+    from .scientific import run_family
+    return run_family(config_path,family)

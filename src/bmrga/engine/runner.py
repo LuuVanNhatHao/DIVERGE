@@ -7,6 +7,7 @@ import inspect
 import itertools
 import logging
 import math
+import json
 from numbers import Real
 from pathlib import Path
 
@@ -27,7 +28,8 @@ from ..utils.io import save_torch,write_csv,dump_yaml
 from .metrics import tune_binary_threshold,report_and_metrics,validate_threshold_settings
 from .checkpoint import (FORMAT_VERSION,validate_resume_config as _validate_resume_config,
     environment_identity,dataset_identities,capture_rng,restore_rng,
-    checkpoint_payload as _checkpoint_payload,validate_resume)
+    checkpoint_payload as _checkpoint_payload,validate_resume,selection_rule,
+    _retained_path,_validation_prediction_rows,_write_training_history,_write_validation_evidence)
 
 
 def _safe_load(path:Path,device=None):
@@ -291,8 +293,15 @@ def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoc
             **_diagnostic_summary(geometry,samples,'train_geom_')}
 
 
-def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None):
+def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None,prediction_records=None):
     model.eval();ys=[];probabilities=[];ids=[];loss_sum=0.;geometry={}
+    if prediction_records is not None:
+        source=getattr(loader.dataset,'rows',None)
+        if not isinstance(prediction_records,list) or prediction_records or not isinstance(source,list):
+            raise ValueError('Validation capture requires an empty output list and normalized source rows')
+        from ..data.schema import fingerprint
+        sources={str(row['id']):row for row in source}
+        if len(sources)!=len(source):raise ValueError('Validation capture source IDs are duplicated')
     with torch.inference_mode(),progress(loader,cfg,desc=name,unit='batch') as bar:
         for original in bar:
             batch=move_batch(original,cfg,device)
@@ -305,7 +314,28 @@ def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None):
             proba=logits.softmax(-1)
             _finite(f'{name} probabilities',proba)
             loss_sum+=float(loss)
-            ys.extend(y.cpu().tolist());probabilities.append(proba.cpu().numpy());ids.extend(batch['id'])
+            targets=y.cpu().tolist();probability_values=proba.cpu().numpy()
+            ys.extend(targets);probabilities.append(probability_values);ids.extend(batch['id'])
+            if prediction_records is not None:
+                displacement={}
+                for label,suffix in (('text','t'),('vision','v')):
+                    adapted,base=out.get('weights_'+suffix),out.get('base_weights_'+suffix)
+                    if adapted is None and base is None:
+                        displacement[label]=[None]*len(targets)
+                    else:
+                        if (not isinstance(adapted,torch.Tensor) or not isinstance(base,torch.Tensor) or
+                                adapted.ndim!=2 or adapted.shape!=base.shape or adapted.shape[0]!=len(targets) or adapted.shape[1]<1):
+                            raise ValueError('Validation displacement capture requires paired [batch,rank] weights')
+                        value=(adapted.float()-base.float()).abs().mean(-1)
+                        _finite('validation '+label+' displacement',value)
+                        displacement[label]=value.cpu().tolist()
+                for index,sample in enumerate(batch['id']):
+                    if sample not in sources:raise ValueError('Validation capture returned an unknown sample ID')
+                    prediction_records.append({'id':sample,'target':int(targets[index]),
+                        'text_displacement':displacement['text'][index],
+                        'vision_displacement':displacement['vision'][index],
+                        'group_pair_sha256':fingerprint(sources[sample]),
+                        **{f'prob_{c}':float(probability_values[index,c]) for c in range(cfg['model']['num_classes'])}})
             values=_diagnostics(out)
             _accumulate_diagnostics(geometry,values,y.numel())
             bar.set_postfix(**_postfix(loss_sum/len(ys),diagnostics=values,learning_rate=learning_rate))
@@ -320,13 +350,28 @@ def _selection_update(early,score,threshold,epoch,state):
     if not math.isfinite(score) or not math.isfinite(threshold) or not 0<=threshold<=1:
         raise FloatingPointError('Validation selection score/threshold must be finite')
     result=dict(state)
+    if early['mode'] not in ('min','max') or type(epoch) is not int or epoch<1:
+        raise ValueError('Validation selection requires min/max mode and a positive epoch')
     delta=early['min_delta']
-    improved=score>state['best_score']+delta if early['mode']=='max' else score<state['best_score']-delta
-    result.update(threshold=float(threshold),improved=improved)
-    if improved:
-        result.update(best_score=float(score),best_threshold=float(threshold),best_epoch=epoch,bad_epochs=0)
+    rule=selection_rule(early)
+    if state.get('selection_rule',rule)!=rule:
+        raise ValueError('Cannot change checkpoint selection semantics during a run')
+    maximize=early['mode']=='max'
+    if rule=='strict_best':
+        improved=score>state['best_score'] if maximize else score<state['best_score']
+        anchor=state.get('patience_anchor',state['best_score'])
+        anchor_epoch=state.get('patience_epoch',state['best_epoch'])
+        patience_improved=score>anchor+delta if maximize else score<anchor-delta
+        result.update(selection_rule=rule,patience_anchor=float(score) if patience_improved else anchor,
+                      patience_epoch=epoch if patience_improved else anchor_epoch,
+                      patience_improved=patience_improved,
+                      bad_epochs=0 if patience_improved else state['bad_epochs']+1)
     else:
-        result['bad_epochs']=state['bad_epochs']+1
+        improved=score>state['best_score']+delta if maximize else score<state['best_score']-delta
+        result['bad_epochs']=0 if improved else state['bad_epochs']+1
+    result.update(threshold=float(threshold),improved=improved,is_best=improved)
+    if improved:
+        result.update(best_score=float(score),best_threshold=float(threshold),best_epoch=epoch)
     result['early_stopped']=bool(early['enabled'] and result['bad_epochs']>=early['patience'])
     return result
 
@@ -344,7 +389,7 @@ def _save_checkpoint(path,payload):
 
 def _recover_best(dest,checkpoint,cfg):
     if not cfg['training']['checkpoint']['save_best']:
-        return
+        return None
     path=dest/'best.pt'
     expected=checkpoint['best_epoch']
     best=_safe_load(path) if path.is_file() else None
@@ -357,10 +402,11 @@ def _recover_best(dest,checkpoint,cfg):
         _validate_resume_config(cfg,best['config'])
         if best.get('data_fingerprints')!=checkpoint['data_fingerprints']:
             raise ValueError('Best checkpoint data identity differs from last checkpoint')
-        return
+        return best
     if expected==checkpoint['epoch']:
         logging.warning('Recovering best checkpoint from committed last.pt at epoch %d',expected)
         _save_checkpoint(path,checkpoint)
+        return checkpoint
     else:
         raise ValueError('Best checkpoint is missing/inconsistent and cannot be reconstructed from last.pt')
 
@@ -369,6 +415,10 @@ def train(cfg:dict):
     validate_training_settings(cfg)
     validate_threshold_settings(cfg['training']['threshold'])
     dest=output_dir(cfg)
+    validation_path=_retained_path(dest,cfg,'validation_predictions_file','.csv')
+    history_path=_retained_path(dest,cfg,'history_file','.json')
+    if validation_path is not None and not cfg['training']['checkpoint']['save_best']:
+        raise ValueError('Retained validation evidence requires best-checkpoint saving')
     resume=cfg['training']['checkpoint']['resume']
     checkpoint=None
     if resume:
@@ -380,7 +430,9 @@ def train(cfg:dict):
         _validate_resume_config(cfg,checkpoint['config'])
     else:
         artifacts=('best.pt','last.pt','train_history.csv','resolved_config.yaml','runtime_config.yaml','data_fingerprints.yaml','environment_versions.yaml')
-        if any((dest/name).exists() for name in artifacts):
+        evidence=[path for path in (validation_path,history_path) if path is not None]
+        if validation_path is not None:evidence.append(validation_path.with_suffix('.manifest.yaml'))
+        if any((dest/name).exists() for name in artifacts) or any(path.exists() for path in evidence):
             raise FileExistsError('Run artifacts already exist; use verified resume or a fresh YAML run_name/output_dir')
     init_runtime(cfg,'TRAIN')
     preflight(cfg)
@@ -402,6 +454,11 @@ def train(cfg:dict):
     train_loader=make_loader(initial_cfg,'train',tokenizer,processor,train=True)
     val_loader=make_loader(initial_cfg,'validation',tokenizer,processor,train=False)
     fingerprints=dataset_identities(train_loader,val_loader,cfg)
+    if cfg['training'].get('data_lock_file'):
+        from ..utils.io import lock_fingerprints
+        from ..utils.config import path_of
+        lock_fingerprints(path_of(cfg['training']['data_lock_file']),fingerprints,
+            cfg['data']['dataset']+':'+cfg['data'].get('split_protocol','official')+':train_validation')
     logging.info('Train samples=%d | validation samples=%d | no test data opened',len(train_loader.dataset),len(val_loader.dataset))
     model=BMRGANet(cfg).to(device)
     runtime_cfg,batch_plan=resolve_training_batches(cfg,model,train_loader,device,checkpoint)
@@ -421,23 +478,31 @@ def train(cfg:dict):
     early=cfg['training']['early_stopping']
     state={'best_score':-math.inf if early['mode']=='max' else math.inf,'best_threshold':.5,
            'best_epoch':0,'bad_epochs':0,'threshold':.5,'optimizer_steps':0,'early_stopped':False}
+    if selection_rule(early)=='strict_best':
+        state.update(selection_rule='strict_best',patience_anchor=state['best_score'],patience_epoch=0)
     history=[];start=0
     if checkpoint is not None:
         validate_resume(checkpoint,cfg,fingerprints,total_steps,versions)
         model.load_state_dict(checkpoint['model'])
+        if 'validation_calibration' in checkpoint:
+            if not hasattr(model,'geometry'):
+                raise ValueError('Calibrated checkpoint requires its configured geometric head')
+            model.geometry.validation_calibration=copy.deepcopy(checkpoint['validation_calibration'])
         optimizer.load_state_dict(checkpoint['optimizer'])
         scheduler.load_state_dict(checkpoint['scheduler'])
         scaler.load_state_dict(checkpoint['scaler'])
         for key in state:
             state[key]=checkpoint[key]
         start=checkpoint['epoch'];history=copy.deepcopy(checkpoint['history'])
-        _recover_best(dest,checkpoint,cfg)
+        selected=_recover_best(dest,checkpoint,cfg)
+        if selected is not None and validation_path is not None:_write_validation_evidence(dest,cfg,selected)
         if not (dest/'resolved_config.yaml').exists():
             dump_yaml(dest/'resolved_config.yaml',checkpoint['config'])
         dump_yaml(dest/'resume_config.yaml',cfg)
         if cfg['logging']['save_history_csv']:
             logging.info('Restoring history CSV from authoritative checkpoint through epoch %d',start)
             write_csv(dest/'train_history.csv',history)
+        _write_training_history(dest,cfg,history)
         restore_rng(checkpoint)  # LAST: reconstruction must not consume the resumed model RNG.
         logging.info('Resumed completed epoch %d | successful optimizer updates=%d',start,state['optimizer_steps'])
     else:
@@ -445,6 +510,11 @@ def train(cfg:dict):
         dump_yaml(dest/'runtime_config.yaml',{'requested':cfg,'resolved_training':runtime_cfg['training'],'batch_plan':batch_plan})
         dump_yaml(dest/'data_fingerprints.yaml',fingerprints)
         dump_yaml(dest/'environment_versions.yaml',versions)
+    parameter_audit=None
+    if cfg['training'].get('verify_frozen_encoders',False):
+        from .parameter_audit import FrozenEncoderAudit
+        parameter_audit=FrozenEncoderAudit(model,cfg,dest/'parameter_audit.yaml')
+        parameter_audit.verify(start)
     if start>=cfg['training']['epochs'] or state['early_stopped']:
         logging.info('Checkpoint already completed or early-stopped; loaded state without executing another epoch')
         return {'completed_epochs':start,'resumed':resume,**state,'history':history}
@@ -454,10 +524,20 @@ def train(cfg:dict):
         if device.type=='cuda':
             torch.cuda.reset_peak_memory_stats(device)
         training=_train_epoch(model,train_loader,runtime_cfg,device,optimizer,scheduler,scaler,weights,epoch+1)
+        if parameter_audit is not None:parameter_audit.verify(epoch+1)
         state['optimizer_steps']+=training['optimizer_steps']
         val_stats={}
         lr=next(group['lr'] for group in optimizer.param_groups if group['params'])
-        true,proba,_,val_loss=_batches(model,val_loader,runtime_cfg,device,f'Epoch {epoch+1} validation',stats=val_stats,learning_rate=lr)
+        if cfg['training'].get('displacement_matching',{}).get('enabled',False):
+            from .calibration import calibrate_validation_displacement
+            calibration_record=calibrate_validation_displacement(model,val_loader,cfg,device,epoch+1)
+            if not isinstance(calibration_record,dict):
+                raise ValueError('Validation displacement calibration must return its provenance mapping')
+            model.geometry.validation_calibration=copy.deepcopy(calibration_record)
+        captured=[] if validation_path is not None else None
+        validation_options={'stats':val_stats,'learning_rate':lr}
+        if captured is not None:validation_options['prediction_records']=captured
+        true,proba,validation_ids,val_loss=_batches(model,val_loader,runtime_cfg,device,f'Epoch {epoch+1} validation',**validation_options)
         if cfg['model']['num_classes']==2:
             threshold,_=tune_binary_threshold(true,proba,cfg['training']['threshold'],
                 progress=lambda sequence,**options:progress(sequence,cfg,**options))
@@ -473,8 +553,17 @@ def train(cfg:dict):
              'epoch_optimizer_steps':training['optimizer_steps'],'optimizer_steps':state['optimizer_steps'],
              'best_score':state['best_score'],'best_epoch':state['best_epoch'],
              'bad_epochs':state['bad_epochs'],'is_best':state['improved'],'learning_rate':lr}
+        if selection_rule(early)=='strict_best':
+            row.update(selection_rule='strict_best',patience_anchor=state['patience_anchor'],
+                       patience_epoch=state['patience_epoch'],patience_improved=state['patience_improved'])
+        calibration=getattr(getattr(model,'geometry',None),'validation_calibration',None)
+        if calibration is not None:
+            row['validation_calibration_sha256']=hashlib.sha256(json.dumps(calibration,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')).hexdigest()
         history=_append_history(history,row)
         payload=_checkpoint_payload(model,optimizer,scheduler,scaler,epoch+1,state,cfg,history,total_steps,fingerprints,versions,resolved_batching=batch_plan)
+        if state['improved'] and validation_path is not None:
+            payload['validation_predictions']=_validation_prediction_rows(true,proba,validation_ids,
+                val_loader.dataset.rows,cfg,epoch+1,threshold,score,captured=captured)
         if device.type=='cuda':
             logging.info('Actual epoch CUDA peak allocated=%.3f GiB | reserved=%.3f GiB',
                 torch.cuda.max_memory_allocated(device)/1024**3,torch.cuda.max_memory_reserved(device)/1024**3)
@@ -484,6 +573,8 @@ def train(cfg:dict):
             _save_checkpoint(dest/'last.pt',payload)
         if state['improved'] and cfg['training']['checkpoint']['save_best']:
             _save_checkpoint(dest/'best.pt',payload)
+            _write_validation_evidence(dest,cfg,payload)
+        _write_training_history(dest,cfg,history)
         if cfg['logging']['save_history_csv']:
             write_csv(dest/'train_history.csv',history)
         logging.info('Epoch %d | train loss %.6f | validation loss %.6f | %s %.6f | threshold %.6f | best epoch %d | updates %d | skipped %d',

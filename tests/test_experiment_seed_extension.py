@@ -42,9 +42,9 @@ class FiveSeedExtensionTests(unittest.TestCase):
         allocation = None
         if selective:
             allocation = variant_seed_selection(
-                [name for name, _ in variants(read_config('config/mirage_news.yaml'), 'main')],
+                [name for name, _ in variants(read_config('config/archive/mirage_news_symmetric.yaml'), 'main')],
                 [42, 123, 2026], 42, self.settings['multiseed_variants'])
-        plan = create_plan('config/mirage_news.yaml', self.suite, variant_seeds=allocation)
+        plan = create_plan('config/archive/mirage_news_symmetric.yaml', self.suite, variant_seeds=allocation)
         return plan, (self.suite/'plan.json').read_bytes(), {
             path.name: path.read_bytes() for path in (self.suite/'configs').glob('*.yaml')}
 
@@ -59,7 +59,7 @@ class FiveSeedExtensionTests(unittest.TestCase):
         _, plan = load_plan(self.suite)
         self.assertEqual(len(plan['runs']), 29)
         self.assertFalse((self.suite/'plan_extension.json').exists())
-        for name, _ in variants(read_config('config/mirage_news.yaml'), 'main'):
+        for name, _ in variants(read_config('config/archive/mirage_news_symmetric.yaml'), 'main'):
             expected = self.settings['seeds'] if name in self.settings['multiseed_variants'] else [42]
             self.assertEqual([r['seed'] for r in plan['runs'] if r['variant'] == name], expected)
         self.assertEqual(result['report']['active_run_count'], 29)

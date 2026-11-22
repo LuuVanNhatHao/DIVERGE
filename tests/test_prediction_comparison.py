@@ -309,15 +309,19 @@ class PredictionComparisonTests(unittest.TestCase):
         right = self.write('right.csv', self.records([0, 1, 0, 1], checkpoint='b'))
         destination = self.folder / 'results'
         namespace = runpy.run_path(str(ROOT / 'scripts' / 'compare_predictions.py'))
+        import yaml
+        config=self.folder/'comparison.yaml'
+        config.write_text(yaml.safe_dump({'prediction_comparison':{'left':[str(left)],'right':[str(right)],
+            'output_dir':str(destination),'group_map':None,'group_column':None,'iterations':100,
+            'rng_seed':2026,'independent_groups':False}}),encoding='utf8')
         with redirect_stdout(io.StringIO()):
-            report = namespace['main'](['--left', str(left), '--right', str(right), '--output', str(destination), '--iterations', '100'])
+            report = namespace['main'](str(config))
         saved = json.loads((destination / 'comparison.json').read_text(encoding='utf8'))
         self.assertEqual(saved['metrics'], report['metrics'])
         self.assertEqual({p.name for p in destination.iterdir()}, {'comparison.json', 'metrics.csv', 'per_split.csv', 'paired_predictions.csv'})
         with self.assertRaises(FileExistsError):
             write_comparison(report, destination)
-        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            namespace['main'](['--left', str(left), '--right', str(right), '--output', str(destination)])
+        with self.assertRaises(FileExistsError):namespace['main'](str(config))
 
 
 if __name__ == '__main__':

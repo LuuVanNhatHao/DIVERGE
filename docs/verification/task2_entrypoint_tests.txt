@@ -1,0 +1,25 @@
+test_audit_options_and_paths_come_from_yaml (test_yaml_entrypoints.YamlEntrypointTests) ... ok
+test_every_public_script_rejects_extra_arguments_before_work (test_yaml_entrypoints.YamlEntrypointTests) ... ok
+test_scientific_controller_uses_the_same_single_yaml_front_door (test_yaml_entrypoints.YamlEntrypointTests) ... ok
+test_cli_writes_fresh_finite_artifacts_and_refuses_overwrite (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_confusion_bootstrap_matches_literal_group_resampling (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_csv_order_and_file_order_do_not_change_pairing_or_fixed_rng (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_exact_mcnemar_uses_discordant_correctness_counts (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_group_map_coverage_and_cross_model_group_agreement (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_hash_coverage_and_hex_format_are_strict_within_and_between_models (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_invalid_bootstrap_bounds_are_rejected_before_loading_files (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_known_single_split_pair_duplicates_are_auto_clustered_and_cannot_be_split (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_mismatched_targets_sample_sets_and_model_seeds_are_refused (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_multi_split_mirage_requires_groups_and_repeated_groups_disable_mcnemar (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_multisplit_singletons_need_explicit_independence_for_mcnemar (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_noninteger_targets_and_nonfinite_or_inconsistent_probabilities_are_refused (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_optional_decision_rule_metadata_matches_class_semantics (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_pair_content_hashes_are_verified_independently_of_group_column (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_perfect_equality_has_exact_zero_interval_and_p_one (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_three_class_macro_f1_keeps_all_configured_classes (test_prediction_comparison.PredictionComparisonTests) ... ok
+test_within_model_mixed_checkpoint_and_duplicate_sample_are_refused (test_prediction_comparison.PredictionComparisonTests) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 6.713s
+
+OK

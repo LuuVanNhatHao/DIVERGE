@@ -96,6 +96,23 @@ def _name(value):
     return str(value).replace('.', 'p').replace('-', 'm')
 
 
+def stamp_scientific_run(cfg, root, variant, seed):
+    """Resolve seed-dependent references for explicitly registered new suites.
+
+    Historical plans never contain this marker and retain their exact bytes.
+    The matched gate consumes the Full run of the same seed and encoder regime.
+    """
+    if not cfg['project'].get('scientific_framework', False):
+        return cfg
+    cfg['project'].update(variant=variant, seed=seed)
+    additional=cfg['project']['confirmatory_seed_roster']
+    cfg['project']['seed_cohort']='confirmatory' if seed in additional else 'initial'
+    matching=cfg['training']['displacement_matching']
+    matching['enabled']=bool(cfg['geometry'].get('calibrate_displacement',False))
+    matching['reference_run']=str(Path(root)/'runs'/f'full__seed_{seed}')
+    return cfg
+
+
 def variants(cfg, preset, *, custom_variants=None, sensitivity_grid=None,
              sensitivity_interactions=None):
     """Return unique scientifically distinct controls, including a full reference.
@@ -221,6 +238,7 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
             for key, value in overrides.items():
                 _set(resolved, key, value)
             resolved['project'].update(seed=seed, output_dir=str(root/'runs'), run_name=identity)
+            stamp_scientific_run(resolved,root,variant,seed)
             relative = f'configs/{identity}.yaml'
             path = root/relative
             encoded = yaml.safe_dump(resolved, sort_keys=False, allow_unicode=True).encode('utf8')
@@ -283,8 +301,9 @@ def load_plan(directory, *, allow_pending_extension=False):
 
 def _evaluation(root, entry, *, save_history_csv=None):
     """Read only complete, attributable results; partial artifacts are never scores."""
-    cfg = read_config(str(root/entry['config']))
     run = Path(entry['run_dir'])
+    if not run.exists() and not run.is_symlink():return None
+    cfg = read_config(str(root/entry['config']))
     dest = run/cfg['evaluation']['output_subdir']
     receipt = run/'checkpoint_retention.json'
     archived = receipt.exists() or receipt.is_symlink()
