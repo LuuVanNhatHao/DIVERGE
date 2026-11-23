@@ -150,6 +150,8 @@ Canonical configurations explicitly set
 validation score selects best.pt, while an independent `min_delta` patience
 anchor controls early stopping. Ties retain the earlier best. Threshold and score
 remain bound to that checkpoint's exact validation epoch.
+Both canonical benchmarks use patience 3 and min_delta 0.0005: three consecutive
+epochs without a qualifying patience-anchor improvement trigger early stopping.
 
 Resume restores model, optimizer, scheduler, scaler, epoch, history, patience and
 RNG state under the recorded source/runtime/data identity. Floating checkpoint

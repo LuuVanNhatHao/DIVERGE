@@ -161,7 +161,7 @@ training:
     selection_rule: strict_best
     metric: macro_f1
     mode: max
-    patience: 4
+    patience: 3
     min_delta: 0.0005
   threshold:
     enabled: true
