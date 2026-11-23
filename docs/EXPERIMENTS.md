@@ -3,8 +3,10 @@
 The two canonical dataset YAMLs use the same implementation. Run commands from
 this repository's root in the existing Vast Python/CUDA container. No additional
 VM or virtual environment is created, no installer runs during training, and raw
-datasets are not downloaded implicitly. All production entrypoints accept exactly
-one YAML argument. The settings below are edited in that existing YAML; they are
+datasets are not downloaded implicitly. Benchmark entrypoints in scripts/ accept
+exactly one YAML argument. The explicit root acquisition utility also supports
+`python3 data_unzip.py` without arguments, using config/data_download.yaml.
+The settings below are edited in the benchmark YAML; they are
 not extra command-line options or separate implementation versions.
 
 ## Server preparation and the default pilot

@@ -129,11 +129,20 @@ The previously shipped `../data` paths resolved to `/workspace/data`; the failed
 server preparation created only its log under that other directory, then stopped
 because no `train-*.parquet` was found there. Current defaults correct this path
 mismatch without moving/deleting either raw datasets or earlier artifacts.
-The legacy root helper now requires one YAML and delegates to configured
-preparation: `python data_unzip.py config/mirage_news.yaml`. It does not download
-a shared Google Drive bundle or extract an arbitrary ZIP into cwd. Supply the raw
-benchmark files at the configured locations first. Importing the helper is safe;
-the canonical command remains `python scripts/prepare_data.py config/<dataset>.yaml`.
+The original raw-download command is supported:
+
+```bash
+python3 data_unzip.py
+```
+
+It explicitly downloads the configured shared bundle when `data.zip` is absent,
+then extracts under the configured data roots. Defaults live in
+`config/data_download.yaml`; paths are relative to the repository, not cwd.
+Existing archives are reused without importing gdown. All archive paths and
+collisions are checked before extraction; differing existing data is not
+overwritten. Importing the helper does not download anything. The optional
+dataset-YAML argument still delegates to preparation. Run benchmark preprocessing
+after acquisition with `python scripts/prepare_data.py config/<dataset>.yaml`.
 
 ## Supplied Vast hardware evidence, 2026-11-18
 

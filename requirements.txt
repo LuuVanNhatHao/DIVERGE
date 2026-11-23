@@ -23,3 +23,5 @@ PyYAML>=6,<7
 tqdm>=4.66,<5
 accelerate>=1.0,<2
 packaging>=23
+# Explicit raw-bundle acquisition only; training never downloads this bundle.
+gdown>=5,<6

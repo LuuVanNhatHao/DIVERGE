@@ -1,5 +1,31 @@
 # Implementation status and scientific honesty
 
+## Raw-download command compatibility, 2026-11-23
+
+Restored `python3 data_unzip.py` without arguments. This explicit acquisition
+command reads config/data_download.yaml, uses the original shared-bundle file ID,
+downloads only when the archive is absent, and extracts under configured data
+roots. Paths are anchored to the repository rather than cwd. Importing the
+helper has no download/extraction side effects. Existing ZIPs work offline;
+identical files are reused and differing user data is not overwritten. ZIP
+traversal, symlinks, duplicate destinations and file/directory collisions fail
+before extraction. Individual files are CRC-checked by ZIP reads and published
+atomically without overwriting a concurrently created file.
+
+The dataset-YAML preparation alias still works. All benchmark entrypoints in
+scripts/ retain their one-YAML contract; the zero-argument root acquisition
+helper is an intentional compatibility exception. Restored gdown>=5,<6 in
+requirements.txt for explicit downloads, with lazy import. No package was
+installed and no shared dataset/model was downloaded locally.
+
+Verification: eight tiny-ZIP tests passed; the combined acquisition, entrypoint
+and deployment-invariant group ran 19 tests in 6.18 seconds, all passed. It
+checked zero-argument dispatch from another cwd, offline reuse, explicit download
+arguments via a mocked downloader, collision preservation, invalid/unsafe ZIPs,
+imports and benchmark CLI compatibility. Live Google Drive transfer/availability
+was not exercised. The earlier full-suite evidence below remains its original
+Task 3 snapshot; it is not presented as a new full-suite run for this follow-up.
+
 ## Task 3 integration audit, 2026-11-23
 
 **Engineering verification: PASS within bounded CPU tests. Actual pretrained

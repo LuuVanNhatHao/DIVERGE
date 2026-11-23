@@ -20,7 +20,7 @@ class YamlEntrypointTests(unittest.TestCase):
             with self.subTest(script=script.name),patch.object(sys,'argv',[str(script),'config/mirage_news.yaml','extra']),contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit):runpy.run_path(str(script),run_name='__main__')
 
-    def test_legacy_data_helper_import_is_safe_and_dispatches_only_explicit_yaml(self):
+    def test_legacy_data_helper_import_is_safe_and_dataset_yaml_still_dispatches(self):
         namespace=runpy.run_path(str(ROOT/'data_unzip.py'))
         prepare=Mock(return_value={'scope':'test-only dispatch'})
         with patch('runpy.run_path',return_value={'main':prepare}) as load, \

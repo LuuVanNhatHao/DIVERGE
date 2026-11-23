@@ -73,9 +73,18 @@ python scripts/run.py config/mm_health.yaml
 Skip the explicit preparation command when matching completed preparation already
 exists. `run.py` checks its saved protocol and reuses it; preparation refuses to
 overwrite existing manifests. Raw benchmarks are not downloaded implicitly.
-The root `data_unzip.py` is a compatibility alias for the same explicit YAML
-preparation command. It no longer downloads a shared bundle on import or extracts
-into the shell's current directory; supply raw files at the YAML locations first.
+To download and extract the supplied raw-data bundle explicitly, run:
+
+```bash
+python3 data_unzip.py
+```
+
+This restores the original zero-argument helper. Its source and paths come from
+`config/data_download.yaml`, resolved relative to the repository even when the
+shell is elsewhere. Existing archives work offline; identical extracted files
+are reused and conflicting files are preserved with an explicit error. Importing
+the helper never downloads data. A dataset YAML argument retains the preparation
+alias; benchmark scripts keep their existing one-YAML interface.
 
 ## Experiment allocation
 

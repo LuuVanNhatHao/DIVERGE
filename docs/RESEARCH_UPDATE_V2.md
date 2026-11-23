@@ -4,6 +4,12 @@ Date: 2026-11-23. This document records implementation and bounded verification,
 not new benchmark results. Its filename follows the requested documentation
 contract; there is one implementation and one dataset-YAML interface.
 
+This acceptance record describes commit 4962e9c. A subsequent compatibility fix
+restores `python3 data_unzip.py` with no arguments for explicit raw acquisition,
+using config/data_download.yaml, safe extraction and lazy gdown loading. Dataset
+YAML preparation aliases remain supported. See the latest STATUS.md and
+VAST_RUNTIME.md; the original audit results below are preserved as recorded.
+
 ## Acceptance boundary
 
 The repository connects preparation, clean-protocol validation, manifests,
