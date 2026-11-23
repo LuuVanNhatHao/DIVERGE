@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+import re
 import yaml
 
 from ..utils.config import CLEAN_MM_PROTOCOL,dataset_path,validate_split_protocol
@@ -116,6 +117,86 @@ def clean_mm_splits(manifests:dict[str,list[dict]],cfg:dict)->tuple[dict,dict]:
     return cleaned,audit
 
 
+def _validate_clean_inventory(audit,cfg):
+    """Reconstruct reported counts and exclusions from the original inventory.
+
+    A report can be complete yet contain contradictory counts. Validate its
+    arithmetic and exact-pair priority selection before either training reuse
+    or paper reporting treats it as evidence of the cleaned data protocol.
+    """
+    logging.info('Checking clean audit inventory, exclusion priority and class-count conservation')
+    splits=cfg['data']['required_splits'];classes=len(cfg['data']['labels'])
+    if audit.get('format_version')!=1 or audit.get('sample_limit')!=cfg['data']['max_samples_per_split']:
+        raise ValueError('Clean audit version/sample limit differs from its declared input protocol')
+    inventory=audit.get('input_inventory');exclusions=audit.get('exclusions');overlaps=audit.get('cross_split_groups')
+    if not isinstance(inventory,list) or not inventory or not isinstance(exclusions,list) or not isinstance(overlaps,list):
+        raise ValueError('Clean audit is missing its original inventory, exclusions or overlap groups')
+    indexed={};groups={}
+    for entry in inventory:
+        if (not isinstance(entry,dict) or entry.get('split') not in splits or type(entry.get('label')) is not int
+                or not 0<=entry['label']<classes or not isinstance(entry.get('fingerprint'),str)
+                or re.fullmatch('[0-9a-f]{64}',entry['fingerprint']) is None):
+            raise ValueError('Clean audit original inventory has an invalid split, label or pair fingerprint')
+        identity=mm_article_identity(entry.get('source_group'),entry.get('original_id'))
+        if entry.get('id')!=identity or identity in indexed:
+            raise ValueError('Clean audit repeats an article identity or changes source provenance')
+        indexed[identity]=entry;groups.setdefault(entry['fingerprint'],[]).append(entry)
+    priority={name:index for index,name in enumerate(cfg['data']['clean_split_priority'])}
+    expected={};expected_groups={}
+    for pair,members in groups.items():
+        if len({entry['label'] for entry in members})!=1:
+            raise ValueError('Clean audit original inventory contains conflicting exact-pair labels')
+        represented={entry['split'] for entry in members}
+        if len(represented)==1:continue
+        kept_split=min(represented,key=priority.__getitem__)
+        kept_ids=[entry['id'] for entry in members if entry['split']==kept_split]
+        dropped=[entry['id'] for entry in members if entry['split']!=kept_split]
+        expected_groups[pair]={'kept_split':kept_split,'kept_ids':kept_ids,'excluded_ids':dropped,
+            'source_groups':sorted({entry['source_group'] for entry in members})}
+        expected.update({sample:(kept_split,kept_ids) for sample in dropped})
+    actual=set()
+    for exclusion in exclusions:
+        sample=exclusion.get('id') if isinstance(exclusion,dict) else None
+        if sample not in expected or sample in actual:
+            raise ValueError('Clean audit exclusions differ from the declared exact-pair priority rule')
+        original=indexed[sample];kept_split,kept_ids=expected[sample]
+        values={'source_id':sample,'source_group':original['source_group'],'original_id':original['original_id'],
+            'official_split':original['split'],'label':original['label'],'fingerprint':original['fingerprint'],
+            'kept_split':kept_split,'kept_ids':kept_ids,'reason':'exact_pair_in_higher_priority_split'}
+        if any(exclusion.get(key)!=value for key,value in values.items()):
+            raise ValueError('Clean audit exclusion provenance or selected higher-priority membership changed')
+        actual.add(sample)
+    if actual!=set(expected):raise ValueError('Clean audit omits required cross-split exact-pair exclusions')
+    actual_groups={}
+    for group in overlaps:
+        pair=group.get('fingerprint') if isinstance(group,dict) else None
+        if pair not in expected_groups or pair in actual_groups:
+            raise ValueError('Clean audit cross-split group inventory differs from original inputs')
+        if any(group.get(key)!=value for key,value in expected_groups[pair].items()):
+            raise ValueError('Clean audit cross-split group membership differs from exclusion rule')
+        actual_groups[pair]=group
+    if set(actual_groups)!=set(expected_groups):raise ValueError('Clean audit is missing original cross-split overlap groups')
+    for split in splits:
+        original=[entry for entry in inventory if entry['split']==split]
+        excluded=[entry for entry in original if entry['id'] in actual]
+        retained=[entry for entry in original if entry['id'] not in actual]
+        if not retained:raise ValueError(f'Clean audit leaves an empty retained split: {split}')
+        for prefix,selected in (('input',original),('retained',retained),('excluded',excluded)):
+            counts=audit.get(prefix+'_counts');distribution=audit.get(prefix+'_class_counts')
+            if not isinstance(counts,dict) or set(counts)!=set(splits) or type(counts.get(split)) is not int or counts[split]!=len(selected):
+                raise ValueError(f'Clean audit {prefix} counts differ from original/retained/excluded inventory at {split}')
+            if not isinstance(distribution,dict) or set(distribution)!=set(splits) or not isinstance(distribution.get(split),dict):
+                raise ValueError(f'Clean audit {prefix} class counts are incomplete at {split}')
+            observed=distribution[split]
+            if len(observed)!=classes or set(map(str,observed))!={str(index) for index in range(classes)}:
+                raise ValueError(f'Clean audit {prefix} class indices differ at {split}')
+            numeric={int(key):value for key,value in observed.items()};true=Counter(entry['label'] for entry in selected)
+            if any(type(value) is not int or value!=true[index] for index,value in numeric.items()):
+                raise ValueError(f'Clean audit {prefix} class counts differ from sample labels at {split}')
+    if type(audit.get('excluded_total')) is not int or audit['excluded_total']!=len(actual):
+        raise ValueError('Clean audit excluded_total differs from its explicit exclusion inventory')
+
+
 def validate_clean_preparation(cfg:dict,*,rows:list[dict]|None=None,split:str|None=None)->dict:
     """Require the completed clean audit and matching published memberships."""
     validate_split_protocol(cfg)
@@ -134,6 +215,7 @@ def validate_clean_preparation(cfg:dict,*,rows:list[dict]|None=None,split:str|No
             or audit.get('data_protocol')!=CLEAN_MM_PROTOCOL
             or audit.get('priority')!=cfg['data']['clean_split_priority']):
         raise ValueError('Clean preparation has no completed matching exclusion audit')
+    _validate_clean_inventory(audit,cfg)
     if rows is not None:
         if split not in cfg['data']['required_splits']:
             raise ValueError('Clean manifest validation requires a known split')

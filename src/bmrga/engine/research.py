@@ -28,7 +28,7 @@ from .research_artifacts import finish_research
 from .robustness import normalized_robustness_auc
 from .adaptation_metrics import standardize_sample_record, adaptation_utility, stratified_utility
 from .interventions import (InterventionConfig, split_derangement, permutation_identity,
-    make_validation_relation_reference, save_validation_relation_reference, intervention_changes)
+    make_validation_relation_reference, save_validation_relation_reference, intervention_changes, fixed_head_state)
 from .matching import fit_displacement_match, save_displacement_match
 
 
@@ -386,33 +386,34 @@ class ResearchEvaluator:
                 tasks.append(('solver_reference',{'intervention':'reference','reference_options':self.settings['solver']['reference']['options'],'adaptive_stopping':False},True))
         for name,options,is_solver in progress(tasks,self.cfg,desc=f'Research interventions {split}',unit='condition'):
             scored=[]; bases=[]; truths=[]; probs=[]; bp=[]; diagnostics=[]; reference_records=[]; offset=0; profile={};evaluations=[]
-            for batch in cache:
-                encoded={key:value.to(self.device) if isinstance(value,torch.Tensor) else value for key,value in batch['encoded'].items()}
-                donors=None; count=len(batch['ids']);override=None;scale=None
-                if name=='mean_relation':
-                    if self.mean_relation is None: raise ValueError('Mean relation was not fitted on validation')
-                    override=(self.mean_relation[0].to(self.device).expand(count,-1,-1),self.mean_relation[1].to(self.device).expand(count,-1))
-                elif name=='shuffled_relation':
-                    indices=donor_indices[offset:offset+count]
-                    override=(relations[indices].to(self.device),biases[indices].to(self.device))
-                    donors=[ids[index] for index in indices]
-                elif name=='displacement_matched_preservation':
-                    if self.preservation_match is None:raise ValueError('Preservation matching was not fitted on validation')
-                    scale=float(self.preservation_match['selected_scale'])
-                arguments=(options.geometry_kwargs(relation_override=override,matched_scale=scale)
-                           if isinstance(options,InterventionConfig) else dict(options))
-                out=self.model.classify_embeddings(encoded,return_research_state=True,**arguments)
-                values=_numpy(out['logits']); probability=_probabilities(out['logits'])
-                self._observations(split,name,batch['ids'],batch['labels'],values,probability,source,
-                    base=batch['base'],base_probabilities=batch['base_probs'],output=out,donors=donors,
-                    comparison=batch['full'] if self.scientific else None)
-                scored.append(values); probs.append(probability); truths.append(batch['labels']); bases.append(batch['base']); bp.append(batch['base_probs'])
-                diagnostics.append({key:_numpy(value) for key,value in out['research_state']['per_sample'].items()})
-                reference_records.extend(out['research_state'].get('reference_records') or [])
-                if name!='solver_reference':evaluations.extend([out['research_state']['iterations']+1]*count)
-                if is_solver and not profile and name!='solver_reference':
-                    profile=self._profile_geometry(encoded,arguments,split,name)
-                offset+=count
+            with fixed_head_state(self.model.geometry):
+                for batch in cache:
+                    encoded={key:value.to(self.device) if isinstance(value,torch.Tensor) else value for key,value in batch['encoded'].items()}
+                    donors=None; count=len(batch['ids']);override=None;scale=None
+                    if name=='mean_relation':
+                        if self.mean_relation is None: raise ValueError('Mean relation was not fitted on validation')
+                        override=(self.mean_relation[0].to(self.device).expand(count,-1,-1),self.mean_relation[1].to(self.device).expand(count,-1))
+                    elif name=='shuffled_relation':
+                        indices=donor_indices[offset:offset+count]
+                        override=(relations[indices].to(self.device),biases[indices].to(self.device))
+                        donors=[ids[index] for index in indices]
+                    elif name=='displacement_matched_preservation':
+                        if self.preservation_match is None:raise ValueError('Preservation matching was not fitted on validation')
+                        scale=float(self.preservation_match['selected_scale'])
+                    arguments=(options.geometry_kwargs(relation_override=override,matched_scale=scale)
+                               if isinstance(options,InterventionConfig) else dict(options))
+                    out=self.model.classify_embeddings(encoded,return_research_state=True,**arguments)
+                    values=_numpy(out['logits']); probability=_probabilities(out['logits'])
+                    self._observations(split,name,batch['ids'],batch['labels'],values,probability,source,
+                        base=batch['base'],base_probabilities=batch['base_probs'],output=out,donors=donors,
+                        comparison=batch['full'] if self.scientific else None)
+                    scored.append(values); probs.append(probability); truths.append(batch['labels']); bases.append(batch['base']); bp.append(batch['base_probs'])
+                    diagnostics.append({key:_numpy(value) for key,value in out['research_state']['per_sample'].items()})
+                    reference_records.extend(out['research_state'].get('reference_records') or [])
+                    if name!='solver_reference':evaluations.extend([out['research_state']['iterations']+1]*count)
+                    if is_solver and not profile and name!='solver_reference':
+                        profile=self._profile_geometry(encoded,arguments,split,name)
+                    offset+=count
             targets=np.concatenate(truths); logits=np.concatenate(scored); probability=np.concatenate(probs)
             self._effectiveness(split,name,np.concatenate(bases),logits,targets,np.concatenate(bp),probability)
             self._scientific_aggregates(split,name)

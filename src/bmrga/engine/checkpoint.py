@@ -16,6 +16,7 @@ import math
 import platform
 import random
 import sys
+from numbers import Real
 from pathlib import Path
 
 import numpy as np
@@ -202,7 +203,41 @@ def checkpoint_payload(model,optimizer,scheduler,scaler,epoch,state,cfg,history,
     return payload
 
 
+def validate_checkpoint_finiteness(checkpoint):
+    """Reject corrupt numerical state before a resumed model can be accepted.
+
+    Floating tensors are reduced on their own device; the successful path reads
+    one Boolean per device rather than synchronizing once per parameter. Integer
+    RNG/counter tensors cannot represent NaN/Inf and need no numerical scan.
+    Disabled GradScaler's empty state is a valid state, not an omission.
+    """
+    logging.info('Validating checkpoint model, optimizer, scheduler, scaler and history numerical state')
+    valid={};tensors=[]
+    def visit(value,path):
+        if isinstance(value,torch.Tensor):
+            if value.is_floating_point() or value.is_complex():
+                finite=torch.isfinite(value.detach()).all()
+                valid[value.device]=finite if value.device not in valid else valid[value.device]&finite
+                tensors.append((path,value))
+        elif isinstance(value,np.ndarray):
+            if value.dtype.kind in 'fc' and not np.isfinite(value).all():
+                raise ValueError(f'Nonfinite checkpoint array at {path}')
+        elif isinstance(value,Real) and not isinstance(value,(int,np.integer)):
+            if not math.isfinite(value):raise ValueError(f'Nonfinite checkpoint scalar at {path}')
+        elif isinstance(value,dict):
+            for key,item in value.items():visit(item,f'{path}.{key}')
+        elif isinstance(value,(tuple,list)):
+            for index,item in enumerate(value):visit(item,f'{path}[{index}]')
+    for field in ('model','optimizer','scheduler','scaler','history'):
+        visit(checkpoint[field],field)
+    for device,finite in valid.items():
+        if not bool(finite):
+            bad=next(path for path,value in tensors if value.device==device and not bool(torch.isfinite(value.detach()).all()))
+            raise ValueError(f'Nonfinite checkpoint tensor at {bad}')
+
+
 def validate_resume(checkpoint,cfg,data_fingerprints,total_steps,versions):
+    if not isinstance(checkpoint,dict):raise ValueError('Checkpoint must be a complete mapping')
     required={'format_version','model','optimizer','scheduler','scaler','epoch','config',
               'threshold','threshold_source','best_threshold','best_epoch','best_score',
               'bad_epochs','early_stopped','optimizer_steps','total_steps','history',
@@ -211,6 +246,9 @@ def validate_resume(checkpoint,cfg,data_fingerprints,total_steps,versions):
     missing=required-set(checkpoint)
     if missing or checkpoint.get('format_version')!=FORMAT_VERSION:
         raise ValueError(f'Unsupported/incomplete checkpoint format; missing={sorted(missing)}. Explicit migration or a new run is required.')
+    for field in ('model','optimizer','scheduler','scaler','config','versions','data_fingerprints'):
+        if not isinstance(checkpoint[field],dict):raise ValueError(f'Checkpoint {field} must be a mapping')
+    validate_checkpoint_finiteness(checkpoint)
     validate_resume_config(cfg,checkpoint['config'])
     if any(cfg['training'][key]=='auto' for key in ('batch_size','eval_batch_size','accumulation_steps')):
         validate_resolved_batching(cfg,checkpoint.get('resolved_batching'))
@@ -372,12 +410,19 @@ def _write_validation_evidence(dest,cfg,best):
                 'validation_calibration':best.get('validation_calibration')}
             if any(manifest.get(key)!=value for key,value in expected.items()):
                 raise ValueError('Retained validation provenance differs from the selected checkpoint')
+            if manifest.get('selected_config',best['config'])!=best['config']:
+                raise ValueError('Retained selected configuration differs from best.pt')
             if not path.is_file() or _hash_artifact(path,cfg)!=manifest.get('predictions_sha256'):
                 raise ValueError('Retained validation predictions changed after publication')
             with path.open(encoding='utf8',newline='') as handle:stored=list(csv.DictReader(handle))
             expected_rows=[{key:'' if value is None else str(value) for key,value in dict(row,checkpoint_sha256=checksum).items()} for row in rows]
             if stored!=expected_rows:
                 raise ValueError('Retained validation decisions differ from checkpoint-bound predictions')
+            if 'selected_config' not in manifest:
+                # Enrich old, already-verified provenance from the authoritative
+                # best payload without changing predictions or their checksum.
+                manifest['selected_config']=copy.deepcopy(best['config'])
+                dump_yaml(manifest_path,manifest)
             return
         if type(manifest.get('checkpoint_epoch')) is not int or manifest['checkpoint_epoch']>=best['epoch']:
             raise ValueError('Retained validation evidence belongs to an incompatible selected checkpoint')
@@ -396,7 +441,7 @@ def _write_validation_evidence(dest,cfg,best):
         'decision_rule':'binary_threshold' if cfg['model']['num_classes']==2 else 'argmax',
         'predictions_file':path.name,'predictions_sha256':_hash_artifact(path,cfg),'samples':len(records),
         'data_fingerprints':best['data_fingerprints'],'source_sha256':best['versions'].get('source_sha256'),
-        'config_sha256':config_checksum}
+        'config_sha256':config_checksum,'selected_config':copy.deepcopy(best['config'])}
     if 'validation_calibration' in best:identity['validation_calibration']=best['validation_calibration']
     dump_yaml(manifest_path,identity)
     logging.info('Retained validation evidence bound to best.pt: %s',path)

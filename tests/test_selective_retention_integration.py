@@ -17,6 +17,7 @@ import numpy as np
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+HISTORICAL_BASE = 'config/archive/mirage_news_symmetric.yaml'
 sys.path.insert(0, str(ROOT/'src'))
 from bmrga.experiments.suite import create_plan, load_plan, execute_plan, summarize_plan
 from bmrga.experiments.controller import (configure_experiments, run_experiment_config,
@@ -97,7 +98,7 @@ class SelectiveRetentionIntegrationTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.suite = self.root/'suite'
         self.control = self.root/'experiments.yaml'
-        self.settings = {'action': 'configure', 'base_config': 'config/mirage_news.yaml',
+        self.settings = {'action': 'configure', 'base_config': HISTORICAL_BASE,
             'suite_dir': str(self.suite), 'preset': 'main', 'seeds': [42, 123, 2026],
             'single_seed': 42, 'multiseed_variants': ['full', 'static', 'independent', 'conditional_gating'],
             'cleanup_checkpoints': True, 'continue_on_error': False,
@@ -122,7 +123,7 @@ class SelectiveRetentionIntegrationTests(unittest.TestCase):
             self.assertEqual(row['sample_sd'], 'TBD')
 
     def test_old_39_configs_unchanged_completed_inactive_weights_reclaimed_and_reuse_skips(self):
-        plan = create_plan('config/mirage_news.yaml', self.suite)
+        plan = create_plan(HISTORICAL_BASE, self.suite)
         before = {p.name: p.read_bytes() for p in (self.suite/'configs').glob('*.yaml')}
         original_plan = (self.suite/'plan.json').read_bytes()
         entries = {r['id']: r for r in plan['runs']}
@@ -193,12 +194,12 @@ class SelectiveRetentionIntegrationTests(unittest.TestCase):
         self.assertEqual((run/'last.pt').read_bytes(),b'same source partial')
 
     def test_base_changes_or_live_suite_lock_prevent_cleanup(self):
-        create_plan('config/mirage_news.yaml',self.suite)
+        create_plan(HISTORICAL_BASE,self.suite)
         sentinel=self.suite/'runs'/'full__seed_42';sentinel.mkdir(parents=True);(sentinel/'last.pt').write_bytes(b'keep')
         lock=self.suite/'.execution.lock';lock.write_text('running suite')
         with self.assertRaises(FileExistsError):self.configure()
         self.assertEqual((sentinel/'last.pt').read_bytes(),b'keep');lock.unlink()
-        altered=read_config('config/mirage_news.yaml');altered['training']['learning_rate']*=2
+        altered=read_config(HISTORICAL_BASE);altered['training']['learning_rate']*=2
         base=self.root/'changed.yaml';base.write_text(yaml.safe_dump(altered),encoding='utf8')
         self.settings['base_config']=str(base);self.write_settings()
         with self.assertRaisesRegex(ValueError,'scientific base configuration differs'):self.configure()
@@ -244,6 +245,13 @@ class SelectiveRetentionIntegrationTests(unittest.TestCase):
         factory = fixtures.EvaluationTests();factory.setUp()
         self.addCleanup(factory.doCleanups)
         cfg, _, checkpoint, run = factory.fixture()
+        # This regression exercises the explicitly historical retirement policy.
+        # Current scientific runs retain their checkpoints for interventions.
+        cfg['training']['checkpoint']['retain_for_science'] = False
+        for field in ('verify_frozen_encoders','history_file','validation_predictions_file'):
+            cfg['training'].pop(field,None)
+        checkpoint['config'] = copy.deepcopy(cfg)
+        save_torch(run/'best.pt', checkpoint)
         save_torch(run/'last.pt', checkpoint)
         csv_write(run/'train_history.csv', [{'epoch':1, 'macro_f1':checkpoint['best_score'], 'threshold':checkpoint['threshold']}])
         stdout = io.StringIO()

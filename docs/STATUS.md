@@ -1,5 +1,116 @@
 # Implementation status and scientific honesty
 
+## Task 3 integration audit, 2026-11-23
+
+**Engineering verification: PASS within bounded CPU tests. Actual pretrained
+execution, GPU deployment and full-data scientific results: NOT VERIFIED.**
+
+The final complete discovery ran 566 tests: **561 passed, 5
+skipped, zero failures/errors** in 360.53 seconds. Three skips require CUDA;
+two require Windows symlink privileges. The suite includes the connected raw
+fixture → preprocessing → one-epoch training → validation report/threshold →
+checkpoint/no-op resume → short test evaluation flow. Each fixture has at most
+four samples per split; no full benchmark or multi-epoch training was run locally.
+Actual outcomes and individual skip reasons are retained in
+[the machine-readable report](verification/task3_full_suite.json) and
+[console evidence](verification/task3_full_suite.txt).
+
+The source/configuration audit also parsed 142 Python files, imported 61 package
+modules and validated both canonical YAMLs. All twelve scripts and the root
+preparation compatibility alias reject extra arguments. No placeholder
+production implementations or graph/GNN/generative-LLM dependencies were added.
+[The final acceptance report](RESEARCH_UPDATE_V2.md) inventories every changed/new
+file, the exact commands, mathematics, schemas, measurements and limitations.
+
+Implemented and connected in Task 3:
+
+- Central model/geometry/training/regime/registered-factor/report validation;
+  explicit inference-only zero steps; descriptive ignored-option errors.
+- Device-accumulated finite checks over every unrolled state and on-demand
+  spectra/traces, preserving the Task 1/2 objective and gradients.
+- Actual default strict-best checkpoint selection, separate patience state,
+  nonfinite checkpoint rejection and selected-config calibration after resume.
+- Clean preparation inventory/count/class/priority checks, including retained
+  IDs and labels in T1; original and retained counts remain distinct.
+- Guarded geometric head state during fixed-checkpoint interventions.
+- One normalized experiment identity; saved architecture/override attribution;
+  sealed evidence and selected-checkpoint hashes; logical family snapshots that
+  exclude derived statistics bookkeeping without dropping measured progress.
+- Paired seed inference with incomplete-cohort suppression, probability-derived
+  ranking metrics and scope-aware cross-table consistency.
+- Canonical final statistics and the standalone report command share one
+  twelve-table CSV/LaTeX/Word backend, safe revisions and provenance.
+- Import-safe YAML preparation alias in data_unzip.py; removed its implicit
+  Google Drive download/cwd extraction and unused gdown requirement.
+
+Both benchmark defaults now request the seed-42 pilot: 25 independent methods.
+Setting experiments.scientific.phase to matched extends the same registered
+catalog to [7,13,42,44,46], reusing verified pilot runs (125 total per benchmark).
+Frozen/alternative/sensitivity/additional-seed families are registered and
+disabled by default. Main/interventions/solver/robustness/statistics are enabled.
+Scientific best/last checkpoints and validation evidence remain retained;
+provision disk accordingly. Historical automatic retirement is a separate
+archived policy.
+
+Actual CPU-only geometry profiling measured 5.505 ± 0.518 ms per synthetic batch
+of four (dimension 256/rank 16/two classes/ten steps), excluding encoders/data/
+training. The baseline measured 5.391 ± 0.327 ms; no speedup is claimed. Six
+2/3/4-class, rank-8/16 cases gave exact forward and gradient parity with commit
+6d1e17b. [Profiling evidence](verification/task3_runtime_profile.json) records the
+scope. GPU throughput/peak VRAM remain unavailable.
+
+The production environment check correctly fails locally: Transformers 4.48.3 is
+below requirements >=4.49,<5, and PyTorch 2.8.0 is CPU-only while the production
+YAML requires CUDA. No package was installed, no new environment was created and
+no pretrained weights were downloaded.
+[Actual environment evidence](verification/task3_environment.json) records both
+these blockers and the successful explicit CPU probe.
+
+Dataset memberships/raw files were not changed. No fresh whole-data semantic or
+near-duplicate audit was performed. MiRAGeNews keeps its official protocol and
+documented historical caveats; its old forensic artifact directory is absent
+from this checkout and must be recovered or audited again before publication
+claims. MM-Health retains the authorized restricted clean protocol. Fingerprints
+and unit tests do not prove universal leakage absence. Confidence proxies,
+finite-PGD convergence quality, conditional gating/relational shortcuts, prior
+test exposure and empirical superiority remain scientific risks.
+
+Execute each command separately in the existing Vast container. The full server
+procedures and optional-family YAML changes are in EXPERIMENTS.md and
+RESEARCH_UPDATE_V2.md:
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+Use config/mm_health.yaml in those same commands for the independent health
+benchmark. The final statistics stage writes the combined paper export;
+refresh and validate it separately with:
+
+```bash
+python scripts/generate_paper_tables.py config/mirage_news.yaml
+```
+
+The two canonical YAMLs select the same paper_reporting.source_configs.
+Unavailable measurements stay incomplete. The development objectives file is
+not imported by any empirical computation. Temporary fixtures, checkpoints,
+debug outputs, bytecode and IDE caches were removed; legitimate user result CSVs
+were preserved.
+
+## Historical verification records
+
+The dated records below describe their original configurations, dependencies,
+test totals and disk policies. Current Task 3 settings and evidence above
+supersede earlier defaults; old scores are not revised-mechanism measurements.
+
 ## Complete experimental framework, 2026-11-22
 
 **Task 2 implementation: PASS within bounded CPU verification. New benchmark
@@ -526,7 +637,7 @@ decoded-image groups in train. Official rows were preserved.
 No smoke directory was opened; raw files, split memberships, production
 configuration and existing outputs were not changed. No production preparation,
 pretrained-model loading, training or evaluation ran. Local evidence is in
-[`outputs/mirage_leakage_audit_20261120/`](../outputs/mirage_leakage_audit_20261120/),
+`outputs/mirage_leakage_audit_20261120/` (historical local artifacts; absent in the current checkout),
 including the exact/near reports, published checksum comparison, targeted
 verification JSON, completed extended reports, individual visual-review
 decisions and the four-pair contact sheet. Full scope and source links are recorded

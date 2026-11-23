@@ -158,6 +158,7 @@ training:
   class_weights: auto  # auto | null | [positive weight per configured class]
   early_stopping:
     enabled: true
+    selection_rule: strict_best
     metric: macro_f1
     mode: max
     patience: 4
@@ -449,6 +450,7 @@ experiments:
         image_jpeg: 0.16666666666666666
     statistics:
       enabled: true
+      expected_seeds: [7, 13, 42, 44, 46]
       reference: full
       scopes:
       - test
@@ -530,6 +532,8 @@ experiments:
       classification_digits: 4
     enabled: true
   scientific:
+    phase: pilot  # Pilot seed42 first; set matched to execute the registered five-seed cohort.
+    pilot_seed: 42
     action: execute
     root_dir: outputs/experiments/mm_health/scientific
     registration_file: outputs/experiments/mm_health/scientific/locks/{regime}/registration.yaml
@@ -900,3 +904,50 @@ prediction_comparison:
   iterations: 2000
   rng_seed: 2026
   independent_groups: false
+
+paper_reporting:
+  output_dir: outputs/paper_tables
+  source_configs:
+  - config/mirage_news.yaml
+  - config/mm_health.yaml
+  allowed_mechanism_versions:
+  - reliability_anchor_drift
+  expected_seeds:
+  - 7
+  - 13
+  - 42
+  - 44
+  - 46
+  ood_splits:
+  - test2_bbc_dalle
+  - test3_cnn_dalle
+  - test4_bbc_sdxl
+  - test5_cnn_sdxl
+  generator_splits:
+    DALL_E:
+    - test2_bbc_dalle
+    - test3_cnn_dalle
+    SDXL:
+    - test4_bbc_sdxl
+    - test5_cnn_sdxl
+  matched_seed: 42
+  confidence: 0.95
+  primary_controls:
+  - concat_mlp
+  - cross_attention
+  - capacity_matched_mlp
+  - static
+  - displacement_matched_gating
+  - independent
+  - reliability_one_way
+  - no_relation
+  full_method: full
+  table_precision: 2
+  score_scale: 100
+  publication_references: config/published_references.yaml
+  include_published: true
+  require_complete: false
+  high_confidence_threshold: 0.9
+  refresh_derived: true
+  consistency_atol: 1.0e-10
+  consistency_rtol: 1.0e-09

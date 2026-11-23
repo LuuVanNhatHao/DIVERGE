@@ -1,9 +1,11 @@
 # Direct Vast execution, 2026-11-18
 
-Current research entrypoint (2026-11-21): both canonical dataset YAMLs now run
-the same 42-run suite through `python scripts/run.py config/<dataset>.yaml`.
+Current research entrypoint (2026-11-23): both canonical dataset YAMLs use
+`python scripts/run.py config/<dataset>.yaml`. Defaults request the 25-method
+seed-42 pilot; `experiments.scientific.phase: matched` extends the same registered
+catalog to 125 runs. Scientific checkpoints are retained for later interventions.
 See [EXPERIMENTS.md](EXPERIMENTS.md) for seed allocation, optional studies,
-checkpoint-bound research capture and automatic disk reclamation. Matching
+checkpoint-bound research capture and storage planning. Matching
 prepared data is reused. The separate `train.py` / `evaluate.py` commands below
 still run one configured model; they do not substitute for the full research
 suite. No VM or additional environment is introduced.
@@ -127,8 +129,11 @@ The previously shipped `../data` paths resolved to `/workspace/data`; the failed
 server preparation created only its log under that other directory, then stopped
 because no `train-*.parquet` was found there. Current defaults correct this path
 mismatch without moving/deleting either raw datasets or earlier artifacts.
-`data_unzip.py` extracts relative to the shell's current directory; when using
-the current defaults, run that optional helper from the repository root.
+The legacy root helper now requires one YAML and delegates to configured
+preparation: `python data_unzip.py config/mirage_news.yaml`. It does not download
+a shared Google Drive bundle or extract an arbitrary ZIP into cwd. Supply the raw
+benchmark files at the configured locations first. Importing the helper is safe;
+the canonical command remains `python scripts/prepare_data.py config/<dataset>.yaml`.
 
 ## Supplied Vast hardware evidence, 2026-11-18
 
@@ -147,6 +152,10 @@ does not certify a complete dataset.
 
 ## What the single command does
 
+The scientific controller first validates and registers the shared design,
+selects pilot or matched seeds, and verifies completed runs before reuse. The
+following stages apply to each requested training run:
+
 1. Configure logging, seed/CPU policy and automatic CUDA/precision selection.
 2. Validate required packages and run tiny actual device kernels. Successful
    checks are cached within this process across prepare/train/evaluate stages.
@@ -157,6 +166,12 @@ does not certify a complete dataset.
    when requested; train or restore a compatible last.pt automatically.
 5. Evaluate the selected checkpoint with its saved validation threshold, or
    verify and reuse complete results for the same checkpoint/test bytes.
+
+After the requested training runs, enabled fixed-checkpoint interventions,
+solver and robustness families execute. The final statistics family exports
+normalized paper tables and consistency/provenance artifacts. Scientific
+checkpoints stay retained. Optional frozen, alternative, sensitivity and additional
+seed families are enabled through the same YAML; see EXPERIMENTS.md.
 
 All individual stage scripts accept exactly one YAML argument. There are no
 extra flags or user-written environment switches.

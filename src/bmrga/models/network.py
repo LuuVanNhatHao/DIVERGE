@@ -5,7 +5,7 @@ import torch
 from .encoders import DualEncoders
 from .geometry import BMRGAGeometry
 from .fusion import FusionBaseline
-from ..utils.config import validate_fusion_settings
+from ..utils.config import validate_model_settings
 from ..utils.runtime import autocast_context
 
 
@@ -14,7 +14,9 @@ class BMRGANet(nn.Module):
         super().__init__()
         m=cfg['model']
         self.precision=cfg['training']['precision']
-        validate_fusion_settings(m)
+        if self.precision not in ('auto','fp32','fp16','bf16'):
+            raise ValueError('training.precision must be auto, fp32, fp16 or bf16')
+        validate_model_settings(m,geometry=cfg['geometry'],project=cfg.get('project'))
         self.fusion_mode=m.get('fusion_mode','bmrga')
         self.encoders=DualEncoders(cfg)
         if self.fusion_mode=='bmrga':
@@ -47,6 +49,9 @@ class BMRGANet(nn.Module):
         if not isinstance(encoded, dict) or 'text' not in encoded or 'vision' not in encoded:
             raise ValueError('Encoded modalities must contain text and vision entries')
         t, v = encoded['text'], encoded['vision']
+        for name,value in (('text',t),('vision',v)):
+            if value is not None and (not isinstance(value,torch.Tensor) or not value.is_floating_point()):
+                raise TypeError(f'Encoded {name} embeddings must be floating-point tensors')
         active = t if t is not None else v
         if not isinstance(active, torch.Tensor):
             raise ValueError('At least one encoded modality must be a tensor')
@@ -74,10 +79,12 @@ class BMRGANet(nn.Module):
 
     def forward(self,input_ids,attention_mask,pixel_values,*,return_solver_state=False,
                 return_research_state=False, intervention='full', solver_steps=None,
-                relation_override=None, reference_options=None, adaptive_stopping=None, **kwargs):
+                relation_override=None, reference_options=None, adaptive_stopping=None,
+                displacement_scale=None, **kwargs):
+        if kwargs:raise TypeError('Unsupported model forward arguments: '+', '.join(sorted(kwargs)))
         encoded = self.encode_modalities(input_ids, attention_mask, pixel_values)
         return self.classify_embeddings(encoded, return_solver_state=return_solver_state,
             return_research_state=return_research_state, intervention=intervention,
             solver_steps=solver_steps, relation_override=relation_override,
             reference_options=reference_options, adaptive_stopping=adaptive_stopping,
-            displacement_scale=kwargs.pop('displacement_scale',None))
+            displacement_scale=displacement_scale)

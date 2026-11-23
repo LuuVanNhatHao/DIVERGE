@@ -145,6 +145,10 @@ def evaluate(cfg, *, batches, load_checkpoint):
               'variant':cfg['project'].get('variant',cfg['model'].get('fusion_mode','bmrga')),
               'regime':cfg['project'].get('encoder_regime','frozen' if cfg['model']['freeze_text'] and cfg['model']['freeze_vision'] else 'fine_tuned'),
               'seed_cohort':cfg['project'].get('seed_cohort','historical'),
+              'mechanism_version':cfg['project'].get('mechanism_version',
+                  'reliability_anchor_drift' if cfg['project'].get('scientific_framework') else
+                  'symmetric_legacy' if not cfg['geometry'].get('reliability',{}).get('enabled',False) and cfg['geometry'].get('preservation_mode','legacy_mean')=='legacy_mean' else
+                  'unregistered_reliability'),
               'comparison_id':comparison_identity(cfg),
               'geometry_mode':cfg['model']['geometry_mode'],'checkpoint':str(path),
               'fusion_mode':cfg['model'].get('fusion_mode','bmrga'),

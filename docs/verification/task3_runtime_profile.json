@@ -1,0 +1,91 @@
+{
+  "scope": "synthetic CPU geometry head only; excludes pretrained encoders, DataLoader, training and benchmark results",
+  "date": "2026-11-23",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "torch": "2.8.0+cpu",
+  "cuda_available": false,
+  "peak_allocated_vram_bytes": null,
+  "precision": "fp32",
+  "cpu_threads": 1,
+  "baseline_commit": "6d1e17b25d5ae7957055d83e9adea2fc2d99c9f9",
+  "batch_size": 4,
+  "shared_dim": 256,
+  "rank": 16,
+  "classes": 2,
+  "subprototypes": 3,
+  "qp_steps": 10,
+  "parity": [
+    {
+      "classes": 2,
+      "rank": 8,
+      "batch_size": 2,
+      "forward_max_abs_difference": 0.0,
+      "gradient_max_abs_difference": 0.0
+    },
+    {
+      "classes": 2,
+      "rank": 16,
+      "batch_size": 2,
+      "forward_max_abs_difference": 0.0,
+      "gradient_max_abs_difference": 0.0
+    },
+    {
+      "classes": 3,
+      "rank": 8,
+      "batch_size": 2,
+      "forward_max_abs_difference": 0.0,
+      "gradient_max_abs_difference": 0.0
+    },
+    {
+      "classes": 3,
+      "rank": 16,
+      "batch_size": 2,
+      "forward_max_abs_difference": 0.0,
+      "gradient_max_abs_difference": 0.0
+    },
+    {
+      "classes": 4,
+      "rank": 8,
+      "batch_size": 2,
+      "forward_max_abs_difference": 0.0,
+      "gradient_max_abs_difference": 0.0
+    },
+    {
+      "classes": 4,
+      "rank": 16,
+      "batch_size": 2,
+      "forward_max_abs_difference": 0.0,
+      "gradient_max_abs_difference": 0.0
+    }
+  ],
+  "latency": {
+    "head_at_task2_commit": {
+      "mean_batch_latency_ms": 5.390680000010661,
+      "sample_sd_ms": 0.32702353464617856,
+      "samples_per_second": 742.0214147365618,
+      "measured_batches": 20,
+      "warmup_batches": 5
+    },
+    "head_after_task3": {
+      "mean_batch_latency_ms": 5.50491500000021,
+      "sample_sd_ms": 0.5182242252817312,
+      "samples_per_second": 726.6233901885583,
+      "measured_batches": 20,
+      "warmup_batches": 5
+    }
+  },
+  "yaml_parse": {
+    "SafeLoader": {
+      "mean_parse_ms": 57.99932999999555,
+      "sample_sd_ms": 12.487485536587663,
+      "repetitions": 20
+    },
+    "CSafeLoader": {
+      "mean_parse_ms": 9.278499999993528,
+      "sample_sd_ms": 10.634664801049992,
+      "repetitions": 20
+    }
+  },
+  "normal_forward_svd_omitted": true
+}

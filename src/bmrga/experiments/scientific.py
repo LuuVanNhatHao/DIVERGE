@@ -41,6 +41,10 @@ def _context(config_path):
     cfg=read_config(str(config_path));experiment=cfg['experiments'];settings=experiment['scientific']
     if settings['action'] not in ACTIONS:raise ValueError(f'Scientific action must be one of {ACTIONS}')
     protocol=validate_protocol_settings(settings['protocol'])
+    if settings.get('phase','matched') not in ('pilot','matched'):
+        raise ValueError('Scientific phase must be pilot or matched')
+    if settings.get('pilot_seed',42)!=42:
+        raise ValueError('The prespecified pilot and generator comparison use seed 42')
     if cfg['model']['embed_dim']!=256:raise ValueError('Registered shared projection dimension must be 256')
     if set(settings['regimes'])!={'fine_tuned','frozen','alternative'}:
         raise ValueError('All three encoder regimes must be explicitly registered')
@@ -73,9 +77,10 @@ def _context(config_path):
 
 def _base(cfg,settings,regime):
     result=copy.deepcopy(cfg);result.pop('experiments');result.pop('prediction_comparison',None)
+    result.pop('paper_reporting',None)
     declared=settings['regimes'][regime]
     result['model'].update(copy.deepcopy(declared['model_overrides']))
-    result['project'].update(scientific_framework=True,encoder_regime=regime,
+    result['project'].update(scientific_framework=True,encoder_regime=regime,mechanism_version='reliability_anchor_drift',
         initial_seed_roster=settings['protocol']['initial_seeds'],
         confirmatory_seed_roster=settings['protocol']['confirmatory_seeds'])
     research=copy.deepcopy(cfg['experiments']['research'])
@@ -93,6 +98,7 @@ def _base(cfg,settings,regime):
 
 def _prepare_base(cfg,settings,variants,regime):
     declared=copy.deepcopy(settings);declared.pop('action')
+    declared.pop('phase',None)
     for family in declared['families'].values():family.pop('enabled')
     design={'format_version':1,'scientific_settings':declared,'variants':variants,
         'historical_results_imported_as_new_measurements':False}
@@ -169,6 +175,7 @@ def _training_family(config_path,cfg,settings,variants,family):
     if execute:
         names=set(settings['families'][family]['variants'])
         cohort=settings['protocol']['confirmatory_seeds'] if family=='confirmatory' else settings['protocol']['initial_seeds']
+        if family!='confirmatory' and settings.get('phase','matched')=='pilot':cohort=[settings.get('pilot_seed',42)]
         selected=[entry['id'] for entry in plan['runs'] if entry['variant'] in names and entry['seed'] in cohort]
         for entry in plan['runs']:
             _check_completed_source(entry,base['evaluation']['output_subdir'])
@@ -179,8 +186,12 @@ def _training_family(config_path,cfg,settings,variants,family):
     selected=set(settings['families'][family]['variants'])
     seeds=(settings['protocol']['confirmatory_seeds'] if family=='confirmatory' else settings['protocol']['initial_seeds'])
     records=[row for row in records if row['variant'] in selected and row['seed'] in seeds]
-    return {'status':'complete' if records and all(row['status']=='complete' for row in records) else 'unexecuted',
+    requested_seeds=([settings.get('pilot_seed',42)] if family!='confirmatory' and settings.get('phase','matched')=='pilot' else seeds)
+    requested=[row for row in records if row['seed'] in requested_seeds]
+    return {'status':'complete' if records and all(row['status']=='complete' for row in records) else 'partial' if any(row['status']=='complete' for row in records) else 'unexecuted',
         'regime':regime,'suite_dir':str(suite),'protocol_sha256':registration['definition_sha256'],
+        'execution_phase':settings.get('phase','matched'),'requested_seed_ids':requested_seeds,
+        'execution_status':'complete' if requested and all(row['status']=='complete' for row in requested) else 'unexecuted',
         'runs':records}
 
 
@@ -235,6 +246,7 @@ def _post_family(cfg,settings,family):
         return {'status':'blocked_missing_plan','regime':regime,'suite_dir':str(suite),'runs':[]}
     suite,plan=load_plan(suite);records=[]
     seeds=spec.get('seeds',settings['protocol']['initial_seeds'])
+    if settings.get('phase','matched')=='pilot':seeds=[seed for seed in seeds if seed==settings.get('pilot_seed',42)]
     expected={(variant,seed) for variant in spec['variants'] for seed in seeds}
     for entry in plan['runs']:
         if entry['variant'] not in spec['variants'] or entry['seed'] not in seeds:continue
@@ -251,6 +263,7 @@ def _post_family(cfg,settings,family):
         config=path_of(settings['root_dir'])/'post_configs'/family/f'{entry["id"]}.yaml'
         _immutable_yaml(config,candidate)
         record={'run_id':entry['id'],'variant':entry['variant'],'seed':entry['seed'],
+            'overrides':copy.deepcopy(entry['overrides']),
             'config':str(config),'run_dir':str(run),'evaluation_dir':str(destination),'status':'unexecuted'}
         marker=destination/'evaluation_manifest.yaml'
         if marker.is_file():
@@ -311,7 +324,8 @@ def _post_family(cfg,settings,family):
         records.append({'run_id':f'{variant}__seed_{seed}','variant':variant,'seed':seed,
             'status':'blocked_missing_registered_run','run_dir':'','evaluation_dir':'','config':''})
     complete=available==expected and all(row['status']=='complete' for row in records)
-    return {'status':'complete' if complete else 'unexecuted','regime':regime,'suite_dir':str(suite),'runs':records}
+    return {'status':'complete' if complete else 'unexecuted','regime':regime,'suite_dir':str(suite),
+        'execution_phase':settings.get('phase','matched'),'requested_seed_ids':seeds,'runs':records}
 
 
 def _manifest(cfg,settings,updates):
@@ -344,11 +358,28 @@ def run_family(config_path,family):
         if family in POST_FAMILIES:result=_post_family(cfg,settings,family)
         elif family=='sensitivity':result=_sensitivity_family(cfg,settings,variants)
         elif family=='statistics':
-            manifest=_manifest(cfg,settings,{})
-            from .research_results import write_scientific_family_tables
-            report=write_scientific_family_tables(path_of(settings['root_dir']),cfg,manifest)
-            result={'status':report.get('status','partial'),'regime':'fine_tuned','runs':[],
-                'scientific_tables':report}
+            if settings['action'] in ('plan','dry_run'):
+                result={'status':'planned','regime':'fine_tuned','runs':[]}
+            elif 'paper_reporting' in cfg:
+                # Canonical suites and the standalone paper command consume the
+                # same normalized evidence. Keep report hashes out of its own
+                # input family manifest to avoid self-referential provenance.
+                _manifest(cfg,settings,{})
+                from ..reporting import load_evidence
+                from ..reporting.export import export_paper_tables
+                report=export_paper_tables(load_evidence(cfg),cfg['paper_reporting'])
+                result={'status':'complete' if report['consistency_status']=='passed' else 'partial',
+                    'regime':'fine_tuned','runs':[],
+                    'paper_output_dir':str(path_of(cfg['paper_reporting']['output_dir'])),
+                    'consistency_status':report['consistency_status']}
+            else:
+                # Archived framework configurations retain their original
+                # derived table schema; they are never relabelled as new runs.
+                manifest=_manifest(cfg,settings,{})
+                from .research_results import write_scientific_family_tables
+                report=write_scientific_family_tables(path_of(settings['root_dir']),cfg,manifest)
+                result={'status':report.get('status','partial'),'regime':'fine_tuned','runs':[],
+                    'scientific_tables':report}
         else:result=_training_family(config_path,cfg,settings,variants,family)
     except Exception as exc:
         manifest=_manifest(cfg,settings,{})

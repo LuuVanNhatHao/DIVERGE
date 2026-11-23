@@ -1,5 +1,23 @@
 # Dataset contract and Task 1 verification
 
+## Task 3 preparation reuse and dataset-table attribution
+
+The existing MiRAGeNews official membership and MM-Health
+`clean_exact_pairs_v1` protocol remain unchanged. Clean preparation reuse now
+checks the input inventory and reconstructs exclusion/priority accounting:
+for each split and class, input count equals retained plus excluded count.
+Recorded overlap groups, retained IDs and exclusion counts must agree with the
+declared priority. A changed or inconsistent report fails explicitly; no raw
+record or official split is silently rewritten.
+
+The normalized paper loader uses actual manifests and preparation/integrity/
+cleaning reports for T1. MM counts before exclusion refer to the restricted
+original/original protocol input, not all expanded official variants. Retained
+counts are kept separate. Limited smoke fixtures have unavailable original
+counts rather than extrapolated totals. This Task 3 audit used tiny fixtures;
+it did not repeat a whole-dataset leakage or image-similarity audit. Earlier
+verified mappings and benchmark caveats below remain applicable.
+
 ## Scientific protocol locks, 2026-11-22
 
 Task 2 retains the existing raw paths, preprocessing and split memberships.
@@ -140,22 +158,18 @@ validation groups spanning different labels and different images. Those are
 text-only ambiguities, not contradictory labels for an identical multimodal
 pair. Three decoded-RGB image groups repeat within train.
 
-Local artifacts are in
-[`outputs/mirage_leakage_audit_20261120/`](../outputs/mirage_leakage_audit_20261120/):
-[`audit_exact.json`](../outputs/mirage_leakage_audit_20261120/audit_exact.json),
-[`audit_near.json`](../outputs/mirage_leakage_audit_20261120/audit_near.json),
-[`published_source_identity.json`](../outputs/mirage_leakage_audit_20261120/published_source_identity.json),
-[`published_checksum_comparison.json`](../outputs/mirage_leakage_audit_20261120/published_checksum_comparison.json),
-[`targeted_candidate_verification.json`](../outputs/mirage_leakage_audit_20261120/targeted_candidate_verification.json)
-and the final
-[`confirmed findings`](../outputs/mirage_leakage_audit_20261120/confirmed_findings.json),
-[`four-pair contact sheet`](../outputs/mirage_leakage_audit_20261120/candidate_image_evidence/confirmed_four_pairs.png),
-[`extended screening report`](../outputs/mirage_leakage_audit_20261120/extended/audit_extended.json),
-[`train-validation visual decisions`](../outputs/mirage_leakage_audit_20261120/extended/visual_train_validation_review.json)
-and
-[`test-related visual decisions`](../outputs/mirage_leakage_audit_20261120/extended/visual_review/visual_test_review.json).
-Source-shard/row provenance, hashes, thresholds and per-split results are retained
-with the reports; these are forensic findings, not new benchmark metrics.
+The historical local-artifact directory was
+`outputs/mirage_leakage_audit_20261120/`, containing `audit_exact.json`,
+`audit_near.json`, `published_source_identity.json`,
+`published_checksum_comparison.json`, `targeted_candidate_verification.json`,
+`confirmed_findings.json`, `candidate_image_evidence/confirmed_four_pairs.png`,
+`extended/audit_extended.json`, `extended/visual_train_validation_review.json`
+and `extended/visual_review/visual_test_review.json`.
+These ignored local artifacts are unavailable in the current checkout and were
+not regenerated during Task 3. Recover the retained original reports or repeat
+the raw-data audit before relying on these historical findings for publication.
+Source-shard/row provenance, hashes, thresholds and per-split results were
+recorded with those reports; they are forensic findings, not benchmark metrics.
 
 The audit entry points used were:
 

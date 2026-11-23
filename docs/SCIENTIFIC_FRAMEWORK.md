@@ -1,6 +1,16 @@
 # Scientific experiment framework
 
-This implements Task 2 over the existing BMRGA architecture and immutable run
+Task 3 connects the canonical `statistics` family to the normalized
+`bmrga.reporting` backend. It produces `outputs/paper_tables/Table_01.csv` through
+`Table_S4.csv`, Word/LaTeX tables, consistency checks and provenance. The standalone
+`generate_paper_tables.py` command refreshes the same export. Configurations
+without `paper_reporting` retain the original derived table schema. Current
+execution defaults to a seed-42 pilot; `phase: matched` extends the same registered
+design to all five initial seeds and reuses completed seed-42 runs. See
+[RESEARCH_UPDATE_V2.md](RESEARCH_UPDATE_V2.md) for the final Task 3 audit and
+[EXPERIMENTS.md](EXPERIMENTS.md) for executable commands.
+
+The framework implements Task 2 over the existing BMRGA architecture and immutable run
 ledger. The supplied twelve-table reporting specification is represented by
 T1–T8 and S1–S4. The local document available for inspection was
 `BMRGA_results.docx`; no file named `BMRGA_target_results.docx` was present.
@@ -147,4 +157,5 @@ No new full benchmark, alternative encoder, frozen encoder, confirmatory-seed or
 full-data sensitivity result has been measured locally for Task 2. Historical
 results remain historical; they are not relabelled as revised controls. The
 local CPU environment cannot validate CUDA/BF16 or actual pretrained backbones.
-Bounded verification commands and outcomes are recorded in TASK2_VERIFICATION.md.
+Bounded Task 2 verification remains recorded in TASK2_VERIFICATION.md. Current
+Task 3 outcomes and limitations are recorded in STATUS.md and RESEARCH_UPDATE_V2.md.

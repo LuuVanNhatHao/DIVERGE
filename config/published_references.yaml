@@ -1,0 +1,27 @@
+schema_version: 1
+sources:
+  miragenews_2024:
+    url: https://www.cis.upenn.edu/~ccb/publications/miragenews.pdf
+    publication_url: https://aclanthology.org/2024.findings-emnlp.959/
+    doi: 10.18653/v1/2024.findings-emnlp.959
+    table: Table 1
+    page: 8
+    protocol: official_author_paper_2024_fine_tuned
+    metric_definition: Accuracy and binary generated/fake-class F1; original published reporting
+    original_units: percent
+    stored_units: proportion
+    reported_seed_count: null
+    verification: Author-hosted paper Table 1; original OOD average retained at its reported precision
+rows:
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'HAMMER (FT, published)', encoder_regime: published_FT, split: test1_nyt_mj, accuracy: 0.994, positive_f1: 0.994, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'HAMMER (FT, published)', encoder_regime: published_FT, split: test2_bbc_dalle, accuracy: 0.772, positive_f1: 0.730, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'HAMMER (FT, published)', encoder_regime: published_FT, split: test3_cnn_dalle, accuracy: 0.788, positive_f1: 0.748, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'HAMMER (FT, published)', encoder_regime: published_FT, split: test4_bbc_sdxl, accuracy: 0.850, positive_f1: 0.837, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'HAMMER (FT, published)', encoder_regime: published_FT, split: test5_cnn_sdxl, accuracy: 0.882, positive_f1: 0.874, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'HAMMER (FT, published)', encoder_regime: published_FT, split: ood_mean, accuracy: 0.823, positive_f1: 0.797, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'MiRAGe (FT, published)', encoder_regime: published_FT, split: test1_nyt_mj, accuracy: 0.984, positive_f1: 0.984, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'MiRAGe (FT, published)', encoder_regime: published_FT, split: test2_bbc_dalle, accuracy: 0.854, positive_f1: 0.860, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'MiRAGe (FT, published)', encoder_regime: published_FT, split: test3_cnn_dalle, accuracy: 0.796, positive_f1: 0.810, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'MiRAGe (FT, published)', encoder_regime: published_FT, split: test4_bbc_sdxl, accuracy: 0.860, positive_f1: 0.867, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'MiRAGe (FT, published)', encoder_regime: published_FT, split: test5_cnn_sdxl, accuracy: 0.838, positive_f1: 0.855, evidence_type: published, status: published_reference}
+  - {source_id: miragenews_2024, dataset: mirage_news, method: 'MiRAGe (FT, published)', encoder_regime: published_FT, split: ood_mean, accuracy: 0.837, positive_f1: 0.848, evidence_type: published, status: published_reference}

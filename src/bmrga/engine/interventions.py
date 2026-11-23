@@ -6,6 +6,8 @@ Mean relations are validation-only; relation permutations never inspect labels.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from contextlib import contextmanager
+import copy
 import hashlib
 import json
 import math
@@ -22,6 +24,50 @@ MODES = ('full', 'disable_adaptation', 'disable_preservation', 'identity_relatio
          'bias_only', 'linear_only', 'text_side_only', 'vision_side_only',
          'mean_relation', 'shuffled_relation', 'equal_budgets',
          'disable_alignment', 'displacement_matched_preservation')
+
+
+@contextmanager
+def fixed_head_state(module):
+    """Reject and undo an inference intervention that changes head parameters.
+
+    Snapshot only the small classification head, never the pretrained towers.
+    This is an evaluation guard, not an extra synchronization inside PGD.
+    """
+    import torch
+    def plain(value):
+        return (value is None or isinstance(value,(str,bool,int,float)) or
+            isinstance(value,(list,tuple)) and all(plain(item) for item in value) or
+            isinstance(value,dict) and all(isinstance(key,str) and plain(item) for key,item in value.items()))
+    structures=[]
+    for child in module.modules():
+        scalars={key:copy.deepcopy(value) for key,value in vars(child).items() if plain(value)}
+        structures.append((child,dict(child._parameters),dict(child._buffers),dict(child._modules),
+                           set(child._non_persistent_buffers_set),scalars))
+    tensors={name:(value,value.detach().cpu().clone(),value.device,value.requires_grad)
+             for name,value in list(module.named_parameters())+list(module.named_buffers())}
+    try:
+        yield
+    finally:
+        current=dict(list(module.named_parameters())+list(module.named_buffers()))
+        changed=set(current)!=set(tensors) or any(
+            current[name] is not original or current[name].dtype!=before.dtype or current[name].shape!=before.shape or
+            current[name].device!=device or current[name].requires_grad!=trainable or
+            not torch.equal(current[name].detach().cpu(),before)
+            for name,(original,before,device,trainable) in tensors.items() if name in current)
+        changed=changed or any({key:value for key,value in vars(child).items() if plain(value)}!=scalars
+                              for child,_,_,_,_,scalars in structures)
+        if changed:
+            for child,parameters,buffers,children,nonpersistent,scalars in structures:
+                child._parameters=parameters;child._buffers=buffers;child._modules=children
+                child._non_persistent_buffers_set=nonpersistent
+                for key,value in list(vars(child).items()):
+                    if plain(value) and key not in scalars:delattr(child,key)
+                for key,value in scalars.items():setattr(child,key,copy.deepcopy(value))
+            with torch.no_grad():
+                for original,before,device,trainable in tensors.values():
+                    original.data=before.to(device=device).clone()
+                    original.requires_grad_(trainable)
+            raise RuntimeError('Inference intervention mutated fixed head state; original state restored')
 _ROUTES = {'full':'full', 'disable_adaptation':'base',
            'disable_preservation':'no_preservation', 'identity_relation':'identity_relation',
            'bias_only':'bias_only', 'linear_only':'linear_only',

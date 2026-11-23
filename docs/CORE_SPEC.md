@@ -1,22 +1,205 @@
 # BMRGA mathematical mechanism and Task 3 verification
 
-## Current confidence-conditioned mechanism
+## Current mechanism and numerical contract
 
-Task 2 adds the fixed-checkpoint intervention and reporting protocol in
-[SCIENTIFIC_FRAMEWORK.md](SCIENTIFIC_FRAMEWORK.md). Mean-relation estimates now
-require validation only; the historical train-or-validation statement below is
-superseded. Solver guarantees remain those of finite FP32 projected gradient.
-Reliability-strength interpolation, one-way confidence selection and explicit
-post-solve displacement controls are documented and covered by tiny tensor tests.
+The current full model remains **bidirectional margin-regularized geometry
+adaptation through one coupled constrained optimization problem**. Encoders
+produce projected representations; a label-free conditional optimization changes
+the two modality metrics. Labels enter outer supervised training and retrospective
+evaluation, not problem construction or inference adaptation. The learned
+relation has no direct relation-to-logit classification branch. This structure
+does not by itself establish mechanism identifiability or scientific superiority.
 
-The canonical full model now uses the reliability-aware redesign specified in
-[RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md): fixed base-logit confidence
-proxies, per-modality budgets/penalties, weighted coupled alignment and convex
-anchor-drift preservation derived from actual softmin margins. The optional
-auxiliary losses default to zero. Archived symmetric configurations retain the
-formula below, unchanged, and are verified against commit 429c0d6. The following
-historical sections describe that symmetric mechanism; their old default values
-must not be read as the current revised YAML defaults.
+This section describes the current implementation. The numerical records and
+scalar/mean-margin derivation retained below concern their original archived
+implementation. They are not newly measured results for the revised mechanism.
+See [RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md) for the redesign derivation,
+[ABLATIONS.md](ABLATIONS.md) for exact control semantics and
+[STATUS.md](STATUS.md) for executed versus pending verification.
+
+### PSD metric and affine computation
+
+For normalized representation z, normalized class sub-prototype mu[c,k], and
+column-normalized basis U in R^(d x r), the implemented modality metric is
+
+```text
+M_m(w_m) = (d/r) U_m diag(w_m) U_m^T + epsilon I,
+Q_m[(c,k),j] = (d/r) (U_m[:,j]^T(z_m-mu_m[c,k]))^2,
+o_m[c,k] = epsilon ||z_m-mu_m[c,k]||^2,
+D_m(w_m) = Q_m w_m + o_m.
+```
+
+Nonnegative weights and epsilon>0 make M positive definite in exact arithmetic,
+even if the learned basis loses rank. Its adaptive component has rank at most r;
+the complete metric need not be low rank because of epsilon I. Column
+normalization does not constrain the columns to remain independent or orthogonal.
+Normal forwards use the affine distances and batched matrix products without
+materializing d x d metrics. The base is
+`w_m0=softplus(raw_base_m)+base_weight_offset`. Class logits are
+`l_m[c]=tau*logsumexp_k(-D_m[c,k]/tau)`; joint logits are `l_t+l_v`.
+
+### Fixed conditional coefficients and actual objective
+
+Base modality logits determine temperature-softmax probabilities and confidence
+`q_m=1-H(p_m)/log(C)`. Normalized Jensen–Shannon divergence J divides the
+natural-log divergence by log(2). These are uncalibrated confidence/disagreement
+proxies, not probabilities that a modality is correct. Their temperatures are
+declared constants; test targets do not fit them.
+
+With the corresponding switches enabled, the proxy rules are
+
+```text
+rho_proxy,m = rho_min + (rho_max-rho_min)*(1-q_m),
+lambda_proxy,m = lambda_min + proximal_alpha*q_m,
+beta_proxy,m = beta_min + preservation_gamma*q_m,
+omega_proxy = (omega_min+(1-omega_min)*max(q_t,q_v))
+              *(1-q_t*q_v*J).
+```
+
+The scalar `reliability.strength=s` in [0,1] interpolates each rule against its
+non-conditioned scalar: `rho=(1-s)*trust_radius+s*rho_proxy`, with analogous
+lambda/beta interpolation, and `omega=(1-s)+s*omega_proxy`. A disabled individual
+rule already uses its scalar value; disabling reliability uses scalar rules.
+The no-preservation control sets beta to zero after this construction. Explicit
+alignment removal sets its objective contribution to zero.
+
+All conditional coefficients, selected margins, R and b are constructed once
+before inner iterations. They remain differentiable outer-network outputs, but
+are fixed with respect to the optimization variable x. Define
+
+```text
+x = concat(w_t,w_v),  x0 = concat(w_t0,w_v0),
+R = I + relational_scale*tanh(raw_R),
+b = relational_scale*tanh(raw_b),
+A = [Q_t, -R Q_v],  c = o_t-R o_v-b,
+lower = max(0,x0-rho),  upper = x0+rho,
+Lambda = diag(concat(lambda_t repeated r times, lambda_v repeated r times)).
+
+F(x) = 0.5*omega*||A*x+c||^2
+       + 0.5*(x-x0)^T Lambda (x-x0)
+       + 0.5*sum_j gamma_j*relu(h_j-G_j*x)^2,
+subject to lower <= x <= upper.
+
+grad F(x) = omega*A^T*(A*x+c) + Lambda*(x-x0)
+            - G^T*(gamma*relu(h-G*x)).
+```
+
+The alignment derivatives are `omega*Q_t^T*e` and
+`-omega*(R*Q_v)^T*e`, where `e=A*x+c`. Both directions use the same joint
+residual. R need not be symmetric, PSD or invertible for conditional convexity.
+The residual's orientation does not imply modality-exchange invariance.
+
+For fixed coefficients, omega>=0 and gamma>=0 give a convex continuously
+differentiable piecewise-quadratic objective. Within an active-hinge region,
+
+```text
+H = omega*A^T*A + Lambda + G_active^T diag(gamma_active) G_active,
+H >= min_i(lambda_i)*I.
+```
+
+Thus strictly positive proximal coefficients give conditional strong convexity
+and a unique constrained optimum on the nonempty box. This conclusion concerns
+the fixed inner problem, not joint neural-network training. Revised geometry and
+training validation require positive proximal coefficients. Scalar lambda=0 is
+retained only for explicit legacy/general mathematical audits; it has no general
+uniqueness guarantee and is rejected for training.
+
+### Classifier-margin preservation: conditional bound, soft penalty
+
+The current `anchor_drift` surrogate uses the base softmin winner and its actual
+top-versus-runner-up margin m0. It selects the modality only when m0>0 and meets
+`margin_stability_threshold`. With `phi=drift_budget_fraction` in [0,0.5), set
+`delta=phi*m0`. For selected modalities its penalty is
+
+```text
+0.5*beta_m*sum_j relu(abs(Q_m[j]*(w_m-w_m0))-delta)^2.
+```
+
+The two signed hinge blocks are `G=[-Q;Q]` and
+`h=[-Q*w0-delta;Q*w0-delta]`; gamma contains beta times the modality-selection
+indicator. The two modalities occupy disjoint variable blocks. Nonnegative
+delta ensures the signed squared hinges equal the absolute-drift penalty.
+
+Log-sum-exp is 1-Lipschitz in the infinity norm. **If every anchor drift actually
+obeys the budget**, every class-logit change is at most delta, hence
+
+```text
+adapted_base_winner_margin >= m0-2*delta = (1-2*phi)*m0 > 0.
+```
+
+This is a conditional argmax-preservation bound, not a constraint enforced by the
+solver. With maximum actual excess anchor drift v, the corresponding lower bound
+is `(1-2*phi)*m0-2*v` for a selected modality. A finite soft penalty may leave v>0.
+The hard constraints are only nonnegativity and the trust box. Reports separate
+soft-preservation violations from hard-feasibility violations and actual margins.
+Preserved unimodal winners do not generally preserve the fused classifier.
+
+Binary deployed decisions compare probability against the selected validation
+threshold t. For 0<t<1, this shifts the joint logit-margin boundary by
+`log(t/(1-t))`. Argmax stability alone is not a locked-threshold correctness or
+negative-transfer guarantee. No ground-truth class is needed for the construction.
+
+### Approximate solver, precision and optional diagnostics
+
+The revised global smoothness bound and projected-gradient step are
+
+```text
+L = omega*||A||_F^2 + max_i(lambda_i) + sum_j gamma_j*||G_j||^2,
+alpha = min(qp_step_size, qp_step_safety/max(L,qp_lipschitz_floor)),
+x_next = clamp(x-alpha*grad F(x), lower, upper).
+```
+
+With the declared safe policy and safety<=1, this is a descent step for the
+fixed conditional problem in exact arithmetic. The bound and step stay attached
+to autograd. Training differentiates the finite fixed-budget algorithm; it does
+not use an implicit derivative of the exact optimum. Winner/selection changes,
+projection faces and step-cap transitions remain nonsmooth boundaries.
+
+Every iterate is projected. The unit-step infinity-norm projected residual is
+`||x-clamp(x-grad F(x),lower,upper)||_infinity`; zero characterizes box KKT
+stationarity in exact arithmetic. Feasibility, descent and a small finite budget
+do not establish convergence. The independent NumPy FP64/SciPy numerical
+reference reports its actual convergence/residual and is not an exact QP layer.
+
+Geometry remains FP32 inside a disabled autocast region. Production runtime uses
+the YAML TF32 policy; encoder precision is resolved separately. Finite checks
+cover problem coefficients, every unrolled weight/objective/gradient, and output
+scores. The fixed-budget loop accumulates validity on device and performs the
+failure check after the loop, avoiding a host scalar extraction at every step.
+Ordinary forwards do not store trace lists or compute optional matrix/basis SVD
+diagnostics. Explicit research/solver requests enable those expensive diagnostics;
+trace mode retains attached iterates for mathematical checks. Timing scopes must
+state whether encoders or diagnostic calculations are included.
+
+`solver_steps=0` is an explicit inference comparison on a fixed checkpoint.
+Configuring `geometry.qp_steps: 0` additionally requires `inference_only: true`,
+eval mode, disabled gradients and no adaptive stopping. Training rejects that
+configuration. Adaptive stopping is inference-only and distinct from fixed-budget
+unrolling; its executed iteration counts are reported rather than assumed.
+
+### Conditionally consumed settings and scientific limits
+
+`margin_tolerance` governs `legacy_mean`, while `drift_budget_fraction` governs
+`anchor_drift`. Scalar trust/proximal/preservation settings supply disabled-rule
+and strength-zero references; with fully enabled strength-one rules their active
+counterparts are `rho_min/rho_max`, `lambda_min/proximal_alpha` and
+`beta_min/preservation_gamma`. Gate initialization/parameterization affects only
+the solver-free gate. Solver steps do not turn static or gating heads into
+optimizers. These fields are retained for declared controls and archived runs,
+not silently interpreted as effective sensitivity knobs in every mode.
+
+The default outer loss is adapted CE plus relation regularization. Optional base
+and base-unimodal CE terms are explicit YAML controls. Confidence can be wrong;
+the relation can encode class information through a bounded geometric update;
+learned bases can collapse; binary outputs can resemble conditional gating.
+Mathematical/software checks do not establish that geometry improves accuracy,
+that the proxy is calibrated, or that the research hypothesis is supported.
+
+## Archived symmetric derivation and original verification records
+
+The following records preserve their original dates, configurations and measured
+tiny-test outcomes. Their scalar objective, step cap, old mode count and earlier
+benchmark observations must not be read as current revised-study measurements.
 
 ## Checkpoint-bound research diagnostics, 2026-11-21
 

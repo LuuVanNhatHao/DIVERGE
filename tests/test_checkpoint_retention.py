@@ -23,7 +23,10 @@ class CheckpointRetentionTests(unittest.TestCase):
         self.root=Path(self.temporary.name).resolve()
         assert self.root.is_relative_to((ROOT/'outputs').resolve())
         self.addCleanup(self.temporary.cleanup)
-        self.cfg=read_config('config/mirage_news.yaml')
+        # These cases verify the historical, explicitly authorized retirement
+        # protocol. Current scientific suites retain their selected weights and
+        # are exercised separately; never disable their production guard here.
+        self.cfg=read_config('config/archive/mirage_news_symmetric.yaml')
         self.cfg['project'].update(output_dir=str(self.root),run_name='fixture')
         self.cfg['logging']['tqdm']=False
         self.cfg['logging']['save_history_csv']=True  # Historical receipt/history protection remains supported.
@@ -42,6 +45,13 @@ class CheckpointRetentionTests(unittest.TestCase):
 
     def assert_weights_present(self):
         for name,data in self.original.items():self.assertEqual((self.run/name).read_bytes(),data)
+
+    def test_scientific_policy_blocks_retirement_of_completed_legacy_evidence(self):
+        self.cfg['training']['checkpoint']['retain_for_science']=True
+        with self.assertRaisesRegex(ValueError,'Scientific checkpoint retention prohibits'):
+            archive_checkpoints(self.run,self.cfg,self.result)
+        self.assert_weights_present()
+        self.assertFalse((self.run/'checkpoint_retention.json').exists())
 
     def test_success_preserves_results_cache_unknown_files_and_is_idempotent(self):
         before={p.relative_to(self.destination):p.read_bytes() for p in self.destination.iterdir()}

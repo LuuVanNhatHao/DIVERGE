@@ -93,7 +93,7 @@ def seed_contrasts(summary_rows, settings):
     if settings.get('enabled', True) is False:
         return []
     required = {'reference', 'scopes', 'metrics', 'confidence', 'primary_controls'}
-    optional = {'enabled', 'primary_scope', 'primary_metric'}
+    optional = {'enabled', 'primary_scope', 'primary_metric','expected_seeds'}
     if (not isinstance(settings, dict) or not required.issubset(settings)
             or set(settings)-required-optional or type(settings.get('enabled', True)) is not bool):
         raise ValueError('Statistics settings require reference/scopes/metrics/confidence/primary_controls')
@@ -106,11 +106,16 @@ def seed_contrasts(summary_rows, settings):
     if not isinstance(reference, str) or not reference.strip() or reference in controls:
         raise ValueError('reference must name a separate reference variant')
     confidence = _confidence(settings['confidence'])
+    roster=settings.get('expected_seeds')
+    if roster is not None and (not isinstance(roster,list) or not roster or len(set(roster))!=len(roster)
+            or any(type(seed) is not int or not 0<=seed<2**32 for seed in roster)):
+        raise ValueError('Statistics expected_seeds must be distinct uint32 integers')
     primary_scope = settings.get('primary_scope', scopes[0])
     primary_metric = settings.get('primary_metric', metrics[0])
     if primary_scope not in scopes or primary_metric not in metrics:
         raise ValueError('Primary statistics scope/metric must be among the declared outputs')
     rows = list(summary_rows)
+    if roster is not None:rows=[row for row in rows if int(row['seed']) in roster]
     if not rows:
         return []
     identities = {(row['dataset'], row['data_protocol']) for row in rows}
@@ -155,6 +160,13 @@ def seed_contrasts(summary_rows, settings):
                         effect_size = delta/sd
                         pvalue = float(2*student_t.sf(abs(tvalue), len(paired)-1))
                         status = 'measured_exploratory'
+                if roster is not None:
+                    if set(left)!=set(right) or set(paired)!=set(roster):
+                        lo=hi=pvalue=tvalue=effect_size=None
+                        status='incomplete_matched_cohort; inference_unavailable'
+                    elif sd==0:
+                        lo=hi=None
+                        status='zero_variance_difference; inference_undefined'
                 lm, ls = _mean_sd(list(left.values())); rm, rs = _mean_sd(list(right.values()))
                 primary = control in controls and scope == primary_scope and metric == primary_metric
                 output.append({'dataset': dataset, 'data_protocol': protocol,

@@ -76,8 +76,15 @@ def _reference(cfg,settings,validation_fingerprint,pairs,source_sha):
         raise ValueError('Matched gating requires a confined validation_predictions_file')
     checkpoint=_file(run/'best.pt');predictions=_file(run/name)
     manifest=yaml.safe_load(_file(predictions.with_suffix('.manifest.yaml')).read_text(encoding='utf8'))
-    reference_cfg=yaml.safe_load(_file(run/'resolved_config.yaml').read_text(encoding='utf8'))
-    if not isinstance(manifest,dict) or not isinstance(reference_cfg,dict):raise ValueError('Reference evidence metadata must be mappings')
+    starting_cfg=yaml.safe_load(_file(run/'resolved_config.yaml').read_text(encoding='utf8'))
+    if not isinstance(manifest,dict) or not isinstance(starting_cfg,dict):raise ValueError('Reference evidence metadata must be mappings')
+    reference_cfg=manifest.get('selected_config',starting_cfg)
+    if not isinstance(reference_cfg,dict):raise ValueError('Selected validation configuration must be a mapping')
+    # A resumed best can legitimately differ from the initial snapshot only in
+    # the explicitly non-scientific resume/logging/environment controls. Its own
+    # exact configuration remains SHA-bound in selected validation provenance.
+    from .checkpoint import validate_resume_config
+    validate_resume_config(reference_cfg,starting_cfg)
     if manifest.get('format_version')!=1 or manifest.get('status')!='complete' or manifest.get('split')!='validation':
         raise ValueError('Reference must contain completed selected validation evidence')
     checksum=hashlib.sha256(json.dumps(reference_cfg,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')).hexdigest()

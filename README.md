@@ -18,11 +18,13 @@ python scripts/run.py config/mirage_news.yaml
 python scripts/run.py config/mm_health.yaml
 ```
 
-These commands run **125 independent trainings per benchmark**: 25 architectures
-at seeds 7, 13, 42, 44 and 46. They then reuse selected checkpoints for interventions,
-solver sweeps and robustness, and export T1–T8/S1–S4 from actual artifacts.
-Checkpoints and validation evidence are retained. No numerical examples from the
-reporting specification are used as results.
+The default is a **seed-42 pilot: 25 independently trained architectures per
+benchmark**. Selected checkpoints are then reused for interventions, solver
+sweeps and robustness. Set `experiments.scientific.phase: matched` in the same
+YAML to extend the registered design to seeds 7, 13, 42, 44 and 46 (125 trainings
+in total); verified seed-42 runs are reused. Checkpoints and validation evidence
+are retained. Pilot results are explicitly incomplete for five-seed inference.
+No numerical examples from the reporting specification are used as results.
 
 ## First run on Vast
 
@@ -71,6 +73,9 @@ python scripts/run.py config/mm_health.yaml
 Skip the explicit preparation command when matching completed preparation already
 exists. `run.py` checks its saved protocol and reuses it; preparation refuses to
 overwrite existing manifests. Raw benchmarks are not downloaded implicitly.
+The root `data_unzip.py` is a compatibility alias for the same explicit YAML
+preparation command. It no longer downloads a shared bundle on import or extracts
+into the shell's current directory; supply raw files at the YAML locations first.
 
 ## Experiment allocation
 
@@ -82,7 +87,8 @@ Both canonical YAMLs declare the same allocation under `experiments`:
 | Eighteen retrained geometric/reliability controls | Same five matched seeds | 90 |
 | **Total: 25 architectures** | | **125** |
 
-The five full-model runs execute before the controls in a fresh plan. Methods use
+This table describes the complete matched design; the default pilot executes only
+its seed-42 runs, beginning with Full. Methods use
 the same prepared examples, encoder revisions, optimizer budgets and validation
 protocol unless a declared control changes the relevant model component.
 Cross-attention consumes real encoder token sequences. Unimodal controls load
@@ -117,7 +123,7 @@ optimizer resume still requires the recorded source/runtime identity.
 | Main suite | `fine_tuned/main/` inside root | Same layout |
 | Per-run test outputs | `runs/<method>__seed_<seed>/evaluation/` | Same layout |
 | Per-run checkpoint-bound diagnostics | `evaluation/research/` | Same layout |
-| Twelve combined tables | `scientific_tables/table_T1.csv` … `table_S4.csv` inside root | Same layout |
+| Normalized paper export | `outputs/paper_tables/Table_01.csv` … `Table_S4.csv`, `tables.tex`, `tables.docx` | Both datasets in one verified export |
 | Execution evidence | `scientific_family_manifest.yaml` inside root | Same layout |
 
 `summary.csv` contains one measured test row per method/seed/split. `aggregate.csv`
@@ -130,7 +136,8 @@ Scientific suites disable automatic checkpoint deletion and retain `best.pt`,
 `last.pt`, JSON training history and selected-validation predictions with hashes.
 This supersedes the historical CSV-only cleanup policy. Provision disk for the
 retained weights: using the earlier observed checkpoint size of about 3.3 GB,
-125 best/last pairs would occupy roughly 830 GB; actual sizes vary. Frozen and
+25 pilot best/last pairs would occupy roughly 166 GB, or roughly 830 GB for the
+125-run matched design; actual sizes vary. Frozen and
 alternative studies add independently trained checkpoints. Historical retirement
 remains available only for configurations without scientific retention.
 
@@ -168,6 +175,38 @@ geometry or conditional gating on OOD, nor prove the proposed novelty. Numerical
 feasibility and a decreasing objective do not imply convergence or improved
 accuracy. The float64 reference is a numerical optimizer, not an exact QP oracle.
 
+## Verification and paper tables
+
+Run the complete bounded regression suite without downloading pretrained weights:
+
+```bash
+python -B -m unittest discover -s tests -v
+```
+
+The final `statistics` family generates the combined normalized paper export.
+Refresh it separately after the desired experimental stages with:
+
+```bash
+python scripts/generate_paper_tables.py config/mirage_news.yaml
+```
+
+Either canonical YAML selects the same `paper_reporting.source_configs`. The
+export verifies checkpoint and artifact hashes, recomputes metrics from saved
+probabilities, and checks cross-table identities only for matching experimental
+scopes. Missing studies receive explicit incomplete statuses. CSV calculations
+retain full precision; LaTeX and Word render academic three-line tables with
+Mean ± sample SD. Published references keep their original protocol and are
+separate from measured runs. `consistency_report.json` records checks and skipped
+comparisons; `provenance.json` records experiment identities and source hashes.
+Archived framework YAMLs without `paper_reporting` retain their original
+`scientific_tables/table_T1.csv` … `table_S4.csv` schema for reproducibility.
+
+Best-checkpoint selection uses the strict validation optimum; `min_delta` controls
+the separate patience state. Training rejects nonfinite checkpoints on resume,
+and fixed-checkpoint interventions guard against persistent parameter or buffer
+mutation. `config/research_objectives.yaml` is a development reference only and
+is not consumed by training, evaluation, statistics or paper-table generation.
+
 ## Runtime and repository structure
 
 Automatic CUDA/BF16 selection, batch calibration, effective optimizer batch 32,
@@ -182,6 +221,7 @@ src/bmrga/data/         Preparation, contracts, loading and controlled degradati
 src/bmrga/models/       Encoders, projections and geometric optimization
 src/bmrga/engine/       Training, evaluation and checkpoint-bound research capture
 src/bmrga/experiments/  Declarative suites, retention and prediction-only analysis
+src/bmrga/reporting/    Normalized evidence, statistics, consistency and paper export
 scripts/run.py         Shared public research entrypoint
 data/Mirage-news/       Supplied raw data and prepared manifests
 data/MM-Health/         Supplied raw data and cleaned prepared manifests
@@ -196,5 +236,6 @@ compatibility; SNLI-VE is outside the current two-benchmark paper scope.
 Read [EXPERIMENTS.md](docs/EXPERIMENTS.md) for configuration and retention,
 [SCIENTIFIC_FRAMEWORK.md](docs/SCIENTIFIC_FRAMEWORK.md) for the current twelve-table protocol,
 [TASK2_VERIFICATION.md](docs/TASK2_VERIFICATION.md) for bounded test evidence,
+[RESEARCH_UPDATE_V2.md](docs/RESEARCH_UPDATE_V2.md) for the Task 3 acceptance report and commands,
 [CORE_SPEC.md](docs/CORE_SPEC.md) for the mathematics, and
 [STATUS.md](docs/STATUS.md) for actual verification and unresolved scientific gates.

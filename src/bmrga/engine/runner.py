@@ -21,7 +21,7 @@ from torch.utils.data import RandomSampler, SequentialSampler
 from ..data.loader import make_loader
 from ..models.encoders import load_processors
 from ..models.network import BMRGANet
-from ..utils.config import output_dir,validate_training_settings
+from ..utils.config import output_dir,validate_training_settings,validate_config
 from ..utils.runtime import progress,autocast_context,init_runtime,resolve_device,resolve_precision,move_batch
 from ..utils.environment import preflight
 from ..utils.io import save_torch,write_csv,dump_yaml
@@ -29,7 +29,8 @@ from .metrics import tune_binary_threshold,report_and_metrics,validate_threshold
 from .checkpoint import (FORMAT_VERSION,validate_resume_config as _validate_resume_config,
     environment_identity,dataset_identities,capture_rng,restore_rng,
     checkpoint_payload as _checkpoint_payload,validate_resume,selection_rule,
-    _retained_path,_validation_prediction_rows,_write_training_history,_write_validation_evidence)
+    _retained_path,_validation_prediction_rows,_write_training_history,_write_validation_evidence,
+    validate_checkpoint_finiteness)
 
 
 def _safe_load(path:Path,device=None):
@@ -412,6 +413,7 @@ def _recover_best(dest,checkpoint,cfg):
 
 
 def train(cfg:dict):
+    validate_config(cfg,purpose='training')
     validate_training_settings(cfg)
     validate_threshold_settings(cfg['training']['threshold'])
     dest=output_dir(cfg)
@@ -428,6 +430,9 @@ def train(cfg:dict):
         if checkpoint.get('format_version')!=FORMAT_VERSION or not isinstance(checkpoint.get('config'),dict):
             raise ValueError('Resume requires the current complete checkpoint format; use explicit migration or a fresh run')
         _validate_resume_config(cfg,checkpoint['config'])
+        if not {'model','optimizer','scheduler','scaler','history'}.issubset(checkpoint):
+            raise ValueError('Resume checkpoint lacks required numerical training state')
+        validate_checkpoint_finiteness(checkpoint)
     else:
         artifacts=('best.pt','last.pt','train_history.csv','resolved_config.yaml','runtime_config.yaml','data_fingerprints.yaml','environment_versions.yaml')
         evidence=[path for path in (validation_path,history_path) if path is not None]

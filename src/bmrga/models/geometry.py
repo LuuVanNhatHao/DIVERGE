@@ -29,6 +29,7 @@ class BMRGAGeometry(nn.Module):
         self.classes, self.k, self.rank, self.dim = classes, subprototypes, rank, dim
         self.mode = mode
         self.steps = params['qp_steps']
+        self.inference_only=params.get('inference_only',False)
         self.step = float(params['qp_step_size'])
         self.step_policy = params['qp_step_policy']
         self.step_safety = float(params['qp_step_safety'])
@@ -52,7 +53,7 @@ class BMRGAGeometry(nn.Module):
             if mode!='conditional_gating':raise ValueError('Epoch displacement calibration requires the solver-free conditional gate')
             self.register_buffer('_displacement_scale',torch.tensor(self.configured_displacement_scale))
         self.adaptive_inference = dict(params.get('adaptive_inference',{
-            'enabled':False,'max_steps':self.steps,'tolerance':self.stationarity_tolerance}))
+            'enabled':False,'max_steps':max(1,self.steps),'tolerance':self.stationarity_tolerance}))
         self.revised = self.reliability['enabled'] or self.preservation_mode=='anchor_drift'
         self.temperature = float(params['prototype_softmin_temperature'])
         self.eps = float(params['metric_epsilon'])
@@ -95,7 +96,8 @@ class BMRGAGeometry(nn.Module):
 
     @staticmethod
     def _finite(name, *tensors):
-        if any(not torch.isfinite(value).all() for value in tensors):
+        # Reduce on the device and synchronize once, rather than once per tensor.
+        if tensors and not torch.stack([torch.isfinite(value).all() for value in tensors]).all():
             raise FloatingPointError(f'Nonfinite {name} in BMRGA geometry')
 
     @staticmethod
@@ -215,11 +217,15 @@ class BMRGAGeometry(nn.Module):
             reliability=self._proxy(self._class_logits(torch.einsum('bar,br->ba',qt,wt0)+bt),
                 self._class_logits(torch.einsum('bar,br->ba',qv,wv0)+bv))
         if not isinstance(reliability,dict):raise ValueError('Conditional confidence must be a tensor mapping')
+        score_validity=[]
         for key in ('reliability_t','reliability_v','normalized_js_divergence'):
             value=reliability.get(key)
             if (not isinstance(value,torch.Tensor) or value.shape!=(len(qt),) or value.device!=qt.device or
-                    not value.is_floating_point() or not torch.isfinite(value).all() or (value<0).any() or (value>1).any()):
+                    not value.is_floating_point()):
                 raise ValueError(f'Conditional {key} must be finite paired [batch] scores in [0,1]')
+            score_validity.append((torch.isfinite(value)&(value>=0)&(value<=1)).all())
+        if not torch.stack(score_validity).all():
+            raise ValueError('Conditional reliability_t/reliability_v/normalized_js_divergence scores must be finite and in [0,1]')
         qt_score=reliability['reliability_t'].to(qt.dtype);qv_score=reliability['reliability_v'].to(qt.dtype)
         settings=self.reliability; enabled=settings['enabled'];one=torch.ones_like(qt_score)
         def coefficients(q):
@@ -304,6 +310,7 @@ class BMRGAGeometry(nn.Module):
         budget=self.adaptive_inference['max_steps'] if adaptive else (self.steps if steps is None else steps)
         budget = 0 if self.mode in ('static','no_joint','conditional_gating') else budget
         per_sample_iterations=torch.zeros(len(weights),device=weights.device,dtype=torch.long)
+        all_iterates_finite=torch.ones((),device=weights.device,dtype=torch.bool)
         iterations=0
         for _ in range(budget):
             active=(weights-self._project(weights-gradient,problem)).abs().amax(-1)>self.adaptive_inference['tolerance'] if adaptive else torch.ones(len(weights),device=weights.device,dtype=torch.bool)
@@ -313,10 +320,16 @@ class BMRGAGeometry(nn.Module):
             per_sample_iterations=per_sample_iterations+active.to(torch.long)
             iterations+=1
             objective, gradient = self._objective_and_grad(problem, weights)
-            self._finite('unrolled weights/objective/gradient', weights, objective, gradient)
+            # Retain the finite status of every intermediate iterate/derivative
+            # without a Python scalar extraction (and CUDA synchronization) at
+            # each step. No invalid state can escape the final check.
+            all_iterates_finite=all_iterates_finite & torch.stack(
+                [torch.isfinite(value).all() for value in (weights,objective,gradient)]).all()
             if return_trace:
                 trace.append(weights)
                 objective_trace.append(objective)
+        if budget and not all_iterates_finite:
+            raise FloatingPointError('Nonfinite unrolled weights/objective/gradient in BMRGA geometry')
         # Unit-step infinity-norm projected mapping: zero iff box KKT holds.
         projected_residual = (weights - self._project(weights - gradient, problem)).abs().amax(dim=-1)
         constraint = torch.maximum(F.relu(problem['lower'] - weights), F.relu(weights - problem['upper'])).amax(dim=-1)
@@ -328,7 +341,7 @@ class BMRGAGeometry(nn.Module):
                 'stopping_mode':'adaptive_inference' if adaptive else 'fixed_budget',
                 'trace': trace, 'objective_trace': objective_trace}
 
-    def _ablation_problem(self, problem):
+    def _ablation_problem(self, problem,*,reliability=None):
         """Change only the selected experimental control; default is untouched."""
         if self.mode in ('static','no_joint'):
             # With alignment removed, the feasible base minimizes the remaining
@@ -337,7 +350,8 @@ class BMRGAGeometry(nn.Module):
             problem={**problem,'A':torch.zeros_like(problem['A']),
                      'c':torch.zeros_like(problem['c'])}
         elif self.mode=='reliability_one_way':
-            proxy=self._proxy(self._class_logits(torch.einsum('bar,br->ba',problem['qt'],problem['base'][:,:self.rank])+problem['bt']),
+            proxy=reliability if reliability is not None else self._proxy(
+                self._class_logits(torch.einsum('bar,br->ba',problem['qt'],problem['base'][:,:self.rank])+problem['bt']),
                 self._class_logits(torch.einsum('bar,br->ba',problem['qv'],problem['base'][:,self.rank:])+problem['bv']))
             freeze_t=proxy['reliability_t']>=proxy['reliability_v']
             freeze_v=proxy['reliability_v']>=proxy['reliability_t']
@@ -442,6 +456,12 @@ class BMRGAGeometry(nn.Module):
     def forward(self, text: torch.Tensor, vision: torch.Tensor, *, return_solver_state=False,
                 return_research_state=False, intervention='full', solver_steps=None,
                 relation_override=None, reference_options=None,adaptive_stopping=None,displacement_scale=None):
+        if self.inference_only and (self.training or torch.is_grad_enabled()):
+            raise ValueError('inference_only geometry requires eval mode and disabled gradients')
+        if not isinstance(text,torch.Tensor) or not isinstance(vision,torch.Tensor):
+            raise TypeError('Geometry requires paired text and vision embedding tensors')
+        if not text.is_floating_point() or not vision.is_floating_point():
+            raise TypeError('Geometry embedding tensors must be floating point')
         interventions = {'full', 'base', 'no_preservation', 'identity_relation',
                          'text_to_vision', 'image_to_text', 'override_relation', 'reference',
                          'bias_only','linear_only','equal_budgets','disable_alignment'}
@@ -507,7 +527,7 @@ class BMRGAGeometry(nn.Module):
                 self._finite('intervention relation/bias', relation, bias)
             regularizer = ((relation - identity).square().mean() + bias.square().mean()) * self.rel_reg
             problem = self._build_problem(qt, bt, qv, bv, relation, bias, wt0, wv0,reliability=reliability)
-            problem = self._ablation_problem(problem)
+            problem = self._ablation_problem(problem,reliability=reliability)
             if intervention=='disable_alignment':
                 problem={**problem,'A':torch.zeros_like(problem['A']),'c':torch.zeros_like(problem['c'])}
                 if 'omega' in problem:problem['omega']=torch.zeros_like(problem['omega'])
@@ -609,12 +629,15 @@ class BMRGAGeometry(nn.Module):
                 'anchor_rank_change_v': (dv.argsort(dim=-1) != base_dv.argsort(dim=-1)).any(dim=-1).float().mean().detach(),
                 'joint_decision_change_fraction': (logits.argmax(dim=-1) != (base_text + base_vision).argmax(dim=-1)).float().mean().detach(),
             }
-            with torch.no_grad():
-                diagnostics['relation_spectral_norm'] = torch.linalg.matrix_norm(relation, ord=2).mean()
-                diagnostics['relation_deviation_spectral_norm'] = torch.linalg.matrix_norm(relation - identity, ord=2).mean()
-                diagnostics['relation_bias_norm'] = torch.linalg.vector_norm(bias, dim=-1).mean()
-                diagnostics['basis_min_singular_t'] = torch.linalg.svdvals(F.normalize(self.basis_t, dim=0)).min()
-                diagnostics['basis_min_singular_v'] = torch.linalg.svdvals(F.normalize(self.basis_v, dim=0)).min()
+            # Spectra are audit measurements, not required to classify or train.
+            # Existing YAML research/solver flags route these explicit requests.
+            if return_research_state or return_solver_state:
+                with torch.no_grad():
+                    diagnostics['relation_spectral_norm'] = torch.linalg.matrix_norm(relation, ord=2).mean()
+                    diagnostics['relation_deviation_spectral_norm'] = torch.linalg.matrix_norm(relation - identity, ord=2).mean()
+                    diagnostics['relation_bias_norm'] = torch.linalg.vector_norm(bias, dim=-1).mean()
+                    diagnostics['basis_min_singular_t'] = torch.linalg.svdvals(F.normalize(self.basis_t, dim=0)).min()
+                    diagnostics['basis_min_singular_v'] = torch.linalg.svdvals(F.normalize(self.basis_v, dim=0)).min()
             has_solver_objective = self.mode not in ('static','no_joint','conditional_gating')
             optimization_ran = has_solver_objective and (intervention == 'reference' or solution['iterations'] > 0)
             diagnostics['optimization_ran']=text.new_tensor(float(optimization_ran))

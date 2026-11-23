@@ -141,6 +141,29 @@ class DisplacementCalibrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'changed after selection'):self.fit()
         self.assertEqual(self.model.encoder_calls,0)
 
+    def test_resumed_reference_uses_its_bound_selected_configuration(self):
+        path=self.reference/'validation_predictions.csv'
+        manifest_path=path.with_suffix('.manifest.yaml')
+        manifest=yaml.safe_load(manifest_path.read_text(encoding='utf8'))
+        original=yaml.safe_load((self.reference/'resolved_config.yaml').read_text(encoding='utf8'))
+        selected=copy.deepcopy(original)
+        selected['training']['checkpoint']['resume']=True
+        selected['logging']['tqdm']=not original['logging']['tqdm']
+        weights=self.reference/'best.pt';payload=torch.load(weights,map_location='cpu',weights_only=False)
+        payload['config']=selected;torch.save(payload,weights)
+        checksum=hashlib.sha256(weights.read_bytes()).hexdigest()
+        with path.open(encoding='utf8',newline='') as handle:rows=list(csv.DictReader(handle))
+        for row in rows:row['checkpoint_sha256']=checksum
+        write_csv(path,rows)
+        manifest.update(selected_config=selected,checkpoint_sha256=checksum,
+            config_sha256=hashlib.sha256(json.dumps(selected,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')).hexdigest(),
+            predictions_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        manifest_path.write_text(yaml.safe_dump(manifest),encoding='utf8')
+        fitted=self.fit()
+        self.assertEqual(fitted['status'],'matched')
+        self.assertEqual(fitted['bindings']['reference_checkpoint_sha256'],checksum)
+        self.assertEqual(yaml.safe_load((self.reference/'resolved_config.yaml').read_text(encoding='utf8')),original)
+
     def test_different_training_or_selection_budget_cannot_supply_the_matching_reference(self):
         for key,value in (('head_learning_rate',.123),('epochs',99)):
             original=self.cfg['training'][key]

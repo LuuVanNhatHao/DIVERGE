@@ -80,6 +80,38 @@ class ScientificOrchestrationTests(unittest.TestCase):
         self.assertEqual(set(value['multiseed_variants']),{'full',*self.settings['protocol']['primary_controls']})
         self.assertEqual(sum(map(len,value['variant_seeds'].values())),170)
 
+    def test_pilot_selects_only_seed42_without_claiming_matched_completion(self):
+        plan={'runs':[{'id':f'{name}__seed_{seed}','variant':name,'seed':seed}
+            for name in self.variants for seed in self.settings['protocol']['initial_seeds']]}
+        records=[{'run_id':entry['id'],'variant':entry['variant'],'seed':entry['seed'],
+                  'status':'complete' if entry['seed']==42 else 'planned'} for entry in plan['runs']]
+        for phase,expected in (('pilot',[42]),('matched',[7,13,42,44,46])):
+            self.settings.update(action='execute',phase=phase)
+            with patch.object(scientific,'_prepare_base',return_value=(self.root/'base.yaml',
+                    scientific._base(self.cfg,self.settings,'fine_tuned'),{'definition_sha256':'a'*64})), \
+                    patch('bmrga.experiments.controller.run_experiment_config',return_value={'runs':[]}), \
+                    patch.object(scientific,'load_plan',return_value=(self.root,plan)), \
+                    patch.object(scientific,'execute_plan') as execute, \
+                    patch.object(scientific,'summarize_plan',return_value={'runs':[]}), \
+                    patch.object(scientific,'_check_completed_source'), \
+                    patch.object(scientific,'_run_records',return_value=copy.deepcopy(records)):
+                result=scientific._training_family('unused.yaml',self.cfg,self.settings,self.variants,'main')
+            chosen=execute.call_args.kwargs['only']
+            self.assertEqual(set(chosen),{entry['id'] for entry in plan['runs'] if entry['seed'] in expected})
+            self.assertEqual(len(result['runs']),125)
+            self.assertEqual(result['requested_seed_ids'],expected)
+            self.assertEqual(result['status'],'partial')
+            self.assertEqual(result['execution_status'],'complete' if phase=='pilot' else 'unexecuted')
+
+    def test_pilot_to_matched_preserves_registered_design_and_base_bytes(self):
+        self.settings['phase']='pilot'
+        path,_,_=scientific._prepare_base(self.cfg,self.settings,self.variants,'fine_tuned')
+        design=Path(self.settings['design_file']);original=(path.read_bytes(),design.read_bytes())
+        self.settings['phase']='matched'
+        repeated,_,_=scientific._prepare_base(self.cfg,self.settings,self.variants,'fine_tuned')
+        self.assertEqual(repeated,path)
+        self.assertEqual((path.read_bytes(),design.read_bytes()),original)
+
     def test_real_catalog_appends_only_registered_contrasts_and_preserves_base_bytes(self):
         from bmrga.experiments.suite import load_plan
         self.settings['action']='plan'
@@ -126,13 +158,14 @@ class ScientificOrchestrationTests(unittest.TestCase):
         suite=self.root/'fine_tuned'/'main';suite.mkdir(parents=True)
         (suite/'plan.json').write_text('{}',encoding='utf8')
         entry={'id':'full__seed_42','variant':'full','seed':42,'config':'configs/full.yaml',
-            'run_dir':str(suite/'runs'/'full__seed_42')}
+            'run_dir':str(suite/'runs'/'full__seed_42'),'overrides':{}}
         original=scientific._base(self.cfg,self.settings,'fine_tuned')
         self.settings['action']='dry_run'
         with patch.object(scientific,'load_plan',return_value=(suite,{'runs':[entry]})), \
                 patch.object(scientific,'read_config',return_value=copy.deepcopy(original)):
             result=scientific._post_family(self.cfg,self.settings,'solver')
         self.assertEqual(result['runs'][0]['status'],'blocked_missing_checkpoint')
+        self.assertEqual(result['runs'][0]['overrides'],{})
         generated=yaml.safe_load(Path(result['runs'][0]['config']).read_text(encoding='utf8'))
         research=generated['evaluation']['research']
         self.assertTrue(research['solver']['enabled'])
@@ -164,6 +197,42 @@ class ScientificOrchestrationTests(unittest.TestCase):
         self.assertEqual(result['status'],'validated')
         self.assertFalse((self.root/'scientific_family_manifest.yaml').exists())
 
+    def test_statistics_planning_does_not_read_measurements_or_export_tables(self):
+        for action in ('plan','dry_run'):
+            self.settings['action']=action
+            with patch.object(scientific,'_context',return_value=(self.cfg,self.settings,self.variants,self.capacity)), \
+                    patch('bmrga.reporting.load_evidence') as load, \
+                    patch('bmrga.reporting.export.export_paper_tables') as export, \
+                    patch('bmrga.experiments.research_results.write_scientific_family_tables') as legacy:
+                result=scientific.run_family('unused.yaml','statistics')
+            self.assertEqual(result['status'],'planned')
+            load.assert_not_called();export.assert_not_called();legacy.assert_not_called()
+
+    def test_statistics_uses_the_same_normalized_export_as_the_public_command(self):
+        self.settings['action']='execute';bundle=object()
+        with patch.object(scientific,'_context',return_value=(self.cfg,self.settings,self.variants,self.capacity)), \
+                patch('bmrga.reporting.load_evidence',return_value=bundle) as load, \
+                patch('bmrga.reporting.export.export_paper_tables',return_value={
+                    'consistency_status':'incomplete','provenance_sha256':'a'*64}) as export, \
+                patch('bmrga.experiments.research_results.write_scientific_family_tables') as legacy:
+            result=scientific.run_family('unused.yaml','statistics')
+        load.assert_called_once_with(self.cfg)
+        export.assert_called_once_with(bundle,self.cfg['paper_reporting']);legacy.assert_not_called()
+        self.assertEqual(result['status'],'partial')
+        self.assertEqual(result['consistency_status'],'incomplete')
+        # A report must not embed its checksum in the manifest it hashes itself.
+        self.assertNotIn('provenance_sha256',result)
+
+    def test_statistics_retains_the_archived_table_backend_for_legacy_configs(self):
+        self.settings['action']='summarize';self.cfg.pop('paper_reporting')
+        with patch.object(scientific,'_context',return_value=(self.cfg,self.settings,self.variants,self.capacity)), \
+                patch('bmrga.reporting.load_evidence') as load, \
+                patch('bmrga.experiments.research_results.write_scientific_family_tables',
+                    return_value={'status':'partial'}) as legacy:
+            result=scientific.run_family('unused.yaml','statistics')
+        load.assert_not_called();legacy.assert_called_once()
+        self.assertEqual(result['scientific_tables'],{'status':'partial'})
+
     def test_family_failures_are_recorded_without_hiding_the_exception(self):
         self.settings['action']='execute'
         with patch.object(scientific,'_context',return_value=(self.cfg,self.settings,self.variants,self.capacity)), \
@@ -189,7 +258,7 @@ class ScientificOrchestrationTests(unittest.TestCase):
         (destination/'evaluation_config.yaml').write_text(yaml.safe_dump(candidate),encoding='utf8')
         manifest={'status':'complete','identity':{'checkpoint_sha256':hashlib.sha256((run/'best.pt').read_bytes()).hexdigest()},'test_fingerprints':{}}
         (destination/'evaluation_manifest.yaml').write_text(yaml.safe_dump(manifest),encoding='utf8')
-        entry={'id':'full__seed_42','variant':'full','seed':42,'config':'configs/full.yaml','run_dir':str(run)}
+        entry={'id':'full__seed_42','variant':'full','seed':42,'config':'configs/full.yaml','run_dir':str(run),'overrides':{}}
         with patch.object(scientific,'load_plan',return_value=(suite,{'runs':[entry]})), \
                 patch.object(scientific,'read_config',return_value=original), \
                 patch.object(scientific,'_check_completed_source'), \

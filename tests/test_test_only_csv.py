@@ -14,6 +14,7 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+HISTORICAL_BASE = 'config/archive/mirage_news_symmetric.yaml'
 sys.path.insert(0, str(ROOT/'src'))
 from bmrga.experiments.controller import configure_experiments
 from bmrga.experiments.policy import apply_execution_policy
@@ -43,7 +44,7 @@ class TestOnlyCsvTests(unittest.TestCase):
                                 verify_function=fixture_verify)
 
     def legacy(self):
-        cfg = read_config('config/mirage_news.yaml')
+        cfg = read_config(HISTORICAL_BASE)
         cfg['logging']['save_history_csv'] = True
         base = self.root/'legacy-base.yaml'
         base.write_text(yaml.safe_dump(cfg), encoding='utf8')
@@ -67,7 +68,7 @@ class TestOnlyCsvTests(unittest.TestCase):
         with (self.suite/'summary.csv').open(encoding='utf8', newline='') as handle:
             reader = csv.DictReader(handle); rows = list(reader)
             self.assertNotIn('train_loss', reader.fieldnames)
-            self.assertEqual([row['split'] for row in rows], read_config('config/mirage_news.yaml')['data']['test_splits'])
+            self.assertEqual([row['split'] for row in rows], read_config(HISTORICAL_BASE)['data']['test_splits'])
 
     def test_legacy_results_unchanged_future_runs_use_declared_override(self):
         self.legacy()
@@ -78,7 +79,7 @@ class TestOnlyCsvTests(unittest.TestCase):
         preserved = {path: path.read_bytes() for path in
             [self.suite/'plan.json', *list((self.suite/'configs').glob('*.yaml')),
              old/'train_history.csv', old/'checkpoint_retention.json', old/'evaluation/evaluation_config.yaml']}
-        self.settings['base_config'] = 'config/mirage_news.yaml'
+        self.settings['base_config'] = HISTORICAL_BASE
         configured = self.configure()
         self.assertIs(configured['policy']['settings']['save_history_csv'], False)
         self.execute('static__seed_42')
@@ -93,7 +94,7 @@ class TestOnlyCsvTests(unittest.TestCase):
 
     def test_other_base_configuration_changes_are_still_rejected(self):
         self.legacy()
-        cfg = read_config('config/mirage_news.yaml'); cfg['training']['learning_rate'] *= 2
+        cfg = read_config(HISTORICAL_BASE); cfg['training']['learning_rate'] *= 2
         path = self.root/'altered-base.yaml'; path.write_text(yaml.safe_dump(cfg), encoding='utf8')
         self.settings['base_config'] = str(path)
         with self.assertRaisesRegex(ValueError, 'scientific base configuration differs'):

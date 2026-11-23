@@ -16,9 +16,18 @@ sys.path[:0]=[str(ROOT/'src')]
 
 class YamlEntrypointTests(unittest.TestCase):
     def test_every_public_script_rejects_extra_arguments_before_work(self):
-        for script in sorted((ROOT/'scripts').glob('*.py')):
+        for script in sorted((ROOT/'scripts').glob('*.py'))+[ROOT/'data_unzip.py']:
             with self.subTest(script=script.name),patch.object(sys,'argv',[str(script),'config/mirage_news.yaml','extra']),contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit):runpy.run_path(str(script),run_name='__main__')
+
+    def test_legacy_data_helper_import_is_safe_and_dispatches_only_explicit_yaml(self):
+        namespace=runpy.run_path(str(ROOT/'data_unzip.py'))
+        prepare=Mock(return_value={'scope':'test-only dispatch'})
+        with patch('runpy.run_path',return_value={'main':prepare}) as load, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(namespace['main']('config/mm_health.yaml'),{'scope':'test-only dispatch'})
+        load.assert_called_once_with(str(ROOT/'scripts'/'prepare_data.py'))
+        prepare.assert_called_once_with('config/mm_health.yaml')
 
     def test_scientific_controller_uses_the_same_single_yaml_front_door(self):
         namespace=runpy.run_path(str(ROOT/'scripts'/'experiments.py'))

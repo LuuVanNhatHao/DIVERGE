@@ -446,6 +446,9 @@ class TrainingEngineTests(unittest.TestCase):
         cfg, config_path = self.fixture()
         cfg['logging']['save_history_csv'] = False
         cfg['training']['auxiliary_losses'] = {'eta_base':0.1,'eta_modality':0.1}
+        # This is one BMRGA training run. Its auxiliary objective is not a
+        # declaration that conventional suite controls expose modality logits.
+        cfg['experiments']['enabled'] = False
         config_path.write_text(yaml.safe_dump(cfg), encoding='utf8')
         models, initial = [], []
         def construct(settings):
@@ -586,7 +589,7 @@ class TrainingEngineTests(unittest.TestCase):
             self.assertEqual(best['threshold'], last['threshold'])
             inconsistent = copy.deepcopy(last)
             inconsistent['bad_epochs'] = 1
-            with self.assertRaisesRegex(ValueError, '[Cc]ounter'):
+            with self.assertRaisesRegex(ValueError, 'Strict-best/patience state differs'):
                 runner.validate_resume(inconsistent, cfg, last['data_fingerprints'],
                                        last['total_steps'], last['versions'])
             self.assertEqual(len(threshold_inputs), 1)

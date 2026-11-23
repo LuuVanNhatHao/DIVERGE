@@ -1,6 +1,7 @@
 """Strict YAML loading, project-root path resolution, validated configuration."""
 from __future__ import annotations
 import copy
+import logging
 import os
 import math
 import re
@@ -69,8 +70,21 @@ def reliability_settings(params: dict) -> dict:
 
 def validate_geometry_settings(params: dict) -> None:
     """Preserve convexity, feasible boxes and a finite, explicit solver policy."""
-    if type(params['qp_steps']) is not int or params['qp_steps'] < 1:
-        raise ValueError('geometry.qp_steps must be a positive integer')
+    if not isinstance(params,dict):raise ValueError('geometry must be a mapping')
+    required={'qp_steps','qp_step_policy','qp_step_size','qp_step_safety','qp_lipschitz_floor',
+        'qp_stationarity_tolerance','prototype_softmin_temperature','metric_epsilon','prototype_init_std',
+        'proximal_strength','preservation_strength','margin_tolerance','margin_stability_threshold',
+        'trust_radius','relational_scale','relation_regularizer','base_weight_offset','base_weight_init'}
+    optional={'reliability','regularization_space','preservation_mode','drift_budget_fraction',
+        'relation_mode','gate_parameterization','calibrate_displacement','displacement_scale',
+        'gate_output_init_std','adaptive_inference','inference_only'}
+    missing=required-set(params);unknown=set(params)-required-optional
+    if missing:raise ValueError('Missing geometry settings: '+', '.join(sorted(missing)))
+    if unknown:raise ValueError('Unknown geometry settings: '+', '.join(sorted(unknown)))
+    inference=params.get('inference_only',False)
+    if type(inference) is not bool:raise ValueError('geometry.inference_only must be boolean')
+    if type(params['qp_steps']) is not int or params['qp_steps'] < 0 or params['qp_steps']==0 and not inference:
+        raise ValueError('geometry.qp_steps must be positive, or zero with explicit inference_only: true')
     if params['qp_step_policy'] not in ('lipschitz', 'fixed'):
         raise ValueError('geometry.qp_step_policy must be lipschitz or fixed')
     if params.get('regularization_space','legacy') not in ('legacy','metric_displacement'):
@@ -121,11 +135,62 @@ def validate_geometry_settings(params: dict) -> None:
     revised=reliability['enabled'] or params.get('preservation_mode','legacy_mean')=='anchor_drift'
     if revised and (params['proximal_strength']<=0 or params['qp_step_policy']!='lipschitz'):
         raise ValueError('Revised geometry requires positive proximal_strength and the Lipschitz step policy')
-    adaptive=params.get('adaptive_inference',{'enabled':False,'max_steps':params['qp_steps'],'tolerance':params['qp_stationarity_tolerance']})
+    adaptive=params.get('adaptive_inference',{'enabled':False,'max_steps':max(1,params['qp_steps']),'tolerance':params['qp_stationarity_tolerance']})
     if (not isinstance(adaptive,dict) or set(adaptive)!={'enabled','max_steps','tolerance'} or
             type(adaptive['enabled']) is not bool or type(adaptive['max_steps']) is not int or adaptive['max_steps']<1 or
             type(adaptive['tolerance']) not in (int,float) or not math.isfinite(adaptive['tolerance']) or adaptive['tolerance']<=0):
         raise ValueError('geometry.adaptive_inference requires boolean enabled, positive max_steps/tolerance')
+    if params['qp_steps']==0 and adaptive['enabled']:
+        raise ValueError('Zero configured solver steps cannot enable adaptive inference')
+
+
+def validate_model_settings(model:dict,*,geometry=None,project=None)->None:
+    """Validate representation and encoder contracts before any weight loading."""
+    if not isinstance(model,dict):raise ValueError('model must be a mapping')
+    required={'num_classes','embed_dim','metric_rank','subprototypes_per_class','geometry_mode',
+        'text_id','vision_id','text_revision','vision_revision','cache_dir','text_max_length','image_size',
+        'image_processor_backend','local_files_only','text_tokenizer_use_fast','image_processor_use_fast',
+        'checkpoint_use_reentrant','freeze_text','freeze_vision','gradient_checkpointing','trust_remote_code'}
+    missing=required-set(model)
+    if missing:raise ValueError('Missing model settings: '+', '.join(sorted(missing)))
+    for key in ('num_classes','embed_dim','metric_rank','subprototypes_per_class'):
+        if type(model[key]) is not int:raise ValueError(f'model.{key} must be an integer')
+    if model['num_classes'] not in (2,3,4):raise ValueError('model.num_classes must be in [2,4]')
+    if model['embed_dim']<2:raise ValueError('model.embed_dim must be >=2')
+    if not 1<=model['metric_rank']<=model['embed_dim']:
+        raise ValueError('model.metric_rank must be within [1, model.embed_dim]')
+    if not 2<=model['subprototypes_per_class']<=16:
+        raise ValueError('model.subprototypes_per_class must be in [2,16]')
+    if model['geometry_mode'] not in GEOMETRY_MODES:
+        raise ValueError(f'model.geometry_mode must be one of {GEOMETRY_MODES}')
+    validate_fusion_settings(model)
+    for key in ('text_id','vision_id','text_revision','vision_revision','cache_dir'):
+        value=model[key]
+        if (not isinstance(value,str) or not value.strip() or value!=value.strip()
+                or any(ord(char)<32 for char in value)):
+            raise ValueError(f'model.{key} must be a nonempty identifier/path without control characters')
+    for key in ('text_max_length','image_size'):
+        if type(model[key]) is not int or model[key]<1:raise ValueError(f'model.{key} must be a positive integer')
+    for key in ('local_files_only','text_tokenizer_use_fast','image_processor_use_fast',
+                'checkpoint_use_reentrant','freeze_text','freeze_vision','gradient_checkpointing','trust_remote_code'):
+        if type(model[key]) is not bool:raise ValueError(f'model.{key} must be boolean')
+    if model['image_processor_backend'] not in ('auto','siglip'):
+        raise ValueError('model.image_processor_backend must be auto or siglip')
+    if model['image_processor_backend']=='siglip' and model['image_processor_use_fast']:
+        raise ValueError('The SiglipImageProcessor fallback requires image_processor_use_fast: false')
+    regime=(project or {}).get('encoder_regime')
+    if regime is not None:
+        if regime not in ('fine_tuned','frozen','alternative'):
+            raise ValueError('project.encoder_regime must be fine_tuned, frozen or alternative')
+        frozen=model['freeze_text'] and model['freeze_vision']
+        if regime=='frozen' and not frozen:
+            raise ValueError('The frozen encoder regime requires both freeze flags')
+        if regime!='frozen' and (model['freeze_text'] or model['freeze_vision']):
+            raise ValueError('Fine-tuned/alternative encoder regimes require both encoders trainable')
+    if geometry is not None:
+        validate_geometry_settings(geometry)
+        if geometry.get('calibrate_displacement',False) and (model.get('fusion_mode','bmrga')!='bmrga' or model['geometry_mode']!='conditional_gating'):
+            raise ValueError('Displacement calibration requires the conditional_gating geometric head')
 
 
 def validate_matching_settings(settings):
@@ -455,17 +520,41 @@ def read_config(path: str) -> dict:
     if not filename.is_file():
         raise FileNotFoundError(f"Missing YAML config: {filename}")
     with filename.open(encoding="utf8") as handle:
-        config = yaml.safe_load(handle)
+        # Both implementations use PyYAML's safe constructors. The C parser
+        # avoids repeatedly interpreting the same large suite YAML in Python.
+        # Minimal installations remain supported without requiring libyaml.
+        loader=getattr(yaml,'CSafeLoader',yaml.SafeLoader)
+        logging.debug('Read configuration %s with %s',filename,loader.__name__)
+        config = yaml.load(handle,Loader=loader)
+    return validate_config(config,source=str(filename))
+
+
+def validate_config(config:dict,*,purpose='general',source='configuration')->dict:
+    """Central contract for YAML files and already-resolved in-memory settings.
+
+    General validation permits explicitly marked inference-only zero-step
+    configurations and historical semidefinite audit problems. Training adds
+    the strict proximal/inference checks without changing archived dictionaries.
+    """
+    if purpose not in ('general','training','inference'):
+        raise ValueError('Configuration purpose must be general, training or inference')
     if not isinstance(config, dict):
-        raise ValueError(f"YAML must be a mapping: {filename}")
+        raise ValueError(f"YAML must be a mapping: {source}")
+    try:
+        return _validate_config_fields(config,purpose)
+    except KeyError as exc:
+        raise ValueError(f'Missing required configuration field {exc.args[0]!r}: {source}') from exc
+
+
+def _validate_config_fields(config,purpose):
     mandatory = ['project','data','model','geometry','training','environment','evaluation','logging','workflow']
     if any(key not in config for key in mandatory):
         raise ValueError(f"Missing config sections: {[x for x in mandatory if x not in config]}")
-    for key in ('num_classes','embed_dim','metric_rank','subprototypes_per_class'):
-        if type(config['model'][key]) is not int:
-            raise ValueError(f'model.{key} must be an integer')
-    if config['model']['embed_dim'] < 2:
-        raise ValueError('model.embed_dim must be >=2')
+    for key in mandatory:
+        if not isinstance(config[key],dict):raise ValueError(f'{key} must be a mapping')
+    validate_model_settings(config['model'],geometry=config['geometry'],project=config['project'])
+    if not isinstance(config['data']['labels'],list) or not config['data']['labels']:
+        raise ValueError('data.labels must be a nonempty list of class names')
     if config['model']['num_classes'] != len(config['data']['labels']):
         raise ValueError('model.num_classes must match data.labels length')
     if config['model']['num_classes'] not in (2,3,4):
@@ -554,31 +643,11 @@ def read_config(path: str) -> dict:
     else:raise ValueError(f'Unsupported data.dataset: {data["dataset"]}')
     if config['training']['threshold']['enabled'] and config['model']['num_classes'] != 2:
         raise ValueError('Threshold tuning is binary-only; disable for multiclass')
-    if config['model']['geometry_mode'] not in GEOMETRY_MODES:
-        raise ValueError(f'model.geometry_mode must be one of {GEOMETRY_MODES}')
-    validate_fusion_settings(config['model'])
-    m=config['model'];g=config['geometry']
-    if not (1 <= m['metric_rank'] <= m['embed_dim']):
-        raise ValueError('metric_rank must be within [1, embed_dim]')
-    if not (2 <= m['subprototypes_per_class'] <= 16):
-        raise ValueError('subprototypes_per_class must be in [2,16]')
-    validate_geometry_settings(g)
-    if config['training']['early_stopping']['metric'] not in ('macro_f1','weighted_f1','accuracy','val_loss'):
-        raise ValueError('Invalid early_stopping.metric')
-    if config['training']['early_stopping']['mode'] not in ('min','max'):
-        raise ValueError('Invalid early_stopping.mode')
-    if config['geometry']['qp_steps'] < 1:
-        raise ValueError('geometry.qp_steps must be > 0')
-    if m['image_processor_backend'] not in ('auto','siglip'):
-        raise ValueError('model.image_processor_backend must be auto or siglip')
-    for key in ('text_max_length','image_size'):
-        if type(m[key]) is not int or m[key]<1:
-            raise ValueError(f'model.{key} must be a positive integer')
-    for key in ('local_files_only','text_tokenizer_use_fast','image_processor_use_fast',
-                'checkpoint_use_reentrant','freeze_text','freeze_vision','gradient_checkpointing','trust_remote_code'):
-        if type(m[key]) is not bool:raise ValueError(f'model.{key} must be boolean')
-    for key in ('text_revision','vision_revision','cache_dir'):
-        if not isinstance(m[key],str) or not m[key].strip():raise ValueError(f'model.{key} must be a nonempty string')
+    if purpose=='training':
+        if config['geometry'].get('inference_only',False):
+            raise ValueError('An inference_only geometry configuration cannot train')
+        if config['geometry']['proximal_strength']<=0:
+            raise ValueError('Training requires strictly positive geometry.proximal_strength')
     if config['training']['device'] not in ('auto','cpu','cuda'):
         raise ValueError('training.device must be auto, cpu or cuda')
     if config['training']['precision'] not in ('auto','fp32','fp16','bf16'):
@@ -614,10 +683,140 @@ def read_config(path: str) -> dict:
     from ..engine.research_settings import validate_research_settings
     validate_research_settings(config['evaluation'].get('research'))
     validate_data_paths(config)
+    validate_experiment_settings(config)
+    validate_paper_reporting(config.get('paper_reporting'))
     workflow=config['workflow']
     for key in ('prepare_if_missing','resume_existing','evaluate_after_training'):
         if type(workflow[key]) is not bool:raise ValueError(f'workflow.{key} must be boolean')
     return copy.deepcopy(config)
+
+
+def validate_experiment_settings(cfg:dict)->None:
+    """Check shared dataset/regime declarations without constructing any model."""
+    experiments=cfg.get('experiments')
+    if experiments is None:return
+    if not isinstance(experiments,dict):raise ValueError('experiments must be a mapping')
+    enabled=experiments.get('enabled',False)
+    if type(enabled) is not bool:raise ValueError('experiments.enabled must be boolean')
+    if not enabled or 'scientific' not in experiments:return
+    scientific=experiments['scientific']
+    if not isinstance(scientific,dict):raise ValueError('experiments.scientific must be a mapping')
+    if scientific['action'] not in ('plan','validate','dry_run','execute','resume','summarize'):
+        raise ValueError('Unknown experiments.scientific.action')
+    if scientific.get('phase','matched') not in ('pilot','matched'):
+        raise ValueError('experiments.scientific.phase must be pilot or matched')
+    if type(scientific.get('pilot_seed',42)) is not int or scientific.get('pilot_seed',42)!=42:
+        raise ValueError('The prespecified scientific pilot seed must be 42')
+    reporting=scientific['reporting']
+    if not isinstance(reporting,dict):raise ValueError('Scientific reporting must be a mapping')
+    if reporting['dataset']!=cfg['data']['dataset'] or reporting['classes']!=cfg['model']['num_classes']:
+        raise ValueError('Scientific reporting dataset/classes differ from the model/data contract')
+    regimes=scientific['regimes']
+    if not isinstance(regimes,dict) or set(regimes)!={'fine_tuned','frozen','alternative'}:
+        raise ValueError('Scientific experiments must register all three encoder regimes')
+    for name,settings in regimes.items():
+        overrides=settings.get('model_overrides') if isinstance(settings,dict) else None
+        if not isinstance(overrides,dict):raise ValueError(f'Scientific regime {name} requires model_overrides')
+        candidate={**cfg['model'],**overrides}
+        validate_model_settings(candidate,geometry=cfg['geometry'],project={'encoder_regime':name})
+    variants=experiments['variants'];families=scientific['families']
+    if not isinstance(variants,dict) or variants.get('full')!={}:
+        raise ValueError('Scientific experiments require a Full reference with empty overrides')
+    head_fields={'fusion_mode','fusion_hidden_dim','fusion_dropout','cross_attention_heads',
+                 'geometry_mode','metric_rank','subprototypes_per_class'}
+    for name,overrides in variants.items():
+        if not isinstance(name,str) or not re.fullmatch('[a-z][a-z0-9_]*',name) or not isinstance(overrides,dict):
+            raise ValueError('Scientific variants require safe names and override mappings')
+        candidate=copy.deepcopy(cfg)
+        for dotted,value in overrides.items():
+            if not isinstance(dotted,str) or '.' not in dotted or isinstance(value,(dict,list,tuple,set)):
+                raise ValueError(f'Scientific variant {name} has an invalid scalar override')
+            section,*keys=dotted.split('.')
+            if section=='model' and (len(keys)!=1 or keys[0] not in head_fields):
+                raise ValueError(f'Scientific variant {name} must preserve shared encoders/preprocessing: {dotted}')
+            if section not in ('model','geometry') and dotted not in ('training.auxiliary_losses.eta_base','training.auxiliary_losses.eta_modality'):
+                raise ValueError(f'Scientific variant {name} cannot change the data or training protocol: {dotted}')
+            target=candidate[section]
+            for key in keys[:-1]:
+                if key not in target or not isinstance(target[key],dict):
+                    raise ValueError(f'Scientific variant {name} has an unknown override: {dotted}')
+                target=target[key]
+            if keys[-1] not in target and dotted not in ('model.fusion_hidden_dim','geometry.regularization_space'):
+                raise ValueError(f'Scientific variant {name} has an unknown override: {dotted}')
+            target[keys[-1]]=value
+        validate_model_settings(candidate['model'],geometry=candidate['geometry'],project=candidate['project'])
+        validate_training_settings(candidate)
+    expected_families={'main','mechanism','frozen','alternative','interventions','solver',
+                       'sensitivity','robustness','statistics','confirmatory'}
+    if not isinstance(families,dict) or set(families)!=expected_families:
+        raise ValueError('Scientific families must register the complete execution chain')
+    for name,settings in families.items():
+        if not isinstance(settings,dict) or type(settings.get('enabled')) is not bool:
+            raise ValueError(f'Scientific family {name} requires boolean enabled')
+        if settings.get('regime') not in regimes:raise ValueError(f'Scientific family {name} has an unknown encoder regime')
+        names=settings.get('variants')
+        if not isinstance(names,list) or not names or any(not isinstance(value,str) for value in names) or len(set(names))!=len(names) or any(value not in variants for value in names):
+            raise ValueError(f'Scientific family {name} requires distinct registered variants')
+        if settings['enabled'] and name in ('main','mechanism','frozen','alternative','sensitivity','confirmatory') and cfg['geometry'].get('inference_only',False):
+            raise ValueError(f'Training family {name} cannot use inference_only geometry')
+
+
+def validate_paper_reporting(settings)->None:
+    """Validate optional paper declarations without importing target references."""
+    if settings is None:return
+    fields={'output_dir','source_configs','allowed_mechanism_versions','expected_seeds',
+        'ood_splits','generator_splits','matched_seed','confidence','primary_controls',
+        'full_method','table_precision','score_scale','publication_references',
+        'include_published','require_complete','high_confidence_threshold','refresh_derived',
+        'consistency_atol','consistency_rtol'}
+    if not isinstance(settings,dict) or set(settings)!=fields:
+        raise ValueError('paper_reporting requires exactly '+', '.join(sorted(fields)))
+    def names(value,field):
+        if (not isinstance(value,list) or not value or
+                any(not isinstance(item,str) or not item.strip() or item!=item.strip() or
+                    any(ord(char)<32 for char in item) for item in value) or
+                len(set(value))!=len(value)):
+            raise ValueError(f'paper_reporting.{field} must contain distinct nonempty names/paths')
+        return value
+    for field in ('source_configs','allowed_mechanism_versions','primary_controls'):
+        names(settings[field],field)
+    for field in ('output_dir','publication_references'):
+        names([settings[field]],field)
+    if any(Path(value).suffix.lower() not in ('.yaml','.yml') for value in settings['source_configs']):
+        raise ValueError('paper_reporting.source_configs must name YAML configurations')
+    if len({path_of(value) for value in settings['source_configs']})!=len(settings['source_configs']):
+        raise ValueError('paper_reporting.source_configs aliases the same configuration more than once')
+    if Path(settings['publication_references']).suffix.lower() not in ('.yaml','.yml'):
+        raise ValueError('paper_reporting.publication_references must name a YAML declaration')
+    seeds=settings['expected_seeds']
+    if (not isinstance(seeds,list) or not seeds or
+            any(type(seed) is not int or not 0<=seed<2**32 for seed in seeds) or len(set(seeds))!=len(seeds)):
+        raise ValueError('paper_reporting.expected_seeds must contain distinct uint32 seeds')
+    if type(settings['matched_seed']) is not int or settings['matched_seed']!=42:
+        raise ValueError('paper_reporting.matched_seed must be the prespecified seed 42')
+    if settings['full_method']!='full' or 'full' in settings['primary_controls']:
+        raise ValueError('paper_reporting uses canonical full separately from primary controls')
+    if settings['ood_splits']!=OFFICIAL_SPLITS['mirage_news'][3:]:
+        raise ValueError('paper_reporting.ood_splits must contain the four official OOD splits in order')
+    expected={'DALL_E':OFFICIAL_SPLITS['mirage_news'][3:5],'SDXL':OFFICIAL_SPLITS['mirage_news'][5:7]}
+    if settings['generator_splits']!=expected:
+        raise ValueError('paper_reporting.generator_splits must preserve the official DALL_E and SDXL memberships')
+    for field in ('confidence','high_confidence_threshold','consistency_atol','consistency_rtol'):
+        value=settings[field]
+        if isinstance(value,bool) or not isinstance(value,Real) or not math.isfinite(value):
+            raise ValueError(f'paper_reporting.{field} must be finite numeric data')
+        if field=='confidence' and not 0<value<1:
+            raise ValueError('paper_reporting.confidence must be strictly between zero and one')
+        if field=='high_confidence_threshold' and not 0<=value<=1:
+            raise ValueError('paper_reporting.high_confidence_threshold must lie in [0,1]')
+        if field.startswith('consistency_') and value<0:
+            raise ValueError(f'paper_reporting.{field} must be nonnegative')
+    if type(settings['table_precision']) is not int or not 0<=settings['table_precision']<=10:
+        raise ValueError('paper_reporting.table_precision must be an integer within [0,10]')
+    if isinstance(settings['score_scale'],bool) or settings['score_scale'] not in (1,100):
+        raise ValueError('paper_reporting.score_scale must be 1 or 100')
+    for field in ('include_published','require_complete','refresh_derived'):
+        if type(settings[field]) is not bool:raise ValueError(f'paper_reporting.{field} must be boolean')
 
 
 def output_dir(cfg: dict) -> Path:

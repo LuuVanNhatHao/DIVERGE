@@ -1,0 +1,16 @@
+# Internal development references only. No runtime code imports this file.
+purpose: development_reference_only
+not_empirical_measurements: true
+not_checkpoint_or_hyperparameter_selection_criteria: true
+units:
+  mirage_macro_f1: percent
+  mirage_macro_f1_sd: percentage_points
+  health_macro_f1: percent
+  net_adaptation_gain_pp: percentage_points
+  harmful_transition_rate_pct: percent
+references:
+  mirage_macro_f1: 92.33
+  mirage_macro_f1_sd: 1.01
+  health_macro_f1: 95.15
+  net_adaptation_gain_pp: 1.37
+  harmful_transition_rate_pct: 0.53
