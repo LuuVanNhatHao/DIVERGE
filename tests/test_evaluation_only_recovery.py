@@ -139,7 +139,8 @@ class EvaluationOnlyRecoveryTests(unittest.TestCase):
                 self.assertEqual(proof['baseline_revision'], recovery.COMPATIBLE_REVISIONS[1])
             self.assertIsNone(recovery.compatible_evaluation_source('f'*64))
             for name in ('src/bmrga/engine/runner.py', 'src/bmrga/models/network.py',
-                         'src/bmrga/data/loader.py', 'scripts/run.py', 'requirements.txt', recovery.APPROVED_FILES[0]):
+                         'src/bmrga/data/loader.py', 'scripts/run.py', 'requirements.txt',
+                         'src/bmrga/engine/calibration.py', recovery.APPROVED_FILES[0]):
                 with self.subTest(changed=name):
                     path = source_root/name; path.write_bytes(current[name]+b'# unreviewed change\n')
                     self.assertIsNone(recovery.compatible_evaluation_source(old_source))

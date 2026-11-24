@@ -237,7 +237,7 @@ no preparation, package installation or checkpoint deletion.
 
 The common command verifies the exact reviewed file hashes in
 `config/evaluation_recovery.yaml` against pinned releases `6ac4c36`, `00ffee0`,
-`8a62dbe` or `5c4f5eb`, with all other
+`8a62dbe`, `5c4f5eb` or `667211a`, with all other
 protected training/model/data code, scripts and requirements unchanged. Only
 verified terminal training is reused. Its retained `last.pt`, selected `best.pt`,
 history/counters, threshold association and training environment record must
@@ -247,6 +247,15 @@ training artifacts. Completed evaluation evidence retains its ordinary reuse
 checks. Unknown terminal source identities are rejected instead of restarted;
 partial training still follows strict resume rules. See
 [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md) for the pinned exception.
+
+The displacement-matched gate applies the same pinned-source proof to its Full
+validation reference. Full can therefore remain trained under a reviewed earlier
+release while the control runs under the current orchestration repair. The fit
+records both source identities; dataset/seed/backbone/budget/validation/hash
+checks remain strict. A source exception never retunes the Full threshold or
+rewrites its saved artifacts. After pulling a repair, rerun the same benchmark
+command; completed Full results are reused, while the existing source policy
+can preserve and restart a failed partial control.
 
 ## Generate the twelve paper tables
 

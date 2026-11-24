@@ -1,5 +1,42 @@
 # Implementation status and scientific honesty
 
+## Full-reference source compatibility in validation calibration, 2026-11-25
+
+The server trace failed in `engine/calibration.py::_reference` after the first
+epoch of the displacement-matched gate. That guard combined dataset, seed,
+source and selection checks in one error. It required byte-identical source
+even though suite execution already accepted explicitly reviewed earlier-source
+Full runs. This inconsistency is demonstrated in code; the remote artifacts
+have not been inspected to establish which field failed in that specific run.
+
+`calibration.py` now uses the same pinned-source compatibility verifier for the
+Full validation reference, binding the proof to both recorded reference source
+and current calibration source. Other dataset/seed/configuration/encoder/regime,
+training/selection budget, validation pairing and byte-integrity checks remain
+unchanged. Errors identify individual mismatched fields. New fit bindings retain
+both source hashes and the reviewed compatibility proof without editing Full's
+checkpoint, validation CSV/manifest, selected threshold or retirement receipt.
+The scalar matching grid, objectives, optimizer and geometry are unchanged.
+
+`evaluation_recovery.py` and its exact-hash YAML registry additionally pin the
+reviewed calibration repair and recognize release `667211a`. Unknown/modified
+source remains rejected; this does not loosen unfinished-training resume.
+Tests add a two-example approved-reference fit, unchanged-reference byte checks,
+and rejection of absent/mismatched source proofs and a wrong seed. Local
+verification uses two synthetic validation pairs; no pretrained encoder,
+benchmark data or training epoch is required. Actual calibration on the Vast
+checkpoint/data remains pending after the update.
+
+The bounded `python -B -` unittest harness selected six calibration cases
+(exact-source RNG/state preservation, approved-reference reuse, invalid-proof
+and wrong-seed rejection, source/encoder/regime rejection, budget rejection and
+changed-reference-byte rejection) plus the two existing evaluation-recovery
+cases. All eight passed in 6.316 seconds. Only the first two cases encoded the
+two-example batch, once each; no training epoch was run. Direct calls through
+the calibration source guard also accepted the actual pinned Git archives
+`6ac4c36`, `00ffee0`, `8a62dbe`, `5c4f5eb` and `667211a`, with twelve registry
+pins matching the production source-identity algorithm. No full suite was rerun.
+
 ## Dependency-aware checkpoint retirement, 2026-11-24
 
 Both YAMLs now enable `experiments.cleanup_checkpoints` with retention mode

@@ -1,10 +1,10 @@
-# Exact reviewed post-training evaluation, orchestration and retirement patches; no optimizer resume exception.
+# Exact reviewed post-training patches and Full-validation reference compatibility; no optimizer resume exception.
 format_version: 1
 baseline_revision: 6ac4c36d23baf85558367c308fdabe83c8f9e741
 approved_files:
   src/bmrga/engine/research.py: 7f60db573c6ff118dffce3c9f3ba4e7066b60abef8b388e729c862318a5148ad
   src/bmrga/engine/workflow.py: 6baa9aa94225d6ad9771eb6e4d027973e6e264f5b7416b175c38245db9830f7b
-  src/bmrga/engine/evaluation_recovery.py: 9425f7597fae02866ba5785b8897c6dc68cbed400a8ce16458f6558b09492937
+  src/bmrga/engine/evaluation_recovery.py: 182a36022a5870dee85a49899c668d42a29fbc4027ebf64c1abd739aa151249d
   src/bmrga/experiments/suite.py: c9fcaca9d33ad8328de5f9429b6947833b0518d8f5dc6c6f49111143b0b56f18
   src/bmrga/experiments/scientific.py: 80e06a12e91ebf8d920ffd6ba7913455001bd1e1317b751f693dabf9e7096583
   src/bmrga/experiments/controller.py: cc14cf609e67384352ef8b02edc719aaf253f998c63f62ff718581d0b5296d17
@@ -13,5 +13,6 @@ approved_files:
   src/bmrga/experiments/retention.py: 2504cd615bae2488a8fc98ebaea54c6235f70f71b28d6c1f8ff9e880a203ffd8
   src/bmrga/experiments/policy.py: 6b18c4e2f671f2c401f9b0ae48e0ae9b5a647bb8d7baaff4104c034964f62424
   src/bmrga/reporting/loading.py: 491899088c32ebf879fc0c686a47e5053368943605e4f55172a80d6b240363e5
+  src/bmrga/engine/calibration.py: dec7c71d2a1f26e7052dc6a7591419b9ce6945302d00a80001a7d44462311984
 failed_evaluations_dir: failed_evaluations
 receipt_filename: evaluation_recovery_receipt.yaml

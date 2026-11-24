@@ -181,6 +181,37 @@ class DisplacementCalibrationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'source'):
                 calibration.calibrate_validation_displacement(self.model,self.loader,self.cfg,torch.device('cpu'),1)
 
+    def test_approved_source_reference_is_reused_without_rewriting_full(self):
+        proof={'kind':'approved_evaluation_patch','baseline_revision':'667211a',
+            'training_source_sha256':'a'*64,'evaluation_source_sha256':'b'*64,
+            'approved_files':{'test-only-reviewed-source.py':'c'*64}}
+        before={path:path.read_bytes() for path in self.reference.iterdir() if path.is_file()}
+        with patch.object(calibration,'environment_identity',return_value={'source_sha256':'b'*64}), \
+                patch('bmrga.engine.evaluation_recovery.compatible_evaluation_source',return_value=proof) as verifier:
+            fitted=calibration.calibrate_validation_displacement(self.model,self.loader,self.cfg,torch.device('cpu'),1)
+        verifier.assert_called_once_with('a'*64)
+        self.assertEqual(fitted['status'],'matched');self.assertEqual(fitted['selected_scale'],2.)
+        self.assertEqual(self.model.encoder_calls,1)
+        self.assertEqual(fitted['bindings']['reference_source_sha256'],'a'*64)
+        self.assertEqual(fitted['bindings']['candidate_source_sha256'],'b'*64)
+        self.assertEqual(fitted['bindings']['reference_source_compatibility'],proof)
+        self.assertEqual(before,{path:path.read_bytes() for path in before})
+
+    def test_unapproved_or_wrong_current_source_proof_cannot_bypass_identity(self):
+        approved={'kind':'approved_evaluation_patch','baseline_revision':'667211a',
+            'training_source_sha256':'a'*64,'evaluation_source_sha256':'b'*64,'approved_files':{}}
+        cases=[None,{**approved,'evaluation_source_sha256':'c'*64},
+               {**approved,'training_source_sha256':'d'*64},{**approved,'kind':'unreviewed'}]
+        for proof in cases:
+            with self.subTest(proof=proof), \
+                    patch.object(calibration,'environment_identity',return_value={'source_sha256':'b'*64}), \
+                    patch('bmrga.engine.evaluation_recovery.compatible_evaluation_source',return_value=proof):
+                with self.assertRaisesRegex(ValueError,'source identity differs'):
+                    calibration.calibrate_validation_displacement(self.model,self.loader,self.cfg,torch.device('cpu'),1)
+        self.cfg['project']['seed']=13
+        with self.assertRaisesRegex(ValueError,'seed: reference=42, expected=13'):self.fit()
+        self.assertEqual(self.model.encoder_calls,0)
+
     def test_failure_restores_flags_rng_and_does_not_publish_scale(self):
         self.model.raise_scale=1.;before=torch.get_rng_state().clone()
         with self.assertRaisesRegex(RuntimeError,'deliberate'):self.fit()

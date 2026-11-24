@@ -10,6 +10,7 @@ import copy
 import csv
 import hashlib
 import json
+import logging
 import math
 from pathlib import Path
 
@@ -66,6 +67,26 @@ def _validation_identity(rows,cfg):
     return {'records':len(rows),'sha256':digest.hexdigest()},pairs
 
 
+def _reference_source_compatibility(reference_sha,current_sha):
+    """Reuse only exact source or a pinned patch with unchanged model semantics."""
+    valid=lambda value:isinstance(value,str) and len(value)==64 and all(char in '0123456789abcdef' for char in value)
+    if not valid(reference_sha) or not valid(current_sha):
+        raise ValueError('Reference/candidate source identity must be an actual SHA256')
+    if reference_sha==current_sha:
+        return {'kind':'same_source','training_source_sha256':reference_sha,
+                'evaluation_source_sha256':current_sha}
+    from .evaluation_recovery import compatible_evaluation_source
+    proof=compatible_evaluation_source(reference_sha)
+    if (proof is None or proof.get('kind')!='approved_evaluation_patch'
+            or proof.get('training_source_sha256')!=reference_sha
+            or proof.get('evaluation_source_sha256')!=current_sha):
+        raise ValueError(f'Reference source identity differs without an approved compatibility proof: '
+                         f'reference={reference_sha}, candidate={current_sha}')
+    logging.info('Validation Full reference uses approved source %s; candidate source=%s | revision=%s',
+                 reference_sha,current_sha,proof['baseline_revision'])
+    return proof
+
+
 def _reference(cfg,settings,validation_fingerprint,pairs,source_sha):
     if not isinstance(settings['reference_run'],str) or not settings['reference_run'].strip():
         raise ValueError('Calibration needs a nonempty Full reference run path')
@@ -89,10 +110,13 @@ def _reference(cfg,settings,validation_fingerprint,pairs,source_sha):
         raise ValueError('Reference must contain completed selected validation evidence')
     checksum=hashlib.sha256(json.dumps(reference_cfg,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')).hexdigest()
     if manifest.get('config_sha256')!=checksum:raise ValueError('Reference configuration differs from selected validation evidence')
-    if (manifest.get('dataset')!=cfg['data']['dataset'] or manifest.get('seed')!=cfg['project']['seed'] or
-            manifest.get('run_id')!=reference_cfg['project']['run_name'] or manifest.get('source_sha256')!=source_sha or
-            manifest.get('threshold_source')!='validation' or manifest.get('predictions_file')!=name):
-        raise ValueError('Reference dataset/seed/source/selection identity differs from the matched control')
+    expected={'dataset':cfg['data']['dataset'],'seed':cfg['project']['seed'],
+        'run_id':reference_cfg['project']['run_name'],'threshold_source':'validation','predictions_file':name}
+    differences=[f'{key}: reference={manifest.get(key)!r}, expected={value!r}'
+                 for key,value in expected.items() if manifest.get(key)!=value]
+    if differences:
+        raise ValueError('Reference dataset/seed/selection identity differs from the matched control: '+'; '.join(differences))
+    source_proof=_reference_source_compatibility(manifest.get('source_sha256'),source_sha)
     if reference_cfg['data']!=cfg['data'] or reference_cfg['data'].get('split_protocol','official')!=cfg['data'].get('split_protocol','official'):
         raise ValueError('Reference and candidate must share dataset membership and preprocessing')
     from ..experiments.protocol import scientific_contract
@@ -135,7 +159,8 @@ def _reference(cfg,settings,validation_fingerprint,pairs,source_sha):
         output.append({'id':sample,'split':'validation','group_pair_sha256':pairs[sample],
             'text_displacement':text,'vision_displacement':vision})
     if seen!=set(pairs):raise ValueError('Reference validation predictions lack complete candidate membership')
-    return output,manifest
+    # Do not rewrite the Full manifest: its exact bytes may bind a retention receipt.
+    return output,{**manifest,'source_compatibility':source_proof}
 
 
 def calibrate_validation_displacement(model,val_loader,cfg,device,epoch):
@@ -159,13 +184,17 @@ def calibrate_validation_displacement(model,val_loader,cfg,device,epoch):
     rows=getattr(val_loader.dataset,'rows',None)
     if not isinstance(rows,list):raise ValueError('Validation calibration needs normalized source rows')
     fingerprint_value,pairs=_validation_identity(rows,cfg)
-    reference,reference_manifest=_reference(cfg,settings,fingerprint_value,pairs,environment_identity(device)['source_sha256'])
+    source_sha=environment_identity(device)['source_sha256']
+    reference,reference_manifest=_reference(cfg,settings,fingerprint_value,pairs,source_sha)
     state_sha,excluded=_state_checksum(model)
     bindings={'dataset':cfg['data']['dataset'],'data_protocol':cfg['data'].get('split_protocol','official'),
         'seed':cfg['project']['seed'],'reference_checkpoint_sha256':reference_manifest['checkpoint_sha256'],
         'candidate_state_sha256':state_sha,'candidate_state_excluded_buffers':excluded,
         'validation_fingerprint':fingerprint_value,'purpose':'gating','epoch':epoch,
         'reference_validation_epoch':reference_manifest['checkpoint_epoch'],
+        'reference_source_sha256':reference_manifest['source_sha256'],
+        'candidate_source_sha256':source_sha,
+        'reference_source_compatibility':reference_manifest['source_compatibility'],
         'encoder_regime':cfg['project'].get('regime',cfg['project'].get('encoder_regime','fine_tuned'))}
     flags=[(module,module.training) for module in model.modules()];rng=capture_rng();cache=[];seen=set()
     generator=getattr(val_loader,'generator',None)

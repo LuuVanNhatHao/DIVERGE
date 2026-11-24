@@ -137,8 +137,8 @@ is not retired. Enabled post-training studies retain their required best weights
 
 The 2026-11-24 capture repair has one pinned source-compatibility exception.
 `engine/evaluation_recovery.py` checks `config/evaluation_recovery.yaml` against
-Git releases `6ac4c36`, `00ffee0`, `8a62dbe` or `5c4f5eb` and the exact reviewed
-hashes of eleven allowed files. The additions cover initialization, execution
+Git releases `6ac4c36`, `00ffee0`, `8a62dbe`, `5c4f5eb` or `667211a` and the exact reviewed
+hashes of twelve allowed files. The additions cover initialization, execution
 scope and completed-checkpoint retirement; model/training objectives stay fixed.
 All other protected training/model/data code, scripts and requirements must be
 unchanged. Suite, workflow and scientific guards use that proof; an arbitrary
@@ -191,6 +191,17 @@ without replacing scientific settings. Checksums remain tied to the selected
 checkpoint configuration. No test labels or test displacement targets are used
 to fit a scale. An infeasible or unmatched target is reported with its measured
 status rather than silently called matched.
+
+Validation references may also reuse those explicitly approved source revisions.
+The calibration source must match the current source in the verified proof;
+unknown source or changes outside the exact reviewed file hashes are rejected.
+Dataset, seed, selected configuration, training/selection budget, validation
+membership, checkpoint and prediction checksums remain mandatory. A mismatch
+now identifies the failing field rather than combining every identity check into
+one message. Fits record reference/candidate source hashes and the compatibility
+proof in their sealed bindings. Full's checkpoint, selected validation manifest,
+predictions and threshold are never rewritten. This is reference-evidence reuse,
+not optimizer resume across different code or permission to change the objectives.
 
 Per-sample scientific records preserve base/adapted class probabilities, the same
 locked threshold, unimodal probabilities where defined, reliability, directional
