@@ -1,5 +1,41 @@
 # Implementation status and scientific honesty
 
+## Selected multi-seed execution budget, 2026-11-24
+
+The user's selected budget supersedes earlier default-pilot/all-method seed
+counts below. Both canonical YAMLs now default to `phase: matched`, using seeds
+`[7,13,42,44,46]` only for Full, static, independent and conditional gating.
+The other 21 methods run only seed 42: 41 active trainings per benchmark, or
+16 additional trainings after a complete 25-run pilot. Epochs remain 12 with
+early-stopping patience 3. Model objectives and training budgets are unchanged.
+
+Scientific orchestration now honors `experiments.multiseed_variants`, checks
+execution selection against the active policy and keeps the old 125-entry plan
+and generated configuration bytes. Other catalog entries remain inactive.
+Completed selected results are audited and reused. The execution-policy history
+records changes separately from immutable architecture/data registration.
+Partial training from an older source retains the existing preserve-and-restart
+policy; it is not silently presented as exact optimizer resume across source.
+
+Paper reporting expects five seeds only for those four methods. Single-seed
+methods report their score with one seed and an unavailable training-seed SD;
+paired S1 comparisons are limited to the selected three controls. This changes
+the requested execution/reporting scope, not historical numerical results or
+the original preregistration. Additional seeds on inspected test data still do
+not provide an independent test set.
+
+Verification is limited to metadata/configuration and synthetic report records;
+no dataset, pretrained model or training epoch is needed for this change.
+The final targeted unittest harness ran five tests in 9.654 seconds, all passing:
+three selected cases in `test_scientific_orchestration.py` (both canonical YAML
+budgets and one-seed reporting, 25/41-run phase selection, optional confirmatory
+allocation) plus both `test_evaluation_only_recovery.py` cases. Direct checks
+against all three real Git archives and all eight source pins also passed.
+No full suite or benchmark execution was run.
+The pinned recovery lineage additionally accepts completed runs from `8a62dbe`
+after exact reviewed-source checks. Mid-training source changes still use the
+documented restart policy. Full GPU execution remains unverified locally.
+
 ## Interrupted experiment-plan initialization repair, 2026-11-24
 
 The reported server directory contained generated configurations through

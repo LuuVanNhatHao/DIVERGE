@@ -78,18 +78,45 @@ class ScientificOrchestrationTests(unittest.TestCase):
         self.assertFalse(value['cleanup_checkpoints'])
         self.assertEqual(value['variants'],self.variants)
         self.assertEqual(set(value['multiseed_variants']),{'full',*self.settings['protocol']['primary_controls']})
-        self.assertEqual(sum(map(len,value['variant_seeds'].values())),170)
+        self.assertEqual(sum(map(len,value['variant_seeds'].values())),86)
+
+    def test_canonical_budgets_and_single_seed_reporting(self):
+        from bmrga.experiments.policy import variant_seed_selection
+        from bmrga.reporting import EvidenceRecord,ExperimentKey
+        from bmrga.reporting.tables import _aggregate
+        from bmrga.utils.config import read_config
+        core=['full','static','independent','conditional_gating']
+        for dataset in ('mirage_news','mm_health'):
+            cfg=read_config(f'config/{dataset}.yaml');settings=cfg['experiments']['scientific']
+            options=scientific._suite_settings('base.yaml',cfg,settings,cfg['experiments']['variants'],'main','fine_tuned')
+            roster=variant_seed_selection(list(options['variants']),options['seeds'],options['single_seed'],options['multiseed_variants'])
+            self.assertEqual(settings['phase'],'matched')
+            self.assertEqual(options['multiseed_variants'],core)
+            self.assertEqual(sum(map(len,roster.values())),41)
+            self.assertTrue(all(seeds==([7,13,42,44,46] if name in core else [42]) for name,seeds in roster.items()))
+            self.assertEqual(cfg['paper_reporting']['primary_controls'],core[1:])
+            for name,expected in (('concat_mlp',1),('full',5)):
+                # One synthetic metadata record, not a benchmark measurement.
+                key=ExperimentKey('mm_health',name,'fine_tuned','reliability_anchor_drift',42,'test','a'*64)
+                record=EvidenceRecord(key,{'macro_f1':.5},{'data_protocol':'fixture'})
+                row=_aggregate([record],['macro_f1'],cfg['paper_reporting'],'T3')[0]
+                self.assertEqual(row['expected_seeds'],expected)
+                self.assertEqual(row['completed_seeds'],1)
+                self.assertIsNone(row['macro_f1_sd'])
+                self.assertEqual(row['status'],'measured' if expected==1 else 'measured_incomplete_seeds')
 
     def test_pilot_selects_only_seed42_without_claiming_matched_completion(self):
         plan={'runs':[{'id':f'{name}__seed_{seed}','variant':name,'seed':seed}
             for name in self.variants for seed in self.settings['protocol']['initial_seeds']]}
         records=[{'run_id':entry['id'],'variant':entry['variant'],'seed':entry['seed'],
                   'status':'complete' if entry['seed']==42 else 'planned'} for entry in plan['runs']]
+        records=[row for row in records if row['variant'] in self.cfg['experiments']['multiseed_variants'] or row['seed']==42]
         for phase,expected in (('pilot',[42]),('matched',[7,13,42,44,46])):
             self.settings.update(action='execute',phase=phase)
             with patch.object(scientific,'_prepare_base',return_value=(self.root/'base.yaml',
                     scientific._base(self.cfg,self.settings,'fine_tuned'),{'definition_sha256':'a'*64})), \
-                    patch('bmrga.experiments.controller.run_experiment_config',return_value={'runs':[]}), \
+                    patch('bmrga.experiments.controller.run_experiment_config',return_value={'runs':copy.deepcopy(records)}), \
+                    patch.object(scientific,'create_plan') as materialize, \
                     patch.object(scientific,'load_plan',return_value=(self.root,plan)), \
                     patch.object(scientific,'execute_plan') as execute, \
                     patch.object(scientific,'summarize_plan',return_value={'runs':[]}), \
@@ -97,8 +124,10 @@ class ScientificOrchestrationTests(unittest.TestCase):
                     patch.object(scientific,'_run_records',return_value=copy.deepcopy(records)):
                 result=scientific._training_family('unused.yaml',self.cfg,self.settings,self.variants,'main')
             chosen=execute.call_args.kwargs['only']
-            self.assertEqual(set(chosen),{entry['id'] for entry in plan['runs'] if entry['seed'] in expected})
-            self.assertEqual(len(result['runs']),125)
+            self.assertEqual(set(chosen),{entry['run_id'] for entry in records if entry['seed'] in expected})
+            self.assertEqual(len(chosen),25 if phase=='pilot' else 41)
+            self.assertEqual(len(result['runs']),41)
+            self.assertEqual(sum(map(len,materialize.call_args.kwargs['variant_seeds'].values())),125)
             self.assertEqual(result['requested_seed_ids'],expected)
             self.assertEqual(result['status'],'partial')
             self.assertEqual(result['execution_status'],'complete' if phase=='pilot' else 'unexecuted')

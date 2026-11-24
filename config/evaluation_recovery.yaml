@@ -1,12 +1,14 @@
-# Exact reviewed evaluation and plan-initialization repairs; no optimizer resume exception.
+# Exact reviewed post-training repairs and seed-budget orchestration; no optimizer resume exception.
 format_version: 1
 baseline_revision: 6ac4c36d23baf85558367c308fdabe83c8f9e741
 approved_files:
   src/bmrga/engine/research.py: 7f60db573c6ff118dffce3c9f3ba4e7066b60abef8b388e729c862318a5148ad
   src/bmrga/engine/workflow.py: 6baa9aa94225d6ad9771eb6e4d027973e6e264f5b7416b175c38245db9830f7b
-  src/bmrga/engine/evaluation_recovery.py: b3cb66acb33d58de30e1903270ebb162af451600ef1c0dc0735703c18e0e5789
+  src/bmrga/engine/evaluation_recovery.py: f762a3dd6ada616f8abd16b90cc9ac8d36e57588c2550f42f6790a8ecee19c70
   src/bmrga/experiments/suite.py: 6268b12aa68c0a70b3d464aa0838fe8b721a0e7ca11bf61d838395f2718170b4
-  src/bmrga/experiments/scientific.py: 048dadc96139897696ac837abeeebcb6951a42af632e7aa0d3b609e9be10211d
+  src/bmrga/experiments/scientific.py: 969d2b31c096f020d07ef186d98c984b8b2bbefc0acb948ef45f590604ad5abc
   src/bmrga/experiments/controller.py: daa4524810bbbe611c2d850d9382a43013e6b340dc6e27202fee994b863f4919
+  src/bmrga/utils/config.py: d6ad2f29e5db5b217b28cadada2d237e84802dba850b3d505db6a96ecd47a0d8
+  src/bmrga/reporting/tables.py: b6b87c9dee5000061cfdea7f07870941034bf25968f1c44380c009b1e363acff
 failed_evaluations_dir: failed_evaluations
 receipt_filename: evaluation_recovery_receipt.yaml

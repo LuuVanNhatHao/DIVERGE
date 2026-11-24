@@ -9,7 +9,7 @@ exactly one YAML argument. The explicit root acquisition utility also supports
 The settings below are edited in the benchmark YAML; they are
 not extra command-line options or separate implementation versions.
 
-## Server preparation and the default pilot
+## Server preparation and the default execution budget
 
 Run each command separately:
 
@@ -30,12 +30,16 @@ preparation when a matching completed preparation already exists. The workflow
 checks its data configuration and clean-protocol audit before reuse; incomplete
 or mismatched preparations are rejected rather than overwritten.
 
-The current defaults are `experiments.scientific.action: execute`, `phase: pilot`
-and `pilot_seed: 42`. The initial immutable catalog still registers 25
-architectures at seeds `[7,13,42,44,46]`: 125 planned trainings per benchmark.
-The pilot executes only the 25 seed-42 trainings. It is a server experiment using
-the declared dataset and training budget, not the two-example local smoke test.
-The maximum 12 epochs remains subject to validation early stopping.
+The current defaults are `experiments.scientific.action: execute` and
+`phase: matched`. `experiments.multiseed_variants` contains only `full`, `static`,
+`independent` and `conditional_gating`: each runs seeds `[7,13,42,44,46]`.
+The other 21 methods run only `experiments.single_seed: 42`. The total is
+`4*5 + 21 = 41` independent trainings per benchmark. The immutable 125-entry
+catalog remains available for compatibility; its other 84 entries are inactive.
+The maximum 12 epochs remains subject to validation early stopping, patience 3.
+
+An optional `phase: pilot` executes only the 25 seed-42 runs first. Returning to
+`matched` adds just 16 trainings, reusing verified completed pilot results.
 
 Default enabled families are `main`, `interventions`, `solver`, `robustness` and
 `statistics`. In pilot phase, interventions and solver use Full's seed-42
@@ -46,6 +50,9 @@ ablation checkpoints for fixed-checkpoint interventions.
 A completed pilot can have `execution_status: complete` while the main family
 remains `partial`: the other four registered training seeds are still pending.
 Pilot metrics do not acquire a five-seed SD or a valid paired training-seed test.
+Paper reporting declares the same four multi-seed methods. S1 compares Full
+against static, independent and conditional gating; single-seed controls retain
+their observed score with no training-seed SD or paired five-seed claim.
 
 ## Validation, planning and execution modes
 
@@ -103,7 +110,7 @@ python scripts/run.py config/mirage_news.yaml
 
 Use the MM-Health YAML for its independently supervised experiment. The existing
 seed-42 results are verified and reused, not retrained. If the pilot completed all
-25 methods, matched execution has 100 remaining trainings and 125 total initial
+25 methods, matched execution has 16 remaining trainings and 41 active initial
 runs. Full is ordered before its controls. Shared unimodal references use the
 same training seed and encoder regime as each compared method.
 
@@ -136,7 +143,9 @@ margin units. Structural rank/prototype changes require retraining.
 The additional roster is `[101,211,307,401,503]`, registered before its results.
 Confirmatory is a separate cohort; complete the initial comparison first. Its 45
 new pairs preserve the original 125 run/configuration bytes, producing 170
-available entries. New training seeds on an already inspected test set are not
+available entries. Its execution policy activates those 45 extra pairs plus
+the 41-run initial allocation, leaving other initial pairs inactive.
+New training seeds on an already inspected test set are not
 an independent confirmatory test set. Prior test exposure is recorded, and an
 independent test set is currently declared unavailable.
 
@@ -179,7 +188,7 @@ have changed.
 Scientific suites retain best.pt and last.pt, selected-validation predictions,
 JSON training history and their provenance. Automatic historical checkpoint
 retirement is disabled. Provision disk for retained weights; no command here
-promises the old 150-GB instance can hold all 125 best/last pairs. Completed runs
+promises the old 150-GB instance can hold all 41 best/last pairs. Completed runs
 are skipped only after their artifacts, checkpoint and live test data are
 verified. Incomplete old-source attempts are preserved before an explicitly
 configured fresh restart; they are not exact optimizer resumes under new code.
@@ -212,8 +221,8 @@ environment, generated run files, checkpoints and history; this repair requires
 no preparation, package installation or checkpoint deletion.
 
 The common command verifies the exact reviewed file hashes in
-`config/evaluation_recovery.yaml` against pinned releases `6ac4c36` or `00ffee0`,
-with all other
+`config/evaluation_recovery.yaml` against pinned releases `6ac4c36`, `00ffee0`
+or `8a62dbe`, with all other
 protected training/model/data code, scripts and requirements unchanged. Only
 verified terminal training is reused. Its retained `last.pt`, selected `best.pt`,
 history/counters, threshold association and training environment record must

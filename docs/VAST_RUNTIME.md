@@ -1,9 +1,11 @@
 # Direct Vast execution, 2026-11-18
 
-Current research entrypoint (2026-11-23): both canonical dataset YAMLs use
-`python scripts/run.py config/<dataset>.yaml`. Defaults request the 25-method
-seed-42 pilot; `experiments.scientific.phase: matched` extends the same registered
-catalog to 125 runs. Scientific checkpoints are retained for later interventions.
+Current research entrypoint (2026-11-24): both canonical dataset YAMLs use
+`python scripts/run.py config/<dataset>.yaml`. Defaults request 41 active runs:
+Full, static, independent and conditional gating use five seeds; the other 21
+methods use seed 42. The immutable 125-entry catalog remains available without
+activating its other entries. Optional `phase: pilot` executes only 25 seed-42
+runs. Scientific checkpoints are retained for later interventions.
 See [EXPERIMENTS.md](EXPERIMENTS.md) for seed allocation, optional studies,
 checkpoint-bound research capture and storage planning. Matching
 prepared data is reused. The separate `train.py` / `evaluate.py` commands below

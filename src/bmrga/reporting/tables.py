@@ -111,6 +111,11 @@ def _metadata(records,scope,splits,settings,table):
 
 
 def _aggregate(records,metrics,settings,table):
+    if 'multiseed_variants' in settings and records:
+        methods={record.key.method for record in records}
+        if len(methods)!=1:raise ValueError('One aggregate must contain exactly one method')
+        if next(iter(methods)) not in settings['multiseed_variants']:
+            settings={**settings,'expected_seeds':[settings['matched_seed']]}
     records=[record for record in records if record.key.seed in settings['expected_seeds']]
     if not records:return []
     result=[]

@@ -117,7 +117,7 @@ def _suite_settings(config_path,cfg,settings,variants,family,regime):
     definitions=copy.deepcopy(variants)
     if 'full' not in definitions:raise ValueError('Every retrained comparison requires Full as paired reference')
     seeds=list(settings['protocol']['initial_seeds'])
-    multiseed=list(definitions)
+    multiseed=list(cfg['experiments']['multiseed_variants'])
     if family=='confirmatory':
         seeds+=settings['protocol']['confirmatory_seeds']
         # Keep the immutable original registry. Only registered primary contrasts
@@ -132,7 +132,10 @@ def _suite_settings(config_path,cfg,settings,variants,family,regime):
         'restart_incomplete_after_code_update':cfg['experiments']['restart_incomplete_after_code_update'],
         'variants':definitions}
     if family=='confirmatory':
-        options['variant_seeds']={name:list(settings['protocol']['initial_seeds'])+
+        from .policy import variant_seed_selection
+        initial=variant_seed_selection(list(variants),settings['protocol']['initial_seeds'],
+            settings['single_seed'],cfg['experiments']['multiseed_variants'])
+        options['variant_seeds']={name:initial[name]+
             (list(settings['protocol']['confirmatory_seeds']) if name in multiseed else []) for name in variants}
     return options
 
@@ -174,15 +177,26 @@ def _training_family(config_path,cfg,settings,variants,family):
     # immutable architecture/seed registry. Selection affects execution only.
     if execute:options['action']='configure'
     if settings['action']=='summarize':options['action']='summarize'
+    # Keep the immutable available catalog independent of execution budget. Old
+    # plans/config bytes survive a narrower multi-seed policy unchanged.
+    if settings['action']!='summarize' and not (Path(options['suite_dir'])/'plan.json').exists():
+        create_plan(base_path,options['suite_dir'],preset='custom',
+            seeds=settings['protocol']['initial_seeds'],custom_variants=variants,
+            variant_seeds={name:list(settings['protocol']['initial_seeds']) for name in variants},
+            recover_incomplete=True)
     report=run_experiment_config(base_path,settings_override=options)
     suite,plan=load_plan(options['suite_dir'])
     if execute:
         names=set(settings['families'][family]['variants'])
         cohort=settings['protocol']['confirmatory_seeds'] if family=='confirmatory' else settings['protocol']['initial_seeds']
         if family!='confirmatory' and settings.get('phase','matched')=='pilot':cohort=[settings.get('pilot_seed',42)]
-        selected=[entry['id'] for entry in plan['runs'] if entry['variant'] in names and entry['seed'] in cohort]
+        active={row['run_id'] for row in report['runs']}
+        selected=[entry['id'] for entry in plan['runs'] if entry['id'] in active
+            and entry['variant'] in names and entry['seed'] in cohort]
+        print(f'Scientific execution budget: {family} | selected={len(selected)} | '
+              f'active policy={len(active)} | available catalog={len(plan["runs"])}',flush=True)
         for entry in plan['runs']:
-            _check_completed_source(entry,base['evaluation']['output_subdir'])
+            if entry['id'] in selected:_check_completed_source(entry,base['evaluation']['output_subdir'])
         execute_plan(suite,only=selected,continue_on_error=cfg['experiments']['continue_on_error'],
             restart_incomplete_after_code_update=cfg['experiments']['restart_incomplete_after_code_update'])
         report=summarize_plan(suite)

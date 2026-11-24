@@ -127,8 +127,9 @@ to the new scientific namespace. Budget disk space for retained checkpoints.
 
 The 2026-11-24 capture repair has one pinned source-compatibility exception.
 `engine/evaluation_recovery.py` checks `config/evaluation_recovery.yaml` against
-Git releases `6ac4c36` or `00ffee0` and the exact reviewed hashes of its six
-allowed files (including the controller's interrupted-plan initialization repair).
+Git releases `6ac4c36`, `00ffee0` or `8a62dbe` and the exact reviewed hashes of
+eight allowed files. The additions cover interrupted-plan initialization and
+the selected execution/reporting seed budget; model/training objectives stay fixed.
 All other protected training/model/data code, scripts and requirements must be
 unchanged. Suite, workflow and scientific guards use that proof; an arbitrary
 source change is not accepted by declaring it evaluation-only.
@@ -268,9 +269,12 @@ With `refresh_derived: true`, owned prior exports are archived under report
 revisions before an atomic refresh. Run predictions, manifests and checkpoints
 are not rewritten to make a table agree.
 
-Current default `scientific.phase: pilot` executes seed 42. The catalog still
-registers five initial seeds `[7, 13, 42, 44, 46]`; switching the YAML phase to
-`matched` reuses completed seed-42 work and requests the remaining seeds. Main,
+Current default `scientific.phase: matched` executes 41 selected runs: Full,
+static, independent and conditional gating each use `[7,13,42,44,46]`; the
+other 21 methods use seed 42 only. The immutable catalog retains 125 available
+entries. Optional `pilot` runs just seed 42, with 16 additional runs needed when
+returning to `matched`. Paper tables distinguish intentional single-seed scores
+from incomplete five-seed coverage, with no SD inferred from one seed. Main,
 intervention, solver, robustness and statistics families are enabled by default;
 frozen/alternative backbones, sensitivity and confirmatory cohorts are optional.
 A completed pilot execution can therefore coexist with partial registered

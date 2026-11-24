@@ -255,30 +255,9 @@ experiments:
   single_seed: 42
   multiseed_variants:
   - full
-  - text_only
-  - image_only
-  - late_fusion
-  - concat_mlp
-  - cross_attention
-  - capacity_matched_mlp
-  - symmetric
   - static
-  - conditional_gating
-  - displacement_matched_gating
   - independent
-  - reliability_independent
-  - text_to_vision
-  - image_to_text
-  - reliability_one_way
-  - no_preservation
-  - legacy_preservation
-  - no_relation
-  - no_reliability
-  - symmetric_trust
-  - fixed_proximal
-  - fixed_preservation
-  - unweighted_alignment
-  - no_alignment
+  - conditional_gating
   cleanup_checkpoints: false
   continue_on_error: false
   restart_incomplete_after_code_update: true
@@ -532,7 +511,7 @@ experiments:
       classification_digits: 4
     enabled: true
   scientific:
-    phase: pilot  # Pilot seed42 first; set matched to execute the registered five-seed cohort.
+    phase: matched  # Five seeds only for experiments.multiseed_variants; one seed elsewhere.
     pilot_seed: 42
     action: execute
     root_dir: outputs/experiments/mm_health/scientific
@@ -918,6 +897,11 @@ paper_reporting:
   - 42
   - 44
   - 46
+  multiseed_variants:
+  - full
+  - static
+  - independent
+  - conditional_gating
   ood_splits:
   - test2_bbc_dalle
   - test3_cnn_dalle
@@ -933,14 +917,9 @@ paper_reporting:
   matched_seed: 42
   confidence: 0.95
   primary_controls:
-  - concat_mlp
-  - cross_attention
-  - capacity_matched_mlp
   - static
-  - displacement_matched_gating
   - independent
-  - reliability_one_way
-  - no_relation
+  - conditional_gating
   full_method: full
   table_precision: 2
   score_scale: 100

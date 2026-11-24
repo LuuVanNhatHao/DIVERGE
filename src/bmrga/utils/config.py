@@ -769,8 +769,10 @@ def validate_paper_reporting(settings)->None:
         'full_method','table_precision','score_scale','publication_references',
         'include_published','require_complete','high_confidence_threshold','refresh_derived',
         'consistency_atol','consistency_rtol'}
-    if not isinstance(settings,dict) or set(settings)!=fields:
-        raise ValueError('paper_reporting requires exactly '+', '.join(sorted(fields)))
+    if (not isinstance(settings,dict) or not fields.issubset(settings)
+            or set(settings)-fields-{'multiseed_variants'}):
+        raise ValueError('paper_reporting requires fields '+', '.join(sorted(fields))+
+                         '; optional: multiseed_variants')
     def names(value,field):
         if (not isinstance(value,list) or not value or
                 any(not isinstance(item,str) or not item.strip() or item!=item.strip() or
@@ -780,6 +782,10 @@ def validate_paper_reporting(settings)->None:
         return value
     for field in ('source_configs','allowed_mechanism_versions','primary_controls'):
         names(settings[field],field)
+    if 'multiseed_variants' in settings:
+        roster=names(settings['multiseed_variants'],'multiseed_variants')
+        if not {settings['full_method'],*settings['primary_controls']}.issubset(roster):
+            raise ValueError('Paper multi-seed methods must include Full and every paired primary control')
     for field in ('output_dir','publication_references'):
         names([settings[field]],field)
     if any(Path(value).suffix.lower() not in ('.yaml','.yml') for value in settings['source_configs']):

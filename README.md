@@ -18,12 +18,15 @@ python scripts/run.py config/mirage_news.yaml
 python scripts/run.py config/mm_health.yaml
 ```
 
-The default is a **seed-42 pilot: 25 independently trained architectures per
-benchmark**. Selected checkpoints are then reused for interventions, solver
-sweeps and robustness. Set `experiments.scientific.phase: matched` in the same
-YAML to extend the registered design to seeds 7, 13, 42, 44 and 46 (125 trainings
-in total); verified seed-42 runs are reused. Checkpoints and validation evidence
-are retained. Pilot results are explicitly incomplete for five-seed inference.
+The default is **41 trainings per benchmark**: Full BMRGA, static, independent
+and conditional gating use seeds 7, 13, 42, 44 and 46; the other 21 methods use
+seed 42 only. `experiments.multiseed_variants` controls that allocation.
+Selected checkpoints are reused for interventions, solver sweeps and robustness.
+An optional `experiments.scientific.phase: pilot` executes just the 25 seed-42
+runs first; the default `matched` phase reuses them and adds 16 runs. The old
+125-entry catalog stays immutable; inactive entries are not executed.
+Checkpoints and validation evidence are retained. Single-seed controls receive
+no training-seed SD or paired five-seed significance claim.
 No numerical examples from the reporting specification are used as results.
 
 ## First run on Vast
@@ -92,12 +95,13 @@ Both canonical YAMLs declare the same allocation under `experiments`:
 
 | Methods | Seeds | Trainings |
 |---|---|---:|
-| Full BMRGA and six conventional controls | 7, 13, 42, 44, 46 | 35 |
-| Eighteen retrained geometric/reliability controls | Same five matched seeds | 90 |
-| **Total: 25 architectures** | | **125** |
+| Full BMRGA | 7, 13, 42, 44, 46 | 5 |
+| Static, independent, conditional gating | Same five matched seeds | 15 |
+| Remaining 21 methods | 42 | 21 |
+| **Total: 25 architectures** | | **41** |
 
-This table describes the complete matched design; the default pilot executes only
-its seed-42 runs, beginning with Full. Methods use
+This table describes the default matched execution policy. Full is ordered
+before its controls; an optional pilot executes only seed 42. Methods use
 the same prepared examples, encoder revisions, optimizer budgets and validation
 protocol unless a declared control changes the relevant model component.
 Cross-attention consumes real encoder token sequences. Unimodal controls load
@@ -145,8 +149,8 @@ Scientific suites disable automatic checkpoint deletion and retain `best.pt`,
 `last.pt`, JSON training history and selected-validation predictions with hashes.
 This supersedes the historical CSV-only cleanup policy. Provision disk for the
 retained weights: using the earlier observed checkpoint size of about 3.3 GB,
-25 pilot best/last pairs would occupy roughly 166 GB, or roughly 830 GB for the
-125-run matched design; actual sizes vary. Frozen and
+25 pilot best/last pairs would occupy roughly 166 GB, or roughly 273 GB for the
+41-run matched policy; actual sizes vary. Frozen and
 alternative studies add independently trained checkpoints. Historical retirement
 remains available only for configurations without scientific retention.
 
