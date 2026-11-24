@@ -195,9 +195,16 @@ class ResearchEvaluator:
             if original_probabilities is None:original_probabilities=_probabilities(comparison['logits'])
             changes['changed_predictions']=_decision(original_probabilities,self.identity['threshold'])!=pred
         modality={}
-        if output and 'base_text_logits' in output:
-            modality={f'{name}_prob_{index}':values for name in ('text','vision')
-                for index,values in enumerate(_probabilities(output[f'base_{name}_logits']).T)}
+        if output:
+            for name in ('text','vision'):
+                values=output.get(f'base_{name}_logits')
+                # Conventional controls expose only genuine modality heads.
+                # Unavailable heads stay None; never fabricate their scores.
+                if values is None:continue
+                if not isinstance(values,torch.Tensor) or tuple(values.shape)!=tuple(logits.shape):
+                    raise ValueError(f'Invalid base {name} logits for research capture')
+                modality.update({f'{name}_prob_{index}':probability
+                    for index,probability in enumerate(_probabilities(values).T)})
         created=[]
         for index, sample in enumerate(ids):
             row = {**self.identity, 'split': split, 'condition': condition, 'id': sample,

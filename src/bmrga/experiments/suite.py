@@ -528,15 +528,20 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
             ledger['runs'][entry['id']] = record
             _atomic_json(ledger_path, ledger)
             try:
-                if restart_incomplete_after_code_update:
+                effective = read_config(str(root/entry['config']))
+                if history_csv is not None:
+                    effective['logging']['save_history_csv'] = history_csv
+                from ..engine.evaluation_recovery import prepare_terminal_evaluation_repair
+                evaluation_repair = prepare_terminal_evaluation_repair(effective)
+                if evaluation_repair:
+                    record['evaluation_only_recovery'] = True
+                    _atomic_json(ledger_path, ledger)
+                if restart_incomplete_after_code_update and not evaluation_repair:
                     from .controller import _preserve_changed_source_attempt
                     preserved = _preserve_changed_source_attempt(root, entry)
                     if preserved:
                         record['preserved_interrupted_attempt'] = preserved
                         _atomic_json(ledger_path, ledger)
-                effective = read_config(str(root/entry['config']))
-                if history_csv is not None:
-                    effective['logging']['save_history_csv'] = history_csv
                 run_function(effective)
                 completed = _evaluation(root, entry, save_history_csv=history_csv)
                 if completed is None:

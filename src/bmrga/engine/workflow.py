@@ -56,7 +56,12 @@ def run(cfg):
     if (run_dir/'last.pt').is_file() and cfg['workflow']['resume_existing']:
         requested['training']['checkpoint']['resume']=True
         logging.info('Existing last.pt detected; requesting verified epoch-boundary resume')
-    result=train(requested)
+    from .evaluation_recovery import prepare_terminal_evaluation_repair,terminal_training_result
+    if prepare_terminal_evaluation_repair(requested):
+        logging.info('Reusing verified completed baseline training for the approved evaluation repair')
+        result=terminal_training_result(requested)
+    else:
+        result=train(requested)
     if cfg['workflow']['evaluate_after_training']:
         destination=run_dir/cfg['evaluation']['output_subdir']
         if destination.exists():

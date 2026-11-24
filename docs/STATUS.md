@@ -1,5 +1,44 @@
 # Implementation status and scientific honesty
 
+## Conventional-head evaluation repair, 2026-11-24
+
+Research capture incorrectly applied softmax to unavailable (`None`) unimodal
+logits. Text-only and image-only heads each lack one unimodal output;
+Concat-MLP, capacity-matched MLP and cross-attention lack both. Capture now skips
+only absent heads and retains unavailable values as `None`/NA (blank CSV fields).
+It does not invent logits or change model mathematics, training or predictions.
+
+One targeted `ConventionalResearchCaptureTests` case passed: six actual tiny
+control heads, two examples per official test split, clean capture plus one
+nonzero corruption, and zero training epochs. Unittest reported 10.963 seconds;
+total command time was 18.42 seconds. No full suite was rerun for this repair.
+
+The terminal-run recovery path in `engine/evaluation_recovery.py` and its
+`config/evaluation_recovery.yaml` registry is restricted to the reviewed file
+hashes against Git baseline `6ac4c36`. All other protected training/model/data
+code, scripts and requirements must match that baseline. It verifies terminal
+`last.pt`, validation-selected `best.pt` and their internal saved state before
+reusing training, preserves only an incomplete evaluation directory, and keeps
+the saved validation threshold. Checkpoints, history and the training environment
+record are never rewritten. Unknown terminal source identities fail instead of
+triggering fresh training; partial training retains strict resume checks. This is
+an existing-run evaluation repair, not an exact optimizer resume across code.
+The two bounded recovery metadata tests passed in 2.972 seconds (5.48 seconds
+including the harness). They assert that training/restart is never called,
+best/last/history/environment bytes and threshold remain unchanged, failed
+evaluation artifacts are preserved, and unreviewed source changes are rejected.
+An independent check against the actual Git archive also passed: baseline source
+identity is `c2bf7e44c526a017a454bb316af150cc4b688152611d23d95f02af7cc4e52ea5`.
+Only these targeted capture/recovery checks were run; no full regression suite,
+large pretrained encoder or benchmark training/evaluation was executed locally.
+
+After pulling the repair, rerun the same canonical command in the existing server
+environment: `python scripts/run.py config/mirage_news.yaml` (or the MM-Health
+YAML). No preparation, package installation or checkpoint deletion is required.
+See [EXPERIMENTS.md](EXPERIMENTS.md) and
+[EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md) for the narrow recovery policy.
+Earlier verification records below retain their original scopes and totals.
+
 ## Raw-download command compatibility, 2026-11-23
 
 Restored `python3 data_unzip.py` without arguments. This explicit acquisition

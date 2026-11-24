@@ -90,7 +90,8 @@ Existing results are refused, even for the same checkpoint. A deliberate new
 evaluation needs a fresh YAML `evaluation.output_subdir`. Scientific post-families
 use their registered destinations, rather than mixing intervention, solver or
 robustness results into a standard evaluation directory. Failed attempts remain
-incomplete and are not reused as completed evidence.
+incomplete and are not reused as completed evidence. The approved terminal-run
+repair below may preserve an incomplete destination before retrying it.
 
 `evaluation_manifest.yaml` changes from `running` to `complete` only after output
 publication. Consumers verify completion, artifact hashes/coverage, saved
@@ -99,6 +100,13 @@ Atomic individual writes do not make an incomplete directory a valid snapshot.
 Changes in source/configuration or data are detected rather than silently mixed.
 Training and evaluation version identities are both retained; cross-version
 identity does not imply bitwise reproducibility.
+
+Conventional-head observations are exported only when the head defines them.
+Text-only/image-only models have one unavailable unimodal output; Concat-MLP,
+capacity-matched MLP and cross-attention have two. Late fusion defines both.
+Research capture skips softmax only for absent logits and exports their values
+as `None`/NA (blank CSV fields), preserving actual available probabilities.
+Unavailable observations do not acquire synthetic logits or geometric results.
 
 | Artifact | Content |
 |---|---|
@@ -114,6 +122,27 @@ cleanup flags. Plan/source/data manifests are immutable. The legacy symmetric
 controller can retire its own weights only after independent complete-artifact
 verification and a retention receipt. That historical policy must not be applied
 to the new scientific namespace. Budget disk space for retained checkpoints.
+
+## Approved evaluation repair of terminal runs
+
+The 2026-11-24 capture repair has one pinned source-compatibility exception.
+`engine/evaluation_recovery.py` checks `config/evaluation_recovery.yaml` against
+Git baseline `6ac4c36` and the exact reviewed hashes of its five allowed files.
+All other protected training/model/data code, scripts and requirements must be
+unchanged. Suite, workflow and scientific guards use that proof; an arbitrary
+source change is not accepted by declaring it evaluation-only.
+
+Recovery requires terminal `last.pt` (the configured epoch limit or recorded
+early stopping) and retained validation-selected `best.pt`. It validates their
+saved configuration, finite state, history/counters, selected epoch/score and
+threshold association, plus the unchanged training environment record. It writes
+an attributable recovery receipt, preserves only incomplete evaluation output,
+and evaluates the retained best checkpoint with its saved validation threshold.
+Training checkpoints, history and environment metadata are not rewritten.
+Unknown terminal source identities are rejected before fresh training can run.
+Partial training remains subject to exact-source resume rules. The exception
+repairs existing evaluation; it does not authorize optimizer continuation under
+changed code or certify bitwise cross-version reproducibility.
 
 ## Fixed-checkpoint mechanism tests
 

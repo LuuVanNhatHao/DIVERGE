@@ -1,0 +1,11 @@
+# Exact reviewed post-training evaluation repair; no optimizer resume exception.
+format_version: 1
+baseline_revision: 6ac4c36d23baf85558367c308fdabe83c8f9e741
+approved_files:
+  src/bmrga/engine/research.py: 7f60db573c6ff118dffce3c9f3ba4e7066b60abef8b388e729c862318a5148ad
+  src/bmrga/engine/workflow.py: 6baa9aa94225d6ad9771eb6e4d027973e6e264f5b7416b175c38245db9830f7b
+  src/bmrga/engine/evaluation_recovery.py: 3ec0dbd45f33d8b8b3387462f3fb72bb4d1e0154e2368ed2b121ede556c22ca6
+  src/bmrga/experiments/suite.py: 42f98664bd63f8d3d7b0847d225258b1a83fd2e3a0f19de4d71f40c93e524f4e
+  src/bmrga/experiments/scientific.py: 048dadc96139897696ac837abeeebcb6951a42af632e7aa0d3b609e9be10211d
+failed_evaluations_dir: failed_evaluations
+receipt_filename: evaluation_recovery_receipt.yaml

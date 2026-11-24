@@ -173,10 +173,42 @@ configured fresh restart; they are not exact optimizer resumes under new code.
 
 Scientific design/registration, generated run files, data locks and evidence
 inventories are immutable. Failures remain recorded and re-raised. A changed
-scientific model/protocol or executable source requires a fresh registered
-namespace: update `scientific.root_dir` together with its declared design,
-registration and training/test/all-data lock paths. Old completed source versions
-must not be mixed with newly trained seeds.
+scientific model/protocol requires a fresh registered namespace: update
+`scientific.root_dir` together with its declared design, registration and
+training/test/all-data lock paths. Executable source changes require the same
+unless they exactly match the approved terminal-run evaluation repair below.
+That exception does not authorize continuing partial training across code changes
+or mixing old completed training with newly trained seeds under changed model or
+training code.
+
+## Recover the conventional-head evaluation failure
+
+The 2026-11-24 repair fixes research capture of absent unimodal logits. After
+pulling it into the existing server checkout, run the same canonical YAML:
+
+```bash
+git pull
+```
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+Use `config/mm_health.yaml` for that benchmark. Keep the existing prepared data,
+environment, generated run files, checkpoints and history; this repair requires
+no preparation, package installation or checkpoint deletion.
+
+The common command verifies the exact reviewed file hashes in
+`config/evaluation_recovery.yaml` against baseline `6ac4c36`, with all other
+protected training/model/data code, scripts and requirements unchanged. Only
+verified terminal training is reused. Its retained `last.pt`, selected `best.pt`,
+history/counters, threshold association and training environment record must
+agree. Recovery preserves an incomplete evaluation directory, records a receipt
+and reevaluates with the saved validation threshold without training or rewriting
+training artifacts. Completed evaluation evidence retains its ordinary reuse
+checks. Unknown terminal source identities are rejected instead of restarted;
+partial training still follows strict resume rules. See
+[EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md) for the pinned exception.
 
 ## Generate the twelve paper tables
 

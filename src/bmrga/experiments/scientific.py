@@ -146,9 +146,13 @@ def _check_completed_source(entry,evaluation_subdir):
     path=run/'environment_versions.yaml'
     if path.is_symlink() or not path.is_file():raise ValueError('Completed scientific run lacks source identity')
     saved=yaml.safe_load(path.read_text(encoding='utf8'))
-    from .controller import _current_source_identity
-    if not isinstance(saved,dict) or saved.get('source_sha256')!=_current_source_identity():
+    from ..engine.evaluation_recovery import compatible_evaluation_source
+    proof=compatible_evaluation_source(saved.get('source_sha256')) if isinstance(saved,dict) else None
+    if proof is None:
         raise ValueError('Completed scientific runs use different source code; preserve them and select a fresh scientific root_dir')
+    if proof['kind']=='approved_evaluation_patch':
+        print(f'Preserving completed scientific evidence from training source {proof["training_source_sha256"]}; '
+              f'approved evaluation source {proof["evaluation_source_sha256"]}',flush=True)
 
 
 def _run_records(suite,plan,report,evaluation_subdir):
