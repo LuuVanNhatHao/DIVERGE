@@ -131,6 +131,12 @@ class EvaluationOnlyRecoveryTests(unittest.TestCase):
              patch.object(recovery, '_baseline_source_files', return_value=baseline), \
              patch.object(recovery, '_load_checkpoint', return_value={'epoch': 1, 'early_stopped': False}):
             self.assertEqual(recovery.compatible_evaluation_source(old_source)['kind'], 'approved_evaluation_patch')
+            previous = dict(baseline)
+            previous[recovery.APPROVED_FILES[0]] = b'# previous reviewed evaluation repair\n'
+            with patch.object(recovery, '_baseline_source_files',
+                              side_effect=lambda revision: baseline if revision == recovery.BASELINE_REVISION else previous):
+                proof = recovery.compatible_evaluation_source(recovery._source_digest(previous))
+                self.assertEqual(proof['baseline_revision'], recovery.COMPATIBLE_REVISIONS[1])
             self.assertIsNone(recovery.compatible_evaluation_source('f'*64))
             for name in ('src/bmrga/engine/runner.py', 'src/bmrga/models/network.py',
                          'src/bmrga/data/loader.py', 'scripts/run.py', 'requirements.txt', recovery.APPROVED_FILES[0]):

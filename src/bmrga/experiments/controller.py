@@ -44,11 +44,10 @@ def configure_experiments(config_path, *, verify_function=None,settings_override
     if settings['action'] == 'summarize':
         return {'settings': settings, 'root': root, 'report': summarize_plan(root)}
     if not (root/'plan.json').exists():
-        if root.exists():
-            raise FileExistsError('Suite directory exists without a complete plan; preserve it and select a fresh destination')
         create_plan(settings['base_config'], root, preset=settings['preset'],
                     seeds=settings['seeds'], variant_seeds=selection,
-                    base_overrides=settings.get('base_overrides'), **design_options)
+                    base_overrides=settings.get('base_overrides'), recover_incomplete=True,
+                    **design_options)
     root, plan = load_plan(root, allow_pending_extension=True)
     if plan['dataset'] != base['data']['dataset'] or plan['preset'] != settings['preset']:
         raise ValueError('Existing suite dataset/preset differs from the experiment YAML')

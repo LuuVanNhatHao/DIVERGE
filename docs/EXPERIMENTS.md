@@ -66,6 +66,19 @@ only execution phase or family enable flags is distinct from changing the
 scientific design. Never edit generated run configurations to accommodate a new
 model, dataset split or optimization budget.
 
+If initialization stopped before `plan.json` was published, rerun the same
+command. The controller can finish an empty suite or a `configs/` directory
+containing only byte-identical generated YAMLs for the current design. It keeps
+those files and adds missing configurations before publishing the plan. Every
+configuration is validated before publication; generated files are published
+atomically without overwriting existing files. A parent-directory initialization
+lock prevents simultaneous creators. A lock left by a killed process requires
+checking that process before manual removal; it is never expired automatically.
+
+Recovery refuses checkpoints, `runs/`, ledgers, extensions, unknown files,
+symlinks and changed/truncated YAMLs. Such files remain untouched: recover the
+original plan rather than reconstructing the history of existing results.
+
 ## Continue with matched seeds
 
 Set `experiments.scientific.phase: matched` and retain `action: execute` or
@@ -199,7 +212,8 @@ environment, generated run files, checkpoints and history; this repair requires
 no preparation, package installation or checkpoint deletion.
 
 The common command verifies the exact reviewed file hashes in
-`config/evaluation_recovery.yaml` against baseline `6ac4c36`, with all other
+`config/evaluation_recovery.yaml` against pinned releases `6ac4c36` or `00ffee0`,
+with all other
 protected training/model/data code, scripts and requirements unchanged. Only
 verified terminal training is reused. Its retained `last.pt`, selected `best.pt`,
 history/counters, threshold association and training environment record must

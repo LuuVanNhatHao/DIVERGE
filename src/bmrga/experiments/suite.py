@@ -21,7 +21,7 @@ from tempfile import NamedTemporaryFile
 
 import yaml
 
-from ..utils.config import dataset_path, path_of, read_config
+from ..utils.config import dataset_path, path_of, read_config, validate_config
 
 DEFAULT_SEEDS = (42, 123, 2026)
 FUSION_CONTROLS = ('text_only', 'image_only', 'concat_mlp', 'late_fusion', 'cross_attention')
@@ -170,11 +170,13 @@ def variants(cfg, preset, *, custom_variants=None, sensitivity_grid=None,
 
 def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
                 only=None, variant_seeds=None, custom_variants=None,
-                sensitivity_grid=None, sensitivity_interactions=None,base_overrides=None):
-    """Write concrete validated YAMLs into a fresh suite directory.
+                sensitivity_grid=None, sensitivity_interactions=None,base_overrides=None,
+                recover_incomplete=False):
+    """Validate all YAMLs, then publish a fresh plan or finish matching configs.
 
     Each variant is retrained for every seed. The solver preset never disables
     adaptation on a checkpoint that was trained with it.
+    Recovery is opt-in for the controller and refuses existing run artifacts.
     """
     cfg = read_config(str(config_path))
     from .design import apply_base_overrides
@@ -217,9 +219,12 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
                 not set(selected_seeds).issubset(variant_seeds['full'])
                 for selected_seeds in variant_seeds.values()):
             raise ValueError('Full reference must cover every paired ablation seed')
-    root = Path(destination).expanduser().resolve()
-    root.mkdir(parents=True, exist_ok=False)
-    (root/'configs').mkdir()
+    destination = Path(destination).expanduser()
+    if destination.is_symlink():
+        raise ValueError('Suite destination cannot be a symlink')
+    root = destination.resolve()
+    if root.exists() and not recover_incomplete:
+        raise FileExistsError(f'Suite destination already exists: {root}')
     plan = {'format_version': 1, 'created_at': _now(), 'preset': preset,
             'dataset': cfg['data']['dataset'], 'seeds': seeds,
             'base_config': str(path_of(str(config_path))), 'base_config_sha256': _digest(cfg),
@@ -230,7 +235,10 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
         plan['declared_design'] = design
     if variant_seeds is not None:
         plan['variant_seeds'] = copy.deepcopy(variant_seeds)
-    # A failed validation leaves no plan.json, so a partial plan is unexecutable.
+    # Validate the exact serialized YAMLs before creating a suite. A bad later
+    # variant must not leave a directory which blocks the next invocation.
+    print(f'Validating experiment configurations before publication: {root}', flush=True)
+    encoded_configs = {}
     for variant, overrides in choices:
         for seed in (seeds if variant_seeds is None else variant_seeds[variant]):
             identity = f'{variant}__seed_{seed}'
@@ -242,9 +250,9 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
             relative = f'configs/{identity}.yaml'
             path = root/relative
             encoded = yaml.safe_dump(resolved, sort_keys=False, allow_unicode=True).encode('utf8')
-            path.write_bytes(encoded)
-            # Use exactly the production validator before promising a runnable plan.
-            verified = read_config(str(path))
+            loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+            verified = validate_config(yaml.load(encoded, Loader=loader), source=str(path))
+            encoded_configs[path.name] = encoded
             run_dir = path_of(verified['project']['output_dir'])/verified['project']['run_name']
             plan['runs'].append({'id': identity, 'variant': variant, 'seed': seed,
                                  'overrides': overrides, 'config': relative,
@@ -252,8 +260,69 @@ def create_plan(config_path, destination, *, preset='main', seeds=DEFAULT_SEEDS,
                                  'run_dir': str(run_dir), 'status': 'pending'})
     plan['definition_sha256'] = _digest({key: value for key, value in plan.items()
                                         if key != 'definition_sha256'})
-    _atomic_json(root/'plan.json', plan)
-    return plan
+    root.parent.mkdir(parents=True, exist_ok=True)
+    lock = root.parent/f'.{root.name}.plan.lock'
+    try:
+        handle = lock.open('x', encoding='utf8')
+    except FileExistsError as exc:
+        raise FileExistsError(f'Suite initialization lock exists: {lock}; check the other process before retrying') from exc
+    try:
+        with handle:
+            handle.write(json.dumps({'pid': os.getpid(), 'started_at': _now(), 'suite': str(root)}))
+            handle.flush()
+        if (root/'plan.json').exists():
+            if recover_incomplete:
+                return load_plan(root)[1]
+            raise FileExistsError(f'Suite destination already exists: {root}')
+        if root.exists():
+            if not recover_incomplete:
+                raise FileExistsError(f'Suite destination already exists: {root}')
+            _verify_partial_plan(root, encoded_configs)
+            print(f'Recovering interrupted suite initialization: {root}; existing matching configs are preserved', flush=True)
+        else:
+            root.mkdir()
+        (root/'configs').mkdir(exist_ok=True)
+        for name, encoded in encoded_configs.items():
+            path = root/'configs'/name
+            if path.exists():
+                continue  # Already compared byte-for-byte under this initialization lock.
+            temporary = None
+            try:
+                with NamedTemporaryFile(dir=root.parent, prefix=f'.{root.name}.',
+                                        suffix='.yaml.tmp', delete=False) as config_file:
+                    temporary = Path(config_file.name)
+                    config_file.write(encoded)
+                    config_file.flush()
+                    os.fsync(config_file.fileno())
+                # Publish complete bytes without replacing any existing file.
+                os.link(temporary, path)
+            finally:
+                if temporary is not None and temporary.exists():
+                    temporary.unlink()
+        _atomic_json(root/'plan.json', plan)
+        print(f'Experiment plan ready: {root/"plan.json"} | {len(plan["runs"])} registered runs; no training executed', flush=True)
+        return plan
+    finally:
+        lock.unlink()
+
+
+def _verify_partial_plan(root, encoded_configs):
+    """Accept only an empty suite or unchanged generated configs, never runs."""
+    def refuse(path, reason):
+        raise FileExistsError(f'Cannot recover suite without plan.json: {reason}: {path}. '
+                              'Existing files are preserved; restore the original plan if runs/results exist')
+
+    if root.is_symlink() or not root.is_dir():
+        refuse(root, 'destination is not an ordinary directory')
+    for path in root.iterdir():
+        if path.name != 'configs' or path.is_symlink() or not path.is_dir():
+            refuse(path, 'unexpected artifact (only generated configs are recoverable)')
+        for config_file in path.iterdir():
+            if (config_file.is_symlink() or not config_file.is_file()
+                    or config_file.name not in encoded_configs):
+                refuse(config_file, 'unrecognized generated config')
+            if config_file.read_bytes() != encoded_configs[config_file.name]:
+                refuse(config_file, 'generated config differs from the current YAML design')
 
 
 def load_plan(directory, *, allow_pending_extension=False):

@@ -127,7 +127,8 @@ to the new scientific namespace. Budget disk space for retained checkpoints.
 
 The 2026-11-24 capture repair has one pinned source-compatibility exception.
 `engine/evaluation_recovery.py` checks `config/evaluation_recovery.yaml` against
-Git baseline `6ac4c36` and the exact reviewed hashes of its five allowed files.
+Git releases `6ac4c36` or `00ffee0` and the exact reviewed hashes of its six
+allowed files (including the controller's interrupted-plan initialization repair).
 All other protected training/model/data code, scripts and requirements must be
 unchanged. Suite, workflow and scientific guards use that proof; an arbitrary
 source change is not accepted by declaring it evaluation-only.

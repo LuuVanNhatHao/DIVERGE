@@ -1,5 +1,37 @@
 # Implementation status and scientific honesty
 
+## Interrupted experiment-plan initialization repair, 2026-11-24
+
+The reported server directory contained generated configurations through
+`cross_attention__seed_7.yaml`, without a published `plan.json`. Previously,
+configuration validation/publication happened incrementally and the controller
+refused every existing incomplete suite. The exact original interruption is not
+known. The controller now completes only empty suites or byte-identical partial
+generated configurations, preserving existing files. Runs, checkpoints, ledgers,
+extensions, changed YAMLs and unknown artifacts block recovery without mutation.
+All configurations are validated before creating the destination. Complete YAML
+bytes and the final plan are published atomically, with an initialization lock.
+
+Three targeted metadata tests passed initially in 11.892 seconds: partial-plan
+completion and repeat invocation, empty-directory recovery plus artifact/conflict
+and lock refusal, and invalid-later-variant rejection before directory creation.
+After the atomic-publication change, the final bounded harness selected only
+`test_partial_plan_recovery.py` and `test_evaluation_only_recovery.py`: all five
+tests passed in 12.270 seconds. Direct checks against both actual pinned Git
+archives and the production source-digest algorithm also passed. The initial
+command was `python -B -m unittest discover -s tests -p test_partial_plan_recovery.py -v`;
+the final harness used `unittest.TestSuite` over those two files, not full discovery.
+In-memory validation also passed for all 25 registered architectures in each
+canonical benchmark, including cross-attention. These checks used no dataset
+samples, model forwards or training epochs. Full GPU execution and the actual
+remote directory recovery remain to be verified on Vast after pulling the fix.
+
+The reviewed evaluation-recovery registry also covers controller initialization
+and recognizes only the two pinned prior releases `6ac4c36` and `00ffee0`.
+Protected training/model/data code and dependencies must still match exactly;
+this does not loosen optimizer resume. Run the existing canonical command after
+`git pull --ff-only`; do not delete prepared data, generated configs or results.
+
 ## Conventional-head evaluation repair, 2026-11-24
 
 Research capture incorrectly applied softmax to unavailable (`None`) unimodal

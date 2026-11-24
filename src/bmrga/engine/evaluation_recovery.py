@@ -20,12 +20,14 @@ import yaml
 from ..utils.config import ROOT, output_dir
 
 BASELINE_REVISION = '6ac4c36d23baf85558367c308fdabe83c8f9e741'
+COMPATIBLE_REVISIONS = (BASELINE_REVISION, '00ffee0b3b39d86c4a0af0ee4688c434657011c4')
 APPROVED_FILES = (
     'src/bmrga/engine/research.py',
     'src/bmrga/engine/workflow.py',
     'src/bmrga/engine/evaluation_recovery.py',
     'src/bmrga/experiments/suite.py',
     'src/bmrga/experiments/scientific.py',
+    'src/bmrga/experiments/controller.py',
 )
 _VALIDATED_TERMINALS = {}
 
@@ -118,14 +120,20 @@ def compatible_evaluation_source(old_sha):
         for name, digest in registry['approved_files'].items():
             if name not in current_files or hashlib.sha256(current_files[name]).hexdigest() != digest:
                 return None
-        baseline = _baseline_source_files(registry['baseline_revision'])
-        if old_sha != _source_digest(baseline):
+        baseline = None
+        matched_revision = None
+        for revision in COMPATIBLE_REVISIONS:
+            candidate = _baseline_source_files(revision)
+            if old_sha == _source_digest(candidate):
+                baseline, matched_revision = candidate, revision
+                break
+        if baseline is None:
             return None
         protected = (set(baseline) | set(current_files))-set(APPROVED_FILES)
         if any(baseline.get(name) != current_files.get(name) for name in protected):
             return None
         return {'kind': 'approved_evaluation_patch',
-                'baseline_revision': registry['baseline_revision'],
+                'baseline_revision': matched_revision,
                 'training_source_sha256': old_sha, 'evaluation_source_sha256': current_sha,
                 'approved_files': dict(registry['approved_files'])}
     except (OSError, ValueError, KeyError, yaml.YAMLError, subprocess.SubprocessError, tarfile.TarError) as exc:
