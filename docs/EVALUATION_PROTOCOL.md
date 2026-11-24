@@ -116,20 +116,30 @@ Unavailable observations do not acquire synthetic logits or geometric results.
 | `evaluation_config.yaml`, `evaluation_manifest.yaml` | Effective configuration, completion status, version/data/checkpoint attribution and output inventory. |
 | Scientific family artifacts | Condition-specific predictions, intervention changes, adaptation transitions, solver/reference results and measured profiling, as applicable. |
 
-The current scientific policy retains `best.pt` and `last.pt` for subsequent
-analysis; `training.checkpoint.retain_for_science: true` overrides historical
-cleanup flags. Plan/source/data manifests are immutable. The legacy symmetric
-controller can retire its own weights only after independent complete-artifact
-verification and a retention receipt. That historical policy must not be applied
-to the new scientific namespace. Budget disk space for retained checkpoints.
+The current scientific policy enables dependency-aware retirement through YAML
+and a sealed execution policy. Both weights remain during partial training.
+After terminal history and completed exports are verified, last weights are
+removed and best weights remain only for declared checkpoint dependencies.
+The default keep list contains 12 best checkpoints. The original per-run
+`retain_for_science` flag and immutable model/data registrations are unchanged;
+the explicit dependency policy overrides blanket retention only for completed
+runs. Without that policy the historical scientific protection still applies.
+
+Retirement receipts bind all preserved CSV/validation/research artifacts to the
+selected checkpoint hash and threshold before unlinking any weights. Receipts
+distinguish kept best files, fully retired weights and interrupted cleanup.
+Suite reuse and paper loading accept retired weights only after receipt
+verification; missing weights without proof remain errors. No threshold is
+retuned, no score is recomputed with different weights, and incomplete training
+is not retired. Enabled post-training studies retain their required best weights.
 
 ## Approved evaluation repair of terminal runs
 
 The 2026-11-24 capture repair has one pinned source-compatibility exception.
 `engine/evaluation_recovery.py` checks `config/evaluation_recovery.yaml` against
-Git releases `6ac4c36`, `00ffee0` or `8a62dbe` and the exact reviewed hashes of
-eight allowed files. The additions cover interrupted-plan initialization and
-the selected execution/reporting seed budget; model/training objectives stay fixed.
+Git releases `6ac4c36`, `00ffee0`, `8a62dbe` or `5c4f5eb` and the exact reviewed
+hashes of eleven allowed files. The additions cover initialization, execution
+scope and completed-checkpoint retirement; model/training objectives stay fixed.
 All other protected training/model/data code, scripts and requirements must be
 unchanged. Suite, workflow and scientific guards use that proof; an arbitrary
 source change is not accepted by declaring it evaluation-only.

@@ -21,7 +21,7 @@ def configure_experiments(config_path, *, verify_function=None,settings_override
     fields = {'action', 'base_config', 'suite_dir', 'preset', 'seeds', 'single_seed',
               'multiseed_variants', 'cleanup_checkpoints', 'continue_on_error',
               'restart_incomplete_after_code_update'}
-    optional = {'variants', 'sensitivity_grid', 'sensitivity_interactions','base_overrides','variant_seeds'}
+    optional = {'variants', 'sensitivity_grid', 'sensitivity_interactions','base_overrides','variant_seeds','retention'}
     if not isinstance(settings, dict) or not fields.issubset(settings) or set(settings)-fields-optional:
         raise ValueError('Experiment YAML must declare required fields: '+', '.join(sorted(fields)))
     if settings['action'] not in ('configure', 'execute', 'summarize'):
@@ -75,6 +75,7 @@ def configure_experiments(config_path, *, verify_function=None,settings_override
                        ('seeds', 'single_seed', 'multiseed_variants', 'cleanup_checkpoints')}
     policy_settings['save_history_csv'] = base['logging']['save_history_csv']
     if 'variant_seeds' in settings:policy_settings['variant_seeds']=copy.deepcopy(settings['variant_seeds'])
+    if 'retention' in settings:policy_settings['retention']=copy.deepcopy(settings['retention'])
     with _suite_lock(root):
         # Resolve any interrupted append before loading/validating the effective
         # catalog. Base plan/config bytes and execution ledger identity stay fixed.

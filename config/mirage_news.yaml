@@ -238,7 +238,9 @@ experiments:
   - static
   - independent
   - conditional_gating
-  cleanup_checkpoints: false
+  cleanup_checkpoints: true
+  retention:
+    mode: dependency_aware  # Remove last after verified CSVs; keep best only for configured checkpoint dependencies.
   continue_on_error: false
   restart_incomplete_after_code_update: true
   variants:

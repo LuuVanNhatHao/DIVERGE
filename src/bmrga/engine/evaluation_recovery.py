@@ -21,7 +21,8 @@ from ..utils.config import ROOT, output_dir
 
 BASELINE_REVISION = '6ac4c36d23baf85558367c308fdabe83c8f9e741'
 COMPATIBLE_REVISIONS = (BASELINE_REVISION, '00ffee0b3b39d86c4a0af0ee4688c434657011c4',
-                        '8a62dbe62d05f3f8a630070fe45167d29da5036d')
+                        '8a62dbe62d05f3f8a630070fe45167d29da5036d',
+                        '5c4f5eb690c75722943178b14bc724c3f83055fd')
 APPROVED_FILES = (
     'src/bmrga/engine/research.py',
     'src/bmrga/engine/workflow.py',
@@ -31,6 +32,9 @@ APPROVED_FILES = (
     'src/bmrga/experiments/controller.py',
     'src/bmrga/utils/config.py',
     'src/bmrga/reporting/tables.py',
+    'src/bmrga/experiments/retention.py',
+    'src/bmrga/experiments/policy.py',
+    'src/bmrga/reporting/loading.py',
 )
 _VALIDATED_TERMINALS = {}
 

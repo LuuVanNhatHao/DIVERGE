@@ -5,7 +5,8 @@ Current research entrypoint (2026-11-24): both canonical dataset YAMLs use
 Full, static, independent and conditional gating use five seeds; the other 21
 methods use seed 42. The immutable 125-entry catalog remains available without
 activating its other entries. Optional `phase: pilot` executes only 25 seed-42
-runs. Scientific checkpoints are retained for later interventions.
+runs. Completed checkpoints are retired after verified exports, except best
+weights required by configured post-training studies (12 files by default).
 See [EXPERIMENTS.md](EXPERIMENTS.md) for seed allocation, optional studies,
 checkpoint-bound research capture and storage planning. Matching
 prepared data is reused. The separate `train.py` / `evaluate.py` commands below
@@ -181,7 +182,8 @@ following stages apply to each requested training run:
 After the requested training runs, enabled fixed-checkpoint interventions,
 solver and robustness families execute. The final statistics family exports
 normalized paper tables and consistency/provenance artifacts. Scientific
-checkpoints stay retained. Optional frozen, alternative, sensitivity and additional
+checkpoints follow the configured dependency-aware keep-best policy. Optional
+frozen, alternative, sensitivity and additional
 seed families are enabled through the same YAML; see EXPERIMENTS.md.
 
 All individual stage scripts accept exactly one YAML argument. There are no

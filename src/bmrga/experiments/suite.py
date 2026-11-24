@@ -522,7 +522,7 @@ def _active_entries(root, plan):
 def _archive_completed(root, plan, *, verify_function=None):
     """Free only validated completed-run weights, including inactive old seeds."""
     from tqdm.auto import tqdm
-    from .retention import archive_checkpoints
+    from .retention import archive_checkpoints,retention_options
     verifier = _verify_live_evaluation if verify_function is None else verify_function
     policy, _ = _active_entries(root, plan)
     history_csv = policy['settings'].get('save_history_csv') if policy else None
@@ -531,8 +531,12 @@ def _archive_completed(root, plan, *, verify_function=None):
         result = _evaluation(root, entry, save_history_csv=history_csv)
         if result is None:
             continue
+        if result['config']['project'].get('scientific_framework',False):
+            from .scientific import _check_completed_source
+            _check_completed_source(entry,result['config']['evaluation']['output_subdir'])
         verifier(result['config'], result)
-        receipt = archive_checkpoints(Path(entry['run_dir']), result['config'], result)
+        receipt = archive_checkpoints(Path(entry['run_dir']), result['config'], result,
+                                      **retention_options(policy,entry['id']))
         completed.append({'run_id': entry['id'], 'receipt': receipt})
     return completed
 
@@ -582,8 +586,9 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
             if completed is not None:
                 verify_function(completed['config'], completed)
                 if cleanup:
-                    from .retention import archive_checkpoints
-                    receipt = archive_checkpoints(Path(entry['run_dir']), completed['config'], completed)
+                    from .retention import archive_checkpoints,retention_options
+                    receipt = archive_checkpoints(Path(entry['run_dir']), completed['config'], completed,
+                                                  **retention_options(policy,entry['id']))
                 existing = ledger['runs'].setdefault(entry['id'], {})
                 existing.update(status='complete', verified_at=_now())
                 if cleanup:
@@ -620,8 +625,9 @@ def execute_plan(directory, *, only=None, continue_on_error=False, run_function=
                 if policy:
                     summarize_plan(root)
                 if cleanup:
-                    from .retention import archive_checkpoints
-                    receipt = archive_checkpoints(Path(entry['run_dir']), completed['config'], completed)
+                    from .retention import archive_checkpoints,retention_options
+                    receipt = archive_checkpoints(Path(entry['run_dir']), completed['config'], completed,
+                                                  **retention_options(policy,entry['id']))
                     record['checkpoint_retention'] = receipt['status']
                 record.update(status='complete', finished_at=_now())
             except Exception as exc:

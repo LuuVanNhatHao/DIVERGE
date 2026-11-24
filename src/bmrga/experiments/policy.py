@@ -63,7 +63,7 @@ def variant_seed_selection(variants, seeds, single_seed, multiseed_variants, *, 
 
 def _selection(plan, settings):
     if (not isinstance(settings,dict) or not SETTINGS.issubset(settings)
-            or set(settings)-SETTINGS-{'save_history_csv','variant_seeds'}):
+            or set(settings)-SETTINGS-{'save_history_csv','variant_seeds','retention'}):
         raise ValueError('Policy settings require seeds, single_seed, multiseed_variants and cleanup_checkpoints')
     if type(settings['cleanup_checkpoints']) is not bool:
         raise ValueError('cleanup_checkpoints must be a boolean')
@@ -88,6 +88,11 @@ def _selection(plan, settings):
             variants.append(run['variant'])
     allocation = variant_seed_selection(variants, settings['seeds'], settings['single_seed'],
                                         settings['multiseed_variants'],variant_seeds=settings.get('variant_seeds'))
+    if 'retention' in settings:
+        from .retention import validate_execution_retention
+        validate_execution_retention(settings['retention'],identifiers)
+        if not settings['cleanup_checkpoints']:
+            raise ValueError('A dependency-aware retention policy requires checkpoint cleanup enabled')
     wanted = {(name, seed) for name, seeds in allocation.items() for seed in seeds}
     if not wanted.issubset(available):
         raise ValueError('Requested variant/seed pairs are absent from the original plan')

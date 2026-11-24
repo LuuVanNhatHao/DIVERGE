@@ -151,6 +151,17 @@ def _validate_variant(saved,expected,cfg,family,entry):
         raise ValueError('Paper registered variant differs from its saved model, geometry or auxiliary objective')
 
 
+def _verify_selected_checkpoint(run,saved,manifest,cache):
+    checkpoint=run/'best.pt';identity=manifest['identity']
+    if checkpoint.is_file():
+        if _hash(checkpoint,cache)!=identity['checkpoint_sha256']:raise ValueError('Paper checkpoint SHA256 changed')
+        return 'retained'
+    from ..experiments.retention import verify_archived_result
+    receipt=verify_archived_result(run,saved,{'config':saved,'manifest':manifest})
+    if receipt is None:raise ValueError('Scientific reporting requires the selected checkpoint or a verified retirement receipt')
+    return 'retired_with_verified_receipt'
+
+
 def _evaluation_records(destination,cfg,family,entry,settings,cache,bundle):
     from .statistics import probability_metrics
     saved=_yaml(destination/'evaluation_config.yaml');manifest=_yaml(destination/'evaluation_manifest.yaml')
@@ -177,8 +188,7 @@ def _evaluation_records(destination,cfg,family,entry,settings,cache,bundle):
     if identity.get('mechanism_version',version)!=version:raise ValueError('Evaluation mechanism attribution differs from its configuration')
     research=verify_research(destination,saved,identity,manifest['test_fingerprints'])
     run=Path(entry['run_dir']).resolve();checkpoint=run/'best.pt'
-    if not checkpoint.is_file():raise ValueError('Scientific reporting requires the retained selected checkpoint')
-    if _hash(checkpoint,cache)!=identity['checkpoint_sha256']:raise ValueError('Paper checkpoint SHA256 changed')
+    checkpoint_availability=_verify_selected_checkpoint(run,saved,manifest,cache)
     root=destination/saved['evaluation']['research']['output_subdir']
     summary={row['split']:row for row in _csv(destination/'summary.csv')}
     observations=_csv(root/'per_sample_predictions.csv');grouped=defaultdict(list)
@@ -240,6 +250,7 @@ def _evaluation_records(destination,cfg,family,entry,settings,cache,bundle):
                           identity['checkpoint_sha256'],condition,solver_budget,protocol)
         provenance={'data_protocol':identity['data_protocol'],'family':family,'run_id':identity['run_name'],
             'source_id':str(destination),'evaluation_id':identity['evaluation_id'],'checkpoint':str(checkpoint),
+            'checkpoint_availability':checkpoint_availability,
             'checkpoint_epoch':identity['checkpoint_epoch'],'checkpoint_sha256':identity['checkpoint_sha256'],
             'threshold':threshold,'decision_threshold':threshold,'threshold_source':'validation',
             'labels':list(saved['data']['labels']),'seed':int(entry['seed']),'seed_cohort':identity.get('seed_cohort'),

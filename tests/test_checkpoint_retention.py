@@ -186,4 +186,122 @@ class CheckpointRetentionTests(unittest.TestCase):
         self.assertEqual(verify_archived_result(self.run,self.cfg,self.result),receipt)
 
 
+class DependencyRetentionTests(unittest.TestCase):
+    """Two CSV examples per split; no encoders or training updates."""
+    def setUp(self):
+        self.temporary=tempfile.TemporaryDirectory(prefix='.dependency-retention-',dir=ROOT/'outputs')
+        self.root=Path(self.temporary.name).resolve();self.addCleanup(self.temporary.cleanup)
+        self.cfg=read_config('config/archive/mirage_news_symmetric.yaml')
+        self.cfg['project'].update(output_dir=str(self.root),run_name='fixture')
+        self.cfg['training']['epochs']=1
+        self.cfg['training']['checkpoint']['retain_for_science']=True
+        self.cfg['logging'].update(tqdm=False,save_history_csv=True)
+        self.run=complete_fixture(self.cfg);destination=self.run/'evaluation'
+        with (destination/'summary.csv').open(encoding='utf8',newline='') as handle:rows=list(csv.DictReader(handle))
+        self.result={'config':self.cfg,'rows':rows,'profile':None,
+            'manifest':yaml.safe_load((destination/'evaluation_manifest.yaml').read_text(encoding='utf8'))}
+        fixture_verify(self.cfg,self.result)
+        self.original={name:(self.run/name).read_bytes() for name in ('best.pt','last.pt')}
+
+    def decision(self,keep):
+        return {'mode':'dependency_aware','keep_best':keep,'dependencies':['post:solver'] if keep else []}
+
+    def test_keep_best_then_release_and_reuse_csvs_without_retraining(self):
+        from bmrga.experiments.suite import _evaluation
+        from bmrga.reporting.loading import _verify_selected_checkpoint
+        before={p:p.read_bytes() for p in self.run.rglob('*') if p.is_file() and p.suffix!='.pt'}
+        receipt=archive_checkpoints(self.run,self.cfg,self.result,retention_policy=self.decision(True))
+        self.assertEqual(receipt['status'],'retained_best')
+        self.assertEqual((self.run/'best.pt').read_bytes(),self.original['best.pt'])
+        self.assertFalse((self.run/'last.pt').exists())
+        self.assertEqual(verify_archived_result(self.run,self.cfg,self.result),receipt)
+        self.assertEqual(archive_checkpoints(self.run,self.cfg,self.result,retention_policy=self.decision(True)),receipt)
+        self.assertEqual(_verify_selected_checkpoint(self.run,self.cfg,self.result['manifest'],{}),'retained')
+        receipt=archive_checkpoints(self.run,self.cfg,self.result,retention_policy=self.decision(False))
+        self.assertEqual(receipt['status'],'deleted')
+        self.assertFalse((self.run/'best.pt').exists())
+        self.assertEqual(_verify_selected_checkpoint(self.run,self.cfg,self.result['manifest'],{}),'retired_with_verified_receipt')
+        config=self.root/'generated.yaml';config.write_text(yaml.safe_dump(self.cfg),encoding='utf8')
+        entry={'id':'fixture','config':config.name,'run_dir':str(self.run),'seed':self.cfg['project']['seed']}
+        self.assertIsNotNone(_evaluation(self.root,entry))
+        self.assertEqual(before,{p:p.read_bytes() for p in before})
+        (self.run/'checkpoint_retention.json').unlink()
+        with self.assertRaisesRegex(ValueError,'verified retirement receipt'):
+            _verify_selected_checkpoint(self.run,self.cfg,self.result['manifest'],{})
+
+    def test_partial_training_and_corrupt_results_prevent_deletion(self):
+        self.cfg['training']['epochs']=2
+        for path in (self.run/'evaluation'/'evaluation_config.yaml',self.run/'resolved_config.yaml'):
+            path.write_text(yaml.safe_dump(self.cfg),encoding='utf8')
+        with self.assertRaisesRegex(ValueError,'unfinished'):
+            archive_checkpoints(self.run,self.cfg,self.result,retention_policy=self.decision(False))
+        for name,data in self.original.items():self.assertEqual((self.run/name).read_bytes(),data)
+        self.assertFalse((self.run/'checkpoint_retention.json').exists())
+        self.cfg['training']['epochs']=1
+        for path in (self.run/'evaluation'/'evaluation_config.yaml',self.run/'resolved_config.yaml'):
+            path.write_text(yaml.safe_dump(self.cfg),encoding='utf8')
+        path=self.run/'evaluation'/f'predictions_{self.cfg["data"]["test_splits"][0]}.csv'
+        path.write_text(path.read_text(encoding='utf8').replace('0.8','0.9'),encoding='utf8')
+        with self.assertRaises(ValueError):
+            archive_checkpoints(self.run,self.cfg,self.result,retention_policy=self.decision(False))
+        for name,data in self.original.items():self.assertEqual((self.run/name).read_bytes(),data)
+
+    def test_interrupted_last_deletion_keeps_best_and_recovers(self):
+        original_unlink=Path.unlink
+        def fail_last(path,*args,**kwargs):
+            if path==self.run/'last.pt':raise OSError('simulated interrupted last deletion')
+            return original_unlink(path,*args,**kwargs)
+        with patch.object(Path,'unlink',autospec=True,side_effect=fail_last):
+            with self.assertRaisesRegex(OSError,'simulated'):
+                archive_checkpoints(self.run,self.cfg,self.result,retention_policy=self.decision(True))
+        self.assertEqual(verify_archived_result(self.run,self.cfg,self.result)['status'],'deleting')
+        receipt=archive_checkpoints(self.run,self.cfg,self.result,retention_policy=self.decision(True))
+        self.assertEqual(receipt['status'],'retained_best')
+        self.assertEqual((self.run/'best.pt').read_bytes(),self.original['best.pt'])
+        self.assertFalse((self.run/'last.pt').exists())
+
+    def test_canonical_dependency_graph_and_non_destructive_planning(self):
+        from bmrga.experiments.scientific import _suite_settings
+        from bmrga.experiments.retention import validate_execution_retention
+        for dataset in ('mirage_news','mm_health'):
+            cfg=read_config(f'config/{dataset}.yaml');settings=cfg['experiments']['scientific']
+            variants=cfg['experiments']['variants']
+            options=_suite_settings('base.yaml',cfg,settings,variants,'main','fine_tuned')
+            self.assertTrue(options['cleanup_checkpoints'])
+            policy=options['retention']
+            self.assertEqual(len(policy['keep_best_run_ids']),12)
+            expected={f'full__seed_{seed}' for seed in settings['protocol']['initial_seeds']}
+            expected.update(f'{name}__seed_42' for name in settings['families']['robustness']['variants'])
+            self.assertEqual(set(policy['keep_best_run_ids']),expected)
+            identifiers={f'{name}__seed_{seed}' for name in variants for seed in settings['protocol']['initial_seeds']}
+            validate_execution_retention(policy,identifiers)
+            settings['action']='plan'
+            planned=_suite_settings('base.yaml',cfg,settings,variants,'main','fine_tuned')
+            self.assertFalse(planned['cleanup_checkpoints']);self.assertNotIn('retention',planned)
+
+    def test_controller_cleans_completed_runs_and_suite_rerun_never_trains(self):
+        from bmrga.experiments.controller import configure_experiments
+        from bmrga.experiments.suite import execute_plan,load_plan
+        base=self.root/'base.yaml';base.write_text(yaml.safe_dump(self.cfg),encoding='utf8')
+        settings={'action':'configure','base_config':str(base),'suite_dir':str(self.root/'suite'),
+            'preset':'custom','seeds':[42],'single_seed':42,'multiseed_variants':['full','static'],
+            'cleanup_checkpoints':True,'continue_on_error':False,
+            'restart_incomplete_after_code_update':False,
+            'variants':{'full':{},'static':{'model.geometry_mode':'static'}},
+            'retention':{'mode':'dependency_aware','keep_best_run_ids':['full__seed_42'],
+                         'dependencies':{'full__seed_42':['post:solver']}}}
+        configured=configure_experiments(str(base),settings_override=settings,verify_function=fixture_verify)
+        root,plan=load_plan(configured['root'])
+        original=(root/'plan.json').read_bytes()
+        execute_plan(root,run_function=complete_fixture,verify_function=fixture_verify)
+        full=Path(plan['runs'][0]['run_dir']);static=Path(plan['runs'][1]['run_dir'])
+        self.assertTrue((full/'best.pt').is_file());self.assertFalse((full/'last.pt').exists())
+        self.assertFalse((static/'best.pt').exists());self.assertFalse((static/'last.pt').exists())
+        execute_plan(root,run_function=lambda _:self.fail('completed training must never run again'),
+                     verify_function=fixture_verify)
+        configure_experiments(str(base),settings_override=settings,verify_function=fixture_verify)
+        self.assertEqual((root/'plan.json').read_bytes(),original)
+        self.assertTrue((root/'summary.csv').is_file())
+
+
 if __name__=='__main__':unittest.main(verbosity=2)

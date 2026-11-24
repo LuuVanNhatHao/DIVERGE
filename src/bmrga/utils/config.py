@@ -699,6 +699,10 @@ def validate_experiment_settings(cfg:dict)->None:
     enabled=experiments.get('enabled',False)
     if type(enabled) is not bool:raise ValueError('experiments.enabled must be boolean')
     if not enabled or 'scientific' not in experiments:return
+    if type(experiments.get('cleanup_checkpoints')) is not bool:
+        raise ValueError('experiments.cleanup_checkpoints must be boolean')
+    if experiments['cleanup_checkpoints'] and experiments.get('retention')!={'mode':'dependency_aware'}:
+        raise ValueError('Scientific cleanup requires experiments.retention.mode: dependency_aware')
     scientific=experiments['scientific']
     if not isinstance(scientific,dict):raise ValueError('experiments.scientific must be a mapping')
     if scientific['action'] not in ('plan','validate','dry_run','execute','resume','summarize'):

@@ -185,12 +185,27 @@ its exact selected configuration; calibration does not confuse it with the
 initial resolved configuration when allowed resume/logging/environment controls
 have changed.
 
-Scientific suites retain best.pt and last.pt, selected-validation predictions,
-JSON training history and their provenance. Automatic historical checkpoint
-retirement is disabled. Provision disk for retained weights; no command here
-promises the old 150-GB instance can hold all 41 best/last pairs. Completed runs
-are skipped only after their artifacts, checkpoint and live test data are
-verified. Incomplete old-source attempts are preserved before an explicitly
+Scientific suites enable `experiments.cleanup_checkpoints: true` and
+`experiments.retention.mode: dependency_aware`. The sealed execution policy
+derives its keep list from enabled intervention/solver/robustness families and
+validation displacement-calibration dependencies. The current list has 12 best
+checkpoints: Full at five initial seeds plus seven other robustness methods at
+seed 42. It remains valid when progressing from pilot to matched execution.
+
+After CSV/probability/confusion/validation/research integrity and terminal
+training history are checked, `last.pt` is removed. `best.pt` is removed unless
+listed as a dependency. Both checkpoints stay during unfinished training.
+Needed best checkpoints stay available after post-training analysis, permitting
+repeat analysis; disabling cleanup retains all weights. Planning, dry-run,
+validation and summarization never delete weights. Startup cleanup includes
+previously completed runs and leaves incomplete attempts alone.
+
+Each removal first writes an atomic, hashed intent receipt binding checkpoint
+hashes, kept weights, exported files and the saved threshold. Interrupted cleanup
+can resume. Completed-run reuse and paper loading verify this receipt when
+weights have been retired, instead of retraining or accepting unexplained missing
+files. No raw data, pretrained caches, CSVs or JSON history are deleted.
+Incomplete old-source attempts are preserved before an explicitly
 configured fresh restart; they are not exact optimizer resumes under new code.
 
 Scientific design/registration, generated run files, data locks and evidence
@@ -221,8 +236,8 @@ environment, generated run files, checkpoints and history; this repair requires
 no preparation, package installation or checkpoint deletion.
 
 The common command verifies the exact reviewed file hashes in
-`config/evaluation_recovery.yaml` against pinned releases `6ac4c36`, `00ffee0`
-or `8a62dbe`, with all other
+`config/evaluation_recovery.yaml` against pinned releases `6ac4c36`, `00ffee0`,
+`8a62dbe` or `5c4f5eb`, with all other
 protected training/model/data code, scripts and requirements unchanged. Only
 verified terminal training is reused. Its retained `last.pt`, selected `best.pt`,
 history/counters, threshold association and training environment record must

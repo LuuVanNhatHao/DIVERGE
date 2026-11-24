@@ -25,8 +25,61 @@ RECEIPT = 'checkpoint_retention.json'
 CHECKPOINTS = ('best.pt', 'last.pt')
 
 
+def validate_execution_retention(policy, run_ids):
+    """Validate a sealed dependency-based policy before any filesystem mutation."""
+    fields={'mode','keep_best_run_ids','dependencies'}
+    if not isinstance(policy,dict) or set(policy)!=fields or policy['mode']!='dependency_aware':
+        raise ValueError('Retention policy requires dependency_aware mode and an explicit dependency inventory')
+    keep=policy['keep_best_run_ids'];dependencies=policy['dependencies']
+    if (not isinstance(keep,list) or any(not isinstance(name,str) for name in keep)
+            or len(set(keep))!=len(keep) or not set(keep).issubset(run_ids)
+            or not isinstance(dependencies,dict) or set(dependencies)!=set(keep)):
+        raise ValueError('Retained checkpoint run IDs must be unique registered runs with dependency reasons')
+    for reasons in dependencies.values():
+        if (not isinstance(reasons,list) or not reasons
+                or any(not isinstance(reason,str) or not reason.strip() for reason in reasons)
+                or len(set(reasons))!=len(reasons)):
+            raise ValueError('Checkpoint dependency reasons must be distinct nonempty strings')
+    return policy
+
+
+def scientific_retention_plan(cfg, settings, variants, regime):
+    """Keep only best weights needed by configured checkpoint-based studies."""
+    declared=cfg['experiments'].get('retention')
+    if declared!={'mode':'dependency_aware'}:
+        raise ValueError('Scientific cleanup requires experiments.retention.mode: dependency_aware')
+    seeds=settings['protocol']['initial_seeds']
+    dependencies={}
+    def require(variant, seed, reason):
+        dependencies.setdefault(f'{variant}__seed_{seed}',[]).append(reason)
+    for family in ('interventions','solver','robustness'):
+        spec=settings['families'][family]
+        if not spec['enabled'] or spec['regime']!=regime:continue
+        for variant in spec['variants']:
+            for seed in spec.get('seeds',seeds):
+                if seed in seeds:require(variant,seed,f'post:{family}')
+    # Displacement calibration loads the paired Full checkpoint on validation.
+    for variant,overrides in variants.items():
+        if overrides.get('geometry.calibrate_displacement',cfg['geometry'].get('calibrate_displacement',False)):
+            cohort=seeds if variant in cfg['experiments']['multiseed_variants'] else [settings['single_seed']]
+            for seed in cohort:
+                if seed in seeds:require('full',seed,f'training_reference:{variant}')
+    return {'mode':declared['mode'],'keep_best_run_ids':sorted(dependencies),
+            'dependencies':{name:sorted(reasons) for name,reasons in sorted(dependencies.items())}}
+
+
+def retention_options(policy, run_id):
+    """Translate the verified suite policy into this run's retirement operation."""
+    settings=policy['settings'] if policy else {}
+    declared=settings.get('retention')
+    if declared is None:return {}
+    return {'retention_policy':{'mode':declared['mode'],
+        'keep_best':run_id in declared['keep_best_run_ids'],
+        'dependencies':declared['dependencies'].get(run_id,[])}}
+
+
 def retains_scientific_checkpoints(cfg):
-    """The scientific policy wins over any older controller cleanup flag."""
+    """Protect scientific weights unless an explicit dependency policy overrides."""
     training = cfg.get('training', {}).get('checkpoint', {})
     experiments = cfg.get('experiments', {})
     if not isinstance(training, dict) or not isinstance(experiments, dict):
@@ -338,7 +391,10 @@ def verify_archived_result(run_dir, cfg, result):
     if not isinstance(receipt, dict):
         raise ValueError('Invalid checkpoint retirement receipt')
     unsealed = dict(receipt);seal = unsealed.pop('receipt_sha256', None)
-    if seal != _digest(unsealed) or receipt.get('format_version') != 1 or receipt.get('status') not in ('deleting', 'deleted'):
+    version=receipt.get('format_version')
+    if (seal != _digest(unsealed) or version not in (1,2)
+            or receipt.get('status') not in ('deleting','deleted','retained_best')
+            or version==1 and receipt.get('status')=='retained_best'):
         raise ValueError('Checkpoint retirement receipt integrity/status is invalid')
     if (receipt.get('run_dir') != str(run) or receipt.get('config_sha256') != _digest(cfg)
             or receipt.get('evaluation_identity_sha256') != _digest(result['manifest']['identity'])):
@@ -348,6 +404,20 @@ def verify_archived_result(run_dir, cfg, result):
     files, checkpoints = receipt.get('retained_files'), receipt.get('checkpoints')
     if not isinstance(files, dict) or not isinstance(checkpoints, dict) or not checkpoints or set(checkpoints)-set(CHECKPOINTS):
         raise ValueError('Checkpoint retirement inventory is invalid')
+    kept=receipt.get('retained_checkpoints',{}) if version==2 else {}
+    if (not isinstance(kept,dict) or set(kept)-{'best.pt'} or not set(kept).issubset(checkpoints)
+            or any(checkpoints[name]!=value for name,value in kept.items())
+            or receipt['status']=='retained_best' and set(kept)!={'best.pt'}
+            or receipt['status']=='deleted' and kept):
+        raise ValueError('Retained best-checkpoint inventory/status is invalid')
+    if version==2:
+        decision=receipt.get('retention_policy')
+        if (not isinstance(decision,dict) or set(decision)!={'mode','keep_best','dependencies'}
+                or decision['mode']!='dependency_aware' or type(decision['keep_best']) is not bool
+                or decision['keep_best']!=bool(kept) or not isinstance(decision['dependencies'],list)
+                or bool(decision['dependencies'])!=bool(kept)
+                or any(not isinstance(reason,str) or not reason.strip() for reason in decision['dependencies'])):
+            raise ValueError('Checkpoint retirement decision differs from its kept-weight inventory')
     if not {path.as_posix() for path in _required_paths(cfg)}.issubset(files):
         raise ValueError('Checkpoint retirement receipt omits required research artifacts')
     for relative, expected in files.items():
@@ -362,26 +432,51 @@ def verify_archived_result(run_dir, cfg, result):
             raise ValueError('Unexpected checkpoint appeared outside the retirement inventory')
     for relative, expected in checkpoints.items():
         path = run/relative
+        if relative in kept:
+            if _hash(_file(run,relative),cfg,checkpoint=True)!=expected:
+                raise ValueError('Retained best checkpoint changed')
+            continue
         if path.exists() or path.is_symlink():
-            if receipt['status'] == 'deleted':
+            if receipt['status'] != 'deleting':
                 raise ValueError('Checkpoint reappeared after completed retirement')
             if _hash(_file(run, relative), cfg, checkpoint=True) != expected:
                 raise ValueError('Checkpoint changed during interrupted retirement')
     return receipt
 
 
-def archive_checkpoints(run_dir, cfg, result):
-    """Delete only completed run best/last files after durable verified evidence."""
-    if retains_scientific_checkpoints(cfg):
+def archive_checkpoints(run_dir, cfg, result, *, retention_policy=None):
+    """Delete completed weights after evidence verification; retain needed best."""
+    selective=retention_policy is not None
+    if selective and (not isinstance(retention_policy,dict)
+            or set(retention_policy)!={'mode','keep_best','dependencies'}
+            or retention_policy['mode']!='dependency_aware'
+            or type(retention_policy['keep_best']) is not bool
+            or not isinstance(retention_policy['dependencies'],list)
+            or retention_policy['keep_best']!=bool(retention_policy['dependencies'])
+            or any(not isinstance(reason,str) or not reason.strip() for reason in retention_policy['dependencies'])):
+        raise ValueError('Selective checkpoint retirement requires an explicit dependency policy')
+    keep_best=bool(selective and retention_policy['keep_best'])
+    if keep_best and (not cfg['training']['checkpoint']['save_best'] or not cfg['evaluation']['test_only_best_checkpoint']):
+        raise ValueError('Retained weights must be the saved validation-selected best checkpoint')
+    if retains_scientific_checkpoints(cfg) and not selective:
         raise ValueError('Scientific checkpoint retention prohibits automatic deletion of best.pt and last.pt')
     run = _run_directory(run_dir, cfg)
     prior = verify_archived_result(run, cfg, result)
     if prior and prior['status'] == 'deleted':
+        if keep_best:raise FileNotFoundError('A newly requested dependency has already retired weights; preserved CSVs cannot reconstruct best.pt')
         return prior
     if prior:
         receipt = prior
+        if prior['status']=='retained_best' and keep_best and prior.get('retention_policy')==retention_policy:return prior
+        if selective:
+            receipt=dict(prior,format_version=2,status='deleting',
+                retained_checkpoints={'best.pt':prior['checkpoints']['best.pt']} if keep_best else {},
+                retention_policy=retention_policy)
+            receipt=_write_receipt(run,receipt)
     else:
         retained = _validate_results(run, cfg, result)
+        if selective:
+            _require_terminal_history(run,cfg)
         checkpoints = {}
         for name in CHECKPOINTS:
             path = run/name
@@ -392,25 +487,51 @@ def archive_checkpoints(run_dir, cfg, result):
         selected = 'best.pt' if cfg['evaluation']['test_only_best_checkpoint'] else 'last.pt'
         if checkpoints.get(selected, {}).get('sha256') != result['manifest']['identity']['checkpoint_sha256']:
             raise ValueError('Current selected checkpoint differs from completed evaluation')
-        receipt = _write_receipt(run, {'format_version': 1, 'status': 'deleting',
+        receipt = _write_receipt(run, {'format_version': 2 if selective else 1, 'status': 'deleting',
             'run_dir': str(run), 'created_at': datetime.now(timezone.utc).isoformat(),
             'config_sha256': _digest(cfg), 'evaluation_identity_sha256': _digest(result['manifest']['identity']),
             'checkpoint_sha256': result['manifest']['identity']['checkpoint_sha256'],
             'selected_threshold': float(result['manifest']['identity']['threshold']),
-            'retained_files': retained, 'checkpoints': checkpoints})
+            'retained_files': retained, 'checkpoints': checkpoints,
+            **({'retained_checkpoints':{'best.pt':checkpoints['best.pt']} if keep_best else {},
+                'retention_policy':retention_policy} if selective else {})})
     # Recheck all preserved evidence immediately before any authorized unlink.
     verify_archived_result(run, cfg, result)
+    reclaimed=0
+    kept=receipt.get('retained_checkpoints',{})
     for name, expected in receipt['checkpoints'].items():
+        if name in kept:continue
         path = run/name
         if path.exists() or path.is_symlink():
             current = _hash(_file(run, name), cfg, checkpoint=True)
             if current != expected:
                 raise ValueError('Checkpoint changed before retirement; no further deletion allowed')
             path.unlink()
+            reclaimed+=expected['size_bytes']
             logging.info('Retired completed-run checkpoint %s | bytes=%d', path, expected['size_bytes'])
     receipt = dict(receipt)
-    receipt.update(status='deleted', completed_at=datetime.now(timezone.utc).isoformat(),
-                   deleted_bytes=sum(item['size_bytes'] for item in receipt['checkpoints'].values()))
+    receipt.update(status='retained_best' if kept else 'deleted', completed_at=datetime.now(timezone.utc).isoformat(),
+                   deleted_bytes=sum(item['size_bytes'] for name,item in receipt['checkpoints'].items() if name not in kept))
     receipt = _write_receipt(run, receipt)
-    print(f'Checkpoint cleanup complete: {run.name} | deleted {receipt["deleted_bytes"]:,} bytes; result CSVs preserved', flush=True)
+    print(f'Checkpoint cleanup complete: {run.name} | reclaimed {reclaimed:,} bytes | '
+          f'keep best={bool(kept)}; result CSVs preserved', flush=True)
     return receipt
+
+
+def _require_terminal_history(run,cfg):
+    """Never remove resume state from a run whose recorded training is unfinished."""
+    filename=cfg['training'].get('history_file')
+    if filename:
+        payload=json.loads(_file(run,filename).read_text(encoding='utf8'))
+        history=payload.get('history') if isinstance(payload,dict) else None
+    elif cfg['logging']['save_history_csv']:
+        history=_csv(_file(run,'train_history.csv'))
+    else:
+        raise ValueError('Selective retirement requires retained terminal training history')
+    if (not isinstance(history,list) or not history
+            or [int(row['epoch']) for row in history]!=list(range(1,len(history)+1))):
+        raise ValueError('Selective retirement requires a complete contiguous training history')
+    early=cfg['training']['early_stopping']
+    terminal=len(history)==cfg['training']['epochs'] or (
+        early['enabled'] and int(history[-1].get('bad_epochs',0))>=early['patience'])
+    if not terminal:raise ValueError('Training is unfinished; keep best.pt and last.pt for resume')

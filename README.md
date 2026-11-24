@@ -25,7 +25,8 @@ Selected checkpoints are reused for interventions, solver sweeps and robustness.
 An optional `experiments.scientific.phase: pilot` executes just the 25 seed-42
 runs first; the default `matched` phase reuses them and adds 16 runs. The old
 125-entry catalog stays immutable; inactive entries are not executed.
-Checkpoints and validation evidence are retained. Single-seed controls receive
+Only checkpoints needed by configured follow-up studies are retained, as best
+weights only; validation evidence remains available. Single-seed controls receive
 no training-seed SD or paired five-seed significance claim.
 No numerical examples from the reporting specification are used as results.
 
@@ -145,14 +146,18 @@ probabilities, selected thresholds, exact-pair grouping keys and checkpoint
 identities. No epoch-wise training CSV is exported; console progress, direct
 sklearn validation reports and text logs remain available.
 
-Scientific suites disable automatic checkpoint deletion and retain `best.pt`,
-`last.pt`, JSON training history and selected-validation predictions with hashes.
-This supersedes the historical CSV-only cleanup policy. Provision disk for the
-retained weights: using the earlier observed checkpoint size of about 3.3 GB,
-25 pilot best/last pairs would occupy roughly 166 GB, or roughly 273 GB for the
-41-run matched policy; actual sizes vary. Frozen and
-alternative studies add independently trained checkpoints. Historical retirement
-remains available only for configurations without scientific retention.
+Scientific suites enable `experiments.cleanup_checkpoints: true` with
+`experiments.retention.mode: dependency_aware`. After a completed run's CSVs,
+validation evidence and identities are verified, `last.pt` is removed. `best.pt`
+is kept only for enabled checkpoint-based studies or displacement-calibration
+references; otherwise it is removed too. The current policy keeps 12 best files:
+Full's five seeds and seven other seed-42 robustness methods. At the earlier
+observed 3.3 GB per checkpoint this is about 40 GB of retained weights; active
+training temporarily needs its own best/last pair, and datasets/caches/results
+require additional space. Partial training keeps both checkpoints for resume.
+Cleanup also audits previously completed runs at startup. Sealed retirement
+receipts allow result reuse and paper reporting after weights are removed;
+predictions, probabilities, thresholds, histories and provenance stay intact.
 
 Re-running the command verifies completed evidence and skips completed training.
 Different scientific configurations require fresh output destinations. Old

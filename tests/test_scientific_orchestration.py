@@ -75,7 +75,7 @@ class ScientificOrchestrationTests(unittest.TestCase):
     def test_confirmatory_appends_registered_seeds_and_retains_checkpoints(self):
         value=scientific._suite_settings('base.yaml',self.cfg,self.settings,self.variants,'confirmatory','fine_tuned')
         self.assertEqual(value['seeds'],[7,13,42,44,46,101,211,307,401,503])
-        self.assertFalse(value['cleanup_checkpoints'])
+        self.assertTrue(value['cleanup_checkpoints'])
         self.assertEqual(value['variants'],self.variants)
         self.assertEqual(set(value['multiseed_variants']),{'full',*self.settings['protocol']['primary_controls']})
         self.assertEqual(sum(map(len,value['variant_seeds'].values())),86)

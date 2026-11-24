@@ -1,5 +1,54 @@
 # Implementation status and scientific honesty
 
+## Dependency-aware checkpoint retirement, 2026-11-24
+
+Both YAMLs now enable `experiments.cleanup_checkpoints` with retention mode
+`dependency_aware`. Storage choices are sealed in execution-policy revisions;
+the original training/model/data configurations and checkpoints are not rewritten.
+The 41-run/four-method multi-seed schedule remains unchanged.
+
+At startup and after each completed evaluation, the controller/suite verify
+exported CSVs, probabilities, confusion matrices, validation/research evidence,
+selected threshold/checkpoint identity and terminal training history. They then
+remove `last.pt` and retain best weights only for configured post-training or
+validation calibration dependencies. Current defaults retain 12 best files:
+Full at five seeds and seven additional seed-42 robustness methods. At the
+historically observed 3.3 GB each, retained weights are about 40 GB, with active
+training, datasets, caches and research exports requiring additional space.
+Unfinished runs keep both checkpoints. Unknown or corrupted evidence prevents
+retirement. No recursive deletion or removal of user data/results occurs.
+
+`experiments/retention.py` supports durable selective-retirement receipts and
+interrupted cleanup, preserving the earlier all-or-none receipt reader.
+`policy.py`, `controller.py`, `suite.py` and `scientific.py` carry and enforce
+the dependency inventory. `reporting/loading.py` accepts absent selected weights
+only with a verified receipt and records checkpoint availability in provenance.
+The original blanket scientific guard still rejects legacy cleanup without the
+new explicit policy. Plan/dry-run/validate/summarize actions cannot retire weights.
+
+The first bounded verification ran six cases in 12.749 seconds, all passing:
+canonical keep graphs/non-destructive planning; two-run controller/suite cleanup
+and rerun without training; keep-best/full-retirement and CSV/report-loader reuse;
+interrupted unlink recovery; partial/corrupt-result refusal; and the legacy
+scientific guard. Fixtures contain only two synthetic CSV examples per test
+split and tiny explicit bookkeeping checkpoint files. No dataset, pretrained
+encoder or training epoch was executed. The actual Vast cleanup remains to be
+verified after pulling the update. Existing result CSVs are not scientific
+evidence for this storage verification.
+
+Final bounded verification passed all eight tests in 17.869 seconds: those six
+retirement cases and the two existing terminal-evaluation recovery cases. The
+unittest harness loaded only `DependencyRetentionTests`, the legacy scientific
+guard case and `EvaluationOnlyRecoveryTests`. Actual Git source proofs passed
+for `6ac4c36`, `00ffee0`, `8a62dbe` and `5c4f5eb`, with all eleven reviewed-file
+pins matching the production source-identity algorithm. No full suite was run.
+
+Best weights needed for enabled studies remain after those studies complete.
+Enabling a new study after unrelated weights were retired requires an original
+checkpoint backup or explicit retraining; missing weights are never invented.
+Changing source during unfinished training retains the existing preserve/restart
+policy; this storage change does not loosen optimizer resume.
+
 ## Selected multi-seed execution budget, 2026-11-24
 
 The user's selected budget supersedes earlier default-pilot/all-method seed

@@ -66,9 +66,11 @@ def _context(config_path):
     custom_design(cfg,variants)
     from ..engine.research_settings import validate_research_settings
     validate_research_settings(experiment['research'])
-    if (not cfg['training']['checkpoint']['save_best'] or not cfg['training']['checkpoint']['save_last']
-            or experiment['cleanup_checkpoints']):
-        raise ValueError('Scientific suites must retain best.pt and last.pt')
+    if not cfg['training']['checkpoint']['save_best'] or not cfg['training']['checkpoint']['save_last']:
+        raise ValueError('Scientific training must save best.pt and last.pt before completed-result retention')
+    if experiment['cleanup_checkpoints']:
+        from .retention import scientific_retention_plan
+        scientific_retention_plan(cfg,settings,variants,'fine_tuned')
     if not cfg['evaluation']['test_only_best_checkpoint']:raise ValueError('Scientific tests require the selected best checkpoint')
     for key in ('design_file','registration_file','training_data_lock_file','test_data_lock_file','data_lock_file'):
         if not isinstance(settings[key],str) or not settings[key]:raise ValueError(f'Scientific {key} must be configured')
@@ -127,7 +129,8 @@ def _suite_settings(config_path,cfg,settings,variants,family,regime):
     options={'action':'execute' if settings['action'] in ('execute','resume') else 'configure',
         'base_config':str(config_path),'suite_dir':str(path_of(settings['root_dir'])/regime/'main'),
         'preset':'custom','seeds':seeds,'single_seed':settings['single_seed'],
-        'multiseed_variants':multiseed,'cleanup_checkpoints':False,
+        'multiseed_variants':multiseed,'cleanup_checkpoints':cfg['experiments']['cleanup_checkpoints']
+            and settings['action'] in ('execute','resume'),
         'continue_on_error':cfg['experiments']['continue_on_error'],
         'restart_incomplete_after_code_update':cfg['experiments']['restart_incomplete_after_code_update'],
         'variants':definitions}
@@ -137,6 +140,9 @@ def _suite_settings(config_path,cfg,settings,variants,family,regime):
             settings['single_seed'],cfg['experiments']['multiseed_variants'])
         options['variant_seeds']={name:initial[name]+
             (list(settings['protocol']['confirmatory_seeds']) if name in multiseed else []) for name in variants}
+    if options['cleanup_checkpoints']:
+        from .retention import scientific_retention_plan
+        options['retention']=scientific_retention_plan(cfg,settings,variants,regime)
     return options
 
 

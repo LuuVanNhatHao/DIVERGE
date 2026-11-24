@@ -1,14 +1,17 @@
-# Exact reviewed post-training repairs and seed-budget orchestration; no optimizer resume exception.
+# Exact reviewed post-training evaluation, orchestration and retirement patches; no optimizer resume exception.
 format_version: 1
 baseline_revision: 6ac4c36d23baf85558367c308fdabe83c8f9e741
 approved_files:
   src/bmrga/engine/research.py: 7f60db573c6ff118dffce3c9f3ba4e7066b60abef8b388e729c862318a5148ad
   src/bmrga/engine/workflow.py: 6baa9aa94225d6ad9771eb6e4d027973e6e264f5b7416b175c38245db9830f7b
-  src/bmrga/engine/evaluation_recovery.py: f762a3dd6ada616f8abd16b90cc9ac8d36e57588c2550f42f6790a8ecee19c70
-  src/bmrga/experiments/suite.py: 6268b12aa68c0a70b3d464aa0838fe8b721a0e7ca11bf61d838395f2718170b4
-  src/bmrga/experiments/scientific.py: 969d2b31c096f020d07ef186d98c984b8b2bbefc0acb948ef45f590604ad5abc
-  src/bmrga/experiments/controller.py: daa4524810bbbe611c2d850d9382a43013e6b340dc6e27202fee994b863f4919
-  src/bmrga/utils/config.py: d6ad2f29e5db5b217b28cadada2d237e84802dba850b3d505db6a96ecd47a0d8
+  src/bmrga/engine/evaluation_recovery.py: 9425f7597fae02866ba5785b8897c6dc68cbed400a8ce16458f6558b09492937
+  src/bmrga/experiments/suite.py: c9fcaca9d33ad8328de5f9429b6947833b0518d8f5dc6c6f49111143b0b56f18
+  src/bmrga/experiments/scientific.py: 80e06a12e91ebf8d920ffd6ba7913455001bd1e1317b751f693dabf9e7096583
+  src/bmrga/experiments/controller.py: cc14cf609e67384352ef8b02edc719aaf253f998c63f62ff718581d0b5296d17
+  src/bmrga/utils/config.py: ed5c5148f6b660c82f921c6e54171fbc6bb218a2fa12a2162ac74f5534e30458
   src/bmrga/reporting/tables.py: b6b87c9dee5000061cfdea7f07870941034bf25968f1c44380c009b1e363acff
+  src/bmrga/experiments/retention.py: 2504cd615bae2488a8fc98ebaea54c6235f70f71b28d6c1f8ff9e880a203ffd8
+  src/bmrga/experiments/policy.py: 6b18c4e2f671f2c401f9b0ae48e0ae9b5a647bb8d7baaff4104c034964f62424
+  src/bmrga/reporting/loading.py: 491899088c32ebf879fc0c686a47e5053368943605e4f55172a80d6b240363e5
 failed_evaluations_dir: failed_evaluations
 receipt_filename: evaluation_recovery_receipt.yaml
