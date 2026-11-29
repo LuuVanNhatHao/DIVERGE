@@ -28,7 +28,7 @@ class MechanismTests(unittest.TestCase):
 
     def model(self):
         torch.manual_seed(71)
-        return BMRGAGeometry(16,2,2,8,read_config('config/mirage_news.yaml')['geometry'])
+        return BMRGAGeometry(16,2,2,8,read_config('config/archive/mirage_news_alignment.yaml')['geometry'])
 
     def test_interventions_are_nonmutating_and_base_is_the_actual_fixed_metric(self):
         model=self.model();text,vision=torch.randn(2,16),torch.randn(2,16)
@@ -97,7 +97,7 @@ class MechanismTests(unittest.TestCase):
         self.assertTrue(all(row['converged'] for row in result['records']))
 
     def test_lowrank_spectrum_diagnostics_match_independent_dense_metrics(self):
-        params=read_config('config/mirage_news.yaml')['geometry']
+        params=read_config('config/archive/mirage_news_alignment.yaml')['geometry']
         for rank in (4,8):
             with self.subTest(rank=rank):
                 torch.manual_seed(341+rank)
@@ -125,7 +125,7 @@ class MechanismTests(unittest.TestCase):
         for classes in (2,3,4):
             with self.subTest(classes=classes):
                 torch.manual_seed(612+classes)
-                params=read_config('config/mirage_news.yaml')['geometry']
+                params=read_config('config/archive/mirage_news_alignment.yaml')['geometry']
                 model=BMRGAGeometry(16,classes,2,8,params)
                 text,vision=torch.randn(2,16),torch.randn(2,16)
                 with torch.inference_mode():

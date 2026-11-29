@@ -31,7 +31,7 @@ class SolverContractTests(unittest.TestCase):
 
     def setUp(self):
         torch.manual_seed(217)
-        self.cfg=read_config('config/mirage_news.yaml')
+        self.cfg=read_config('config/archive/mirage_news_alignment.yaml')
 
     def model(self,**changes):
         return BMRGAGeometry(8,2,2,4,copy.deepcopy(self.cfg['geometry'])|changes)

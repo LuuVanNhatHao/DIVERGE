@@ -1,5 +1,152 @@
 # Implementation status and scientific honesty
 
+## Discriminative utility integration ? 2026-11-28
+
+Engineering integration is implemented and verified on bounded CPU examples.
+Scientific superiority and full-GPU readiness remain unverified. Canonical YAMLs
+select the new objective; the release records below are historical alignment
+records. See [DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md).
+
+### Implementation and responsibility
+
+- `models/metric.py` shares six PSD/prototype primitives; `geometry.py` retains
+  alignment behavior. The canonical geometry contains no unused R parameters.
+- `models/evidence.py`, `discriminative.py`, `network.py` provide CAR/JDE,
+  coupled CE optimization, exact final prototype logits and stage trainability.
+- `data/partition.py`, YAMLs and `utils/discriminative_config.py` enforce grouped
+  fit/CAR roles inside official train and shared train/validation/test locks.
+  Both original YAML `data` sections, IDs, labels and official splits are unchanged.
+- `engine/discriminative_loss.py`, `curriculum.py`, `runner.py`, `checkpoint.py`
+  and `parameter_audit.py` implement role-specific losses, handoffs, complete
+  resume and main/CAR parameter groups. Main LR advances on fit updates only;
+  CAR has constant positive stage head LR. Counters are saved separately.
+- `engine/discriminative_diagnostics.py`, `displacement.py`, `evaluation.py`
+  and `utils/optimization.py` implement validation-only oracles, CAR quality,
+  evidence interventions, fixed-threshold utility, matching and FP64 references.
+- `experiments/roadmap.py`, `reporting/discriminative.py`, `reporting/export.py`
+  and existing entrypoint adapters connect gated execution, measured reports,
+  verified result reuse and dependency-aware checkpoint retirement.
+- Existing alignment regression modules now read archived alignment configs.
+  No smoke-test file, production dummy encoder or version-suffixed implementation
+  was added. Current checks ran inline and left no temporary code/data/output.
+
+The default phase is oracle. Only after validation gates does the 28-run plan
+execute: Full/static/independent/gating/JDE-only each have five seeds;
+no-CAR/no-preservation/displacement-matched gating have one. Budgets are at most
+4 base + 2 evidence + 6 joint epochs, patience 3 per stage. CAR adds calibration
+forwards/head updates; identical total FLOPs/update counts are not claimed.
+Full and gating have exactly **112,004 head/geometry parameters** each at the
+canonical d=256/C=2/K=3/r=16 settings.
+
+### Actual verification outcomes
+
+Final import/configuration audit on 2026-11-29 passed: 75 package modules and
+13 entrypoints imported; 70 regression modules parsed. Entry-point mains were
+not executed. Official data settings, production 4/2/6 epoch budgets, patience 3
+and automatic batching were verified for both canonical YAMLs. Four existing
+research CSV hashes remain identical to their pre-update values. Whole-split JDE
+shuffle reuses the ID-hashed cycle derangement: no self donors, invariant to
+input order/batch boundaries, with no label input and a serialized donor proof.
+
+All mathematical cases used two synthetic samples. Pipeline fixtures used four
+train and two validation samples, with two samples per each of five test splits.
+No full benchmark or actual pretrained encoder was run/downloaded locally.
+
+| Check | Observed result |
+|---|---|
+| Shared primitive extraction | Historical initialization/state_dict/logits bitwise identical on a fixed two-example case |
+| Analytic gradients, powers 2/4, C=2/3/4, rank 8/16 | Autograd discrepancy <=2.23e-16; finite-difference discrepancy <4.1e-11 |
+| Three unrolled iterations | Finite nonzero gradients at all four weight states; every state stays in its box |
+| Outer finite differences | Basis/Jacobian/step-bound path error 1.62e-11; evidence-target path error 1.29e-13 |
+| Quartic numerical reference | 10-step gaps 0.00552964 and 2.40579e-6; 200-step gaps rounded to zero; FP64 reference residuals <4.32e-10 |
+| Bidirectional perturbation | Text changed visual weights by 0.00791; image changed textual weights by 0.01102 |
+| Controls | Eight modes passed forward/backward; Full equals exact text+vision logits; no additive JDE shortcut |
+| Ranking capacity | Fixed representations/prototypes with explicit oracle evidence changed class rankings [0,1] to [1,0]; a mathematical capacity example, not learned-evidence performance |
+| FP32 edge cases | Tiny-step stall correctly has residual 0.45; entropy comparator remains in [0,1] for 2/3/4 classes |
+| PSD example | Dense 16-dimensional minimum eigenvalues approximately 0.0009997 with epsilon=0.001 |
+| Initial pipeline isolation | Decode/tokenize/batch, reports before summary, threshold restoration and all five two-example tests passed |
+| Schedule correction verification | One epoch, one fit batch + one CAR batch: optimizer=2, main scheduler=1, CAR=1; CAR LR positive and max weight change 0.000100315 |
+| Terminal resume | Counters, optimizer/scheduler/scaler/RNG and single history epoch restored; no additional epoch executed |
+| Validation references | Fingerprint algorithms agree; changed validation identity fails before capture; geometry summaries export |
+| Protocol plan | Exactly 28 runs; five primary cohorts; render/retention changes allowed and scientific mutations rejected |
+| Retirement contract | Missing splits preserve weights; complete synthetic five-split CSVs permit retirement; changed retained CSVs rejected |
+| Academic serialization | DOCX ZIP/XML and LaTeX longtable checks passed on bounded contract fixtures |
+
+Checks used inline `python -B -` commands, not committed smoke scripts. The first
+integration's assertions passed but its temporary finalizer encountered an open
+Windows log. A successful follow-up closed/released the handle and removed that
+owned directory. The later bounded training check closed handlers before cleanup
+and exited successfully. These results are software evidence, not scientific
+classification metrics. Temporary fixtures/checkpoints/logs were removed and
+production epoch/batch/worker settings were retained.
+
+Local packages inspected: torch 2.8.0, NumPy 1.26.4, SciPy 1.15.2,
+scikit-learn 1.6.1, Pillow 11.3.0 and PyYAML 6.0.2. Local Transformers 4.48.3 is
+below the declared >=4.49 floor; gdown is missing. Synthetic configuration alone
+explicitly disabled startup checks. Production checks remain enabled. No package
+installation or real-pretrained compatibility certification occurred locally.
+
+### Pending GPU/scientific validation
+
+1. Run pinned DeBERTa/SigLIP forward/backward, BF16, gradient checkpointing and
+   the actual Blackwell/native-or-PTX probe on Vast. Verify workers, batching,
+   throughput/VRAM and large checkpoint I/O on the intended server.
+2. Verify the full three-stage handoff and resume that continues into a later
+   epoch. Local checks exercised a bounded joint epoch and terminal resume,
+   not the entire curriculum. Optional raw-corruption experiments and successful
+   displacement matching remain unmeasured; outside-tolerance fits are explicit.
+3. Recheck real inventories/split audits on deployment. This update did not
+   repeat a full-data/perceptual leakage audit. Both benchmarks have previous
+   development exposure; MM-Health is not automatically a certified untouched
+   holdout. Disclose the approximately 80/20 train roles and extra CAR supervision
+   when comparing controls or historical full-train results.
+4. Clean validation can have too few errors for CAR AUROC or correction utility.
+   Progression requires strictly positive gains, rather than an arbitrary
+   absolute gain above the validation ceiling. Perfect validation makes utility
+   unidentifiable; a STOP needs a separately predeclared validation stress
+   protocol/new namespace. Test labels must not resolve that gate.
+5. Conservative quartic curvature can slow PGD or cause FP32 stalls. Unit-step
+   stationarity and linearization diagnostics are necessary; surrogate convexity
+   does not guarantee exact-loss or accuracy improvement.
+6. CAR can fail under shift; JDE can dominate; binary correction can resemble
+   gating. Paired JDE/gating/independent comparisons, Holm inference and positive
+   within-checkpoint utility are still unmeasured. MiRAGeNews 92% MF1 and +1.5 pp
+   are targets, never inserted as result values. Independent holdout replication
+   and prior-art review remain required before research-readiness claims.
+
+### Deployment commands
+
+Use the existing Vast environment. Install requirements once only if missing or
+incompatible; no new venv/server is required. Commands are separate:
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python scripts/check_env.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/prepare_data.py config/mirage_news.yaml
+```
+
+```bash
+python scripts/run.py config/mirage_news.yaml
+```
+
+Edit `experiments.roadmap.phase` to advance oracle -> reliability -> utility ->
+comparison after measured validation gates. Substitute `config/mm_health.yaml`
+for the secondary benchmark. Evaluation, selected thresholds, post-checkpoint
+analyses and retirement are integrated. To export existing results without
+training, set phase summarize or run:
+
+```bash
+python scripts/generate_paper_tables.py config/mirage_news.yaml
+```
+
+## Historical release records
+
 ## Full-reference source compatibility in validation calibration, 2026-11-25
 
 The server trace failed in `engine/calibration.py::_reference` after the first

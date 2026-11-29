@@ -1,5 +1,13 @@
 # Sequential agent handoff prompts (copy/paste, one at a time)
 
+**Current objective:** canonical YAMLs select discriminative utility-driven
+geometry. Read `docs/DISCRIMINATIVE_PROTOCOL.md` and the active section of
+`docs/CORE_SPEC.md` before applying historical prompts below. Preserve archived
+alignment results as historical. The new CE surrogate is not a QP; CAR uses a
+held-out official-train role; oracle labels are validation diagnostics only.
+Do not add permanent smoke scripts/datasets, version-suffixed implementation
+copies, or claims that synthetic checks establish benchmark improvements.
+
 **Agent operating rules for ALL prompts:** Read `README.md`, all `docs/*.md`, both dataset YAML files, `src/bmrga/` and `scripts/` before modification. Preserve `python scripts/<name>.py config/<dataset>.yaml` for benchmark entrypoints. Preserve the explicitly requested zero-argument raw acquisition helper `python3 data_unzip.py`, which reads `config/data_download.yaml`; importing it must not download data. No giant monolithic files, no stub/pass/empty modules, no graph/GNN/LLM, no benchmark-derived mechanism claims, no test-label leakage. Every code change requires exact import/call-site integration, relevant synthetic smoke check with <=4 samples per split, proof of test result, and cleanup of all temporary smoke/test folders and `.idea/` / `__pycache__`. Do not download/run full benchmarks on local GPU. Retain YAML as the sole source of hyperparameters and paths.
 
 ## PROMPT 1 — Audit raw dataset adapters, enforce official protocols

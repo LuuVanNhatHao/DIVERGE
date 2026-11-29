@@ -27,7 +27,7 @@ class ScientificCoreTests(unittest.TestCase):
 
     def setUp(self):
         torch.manual_seed(913)
-        self.cfg=read_config('config/mirage_news.yaml')
+        self.cfg=read_config('config/archive/mirage_news_alignment.yaml')
         self.params=copy.deepcopy(self.cfg['geometry'])
 
     def model(self,mode='bmrga',**overrides):

@@ -31,7 +31,7 @@ class ExperimentSuiteTests(unittest.TestCase):
 
     def plan(self, *, seeds=(42, 123, 2026), preset='main', only=None):
         destination = self.root/'suite'
-        plan = create_plan('config/mirage_news.yaml', destination,
+        plan = create_plan('config/archive/mirage_news_alignment.yaml', destination,
                            seeds=seeds, preset=preset, only=only)
         return destination, plan
 
@@ -83,7 +83,7 @@ class ExperimentSuiteTests(unittest.TestCase):
         self.assertTrue(full['workflow']['evaluate_after_training'])
         self.assertEqual(load_plan(root)[1], plan)
         with self.assertRaises(FileExistsError):
-            create_plan('config/mirage_news.yaml', root)
+            create_plan('config/archive/mirage_news_alignment.yaml', root)
 
     def test_solver_retrains_static_and_deduplicates_default_steps(self):
         root, plan = self.plan(preset='solver', seeds=(42,))
@@ -96,7 +96,7 @@ class ExperimentSuiteTests(unittest.TestCase):
         self.assertFalse(static['training']['checkpoint']['resume'])
 
     def test_sensitivity_covers_both_interactions_without_duplicate_configs(self):
-        cfg = read_config('config/mirage_news.yaml')
+        cfg = read_config('config/archive/mirage_news_alignment.yaml')
         choices = variants(cfg, 'sensitivity')
         changes = [value for _, value in choices]
         self.assertIn({'geometry.trust_radius': .8, 'geometry.preservation_strength': .6}, changes)

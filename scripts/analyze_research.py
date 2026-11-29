@@ -8,6 +8,11 @@ from bmrga.experiments.research_analysis import analyze_research
 
 
 def main(config_path):
+    from bmrga.utils.config import read_config
+    cfg=read_config(config_path)
+    if 'roadmap' in cfg.get('experiments',{}):
+        from bmrga.reporting.discriminative import export_discriminative_tables
+        return export_discriminative_tables(cfg)
     return analyze_research(config_path)
 
 

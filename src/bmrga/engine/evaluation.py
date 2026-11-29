@@ -78,7 +78,7 @@ def _split_identity(loader,cfg,split):
 
 def records_identity(rows,cfg,split):
     digest=hashlib.sha256()
-    for row in progress(rows,cfg,desc=f'Fingerprint TEST {split}',unit='row'):
+    for row in progress(rows,cfg,desc=f'Fingerprint {split} records/images',unit='row'):
         metadata=json.dumps(row,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')
         digest.update(len(metadata).to_bytes(8,'big')+metadata)
         digest.update(fingerprint(row).encode('ascii'))
@@ -155,6 +155,8 @@ def evaluate(cfg, *, batches, load_checkpoint):
               'checkpoint_kind':'best' if best_only else 'last','checkpoint_sha256':checksum,
               'checkpoint_epoch':checkpoint['epoch'],'checkpoint_best_epoch':checkpoint['best_epoch'],
               'selection_metric':saved['training']['early_stopping']['metric'],
+              'validation_sha256':checkpoint['data_fingerprints']['validation']['sha256'],
+              'validation_records':checkpoint['data_fingerprints']['validation']['records'],
               'selection_score':checkpoint['best_score'],'threshold':threshold,
               'checkpoint_validation_score':checkpoint['history'][-1][saved['training']['early_stopping']['metric']],
               'threshold_source':'validation',
@@ -163,7 +165,8 @@ def evaluate(cfg, *, batches, load_checkpoint):
               'label_mapping':json.dumps(dict(enumerate(cfg['data']['labels'])),ensure_ascii=False)}
     calibration=checkpoint.get('validation_calibration')
     if calibration is not None:
-        identity['validation_matching_reference_checkpoint_sha256']=calibration['bindings']['reference_checkpoint_sha256']
+        identity['validation_matching_reference_checkpoint_sha256']=(calibration['reference_checkpoint_sha256']
+            if calibration.get('kind')=='validation_displacement_match' else calibration['bindings']['reference_checkpoint_sha256'])
         identity['validation_matching_status']=calibration['status']
     token=json.dumps(identity,sort_keys=True,ensure_ascii=False).encode('utf8')
     identity['evaluation_id']=hashlib.sha256(token).hexdigest()
@@ -213,7 +216,12 @@ def evaluate(cfg, *, batches, load_checkpoint):
     labels=cfg['data']['labels']
     from .research_settings import research_settings
     research=None
-    if research_settings(cfg) is not None:
+    discriminative=cfg['geometry'].get('objective')=='discriminative_utility' and cfg['evaluation'].get('discriminative',{}).get('enabled',False)
+    if discriminative:
+        from .discriminative_diagnostics import DiscriminativeEvaluator
+        research=DiscriminativeEvaluator(model,cfg,identity,dest,device,tokenizer,processor)
+        research.prepare()
+    elif research_settings(cfg) is not None:
         from .research import ResearchEvaluator
         research=ResearchEvaluator(model,cfg,identity,dest,device,tokenizer,processor)
         research.prepare()
@@ -306,8 +314,10 @@ def evaluate(cfg, *, batches, load_checkpoint):
     write_csv(dest/'summary.csv',progress(summary,cfg,desc='Serialize summary.csv',unit='split'),fieldnames=fields)
     if research is not None:
         evidence=research.finish(manifest['test_fingerprints'])
-        manifest['research']={'status':'complete','definition_sha256':evidence['definition_sha256'],
-                              'output_subdir':cfg['evaluation']['research']['output_subdir']}
+        key='discriminative' if discriminative else 'research'
+        subdir=(cfg['evaluation']['discriminative']['settings']['output_subdir'] if discriminative
+                else cfg['evaluation']['research']['output_subdir'])
+        manifest[key]={'status':'complete','definition_sha256':evidence['definition_sha256'],'output_subdir':subdir}
     manifest.update(status='complete',summary_rows=len(summary),parameter_counts=counts)
     if device.type=='cuda':
         manifest['runtime']['peak_allocated_bytes']=max(peak_allocated,torch.cuda.max_memory_allocated(device),

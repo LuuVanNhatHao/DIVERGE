@@ -1,5 +1,17 @@
 # Validation-locked evaluation and paper reporting
 
+## Active discriminative evaluation (2026-11-28)
+
+The shared evaluator now dispatches to discriminative diagnostics for canonical
+YAMLs. Tests restore the validation-selected threshold and print direct sklearn
+reports before summary serialization. Validation-only oracle conditions never
+run on tests. Mean evidence is bound to checkpoint validation fingerprints;
+shuffling covers the entire split. Completed CSV/dependency receipts precede
+checkpoint retirement, and corrupt/incomplete results cannot authorize deletion.
+Measured exports use immutable evidence revisions. See
+[DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md). The alignment-specific
+research tables and source-recovery descriptions below remain historical.
+
 This document describes the current reliability-aware scientific pipeline.
 Historical symmetric runs remain attributable to their archived configuration;
 they are not evidence that the revised mechanism has been measured. Software

@@ -54,17 +54,17 @@ class DesignStatisticsTests(unittest.TestCase):
         definitions = {'full': {}, 'frozen_static': {'model.freeze_text':True,
                        'model.freeze_vision':True,'model.geometry_mode':'static'},
                        'capacity_mlp': {'model.fusion_mode':'concat_mlp','model.fusion_hidden_dim':160}}
-        plan = create_plan('config/mirage_news.yaml', self.root/'suite', seeds=[42],
+        plan = create_plan('config/archive/mirage_news_alignment.yaml', self.root/'suite', seeds=[42],
                            preset='custom', custom_variants=definitions)
         root, loaded = load_plan(self.root/'suite')
         self.assertEqual(plan, loaded)
         self.assertEqual(loaded['declared_design']['variants'], definitions)
         cfg = read_config(str(root/loaded['runs'][2]['config']))
         self.assertEqual(cfg['model']['fusion_hidden_dim'],160)
-        self.assertEqual(cfg['data'],read_config('config/mirage_news.yaml')['data'])
+        self.assertEqual(cfg['data'],read_config('config/archive/mirage_news_alignment.yaml')['data'])
 
     def test_custom_design_rejects_path_budget_and_unknown_overrides(self):
-        cfg = read_config('config/mirage_news.yaml')
+        cfg = read_config('config/archive/mirage_news_alignment.yaml')
         for dotted in ('project.output_dir','data.root','training.epochs','model.misspelled_field'):
             with self.subTest(dotted=dotted), self.assertRaises(ValueError):
                 variants(cfg,'custom',custom_variants={'full':{},'bad':{dotted:1}})
@@ -72,7 +72,7 @@ class DesignStatisticsTests(unittest.TestCase):
             variants(cfg,'custom',custom_variants={'full':{'model.metric_rank':8}})
 
     def test_yaml_sensitivity_has_margin_and_relation_proximal_interaction(self):
-        cfg = read_config('config/mirage_news.yaml')
+        cfg = read_config('config/archive/mirage_news_alignment.yaml')
         grid = {'geometry.margin_tolerance':[.03,.06,.12],
                 'geometry.margin_stability_threshold':[.06,.12,.24],
                 'geometry.relational_scale':[.05,.10], 'geometry.proximal_strength':[.5,1.]}

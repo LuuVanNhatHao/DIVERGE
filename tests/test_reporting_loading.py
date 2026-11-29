@@ -100,7 +100,7 @@ class ReportingLoadingTests(unittest.TestCase):
     def test_registered_head_semantics_are_verified_without_constructing_models(self):
         from bmrga.experiments.design import apply_base_overrides
         from bmrga.experiments.scientific import sensitivity_choices
-        cfg=read_config('config/mirage_news.yaml');expected=copy.deepcopy(cfg)
+        cfg=read_config('config/archive/mirage_news_alignment.yaml');expected=copy.deepcopy(cfg)
         choices=[('full',{},'main'),('static',cfg['experiments']['variants']['static'],'main'),
             ('capacity_matched_mlp',{'model.fusion_mode':'concat_mlp','model.fusion_hidden_dim':177},'main')]
         sensitivity=dict(sensitivity_choices(expected,cfg['experiments']['scientific']))

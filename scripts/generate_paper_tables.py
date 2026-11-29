@@ -10,6 +10,9 @@ from bmrga.reporting.export import export_paper_tables
 
 def main(config_path):
     cfg=read_config(config_path)
+    if 'roadmap' in cfg.get('experiments',{}):
+        from bmrga.reporting.discriminative import export_discriminative_tables
+        return export_discriminative_tables(cfg)
     if 'paper_reporting' not in cfg:raise ValueError('The YAML must declare paper_reporting')
     print('Load and verify normalized experiment evidence; no models or datasets are trained',flush=True)
     bundle=load_evidence(cfg,strict=True)

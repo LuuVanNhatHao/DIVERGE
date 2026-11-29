@@ -1,5 +1,16 @@
 # Engine, dependency and reproducibility audit
 
+## Current engine changes (2026-11-28)
+
+The generic trainer now supports three supervised stages and a separate CAR role
+pass. Main scheduler updates and CAR optimizer updates have distinct checkpoint
+counters; CAR has a constant positive LR group. Strict resume checks both counts.
+A bounded synthetic epoch verified main=1, CAR=1, optimizer=2, direct validation
+reporting and terminal resume. Real pretrained/mixed-precision/GPU curriculum
+validation remains pending. See [STATUS.md](STATUS.md) for actual outcomes and
+[DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md) for current semantics.
+Older audit records below retain their original alignment context.
+
 Task 5 follow-up (2026-11-17): the earlier partial `evaluate()` inference-configuration comparison is now repaired. The evaluator validates geometry, complete data protocol and model preprocessing, uses the checkpoint's own validation threshold, prints direct sklearn reports before CSV writes, and refuses existing result destinations. Source/checkpoint/data identities and stable class-indexed summaries are recorded. Five official MiRAGeNews splits and the MM test passed with two fixtures each; full suite **100 passed, 2 skipped** and final focused evaluation **5 passed**. Current contract: [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md). Real pretrained/GPU and full real-data scientific comparisons remain unverified; historical defect reproductions below do not describe current behavior.
 
 Task 4 follow-up (2026-11-17): the historical training defects below are repaired and regression-tested: own-weight current/best thresholds, strict complete epoch resume, weighted/partial accumulation, sample-mean validation loss, fixed-class F1, native AMP skip/scheduler accounting and isolated sampler RNG. Full suite: **89 tests, 87 passed, 2 skipped**. One fixture epoch with four train/four validation examples and real BMRGA geometry passed; CUDA/real-pretrained and multi-epoch GPU continuity remain unverified. [TRAINING_PROTOCOL.md](TRAINING_PROTOCOL.md) is the current implementation/evidence contract. The `evaluate()` partial inference-configuration check remains an unresolved separate audit item. Reproduction snippets and defect outcomes below describe the earlier implementation, not current behavior.

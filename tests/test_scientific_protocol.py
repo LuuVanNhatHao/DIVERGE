@@ -26,7 +26,7 @@ class ScientificProtocolTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='.scientific-protocol-', dir=ROOT/'outputs')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.cfg = read_config('config/mirage_news.yaml')
+        self.cfg = read_config('config/archive/mirage_news_alignment.yaml')
 
     def settings(self):
         return {'initial_seeds':[7,13,42,44,46],

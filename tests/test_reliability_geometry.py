@@ -63,7 +63,7 @@ class ReliabilityGeometryTests(unittest.TestCase):
 
     def setUp(self):
         torch.manual_seed(811)
-        self.params = copy.deepcopy(read_config('config/mirage_news.yaml')['geometry'])
+        self.params = copy.deepcopy(read_config('config/archive/mirage_news_alignment.yaml')['geometry'])
 
     def model(self, classes=2, rank=8, dim=16, mode='bmrga', **changes):
         return BMRGAGeometry(dim, classes, 2, rank, self.params|changes, mode)

@@ -181,6 +181,8 @@ def checkpoint_payload(model,optimizer,scheduler,scaler,epoch,state,cfg,history,
              'history':copy.deepcopy(history),'data_fingerprints':copy.deepcopy(data_fingerprints),
              'versions':copy.deepcopy(versions),'loader_seed_policy':'sha256(seed,epoch,role)',
              **capture_rng()}
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        payload.update(scheduler_updates=int(state['scheduler_updates']),car_optimizer_steps=int(state['car_optimizer_steps']))
     if selection_rule(cfg['training']['early_stopping'])=='strict_best':
         payload['selection_rule']='strict_best'
         # Actual training supplies these fields. Serialization-only callers may
@@ -301,7 +303,16 @@ def validate_resume(checkpoint,cfg,data_fingerprints,total_steps,versions):
     steps=checkpoint['optimizer_steps']
     if type(steps) is not int or not 1<=steps<=total_steps or history[-1].get('optimizer_steps')!=steps:
         raise ValueError('Optimizer update count differs from authoritative history')
-    if checkpoint['scheduler'].get('last_epoch')!=steps:
+    scheduled=steps
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        scheduled=checkpoint.get('scheduler_updates')
+        calibration=checkpoint.get('car_optimizer_steps')
+        if (type(scheduled) is not int or type(calibration) is not int or scheduled<1 or calibration<0 or
+                scheduled+calibration!=steps or history[-1].get('scheduler_updates')!=scheduled or
+                history[-1].get('car_optimizer_steps_total')!=calibration or
+                scheduled>checkpoint['versions'].get('scheduler_total_steps',0)):
+            raise ValueError('Main/CAR optimizer counters or main-only scheduler horizon differ from history')
+    if checkpoint['scheduler'].get('last_epoch')!=scheduled:
         raise ValueError('Scheduler and optimizer update counters disagree')
 
 def _retained_path(dest,cfg,key,suffix):

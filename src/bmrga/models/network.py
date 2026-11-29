@@ -19,8 +19,14 @@ class BMRGANet(nn.Module):
         validate_model_settings(m,geometry=cfg['geometry'],project=cfg.get('project'))
         self.fusion_mode=m.get('fusion_mode','bmrga')
         self.encoders=DualEncoders(cfg)
+        self.discriminative=cfg['geometry'].get('objective')=='discriminative_utility'
+        self._configured_freeze=(m['freeze_text'],m['freeze_vision'])
         if self.fusion_mode=='bmrga':
-            self.geometry=BMRGAGeometry(m['embed_dim'],m['num_classes'],
+            geometry_type=BMRGAGeometry
+            if self.discriminative:
+                from .discriminative import DiscriminativeGeometry
+                geometry_type=DiscriminativeGeometry
+            self.geometry=geometry_type(m['embed_dim'],m['num_classes'],
                                     m['subprototypes_per_class'],m['metric_rank'],
                                     cfg['geometry'],mode=m['geometry_mode'])
         else:
@@ -28,6 +34,27 @@ class BMRGANet(nn.Module):
             self.geometry=FusionBaseline(m['embed_dim'],m['num_classes'],self.fusion_mode,
                 hidden_dim=m.get('fusion_hidden_dim'),dropout=m.get('fusion_dropout',.1),
                 attention_heads=m.get('cross_attention_heads',4))
+        if self.discriminative:
+            self.configure_stage(cfg['training'].get('curriculum',{}).get('stage','joint'))
+
+    def configure_stage(self,stage):
+        if not self.discriminative:
+            raise ValueError('Training stages require discriminative geometry')
+        self.geometry.configure_stage(stage)
+        for name,parameter in self.encoders.named_parameters():
+            frozen=(name.startswith('text.') and self._configured_freeze[0] or
+                    name.startswith('vision.') and self._configured_freeze[1])
+            parameter.requires_grad_(stage in ('base','joint') and not frozen)
+        self.train(self.training)
+
+    def train(self,mode=True):
+        super().train(mode)
+        if getattr(self,'discriminative',False):
+            if self.geometry.stage in ('evidence','car'):
+                self.encoders.eval()
+            if self.geometry.has_car and self.geometry.stage!='car':
+                self.geometry.heads.correctness.eval()
+        return self
 
     def encode_modalities(self, input_ids, attention_mask, pixel_values):
         """Encode once for paired within-checkpoint interventions in eval mode."""
@@ -44,7 +71,8 @@ class BMRGANet(nn.Module):
     def classify_embeddings(self, encoded, *, return_solver_state=False,
                             return_research_state=False, intervention='full',
                             solver_steps=None, relation_override=None, reference_options=None,
-                            adaptive_stopping=None,displacement_scale=None):
+                            adaptive_stopping=None,displacement_scale=None,
+                            evidence_override=None,reliability_override=None,radius_scale=1.):
         """Apply the existing FP32 head without recomputing encoder features."""
         if not isinstance(encoded, dict) or 'text' not in encoded or 'vision' not in encoded:
             raise ValueError('Encoded modalities must contain text and vision entries')
@@ -70,6 +98,11 @@ class BMRGANet(nn.Module):
                 if adaptive_stopping is not None:
                     extra['adaptive_stopping']=adaptive_stopping
                 if displacement_scale is not None:extra['displacement_scale']=displacement_scale
+                if self.discriminative:
+                    extra.update(evidence_override=evidence_override,reliability_override=reliability_override,
+                                 radius_scale=radius_scale)
+                elif evidence_override is not None or reliability_override is not None or radius_scale!=1.:
+                    raise ValueError('Evidence overrides require discriminative geometry')
             elif (intervention != 'full' or solver_steps is not None or relation_override is not None
                     or reference_options is not None or adaptive_stopping is not None or displacement_scale is not None):
                 raise ValueError('Geometric interventions require the BMRGA fusion mode')

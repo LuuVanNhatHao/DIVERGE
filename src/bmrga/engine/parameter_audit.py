@@ -27,6 +27,12 @@ def parameter_counts(model):
             'parameters_projections_trainable':sum(count(value,True) for value in projections),
             'parameters_head':count(head),'parameters_head_trainable':count(head,True)}
     result['parameters_geometry']=count(head) if getattr(model,'fusion_mode','bmrga')=='bmrga' else 0
+    if getattr(model,'discriminative',False):
+        result['parameters_active_role_trainable']=result['parameters_trainable']
+        scheduled=(count(head.heads.correctness) if head.has_car and head.stage in ('evidence','joint') else 0)
+        result['parameters_correctness_scheduled']=scheduled
+        result['parameters_trainable']+=scheduled
+        result['parameters_head_trainable']+=scheduled
     return result
 
 
@@ -49,7 +55,8 @@ class FrozenEncoderAudit:
         encoders=getattr(model,'encoders',None)
         for name in ('text','vision'):
             module=getattr(encoders,name,None)
-            if cfg['model'][f'freeze_{name}'] and module is not None:
+            stage_frozen=(getattr(model,'discriminative',False) and model.geometry.stage=='evidence')
+            if (cfg['model'][f'freeze_{name}'] or stage_frozen) and module is not None:
                 if any(value.requires_grad for value in module.parameters()):
                     raise ValueError(f'Frozen {name} encoder contains trainable parameters')
                 self.modules[name]=module

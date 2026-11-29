@@ -229,7 +229,7 @@ class EvaluationTests(unittest.TestCase):
                 self.assertFalse((run/'evaluation').exists())
 
     def test_comparison_id_pairs_modes_but_detects_changed_budget_and_seed(self):
-        cfg=read_config('config/mirage_news.yaml')
+        cfg=read_config('config/archive/mirage_news_alignment.yaml')
         baseline=evaluation.comparison_identity(cfg)
         other=copy.deepcopy(cfg);other['model']['geometry_mode']='conditional_gating'
         other['project']['run_name']='gate-seed42'

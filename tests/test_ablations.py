@@ -23,7 +23,7 @@ class AblationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.threads=torch.get_num_threads()
         torch.set_num_threads(1)
-        cls.params=read_config('config/mirage_news.yaml')['geometry']
+        cls.params=read_config('config/archive/mirage_news_alignment.yaml')['geometry']
 
     @classmethod
     def tearDownClass(cls):
@@ -123,7 +123,7 @@ class AblationTests(unittest.TestCase):
         print('Ablations: all nine modes/C2-4 backward; one-way response; exact active gate parameter counts C2-4/r8,16')
 
     def test_network_routes_yaml_mode_with_common_encoders_and_optimizer(self):
-        cfg=read_config('config/mirage_news.yaml')
+        cfg=read_config('config/archive/mirage_news_alignment.yaml')
         cfg['model'].update(embed_dim=16,metric_rank=8,subprototypes_per_class=2)
         totals=[]
         for mode in ('bmrga','conditional_gating'):

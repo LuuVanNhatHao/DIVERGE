@@ -40,7 +40,7 @@ def settings(destination):
         'ood_splits':SPLITS[1:],'generator_splits':{'DALL_E':SPLITS[1:3],'SDXL':SPLITS[3:]},
         'matched_seed':42,'confidence':.95,'primary_controls':['static'],'full_method':'full',
         'high_confidence_threshold':.9,'include_published':True,
-        'source_configs':['config/mirage_news.yaml','config/mm_health.yaml']}
+        'source_configs':['config/archive/mirage_news_alignment.yaml','config/archive/mm_health_alignment.yaml']}
 
 
 def measured_bundle():

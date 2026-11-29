@@ -43,7 +43,7 @@ class ScientificResearchTests(unittest.TestCase):
         cfg['geometry'].update(qp_steps=2)
         cfg['geometry']['adaptive_inference'].update(enabled=True,max_steps=2)
         cfg['project'].update(variant='full',encoder_regime='fine_tuned')
-        protocol=copy.deepcopy(yaml.safe_load((ROOT/'config/mirage_news.yaml').read_text(encoding='utf8'))['experiments']['research'])
+        protocol=copy.deepcopy(yaml.safe_load((ROOT/'config/archive/mirage_news_alignment.yaml').read_text(encoding='utf8'))['experiments']['research'])
         protocol.update(schema_version=2,matching={'grid':[0.,1.,2.], 'objective':'relative',
             'tie_break':'closest_to_one','tie_tolerance':1e-10,'epsilon':1e-8,
             'max_relative_mismatch':None,'displacement_definition':'mean_absolute_weight'},

@@ -20,7 +20,7 @@ class ThresholdLockTests(unittest.TestCase):
     def setUp(self):
         temporary=tempfile.TemporaryDirectory(prefix='.threshold-evidence-',dir=ROOT/'outputs')
         self.addCleanup(temporary.cleanup);self.root=Path(temporary.name)
-        self.cfg=read_config('config/mirage_news.yaml');self.source=[]
+        self.cfg=read_config('config/archive/mirage_news_alignment.yaml');self.source=[]
         for target in (0,1):
             image=self.root/f'{target}.png';Image.new('RGB',(3,3),(target*90,40,100)).save(image)
             self.source.append({'id':f'validation-{target}','text':f'article {target}',

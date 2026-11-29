@@ -56,7 +56,7 @@ class SelectionProtocolTests(unittest.TestCase):
             'optimizer_steps':0,'threshold':.5}
 
     def config(self,*,mode='max',strict=True):
-        cfg=read_config('config/mirage_news.yaml')
+        cfg=read_config('config/archive/mirage_news_alignment.yaml')
         cfg['project'].update(output_dir=str(self.root),run_name='selection-unit',seed=42)
         cfg['training'].update(epochs=5,batch_size=2,eval_batch_size=2,accumulation_steps=1,
             history_file='training_history.json',validation_predictions_file='validation_predictions.csv')

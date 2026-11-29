@@ -134,16 +134,17 @@ def _tex(value):
     return ''.join(mapping.get(char,char) for char in str(value))
 
 
-def _write_tex(path,tables,settings):
+def _write_tex(path,tables,settings,*,presentations=None):
     units='percentages' if settings['score_scale']==100 else 'proportions'
     lines=[r'\documentclass{article}',r'\usepackage[utf8]{inputenc}',r'\usepackage{booktabs,longtable,geometry}',
         r'\geometry{a4paper,landscape,margin=12mm}',r'\setlength{\tabcolsep}{2pt}',r'\begin{document}',
         r'\small Scores are '+units+'; SD is the sample SD across matched training seeds. N/A is unavailable, not zero.',
         r'Published references retain their original protocol and have no invented seed uncertainty.']
-    for table in TABLE_IDS:
-        headings,rows=_presentation(table,tables[table],settings)
+    for table in TABLE_IDS if presentations is None else presentations:
+        headings,rows=(_presentation(table,tables[table],settings) if presentations is None else presentations[table])
         widths=[f'p{{{.88/len(headings):.4f}\\linewidth}}' for _ in headings]
-        lines.extend([r'\begin{longtable}{'+''.join(widths)+'}',r'\caption{'+_tex(table+' — '+TITLES[table])+r'}\\',
+        title=table+' — '+TITLES[table] if presentations is None else table
+        lines.extend([r'\begin{longtable}{'+''.join(widths)+'}',r'\caption{'+_tex(title)+r'}\\',
             r'\toprule',' & '.join(_tex(value) for value in headings)+r' \\',r'\midrule',r'\endfirsthead',
             r'\toprule',' & '.join(_tex(value) for value in headings)+r' \\',r'\midrule',r'\endhead',r'\bottomrule',r'\endfoot'])
         lines.extend(' & '.join(_tex(value) for value in row)+r' \\' for row in rows)
@@ -165,14 +166,14 @@ def _paragraph(parent,text,*,bold=False):
     return paragraph
 
 
-def _write_docx(path,tables,settings):
+def _write_docx(path,tables,settings,*,presentations=None):
     document=ET.Element('{'+_W+'}document');body=_element(document,'body')
     _paragraph(body,'BMRGA-Net research tables',bold=True)
     units='percentages' if settings['score_scale']==100 else 'proportions'
     _paragraph(body,'Mean ± sample SD across matched training seeds. Scores are '+units+'; N/A is unavailable. Published rows retain their original protocols.')
-    for table in TABLE_IDS:
-        _paragraph(body,table+' — '+TITLES[table],bold=True)
-        headings,rows=_presentation(table,tables[table],settings)
+    for table in TABLE_IDS if presentations is None else presentations:
+        _paragraph(body,table+' — '+TITLES[table] if presentations is None else table,bold=True)
+        headings,rows=(_presentation(table,tables[table],settings) if presentations is None else presentations[table])
         block=_element(body,'tbl');props=_element(block,'tblPr');_element(props,'tblW',w=15478,type='dxa')
         _element(props,'tblLayout',type='fixed')
         borders=_element(props,'tblBorders')

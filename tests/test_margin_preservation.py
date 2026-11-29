@@ -12,7 +12,7 @@ from bmrga.utils.config import read_config
 
 class MarginBoundTests(unittest.TestCase):
     def model_and_inputs(self,radius):
-        params=copy.deepcopy(read_config('config/mirage_news.yaml')['geometry'])
+        params=copy.deepcopy(read_config('config/archive/mirage_news_alignment.yaml')['geometry'])
         params['reliability']['enabled']=False;params['trust_radius']=radius
         head=BMRGAGeometry(8,2,2,8,params).eval()
         features=torch.zeros(2,8);features[:,0]=1.

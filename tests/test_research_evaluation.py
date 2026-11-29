@@ -62,7 +62,7 @@ class ResearchEvaluationTests(unittest.TestCase):
                 self.calls += 1
                 return {'logits': self.dropout(self.linear(pixel_values.mean((2, 3))))}
 
-        cfg = read_config('config/mirage_news.yaml')
+        cfg = read_config('config/archive/mirage_news_alignment.yaml')
         cfg['training'].update(device='cpu', precision='fp32')
         cfg['evaluation']['profile'] = dict(enabled=True, batch_size=2, warmup_batches=1, measured_batches=3)
         model = Model().train()
@@ -82,7 +82,7 @@ class ResearchEvaluationTests(unittest.TestCase):
         self.assertTrue(all(value.grad is None for value in model.parameters()))
 
     def test_new_settings_reject_invalid_controls_before_loading_models(self):
-        cfg = read_config('config/mirage_news.yaml')
+        cfg = read_config('config/archive/mirage_news_alignment.yaml')
         for changes in ({'fusion_mode': 'unknown'}, {'fusion_mode': 'concat_mlp', 'geometry_mode': 'static'},
                         {'fusion_mode': 'cross_attention', 'cross_attention_heads': 3},
                         {'fusion_dropout': float('nan')}, {'fusion_hidden_dim': True}):

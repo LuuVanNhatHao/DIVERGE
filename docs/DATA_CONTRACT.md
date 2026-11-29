@@ -1,5 +1,22 @@
 # Dataset contract and Task 1 verification
 
+## Calibration roles for discriminative BMRGA, 2026-11-25
+
+Both canonical YAML `data` sections are unchanged: raw/prepared paths, label
+mappings, sample IDs, MM-Health cleaning policy and all five official MiRAGeNews
+test memberships remain reusable. Only official train is partitioned into seeded
+fit/calibration roles, grouped by exact image bytes. Every record appears exactly
+once; both roles require all classes. IDs, labels, image/pair hashes and roles are
+locked under the new experiment directory. Base/JDE never use calibration labels;
+CAR uses frozen-base correctness targets on calibration only. Validation/test
+never supply training targets. No raw data or official manifest is rewritten.
+
+The default 20% calibration role reduces base fitting to approximately 80% of
+official train and must be disclosed; grouping can alter exact percentages.
+Exact-byte grouping does not detect perceptual/semantic overlap. This integration
+does not certify real datasets free of leakage or replace earlier documented
+protocol caveats. See [DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md).
+
 ## Task 3 preparation reuse and dataset-table attribution
 
 The existing MiRAGeNews official membership and MM-Health

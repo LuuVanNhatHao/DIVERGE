@@ -167,7 +167,7 @@ class CleanProtocolTests(unittest.TestCase):
             filename=self.fixture.root/'invalid-clean.yaml'
             filename.write_text(yaml.safe_dump(cfg),encoding='utf8')
             with self.subTest(change=change),self.assertRaises(ValueError):read_config(str(filename))
-        cfg=read_config('config/mirage_news.yaml')
+        cfg=read_config('config/archive/mirage_news_alignment.yaml')
         cfg['data'].update(split_protocol='clean_exact_pairs_v1',clean_split_priority=['test','validation','train'])
         filename=self.fixture.root/'invalid-mirage.yaml'
         filename.write_text(yaml.safe_dump(cfg),encoding='utf8')

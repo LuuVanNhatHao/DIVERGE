@@ -12,7 +12,7 @@ from bmrga.utils.config import read_config
 class BidirectionalGradientTests(unittest.TestCase):
     def test_opposing_modality_gradients_are_finite_and_match_directional_differences(self):
         torch.manual_seed(177)
-        params=copy.deepcopy(read_config('config/mirage_news.yaml')['geometry']);params['qp_steps']=2
+        params=copy.deepcopy(read_config('config/archive/mirage_news_alignment.yaml')['geometry']);params['qp_steps']=2
         head=BMRGAGeometry(8,2,2,8,params)
         text=torch.randn(2,8,requires_grad=True);vision=torch.randn(2,8,requires_grad=True)
         output=head(text,vision)

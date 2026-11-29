@@ -15,7 +15,7 @@ from ..data.schema import validate_records
 from .runner import train,evaluate
 
 
-def run(cfg):
+def ensure_prepared(cfg):
     init_runtime(cfg,'WORKFLOW')
     preflight(cfg)
     prepared=dataset_path(cfg,cfg['data']['prepared_dir'])
@@ -51,6 +51,14 @@ def run(cfg):
             del records
         finally:
             logger.removeHandler(handler);handler.close()
+
+
+def run(cfg):
+    ensure_prepared(cfg)
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        from .curriculum import verified_completed_result
+        committed=verified_completed_result(cfg)
+        if committed is not None:return committed
     requested=copy.deepcopy(cfg)
     run_dir=output_dir(cfg)
     if (run_dir/'last.pt').is_file() and cfg['workflow']['resume_existing']:
@@ -61,7 +69,11 @@ def run(cfg):
         logging.info('Reusing verified completed baseline training for the approved evaluation repair')
         result=terminal_training_result(requested)
     else:
-        result=train(requested)
+        if cfg['geometry'].get('objective')=='discriminative_utility':
+            from .curriculum import train_curriculum
+            result=train_curriculum(requested)
+        else:
+            result=train(requested)
     if cfg['workflow']['evaluate_after_training']:
         destination=run_dir/cfg['evaluation']['output_subdir']
         if destination.exists():

@@ -1,5 +1,17 @@
 # Mechanistic ablations: current controls and evidence boundary
 
+## Active discriminative controls (2026-11-28)
+
+Canonical modes are Full (`bmrga`), `static`, `conditional_gating`, `jde_only`,
+`no_car`, `no_preservation`, `independent`, and `displacement_matched_gating`.
+Full, static, independent, conditional gating and JDE-only use five seeds; the other
+three use seed 42, totaling 28 runs after validation gates. A0 is historical
+alignment evidence, not part of the new paired family. Mean/shuffled/uniform JDE,
+unit-reliability, one-way and solver interventions use the same fixed checkpoint,
+representations/prototypes and threshold. Full/gating heads have 112,004 parameters.
+See [the active protocol](DISCRIMINATIVE_PROTOCOL.md) for exact budgets/semantics.
+The study descriptions below are retained for the archived alignment framework.
+
 ## Current Task 3 study
 
 The canonical [MiRAGeNews](../config/mirage_news.yaml) and

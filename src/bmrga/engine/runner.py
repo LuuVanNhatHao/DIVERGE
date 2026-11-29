@@ -44,19 +44,26 @@ def _grad_scaler(precision,device):
 
 
 def _optimizer(cfg,model):
-    regular=[];heads=[]
+    regular=[];heads=[];correctness=[]
     for name,param in model.named_parameters():
-        if param.requires_grad:
+        scheduled_car=(getattr(model,'discriminative',False) and
+            cfg['training']['curriculum']['stage'] in ('evidence','joint') and
+            name.startswith('geometry.heads.correctness.'))
+        if scheduled_car:
+            correctness.append(param)
+        elif param.requires_grad:
             (heads if name.startswith(('geometry.','encoders.text_proj.','encoders.vision_proj.')) else regular).append(param)
     if not regular and not heads:
         raise ValueError('No trainable parameters for the optimizer')
     groups=[{'params':regular,'lr':float(cfg['training']['learning_rate'])},
             {'params':heads,'lr':float(cfg['training']['head_learning_rate'])}]
+    if correctness:
+        groups.append({'params':correctness,'lr':float(cfg['training']['head_learning_rate']),'role':'correctness'})
     kwargs={'weight_decay':cfg['training']['weight_decay']}
     devices={parameter.device.type for group in groups for parameter in group['params']}
     if 'fused' in inspect.signature(torch.optim.AdamW).parameters and cfg['training']['use_fused_adamw'] and devices=={'cuda'}:
         kwargs['fused']=True
-    logging.info('Optimizer trainable backbone/head tensors=%d/%d',len(regular),len(heads))
+    logging.info('Optimizer backbone/main-head/CAR tensors=%d/%d/%d',len(regular),len(heads),len(correctness))
     return torch.optim.AdamW(groups,**kwargs)
 
 
@@ -69,7 +76,8 @@ def _scheduler(optimizer,cfg,total_steps):
             return float(step+1)/warmup
         position=min(1.,(step-warmup)/max(1,total_steps-warmup))
         return 0.5*(1.+math.cos(math.pi*position))
-    return torch.optim.lr_scheduler.LambdaLR(optimizer,decay)
+    functions=[(lambda step:1.) if group.get('role')=='correctness' else decay for group in optimizer.param_groups]
+    return torch.optim.lr_scheduler.LambdaLR(optimizer,functions)
 
 
 def _device(cfg):
@@ -135,6 +143,10 @@ def _classification_numerator(out,labels,cfg,weights=None):
     Validation/test call with no weights and report classification terms only;
     the relation regularizer remains the historical separate training penalty.
     """
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        _logits(out,labels,cfg)
+        from .discriminative_loss import discriminative_numerator
+        return discriminative_numerator(out,labels,cfg,weights)
     eta_base,eta_modality=_auxiliary_coefficients(cfg)
     logits=_logits(out,labels,cfg)
     numerator=F.cross_entropy(logits,labels,weight=weights,reduction='sum')
@@ -212,7 +224,7 @@ def _seed_loader_epoch(loader,seed,epoch):
         raise TypeError('Epoch-boundary resume supports RandomSampler or SequentialSampler')
 
 
-def _optimizer_update(model,optimizer,scheduler,scaler,cfg):
+def _optimizer_update(model,optimizer,scheduler,scaler,cfg,*,advance_scheduler=True):
     parameters=[parameter for parameter in model.parameters() if parameter.requires_grad and parameter.grad is not None]
     if not parameters:
         raise RuntimeError('No gradients were produced by the training objective')
@@ -230,15 +242,15 @@ def _optimizer_update(model,optimizer,scheduler,scaler,cfg):
     scaler.step(optimizer)
     scaler.update()
     updated=not scaler.is_enabled() or scaler.get_scale()>=previous_scale
-    if updated:
+    if updated and advance_scheduler:
         scheduler.step()
-    else:
+    elif not updated:
         logging.warning('AMP optimizer update skipped; scheduler held at update %d',scheduler.last_epoch)
     optimizer.zero_grad(set_to_none=True)
     return updated,norm_value
 
 
-def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoch):
+def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoch,*,advance_scheduler=True):
     model.train()
     optimizer.zero_grad(set_to_none=True)
     cpu_weights=weights.detach().cpu() if weights is not None else None
@@ -281,7 +293,7 @@ def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoc
                 bar.update(1)
                 if seen_batches%cfg['logging']['log_every_steps']==0 or seen_batches==len(loader):
                     bar.set_postfix(**_postfix(ce_sum/ce_den+regularizer_sum/samples,optimizer,values))
-            updated,_=_optimizer_update(model,optimizer,scheduler,scaler,cfg)
+            updated,_=_optimizer_update(model,optimizer,scheduler,scaler,cfg,advance_scheduler=advance_scheduler)
             updates+=int(updated);skips+=int(not updated)
             bar.set_postfix(**_postfix(ce_sum/ce_den+regularizer_sum/samples,optimizer,values))
     if not samples or seen_batches!=len(loader):
@@ -442,7 +454,11 @@ def train(cfg:dict):
     init_runtime(cfg,'TRAIN')
     preflight(cfg)
     eta_base,eta_modality=_auxiliary_coefficients(cfg)
-    logging.info('Outer supervision | adapted CE + relation regularizer | eta_base=%g | eta_modality=%g',eta_base,eta_modality)
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        logging.info('Discriminative stage=%s | eta_base=%g | eta_modality=%g | evidence/CAR/utility=%s',
+            cfg['training']['curriculum']['stage'],eta_base,eta_modality,cfg['training']['curriculum']['losses'])
+    else:
+        logging.info('Outer supervision | adapted CE + relation regularizer | eta_base=%g | eta_modality=%g',eta_base,eta_modality)
     device=_device(cfg)
     versions=environment_identity(device)
     logging.info('Loading configured pretrained processors/models; training will open train and validation only')
@@ -459,6 +475,13 @@ def train(cfg:dict):
     train_loader=make_loader(initial_cfg,'train',tokenizer,processor,train=True)
     val_loader=make_loader(initial_cfg,'validation',tokenizer,processor,train=False)
     fingerprints=dataset_identities(train_loader,val_loader,cfg)
+    role_datasets=None
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        from ..data.partition import training_roles
+        from ..data.loader import loader_from_dataset
+        role_datasets,partition_sha=training_roles(train_loader.dataset,cfg)
+        fingerprints['train_roles']={'sha256':partition_sha,'records':len(train_loader.dataset)}
+        train_loader=loader_from_dataset(initial_cfg,role_datasets['fit'],train=True)
     if cfg['training'].get('data_lock_file'):
         from ..utils.io import lock_fingerprints
         from ..utils.config import path_of
@@ -466,6 +489,9 @@ def train(cfg:dict):
             cfg['data']['dataset']+':'+cfg['data'].get('split_protocol','official')+':train_validation')
     logging.info('Train samples=%d | validation samples=%d | no test data opened',len(train_loader.dataset),len(val_loader.dataset))
     model=BMRGANet(cfg).to(device)
+    if checkpoint is None and cfg['training'].get('curriculum',{}).get('initialization_checkpoint'):
+        from .curriculum import initialize_stage
+        initialize_stage(model,cfg,fingerprints,versions)
     runtime_cfg,batch_plan=resolve_training_batches(cfg,model,train_loader,device,checkpoint)
     if automatic and checkpoint is None:
         # Reuse already validated datasets; do not decode every image again.
@@ -478,11 +504,19 @@ def train(cfg:dict):
     optimizer=_optimizer(cfg,model)
     scaler=_grad_scaler(cfg['training']['precision'],device)
     total_steps=math.ceil(len(train_loader)/runtime_cfg['training']['accumulation_steps'])*cfg['training']['epochs']
-    scheduler=_scheduler(optimizer,cfg,total_steps)
+    main_total_steps=total_steps
+    car_loader=None
+    if role_datasets is not None and model.geometry.has_car and cfg['training']['curriculum']['stage']!='base':
+        from ..data.loader import loader_from_dataset
+        car_loader=loader_from_dataset(runtime_cfg,role_datasets['calibration'],train=True)
+        total_steps+=math.ceil(len(car_loader)/runtime_cfg['training']['accumulation_steps'])*cfg['training']['epochs']
+    scheduler=_scheduler(optimizer,cfg,main_total_steps)
+    if getattr(model,'discriminative',False):versions['scheduler_total_steps']=main_total_steps
     weights=_class_weights(cfg,train_loader,device)
     early=cfg['training']['early_stopping']
     state={'best_score':-math.inf if early['mode']=='max' else math.inf,'best_threshold':.5,
            'best_epoch':0,'bad_epochs':0,'threshold':.5,'optimizer_steps':0,'early_stopped':False}
+    if getattr(model,'discriminative',False):state.update(scheduler_updates=0,car_optimizer_steps=0)
     if selection_rule(early)=='strict_best':
         state.update(selection_rule='strict_best',patience_anchor=state['best_score'],patience_epoch=0)
     history=[];start=0
@@ -529,10 +563,29 @@ def train(cfg:dict):
         if device.type=='cuda':
             torch.cuda.reset_peak_memory_stats(device)
         training=_train_epoch(model,train_loader,runtime_cfg,device,optimizer,scheduler,scaler,weights,epoch+1)
+        main_updates=training['optimizer_steps']
+        if car_loader is not None:
+            saved_stage=cfg['training']['curriculum']['stage']
+            model.configure_stage('car')
+            _seed_loader_epoch(car_loader,cfg['project']['seed'],epoch)
+            logging.info('CAR-only recalibration on held-out official-train role; base and JDE frozen')
+            car=_train_epoch(model,car_loader,runtime_cfg,device,optimizer,scheduler,scaler,None,epoch+1,advance_scheduler=False)
+            model.configure_stage(saved_stage)
+            training['car_loss']=car['train_loss']
+            training['car_optimizer_steps']=car['optimizer_steps']
+            training['optimizer_steps']+=car['optimizer_steps']
+            training['skipped_steps']+=car['skipped_steps']
         if parameter_audit is not None:parameter_audit.verify(epoch+1)
         state['optimizer_steps']+=training['optimizer_steps']
+        if getattr(model,'discriminative',False):
+            state['scheduler_updates']+=main_updates
+            state['car_optimizer_steps']+=training.get('car_optimizer_steps',0)
         val_stats={}
         lr=next(group['lr'] for group in optimizer.param_groups if group['params'])
+        if (getattr(model,'discriminative',False) and model.geometry.mode=='displacement_matched_gating'
+                and cfg['training']['curriculum']['stage']=='joint'):
+            from .displacement import calibrate_discriminative_gate
+            model.geometry.validation_calibration=calibrate_discriminative_gate(model,val_loader,cfg,device,epoch+1)
         if cfg['training'].get('displacement_matching',{}).get('enabled',False):
             from .calibration import calibrate_validation_displacement
             calibration_record=calibrate_validation_displacement(model,val_loader,cfg,device,epoch+1)
@@ -558,6 +611,8 @@ def train(cfg:dict):
              'epoch_optimizer_steps':training['optimizer_steps'],'optimizer_steps':state['optimizer_steps'],
              'best_score':state['best_score'],'best_epoch':state['best_epoch'],
              'bad_epochs':state['bad_epochs'],'is_best':state['improved'],'learning_rate':lr}
+        if getattr(model,'discriminative',False):
+            row.update(scheduler_updates=state['scheduler_updates'],car_optimizer_steps_total=state['car_optimizer_steps'])
         if selection_rule(early)=='strict_best':
             row.update(selection_rule='strict_best',patience_anchor=state['patience_anchor'],
                        patience_epoch=state['patience_epoch'],patience_improved=state['patience_improved'])

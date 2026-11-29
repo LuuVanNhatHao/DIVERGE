@@ -37,7 +37,7 @@ class ReliabilityConfigTests(unittest.TestCase):
             self.assertEqual(original['geometry']['qp_step_size'],.012)
 
     def test_reliability_ranges_and_boolean_switches_are_strict(self):
-        params=read_config('config/mirage_news.yaml')['geometry']
+        params=read_config('config/archive/mirage_news_alignment.yaml')['geometry']
         for key,value in [('enabled',1),('asymmetric_trust_regions','yes'),('lambda_min',0.),
                           ('rho_min',-.1),('rho_max',.01),('omega_min',1.1),
                           ('temperature_text',0.),('eps',float('nan')),('eps',1.),('proximal_alpha',-.1)]:
@@ -47,7 +47,7 @@ class ReliabilityConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate_geometry_settings(invalid)
 
     def test_revised_strong_convexity_and_safe_step_policy_are_required(self):
-        params=read_config('config/mirage_news.yaml')['geometry']
+        params=read_config('config/archive/mirage_news_alignment.yaml')['geometry']
         for key,value in [('proximal_strength',0.),('qp_step_policy','fixed'),
                           ('drift_budget_fraction',.5),('preservation_mode','unknown'),
                           ('relation_mode','classifier'),('gate_output_init_std',-.1)]:
@@ -58,13 +58,13 @@ class ReliabilityConfigTests(unittest.TestCase):
         validate_geometry_settings(legacy)
 
     def test_adaptive_settings_require_explicit_positive_limits(self):
-        params=read_config('config/mirage_news.yaml')['geometry']
+        params=read_config('config/archive/mirage_news_alignment.yaml')['geometry']
         for key,value in [('enabled',1),('max_steps',0),('max_steps',True),('tolerance',0.),('tolerance',float('inf'))]:
             invalid=copy.deepcopy(params);invalid['adaptive_inference'][key]=value
             with self.subTest(key=key),self.assertRaises(ValueError):validate_geometry_settings(invalid)
 
     def test_auxiliary_schema_rejects_missing_branches_and_invalid_coefficients(self):
-        cfg=read_config('config/mirage_news.yaml')
+        cfg=read_config('config/archive/mirage_news_alignment.yaml')
         for settings in ({'eta_base':-.1,'eta_modality':0.},{'eta_base':0.,'eta_modality':True},
                          {'eta_base':0.,'eta_modality':float('nan')},{'eta_base':.1}):
             invalid=copy.deepcopy(cfg);invalid['training']['auxiliary_losses']=settings
@@ -75,12 +75,12 @@ class ReliabilityConfigTests(unittest.TestCase):
             with self.subTest(mode=mode),self.assertRaises(ValueError):validate_training_settings(invalid)
 
     def test_nested_scientific_controls_are_sealed_without_permitting_training_budget_changes(self):
-        cfg=read_config('config/mirage_news.yaml')
+        cfg=read_config('config/archive/mirage_news_alignment.yaml')
         definitions={'full':{},'control':{'geometry.reliability.asymmetric_trust_regions':False,
             'training.auxiliary_losses.eta_base':.1}}
         with tempfile.TemporaryDirectory(prefix='.reliability-plan-',dir=ROOT/'outputs') as temporary:
             destination=Path(temporary)/'suite'
-            create_plan('config/mirage_news.yaml',destination,preset='custom',seeds=[42],custom_variants=definitions)
+            create_plan('config/archive/mirage_news_alignment.yaml',destination,preset='custom',seeds=[42],custom_variants=definitions)
             _,plan=load_plan(destination)
             control=read_config(str(destination/plan['runs'][1]['config']))
             self.assertFalse(control['geometry']['reliability']['asymmetric_trust_regions'])

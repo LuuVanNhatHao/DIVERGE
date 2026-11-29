@@ -19,7 +19,7 @@ from bmrga.experiments.suite import stamp_scientific_run
 
 class ScientificOrchestrationTests(unittest.TestCase):
     def setUp(self):
-        self.cfg=yaml.safe_load((ROOT/'config/mirage_news.yaml').read_text(encoding='utf8'))
+        self.cfg=yaml.safe_load((ROOT/'config/archive/mirage_news_alignment.yaml').read_text(encoding='utf8'))
         self.settings=self.cfg['experiments']['scientific']
         self.variants=self.cfg['experiments']['variants']
         self.capacity={'matched_hidden_dim':160,'target_head_parameters':82378}

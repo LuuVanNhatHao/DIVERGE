@@ -1,5 +1,15 @@
 # Scientific experiment framework
 
+## Current formulation and evidence boundary (2026-11-28)
+
+The active design is CAR/JDE-guided discriminative geometry, not affine anchor
+alignment. Its CE surrogate is strongly convex but not a QP. Five-seed primary
+comparisons include JDE-only; oracle labels are validation diagnostics only.
+The shared infrastructure and scientific provenance are retained, with separate
+output identity for the new objective. See
+[DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md) and the active section
+of [CORE_SPEC.md](CORE_SPEC.md). The alignment-family catalogs below are archived.
+
 Task 3 connects the canonical `statistics` family to the normalized
 `bmrga.reporting` backend. It produces `outputs/paper_tables/Table_01.csv` through
 `Table_S4.csv`, Word/LaTeX tables, consistency checks and provenance. The standalone

@@ -36,7 +36,7 @@ class EvaluationOnlyRecoveryTests(unittest.TestCase):
         self.addCleanup(recovery._VALIDATED_TERMINALS.clear)
 
     def config(self):
-        cfg = read_config('config/mirage_news.yaml')
+        cfg = read_config('config/archive/mirage_news_alignment.yaml')
         cfg['project'].update(output_dir=str(self.root/'runs'), run_name='text_only__seed_42')
         cfg['project']['scientific_framework']=True
         cfg['data'].update(storage_root=str(self.root/'data'), root=str(self.root/'data'/'mirage_news'),

@@ -127,3 +127,47 @@ def solve_reference(problem, proximal_strength, options):
             'constraint_violation': violation, 'elapsed_seconds': time.perf_counter()-started,
             'message': message})
     return {'weights': np.stack(weights), 'records': records}
+def solve_discriminative_reference(problem, proximal_strength, rank, *, max_iterations, tolerance):
+    """Independent FP64 NumPy/SciPy box-convex reference (CE is not a QP).
+
+    L-BFGS-B termination is recorded, never presented as an exact certificate.
+    Coefficients and evidence are frozen to the supplied sample problem.
+    """
+    import numpy as np
+    import torch
+    from scipy.optimize import minimize
+    from scipy.special import logsumexp, softmax
+    values={key:value.detach().double().cpu().numpy() if isinstance(value,torch.Tensor) else value
+            for key,value in problem.items()}
+    weights,records=[],[]
+    for index,base in enumerate(values['base']):
+        j,target,baseline=(values[key][index] for key in ('jacobian','target','baseline'))
+        g,h,penalty=(values[key][index] for key in ('constraints','rhs','penalty'))
+        lower,upper=values['lower'][index],values['upper'][index]
+        def objective(w):
+            delta=w-base
+            if values['independent']:
+                scores=np.stack((baseline+j[:,:rank]@delta[:rank],baseline+j[:,rank:]@delta[rank:]))
+                residual=softmax(scores,axis=-1)*target.sum()-target
+                ce=-(target*(scores-logsumexp(scores,axis=-1,keepdims=True))).sum()
+                gradient=np.concatenate((j[:,:rank].T@residual[0],j[:,rank:].T@residual[1]))
+            else:
+                scores=baseline+j@delta
+                ce=-(target*(scores-logsumexp(scores))).sum()
+                gradient=j.T@(softmax(scores)*target.sum()-target)
+            violation=np.maximum(h-g@w,0.)
+            power=values['preservation_power']
+            value=ce+.5*proximal_strength*(delta@delta)+.5*(penalty*violation**power).sum()
+            return value,gradient+proximal_strength*delta-g.T@((power/2)*penalty*violation**(power-1))
+        result=minimize(objective,base.copy(),method='L-BFGS-B',jac=True,bounds=list(zip(lower,upper)),
+                        options={'maxiter':max_iterations,'gtol':tolerance,'ftol':tolerance*np.finfo(float).eps})
+        value,gradient=objective(result.x)
+        residual=np.linalg.norm(result.x-np.clip(result.x-gradient,lower,upper))
+        if not np.isfinite(result.x).all() or not np.isfinite(value):
+            raise FloatingPointError('Independent CE reference produced nonfinite output')
+        weights.append(result.x)
+        records.append({'objective':float(value),'projected_residual':float(residual),
+                        'residual_definition':'l2_norm(w-clip(w-gradient,lower,upper))',
+                        'converged':bool(residual<=tolerance),'optimizer_success':bool(result.success),
+                        'iterations':int(result.nit),'termination':str(result.message)})
+    return torch.as_tensor(np.stack(weights),device=problem['base'].device,dtype=problem['base'].dtype),records

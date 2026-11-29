@@ -28,7 +28,7 @@ class FinalAuditTests(unittest.TestCase):
         self.temporary=tempfile.TemporaryDirectory(prefix='.final-audit-',dir=ROOT)
         self.addCleanup(self.temporary.cleanup)
         self.root=Path(self.temporary.name)
-        self.cfg=read_config('config/mirage_news.yaml')
+        self.cfg=read_config('config/archive/mirage_news_alignment.yaml')
 
     def test_config_rejects_log_artifact_collisions_before_entrypoints(self):
         filename=self.root/'config.yaml'
@@ -95,7 +95,7 @@ class FinalAuditTests(unittest.TestCase):
         # argparse subcommands and are exercised in their own focused suites.
         for name in ('run.py','train.py','evaluate.py','prepare_data.py','check_env.py'):
             filename=ROOT/'scripts'/name
-            for arguments in ([],['config/mirage_news.yaml','extra.yaml']):
+            for arguments in ([],['config/archive/mirage_news_alignment.yaml','extra.yaml']):
                 with self.subTest(script=filename.name,args=arguments), \
                      patch.object(sys,'argv',[str(filename),*arguments]), \
                      contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):

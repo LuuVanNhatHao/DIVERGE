@@ -111,9 +111,9 @@ class InterventionProtocolTests(unittest.TestCase):
         # No suite is executed: only the public argument routing is inspected.
         for script,family in (('evaluate_interventions.py','interventions'),('evaluate_solver.py','solver')):
             with patch('bmrga.experiments.benchmark.run_research_family',create=True) as execute,\
-                 patch.object(sys,'argv',[script,'config/mirage_news.yaml']):
+                 patch.object(sys,'argv',[script,'config/archive/mirage_news_alignment.yaml']):
                 runpy.run_path(str(ROOT/'scripts'/script),run_name='__main__')
-                execute.assert_called_once_with('config/mirage_news.yaml',family)
+                execute.assert_called_once_with('config/archive/mirage_news_alignment.yaml',family)
             with patch.object(sys,'argv',[script]),self.assertRaises(SystemExit):
                 runpy.run_path(str(ROOT/'scripts'/script),run_name='__main__')
 

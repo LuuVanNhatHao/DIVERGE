@@ -103,7 +103,7 @@ class PipelineIntegrationTests(unittest.TestCase):
         logger.setLevel(self.log_level)
 
     def fixture(self):
-        cfg=read_config(str(ROOT/'config'/'mirage_news.yaml'))
+        cfg=read_config(str(ROOT/'config'/'archive'/'mirage_news_alignment.yaml'))
         cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         cfg['project'].update(output_dir=str(self.root/'outputs'),run_name='connected-one-epoch',
                               seed=421,deterministic=True,data_lock_file=str(self.root/'all_splits_lock.yaml'))

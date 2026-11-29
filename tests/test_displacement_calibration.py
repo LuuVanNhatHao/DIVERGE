@@ -78,7 +78,7 @@ class DisplacementCalibrationTests(unittest.TestCase):
             'training':{'non_blocking_transfer':False,'validation_predictions_file':'validation_predictions.csv',
                 'displacement_matching':{'enabled':True,'reference_run':str(self.reference),'settings':matching}},
             'evaluation':{'hash_chunk_bytes':1024},'logging':{'tqdm':False,'tqdm_mininterval':0.}}
-        declared=yaml.safe_load((ROOT/'config'/'mirage_news.yaml').read_text(encoding='utf8'))
+        declared=yaml.safe_load((ROOT/'config'/'archive'/'mirage_news_alignment.yaml').read_text(encoding='utf8'))
         for section in ('project','model','training'):
             self.cfg[section]={**declared[section],**self.cfg[section]}
         self.model=TinyModel();self.write_reference()

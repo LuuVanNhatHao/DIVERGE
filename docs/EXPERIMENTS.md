@@ -1,5 +1,15 @@
 # Reproducible experiment execution
 
+## Current execution (2026-11-28)
+
+Canonical configs use the discriminative roadmap, shipped at `phase: oracle`.
+The same one-YAML `scripts/run.py` entrypoint performs validation-gated staged
+training, 28 registered comparisons, evaluation and retirement. Set the phase
+in YAML to continue or summarize. No test outcome changes the schedule. The
+manual component namespace and generated exact run configs remain separate.
+See [DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md). The catalogs and
+continuation policies below describe archived alignment experiments.
+
 The two canonical dataset YAMLs use the same implementation. Run commands from
 this repository's root in the existing Vast Python/CUDA container. No additional
 VM or virtual environment is created, no installer runs during training, and raw

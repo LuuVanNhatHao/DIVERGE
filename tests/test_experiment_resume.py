@@ -31,7 +31,7 @@ class ExperimentResumeTests(unittest.TestCase):
         self.assertTrue(torch.equal(before,torch.get_rng_state()))
 
     def test_frozen_backbone_empty_encoder_group_keeps_head_schedule_on_resume(self):
-        cfg=read_config('config/mirage_news.yaml');cfg['training'].update(use_fused_adamw=False,warmup_ratio=0.)
+        cfg=read_config('config/archive/mirage_news_alignment.yaml');cfg['training'].update(use_fused_adamw=False,warmup_ratio=0.)
         def model():
             value=nn.Module();value.encoders=nn.Module()
             value.encoders.text=nn.Linear(2,2);value.encoders.text.requires_grad_(False)

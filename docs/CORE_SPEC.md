@@ -1,8 +1,79 @@
-# BMRGA mathematical mechanism and Task 3 verification
+# BMRGA mathematical mechanisms and verification
 
-## Current mechanism and numerical contract
+## Active canonical formulation: discriminative utility, 2026-11-28
 
-The current full model remains **bidirectional margin-regularized geometry
+Canonical YAMLs select `geometry.objective: discriminative_utility`; the alignment
+derivation retained below is **historical**. The supervised stages and controls
+are specified in [DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md).
+
+Normalized prototypes/basis columns retain
+`M(w)=(d/r) Uhat diag(w) Uhat.T+epsilon I`, positive definite for epsilon>0 and
+nonnegative w. Distances are `D_ck=Q_ck w+b_ck`. Exact class logits remain
+`ell_c=tau logsumexp_k(-D_ck/tau)`. At positive base `w0=softplus(raw)+offset`,
+the analytic Jacobian is `J[c,j]=-sum_k softmax_k(-D_ck(w0)/tau)*Q[ck,j]`.
+
+```text
+ltilde = ell_t(wt0)+ell_v(wv0)+Jt*(wt-wt0)+Jv*(wv-wv0)
+h = relu(a-Gw)
+E(w) = -q.T log_softmax(ltilde) + lambda/2 ||w-w0||^2
+       + 1/2 sum_i gamma_i h_i^s
+gamma_i = beta * CAR_probability * label_free_stable_margin_selector
+max(0,w0-rho) <= w <= w0+rho
+```
+
+q, CAR, J, bases and inequalities are fixed **with respect to inner w**, while
+outer differentiation through their construction respects the training stage.
+No labels enter ordinary problem construction/inference. Trust radius/proximal
+strength do not shrink with entropy or CAR. The proposal describes V as
+squared-hinge entries before taking its squared norm: default
+`discriminative.preservation_power: 4` implements that literal convention,
+`V_i=h_i^2`. Setting 2 explicitly selects ordinary squared hinge, `V_i=h_i`.
+These penalties are not treated as interchangeable.
+
+Two inequalities per anchor bound `|Q_a(w-w0)|` by a fraction <0.5 of the base
+top-two class-logit margin. If all hold, softmin's infinity-norm Lipschitz property
+preserves that modality's base argmax. They are **soft penalties**; finite beta
+does not guarantee preservation. Only positivity/trust boxes are hard constraints.
+
+Gradient is `J.T(p*sum(q)-q)+lambda*(w-w0)-(s/2)*G.T(gamma*h^(s-1))` (sum(q)
+accounts exactly for finite-precision distributions). With lambda>0, the
+fixed-coefficient surrogate is strongly convex for s=2 or 4 and has a unique exact
+minimizer. Its CE Hessian cross block is `Jt.T(diag(p)-p p.T)Jv`; it is generally
+coupled. **The surrogate is not a QP.** An attached safe curvature bound is
+
+```text
+hmax_i = relu(a_i-sum_j min(G_ij*lower_j,G_ij*upper_j))
+L = lambda + 0.5*sum(q)*||[Jt,Jv]||_F^2
+    + sum_i gamma_i*s*(s-1)/2*hmax_i^(s-2)*||G_i||^2
+step = min(configured_max_step, safety/max(L,floor))
+w[k+1] = project_box(w[k]-step*grad E(w[k]))
+```
+
+For s=4 the box-dependent curvature term is essential; the quadratic bound would
+be wrong. Conservative bounds can slow finite PGD, particularly with enlarged
+trust boxes. Gradients pass through the bound and every unrolled step; hinge and
+projection active-set boundaries are nonsmooth. Final prediction uses **exact**
+`ell_t(wt*)+ell_v(wv*)`, not surrogate/JDE logits. Strong convexity guarantees
+neither lower exact classification loss nor higher accuracy.
+
+Binary CE coupling has rank at most one and can still resemble conditional score
+modulation. JDE-only, matched gating, independent directions and within-checkpoint
+decision utility are necessary scientific controls. The independent control sums
+two CEs with the opposite metric fixed at base. Numerical references use frozen
+FP32 coefficients optimized with independent FP64 NumPy/SciPy L-BFGS-B, recording
+termination and projected residual; they are not exact certificates. Oracle
+references are validation-only diagnostics, not deployable method results.
+
+Stationarity uses `||w-project_box(w-gradient)||_2`, independently of the small
+PGD step, and records precision stalls. This prevents an FP32 rounded-to-zero
+update from being mislabeled as convergence. Entropy reliability comparisons are
+clamped to [0,1] so rounding near uniformity cannot produce negative penalties.
+
+## Historical alignment formulation
+
+## Historical alignment mechanism and numerical contract
+
+The archived alignment model implements **bidirectional margin-regularized geometry
 adaptation through one coupled constrained optimization problem**. Encoders
 produce projected representations; a label-free conditional optimization changes
 the two modality metrics. Labels enter outer supervised training and retrospective
@@ -10,7 +81,7 @@ evaluation, not problem construction or inference adaptation. The learned
 relation has no direct relation-to-logit classification branch. This structure
 does not by itself establish mechanism identifiability or scientific superiority.
 
-This section describes the current implementation. The numerical records and
+This section describes the archived alignment implementation. The numerical records and
 scalar/mean-margin derivation retained below concern their original archived
 implementation. They are not newly measured results for the revised mechanism.
 See [RELIABILITY_GEOMETRY.md](RELIABILITY_GEOMETRY.md) for the redesign derivation,

@@ -27,7 +27,7 @@ class CapacityGradientTests(unittest.TestCase):
 
     def test_real_nearest_capacity_mlp_and_geometric_head_use_their_trainable_parameters(self):
         torch.manual_seed(421)
-        cfg=read_config('config/mirage_news.yaml')
+        cfg=read_config('config/archive/mirage_news_alignment.yaml')
         cfg['model'].update(embed_dim=16,metric_rank=8,subprototypes_per_class=2)
         matched=capacity_match(cfg);hidden=matched['matched_hidden_dim'];dim=16;classes=2
         metric=BMRGAGeometry(dim,classes,2,8,copy.deepcopy(cfg['geometry']))

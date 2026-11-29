@@ -9,7 +9,11 @@ from bmrga.engine.runner import train
 
 def main(config_path:str):
     """One YAML argument; all training behavior remains in the engine."""
-    return train(read_config(config_path))
+    cfg=read_config(config_path)
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        from bmrga.engine.curriculum import train_curriculum
+        return train_curriculum(cfg)
+    return train(cfg)
 
 
 if __name__=='__main__':

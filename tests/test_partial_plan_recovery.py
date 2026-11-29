@@ -21,30 +21,30 @@ class PartialPlanRecoveryTests(unittest.TestCase):
         self.arguments = {'preset': 'custom', 'seeds': [42], 'custom_variants': self.variants}
 
     def test_controller_completes_matching_partial_configs_and_is_idempotent(self):
-        plan = create_plan('config/mirage_news.yaml', self.root, **self.arguments)
+        plan = create_plan('config/archive/mirage_news_alignment.yaml', self.root, **self.arguments)
         existing = self.root/plan['runs'][0]['config']
         original = (existing.read_bytes(), existing.stat().st_mtime_ns)
         (self.root/'plan.json').unlink()
         (self.root/plan['runs'][1]['config']).unlink()
-        settings = {'action': 'configure', 'base_config': 'config/mirage_news.yaml',
+        settings = {'action': 'configure', 'base_config': 'config/archive/mirage_news_alignment.yaml',
             'suite_dir': str(self.root), 'preset': 'custom', 'seeds': [42],
             'single_seed': 42, 'multiseed_variants': list(self.variants),
             'cleanup_checkpoints': False, 'continue_on_error': False,
             'restart_incomplete_after_code_update': False, 'variants': self.variants}
-        configured = configure_experiments('config/mirage_news.yaml', settings_override=settings)
+        configured = configure_experiments('config/archive/mirage_news_alignment.yaml', settings_override=settings)
         self.assertEqual(len(configured['plan']['runs']), 2)
         self.assertEqual((existing.read_bytes(), existing.stat().st_mtime_ns), original)
         self.assertEqual(load_plan(self.root)[1], configured['plan'])
         saved = (self.root/'plan.json').read_bytes()
-        configure_experiments('config/mirage_news.yaml', settings_override=settings)
+        configure_experiments('config/archive/mirage_news_alignment.yaml', settings_override=settings)
         self.assertEqual((self.root/'plan.json').read_bytes(), saved)
         self.assertFalse((self.root/'runs').exists())
 
     def test_empty_recovery_and_refusal_preserve_existing_artifacts(self):
         self.root.mkdir()
-        create_plan('config/mirage_news.yaml', self.root, recover_incomplete=True, **self.arguments)
+        create_plan('config/archive/mirage_news_alignment.yaml', self.root, recover_incomplete=True, **self.arguments)
         with self.assertRaises(FileExistsError):
-            create_plan('config/mirage_news.yaml', self.root, **self.arguments)
+            create_plan('config/archive/mirage_news_alignment.yaml', self.root, **self.arguments)
         (self.root/'plan.json').unlink()
         generated = self.root/'configs'/'full__seed_42.yaml'
         original = generated.read_bytes()
@@ -65,7 +65,7 @@ class PartialPlanRecoveryTests(unittest.TestCase):
                 before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
                 lock_bytes = artifact.read_bytes() if case == 'lock' else None
                 with self.assertRaises(FileExistsError):
-                    create_plan('config/mirage_news.yaml', self.root, recover_incomplete=True, **self.arguments)
+                    create_plan('config/archive/mirage_news_alignment.yaml', self.root, recover_incomplete=True, **self.arguments)
                 self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
                 self.assertFalse((self.root/'plan.json').exists())
                 if case == 'changed_config': generated.write_bytes(original)
@@ -78,7 +78,7 @@ class PartialPlanRecoveryTests(unittest.TestCase):
         invalid = {'full': {}, 'invalid_attention': {'model.fusion_mode': 'cross_attention',
                                                    'model.cross_attention_heads': 3}}
         with self.assertRaisesRegex(ValueError, 'divisible'):
-            create_plan('config/mirage_news.yaml', self.root, preset='custom',
+            create_plan('config/archive/mirage_news_alignment.yaml', self.root, preset='custom',
                         seeds=[42], custom_variants=invalid)
         self.assertFalse(self.root.exists())
         self.assertFalse((self.root.parent/f'.{self.root.name}.plan.lock').exists())

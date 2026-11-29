@@ -56,7 +56,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         return cfg,path
 
     def test_benchmarks_share_one_protocol_and_exact_seed_allocation(self):
-        left=read_config('config/mirage_news.yaml');right=read_config('config/mm_health.yaml')
+        left=read_config('config/archive/mirage_news_alignment.yaml');right=read_config('config/archive/mm_health_alignment.yaml')
         self.assertEqual(set(left['experiments']),set(right['experiments']))
         self.assertEqual(left['experiments']['variants'],right['experiments']['variants'])
         for cfg in (left,right):
@@ -127,7 +127,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         runs=self.root/'runs';summary=[]
         for variant in ('full','static'):
             for seed in (7,13):
-                cfg=read_config('config/mirage_news.yaml')
+                cfg=read_config('config/archive/mirage_news_alignment.yaml')
                 cfg['project'].update(output_dir=str(runs),run_name=f'{variant}__seed_{seed}',seed=seed)
                 cfg['model']['geometry_mode']='static' if variant=='static' else 'bmrga'
                 run=complete_fixture(cfg)

@@ -29,7 +29,7 @@ class WorkflowTests(unittest.TestCase):
         self.temporary=tempfile.TemporaryDirectory(prefix='.workflow-audit-',dir=ROOT/'data'/'mirage_news')
         self.addCleanup(self.temporary.cleanup)
         self.root=Path(self.temporary.name)
-        self.cfg=read_config('config/mirage_news.yaml')
+        self.cfg=read_config('config/archive/mirage_news_alignment.yaml')
         self.cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         self.cfg['project'].update(output_dir=str(self.root/'outputs'),run_name='orchestration')
         self.cfg['data'].update(storage_root='data',root=str(self.root),raw_dir=str(self.root/'raw'),

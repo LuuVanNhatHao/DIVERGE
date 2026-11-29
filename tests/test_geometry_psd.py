@@ -12,7 +12,7 @@ from bmrga.utils.config import read_config
 
 class GeometryPSDEdgeTests(unittest.TestCase):
     def test_collinear_basis_and_zero_metric_mass_keep_epsilon_positive(self):
-        params=copy.deepcopy(read_config('config/mirage_news.yaml')['geometry'])
+        params=copy.deepcopy(read_config('config/archive/mirage_news_alignment.yaml')['geometry'])
         head=BMRGAGeometry(16,2,2,8,params)
         basis=torch.ones(16,8,dtype=torch.float64)
         basis=F.normalize(basis,dim=0)

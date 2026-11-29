@@ -37,7 +37,7 @@ class ResearchIntegrationTests(unittest.TestCase):
         cfg['experiments'].pop('retention',None)
         for field in ('history_file','validation_predictions_file'):cfg['training'].pop(field,None)
         cfg['geometry']['adaptive_inference'].update(enabled=True,max_steps=2)
-        research=yaml.safe_load((ROOT/'config/mirage_news.yaml').read_text(encoding='utf8'))['experiments']['research']
+        research=yaml.safe_load((ROOT/'config/archive/mirage_news_alignment.yaml').read_text(encoding='utf8'))['experiments']['research']
         research['solver']['steps']=[0,1,2]
         research['solver']['profile'].update(batch_size=2,warmup_batches=0,measured_batches=1)
         research['solver']['reference']['options']['max_iterations']=100

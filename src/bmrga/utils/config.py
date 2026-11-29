@@ -19,9 +19,10 @@ OFFICIAL_SPLITS = {
     'snli_ve': ['train', 'validation', 'test'],
 }
 
-GEOMETRY_MODES = ('bmrga', 'static', 'no_joint', 'text_to_vision',
+ALIGNMENT_GEOMETRY_MODES = ('bmrga', 'static', 'no_joint', 'text_to_vision',
                   'image_to_text', 'no_preservation', 'no_relation',
                   'independent', 'conditional_gating','reliability_one_way')
+GEOMETRY_MODES = ALIGNMENT_GEOMETRY_MODES + ('jde_only','no_car','displacement_matched_gating')
 
 FUSION_MODES = ('bmrga', 'text_only', 'image_only', 'concat_mlp',
                 'late_fusion', 'cross_attention')
@@ -71,6 +72,10 @@ def reliability_settings(params: dict) -> dict:
 def validate_geometry_settings(params: dict) -> None:
     """Preserve convexity, feasible boxes and a finite, explicit solver policy."""
     if not isinstance(params,dict):raise ValueError('geometry must be a mapping')
+    if 'objective' in params:
+        from .discriminative_config import validate_discriminative_geometry
+        validate_discriminative_geometry(params)
+        return
     required={'qp_steps','qp_step_policy','qp_step_size','qp_step_safety','qp_lipschitz_floor',
         'qp_stationarity_tolerance','prototype_softmin_temperature','metric_epsilon','prototype_init_std',
         'proximal_strength','preservation_strength','margin_tolerance','margin_stability_threshold',
@@ -189,6 +194,12 @@ def validate_model_settings(model:dict,*,geometry=None,project=None)->None:
             raise ValueError('Fine-tuned/alternative encoder regimes require both encoders trainable')
     if geometry is not None:
         validate_geometry_settings(geometry)
+        if geometry.get('objective')=='discriminative_utility':
+            from .discriminative_config import MODES
+            if model['geometry_mode'] not in MODES or model.get('fusion_mode','bmrga')!='bmrga':
+                raise ValueError('Discriminative utility requires a registered discriminative geometry mode')
+        elif model['geometry_mode'] in ('jde_only','no_car','displacement_matched_gating'):
+            raise ValueError('This geometry mode requires objective: discriminative_utility')
         if geometry.get('calibrate_displacement',False) and (model.get('fusion_mode','bmrga')!='bmrga' or model['geometry_mode']!='conditional_gating'):
             raise ValueError('Displacement calibration requires the conditional_gating geometric head')
 
@@ -225,6 +236,9 @@ def validate_training_settings(cfg: dict) -> None:
     entrypoints before model construction or result files can be changed.
     """
     training = cfg['training']
+    if cfg['geometry'].get('objective')=='discriminative_utility':
+        from .discriminative_config import validate_curriculum
+        validate_curriculum(cfg)
     auxiliary=training.get('auxiliary_losses',{'eta_base':0.,'eta_modality':0.})
     if (not isinstance(auxiliary,dict) or set(auxiliary)!={'eta_base','eta_modality'} or
             any(type(value) not in (int,float) or not math.isfinite(value) or value<0 for value in auxiliary.values())):
@@ -698,6 +712,10 @@ def validate_experiment_settings(cfg:dict)->None:
     if not isinstance(experiments,dict):raise ValueError('experiments must be a mapping')
     enabled=experiments.get('enabled',False)
     if type(enabled) is not bool:raise ValueError('experiments.enabled must be boolean')
+    if 'roadmap' in experiments:
+        from .discriminative_config import validate_roadmap
+        validate_roadmap(cfg)
+        return
     if not enabled or 'scientific' not in experiments:return
     if type(experiments.get('cleanup_checkpoints')) is not bool:
         raise ValueError('experiments.cleanup_checkpoints must be boolean')
