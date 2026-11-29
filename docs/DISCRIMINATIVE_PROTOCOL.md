@@ -75,8 +75,9 @@ Named 0.5 controls are diagnostic and never select a test operating point.
 
 ## Gated execution
 
-Run `python scripts/run.py config/<dataset>.yaml`. The shipped phase is **oracle**.
-Change only `experiments.roadmap.phase` in YAML to continue with the same command:
+Run `python scripts/run.py config/<dataset>.yaml`. The shipped phase is **all**:
+completed stages/diagnostics are reused and subsequent phases continue automatically
+when validation gates pass. The phase may also select an intentional endpoint:
 
 1. `oracle`: train base and diagnose oracle evidence/reliability, enlarged trust
    boxes and threshold controls on validation only.
@@ -101,7 +102,8 @@ Failures can reflect regularization, linearization or convergence, not capacity.
 The full plan has **28 final runs**, not 41/125: Full, static, independent, gating
 and mandatory JDE-only each use `[7,13,42,44,46]`; no-CAR, no-preservation and
 displacement-matched gating use seed 42. Pilot base/evidence stages are reused
-by seed-42 Full. Default `oracle` does not launch this comparison plan. A0 is an
+by seed-42 Full. Phase `all` reaches this plan after validation gates; explicitly
+selecting `oracle` ends after that diagnostic. A0 is an
 attributed historical reference, not relabeled/retrained alignment results.
 Scientific settings/source are immutable within a namespace. Phase, rendering,
 historical-reference location and retention may change without altering training.

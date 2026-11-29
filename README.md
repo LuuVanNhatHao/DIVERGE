@@ -58,14 +58,15 @@ in `data_unzip.py`; it does not run implicitly during training.
 
 ## Phases and training count
 
-The shipped `experiments.roadmap.phase` is **oracle**. It trains the base stage
-(up to 4 epochs, patience 3), then performs validation-only capacity diagnostics.
-It does **not** immediately launch a multi-seed experiment sweep.
+The shipped `experiments.roadmap.phase` is **all**. The same command reuses
+completed Base/oracle work, then continues through evidence/reliability, frozen
+utility, joint training and the registered comparisons as validation gates pass.
+Fresh runs begin with base learning and oracle diagnosis automatically.
 
-Edit that field to `reliability`, `utility`, `comparison`, or `all`, then repeat
-exactly the same `scripts/run.py` command. Each later phase requires the preceding
-validation gates to pass. STOP writes its measured reason and launches no later
-training. Tests never control progression, tuning or seed selection.
+A failed validation gate writes STOP and its measured reason. Tests never control
+progression, tuning or seed selection. For an intentional diagnostic endpoint,
+set `phase` to `oracle`, `reliability` or `utility`. Switching only the phase
+preserves the registered scientific protocol, checkpoints and completed analyses.
 
 A complete comparison plan has **28 final runs**: Full, static, independent,
 conditional gating and mandatory JDE-only each use seeds `[7,13,42,44,46]`;

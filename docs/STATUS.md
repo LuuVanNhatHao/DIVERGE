@@ -1,5 +1,28 @@
 # Implementation status and scientific honesty
 
+## Automatic gated continuation default - 2026-11-29
+
+Both canonical YAMLs now use `experiments.roadmap.phase: all`. One command reuses
+completed Base/oracle work and proceeds through CAR/JDE, frozen utility, joint
+training and the selected comparison plan while validation gates pass. A failed
+gate still stops execution with its measured reason. Retention policy, seeds,
+epoch budgets, thresholds and official data settings are unchanged.
+
+This update changes only YAML/documentation. Executable files and requirements
+remain byte-identical to release `914f0fd`, preserving its source hash and allowing
+existing stage receipts/checkpoints/oracle captures to be reused. Phase is already
+excluded from immutable protocol registration and removed from effective training
+configuration. No training, data preparation or pretrained download is needed to
+verify this change. The preceding oracle-only default was an intentional diagnostic
+endpoint; it is retained as an explicit optional phase.
+
+Verified for both datasets: only the phase value differs, normalized registration
+is identical, and actual base/evidence/joint configuration digests and resume
+checks match the preceding release. Executable SHA256 remains
+`06bbfe85d4a614146a61eacbe7635ff829a9a958b80436e5705687c19c3d9a40`.
+No training, model loading or dataset processing was executed; temporary
+configuration directories were removed.
+
 ## Discriminative utility integration ? 2026-11-28
 
 Engineering integration is implemented and verified on bounded CPU examples.
@@ -30,7 +53,7 @@ records. See [DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md).
   No smoke-test file, production dummy encoder or version-suffixed implementation
   was added. Current checks ran inline and left no temporary code/data/output.
 
-The default phase is oracle. Only after validation gates does the 28-run plan
+The current default phase is all. Only after validation gates does the 28-run plan
 execute: Full/static/independent/gating/JDE-only each have five seeds;
 no-CAR/no-preservation/displacement-matched gating have one. Budgets are at most
 4 base + 2 evidence + 6 joint epochs, patience 3 per stage. CAR adds calibration
@@ -135,8 +158,8 @@ python scripts/prepare_data.py config/mirage_news.yaml
 python scripts/run.py config/mirage_news.yaml
 ```
 
-Edit `experiments.roadmap.phase` to advance oracle -> reliability -> utility ->
-comparison after measured validation gates. Substitute `config/mm_health.yaml`
+The default `phase: all` advances oracle -> reliability -> utility -> comparison
+after measured validation gates. Substitute `config/mm_health.yaml`
 for the secondary benchmark. Evaluation, selected thresholds, post-checkpoint
 analyses and retirement are integrated. To export existing results without
 training, set phase summarize or run:

@@ -1,4 +1,4 @@
-# Discriminative utility-driven BMRGA; default phase is validation-only oracle diagnosis.
+# Discriminative utility-driven BMRGA; default all continues through validation gates.
 # Change experiments.roadmap.phase to continue; qp_* keys name the approximate CE solver.
 project:
   name: BMRGA-Net
@@ -275,7 +275,7 @@ workflow:
 experiments:
   enabled: true
   roadmap:
-    phase: oracle
+    phase: all
     output_dir: outputs/experiments/mm_health/discriminative
     seeds:
     - 7

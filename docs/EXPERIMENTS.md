@@ -2,10 +2,10 @@
 
 ## Current execution (2026-11-28)
 
-Canonical configs use the discriminative roadmap, shipped at `phase: oracle`.
+Canonical configs use the discriminative roadmap, shipped at `phase: all`.
 The same one-YAML `scripts/run.py` entrypoint performs validation-gated staged
-training, 28 registered comparisons, evaluation and retirement. Set the phase
-in YAML to continue or summarize. No test outcome changes the schedule. The
+training, 28 registered comparisons, evaluation and retirement. Stages continue automatically as validation gates pass; select an explicit
+endpoint or summarize in YAML when needed. No test outcome changes the schedule. The
 manual component namespace and generated exact run configs remain separate.
 See [DISCRIMINATIVE_PROTOCOL.md](DISCRIMINATIVE_PROTOCOL.md). The catalogs and
 continuation policies below describe archived alignment experiments.
