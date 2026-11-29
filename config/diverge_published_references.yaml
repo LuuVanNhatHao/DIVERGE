@@ -1,0 +1,566 @@
+status: primary_source_values_verified_with_protocol_discrepancies; official-protocol
+  reproductions pending
+references:
+- id: mirage_1
+  benchmark: mirage_news
+  method: HAMMER ZS [1]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2024.findings-emnlp.959.pdf
+  metrics:
+    accuracy_mean_pct: 48.6
+    positive_f1_mean_pct: 25.5
+  comparability: official_protocol_reference
+  reason: Original reported OOD average retained; no Macro-F1 or seed SD reconstructed
+  title: 'MiRAGeNews: Multimodal Realistic AI-Generated News Detection'
+  authors:
+  - Runsheng Huang
+  - Liam Dugan
+  - Yue Yang
+  - Chris Callison-Burch
+  year: 2024
+  source_locator: Table 1, PDF page 8 / printed p16443, OOD-AVG; use Image+Text rows
+    for GPT/Gemini/HAMMER
+  protocol: Official four-OOD-split mean, reported precision; original threshold/fitting
+    protocol and seed uncertainty differ from local controlled runs
+  regime: ZS
+  metric_definition: Binary fake-positive F1, not Macro-F1; verified against author
+    utils/metrics.py default sklearn f1_score
+  metric_code_url: https://github.com/nosna/miragenews/blob/main/utils/metrics.py
+  citation_number: 1
+- id: mirage_2
+  benchmark: mirage_news
+  method: HAMMER FT [1]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2024.findings-emnlp.959.pdf
+  metrics:
+    accuracy_mean_pct: 82.3
+    positive_f1_mean_pct: 79.7
+  comparability: official_protocol_reference
+  reason: Original reported OOD average retained; no Macro-F1 or seed SD reconstructed
+  title: 'MiRAGeNews: Multimodal Realistic AI-Generated News Detection'
+  authors:
+  - Runsheng Huang
+  - Liam Dugan
+  - Yue Yang
+  - Chris Callison-Burch
+  year: 2024
+  source_locator: Table 1, PDF page 8 / printed p16443, OOD-AVG; use Image+Text rows
+    for GPT/Gemini/HAMMER
+  protocol: Official four-OOD-split mean, reported precision; original threshold/fitting
+    protocol and seed uncertainty differ from local controlled runs
+  regime: FT
+  metric_definition: Binary fake-positive F1, not Macro-F1; verified against author
+    utils/metrics.py default sklearn f1_score
+  metric_code_url: https://github.com/nosna/miragenews/blob/main/utils/metrics.py
+  citation_number: 1
+- id: mirage_3
+  benchmark: mirage_news
+  method: GPT-4o [1]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2024.findings-emnlp.959.pdf
+  metrics:
+    accuracy_mean_pct: 79.1
+    positive_f1_mean_pct: 70.0
+  comparability: official_protocol_reference
+  reason: Original reported OOD average retained; no Macro-F1 or seed SD reconstructed
+  title: 'MiRAGeNews: Multimodal Realistic AI-Generated News Detection'
+  authors:
+  - Runsheng Huang
+  - Liam Dugan
+  - Yue Yang
+  - Chris Callison-Burch
+  year: 2024
+  source_locator: Table 1, PDF page 8 / printed p16443, OOD-AVG; use Image+Text rows
+    for GPT/Gemini/HAMMER
+  protocol: Official four-OOD-split mean, reported precision; original threshold/fitting
+    protocol and seed uncertainty differ from local controlled runs
+  regime: ZS
+  metric_definition: Binary fake-positive F1, not Macro-F1; verified against author
+    utils/metrics.py default sklearn f1_score
+  metric_code_url: https://github.com/nosna/miragenews/blob/main/utils/metrics.py
+  citation_number: 1
+- id: mirage_4
+  benchmark: mirage_news
+  method: Gemini 1.5 [1]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2024.findings-emnlp.959.pdf
+  metrics:
+    accuracy_mean_pct: 73.4
+    positive_f1_mean_pct: 67.7
+  comparability: official_protocol_reference
+  reason: Original reported OOD average retained; no Macro-F1 or seed SD reconstructed
+  title: 'MiRAGeNews: Multimodal Realistic AI-Generated News Detection'
+  authors:
+  - Runsheng Huang
+  - Liam Dugan
+  - Yue Yang
+  - Chris Callison-Burch
+  year: 2024
+  source_locator: Table 1, PDF page 8 / printed p16443, OOD-AVG; use Image+Text rows
+    for GPT/Gemini/HAMMER
+  protocol: Official four-OOD-split mean, reported precision; original threshold/fitting
+    protocol and seed uncertainty differ from local controlled runs
+  regime: ZS
+  metric_definition: Binary fake-positive F1, not Macro-F1; verified against author
+    utils/metrics.py default sklearn f1_score
+  metric_code_url: https://github.com/nosna/miragenews/blob/main/utils/metrics.py
+  citation_number: 1
+- id: mirage_5
+  benchmark: mirage_news
+  method: MiRAGe-T [1]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2024.findings-emnlp.959.pdf
+  metrics:
+    accuracy_mean_pct: 75.5
+    positive_f1_mean_pct: 79.0
+  comparability: official_protocol_reference
+  reason: Original reported OOD average retained; no Macro-F1 or seed SD reconstructed
+  title: 'MiRAGeNews: Multimodal Realistic AI-Generated News Detection'
+  authors:
+  - Runsheng Huang
+  - Liam Dugan
+  - Yue Yang
+  - Chris Callison-Burch
+  year: 2024
+  source_locator: Table 1, PDF page 8 / printed p16443, OOD-AVG; use Image+Text rows
+    for GPT/Gemini/HAMMER
+  protocol: Official four-OOD-split mean, reported precision; original threshold/fitting
+    protocol and seed uncertainty differ from local controlled runs
+  regime: FT
+  metric_definition: Binary fake-positive F1, not Macro-F1; verified against author
+    utils/metrics.py default sklearn f1_score
+  metric_code_url: https://github.com/nosna/miragenews/blob/main/utils/metrics.py
+  citation_number: 1
+- id: mirage_6
+  benchmark: mirage_news
+  method: MiRAGe-I [1]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2024.findings-emnlp.959.pdf
+  metrics:
+    accuracy_mean_pct: 77.1
+    positive_f1_mean_pct: 75.6
+  comparability: official_protocol_reference
+  reason: Original reported OOD average retained; no Macro-F1 or seed SD reconstructed
+  title: 'MiRAGeNews: Multimodal Realistic AI-Generated News Detection'
+  authors:
+  - Runsheng Huang
+  - Liam Dugan
+  - Yue Yang
+  - Chris Callison-Burch
+  year: 2024
+  source_locator: Table 1, PDF page 8 / printed p16443, OOD-AVG; use Image+Text rows
+    for GPT/Gemini/HAMMER
+  protocol: Official four-OOD-split mean, reported precision; original threshold/fitting
+    protocol and seed uncertainty differ from local controlled runs
+  regime: FT
+  metric_definition: Binary fake-positive F1, not Macro-F1; verified against author
+    utils/metrics.py default sklearn f1_score
+  metric_code_url: https://github.com/nosna/miragenews/blob/main/utils/metrics.py
+  citation_number: 1
+- id: mirage_7
+  benchmark: mirage_news
+  method: MiRAGe Full [1]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2024.findings-emnlp.959.pdf
+  metrics:
+    accuracy_mean_pct: 83.7
+    positive_f1_mean_pct: 84.8
+  comparability: official_protocol_reference
+  reason: Original reported OOD average retained; no Macro-F1 or seed SD reconstructed
+  title: 'MiRAGeNews: Multimodal Realistic AI-Generated News Detection'
+  authors:
+  - Runsheng Huang
+  - Liam Dugan
+  - Yue Yang
+  - Chris Callison-Burch
+  year: 2024
+  source_locator: Table 1, PDF page 8 / printed p16443, OOD-AVG; use Image+Text rows
+    for GPT/Gemini/HAMMER
+  protocol: Official four-OOD-split mean, reported precision; original threshold/fitting
+    protocol and seed uncertainty differ from local controlled runs
+  regime: FT
+  metric_definition: Binary fake-positive F1, not Macro-F1; verified against author
+    utils/metrics.py default sklearn f1_score
+  metric_code_url: https://github.com/nosna/miragenews/blob/main/utils/metrics.py
+  citation_number: 1
+- id: mirage_8
+  benchmark: mirage_news
+  method: C3N [2]
+  evidence_status: published_verified
+  url: https://arxiv.org/html/2603.25203v1
+  metrics:
+    accuracy_mean_pct: 70.4
+    reported_unspecified_f1_pct: 66.0
+  comparability: not_comparable
+  reason: Published accuracy is verified; generic coarse F1 is not assigned to class-F1
+    or Macro-F1; matched official-OOD reproduction pending
+  title: Probabilistic Concept Graph Reasoning for Multimodal Misinformation Detection
+  authors:
+  - Ruichao Yang
+  - Wei Gao
+  - Xiaobin Zhu
+  - Jing Ma
+  - Hongzhan Lin
+  - Ziyang Luo
+  - Bo-Wen Zhang
+  - Xu-Cheng Yin
+  year: 2026
+  source_locator: Table 1, MiRAGeNews columns; Appendix C
+  protocol: 70/20/10 repartition per Appendix C, not the official four-OOD-split estimand
+  measurement_origin: baseline reproduction reported in PCGR, not the original method
+    benchmark
+  citation_number: 2
+- id: mirage_9
+  benchmark: mirage_news
+  method: MGCA [2]
+  evidence_status: published_verified
+  url: https://arxiv.org/html/2603.25203v1
+  metrics:
+    accuracy_mean_pct: 72.3
+    reported_unspecified_f1_pct: 66.6
+  comparability: not_comparable
+  reason: Published accuracy is verified; generic coarse F1 is not assigned to class-F1
+    or Macro-F1; matched official-OOD reproduction pending
+  title: Probabilistic Concept Graph Reasoning for Multimodal Misinformation Detection
+  authors:
+  - Ruichao Yang
+  - Wei Gao
+  - Xiaobin Zhu
+  - Jing Ma
+  - Hongzhan Lin
+  - Ziyang Luo
+  - Bo-Wen Zhang
+  - Xu-Cheng Yin
+  year: 2026
+  source_locator: Table 1, MiRAGeNews columns; Appendix C
+  protocol: 70/20/10 repartition per Appendix C, not the official four-OOD-split estimand
+  measurement_origin: baseline reproduction reported in PCGR, not the original method
+    benchmark
+  citation_number: 2
+- id: mirage_10
+  benchmark: mirage_news
+  method: PCGR [2]
+  evidence_status: published_verified
+  url: https://arxiv.org/html/2603.25203v1
+  metrics:
+    accuracy_mean_pct: 80.2
+    reported_unspecified_f1_pct: 70.9
+  comparability: not_comparable
+  reason: Published accuracy is verified; generic coarse F1 is not assigned to class-F1
+    or Macro-F1; matched official-OOD reproduction pending
+  title: Probabilistic Concept Graph Reasoning for Multimodal Misinformation Detection
+  authors:
+  - Ruichao Yang
+  - Wei Gao
+  - Xiaobin Zhu
+  - Jing Ma
+  - Hongzhan Lin
+  - Ziyang Luo
+  - Bo-Wen Zhang
+  - Xu-Cheng Yin
+  year: 2026
+  source_locator: Table 1, MiRAGeNews columns; Appendix C
+  protocol: 70/20/10 repartition per Appendix C, not the official four-OOD-split estimand
+  measurement_origin: original method results
+  citation_number: 2
+- id: mirage_11
+  benchmark: mirage_news
+  method: ReVR [3]
+  evidence_status: published_verified
+  url: https://arxiv.org/html/2609.33195v1
+  metrics:
+    accuracy_mean_pct: 85.8
+    reported_unspecified_f1_pct: 85.2
+  comparability: not_comparable
+  reason: Published accuracy is verified; generic coarse F1 is not assigned to class-F1
+    or Macro-F1; matched official-OOD reproduction pending
+  title: 'ReVR: Dual-Path Concept Reasoning for Multimodal Fake News Detection'
+  authors:
+  - Zhikai Tan
+  - Yuzhou Yang
+  - Qichao Ying
+  - Pinjie Xu
+  - Sheng Li
+  - Zhenxing Qian
+  - Xinpeng Zhang
+  year: 2026
+  source_locator: Table 1, MiRAGeNews columns; section 3
+  protocol: Follows PCGR; official five-test/OOD-only membership unverified
+  measurement_origin: original method results
+  citation_number: 3
+- id: health_12
+  benchmark: mm_health
+  method: GPT-4o [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.9
+    published_unreliable_group_mf1: 37.1
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, ZS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: ZS
+  citation_number: 4
+- id: health_13
+  benchmark: mm_health
+  method: GPT-4o-mini [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.9
+    published_unreliable_group_mf1: 35.3
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, ZS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: ZS
+  citation_number: 4
+- id: health_14
+  benchmark: mm_health
+  method: Llama-3.2-Vision [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.9
+    published_unreliable_group_mf1: 31.2
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, ZS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: ZS
+  citation_number: 4
+- id: health_15
+  benchmark: mm_health
+  method: LLaVA [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 50.0
+    published_unreliable_group_mf1: 8.5
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, ZS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: ZS
+  discrepancy: Table 3 headers disagree between LLaVA-1.6 and LLaVA-1.5; section 4.2
+    describes 1.6. Exact implementation version remains unresolved.
+  citation_number: 4
+- id: health_16
+  benchmark: mm_health
+  method: Qwen2-VL [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.9
+    published_unreliable_group_mf1: 14.000000000000002
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, ZS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: ZS
+  citation_number: 4
+- id: health_17
+  benchmark: mm_health
+  method: MedGemma [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 52.7
+    published_unreliable_group_mf1: 30.4
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, ZS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: ZS
+  citation_number: 4
+- id: health_14_fs
+  benchmark: mm_health
+  method: Llama-3.2-Vision [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.9
+    published_unreliable_group_mf1: 37.3
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, FS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: FS (five-shot)
+  citation_number: 4
+- id: health_15_fs
+  benchmark: mm_health
+  method: LLaVA [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.5
+    published_unreliable_group_mf1: 35.099999999999994
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, FS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: FS (five-shot)
+  discrepancy: Table 3 headers disagree between LLaVA-1.6 and LLaVA-1.5; section 4.2
+    describes 1.6. Exact implementation version remains unresolved.
+  citation_number: 4
+- id: health_16_fs
+  benchmark: mm_health
+  method: Qwen2-VL [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.8
+    published_unreliable_group_mf1: 34.0
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, FS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: FS (five-shot)
+  citation_number: 4
+- id: health_17_fs
+  benchmark: mm_health
+  method: MedGemma [4]
+  evidence_status: published_verified
+  url: https://aclanthology.org/2025.findings-emnlp.1316.pdf
+  metrics:
+    published_reliable_group_mf1: 49.5
+    published_unreliable_group_mf1: 39.300000000000004
+  comparability: not_comparable
+  reason: Group-level Macro-F1, not binary class-specific F1; no pooled binary score
+    reconstructed
+  title: 'From Generation to Detection: A Multimodal Multi-Task Dataset for Benchmarking
+    Health Misinformation'
+  authors:
+  - Zhihao Zhang
+  - Yiran Zhang
+  - Xiyue Zhou
+  - Liting Huang
+  - Imran Razzak
+  - Preslav Nakov
+  - Usman Naseem
+  year: 2025
+  source_locator: Table 3, PDF page 7 / printed p24251, Text & Image / Human, FS
+  protocol: Task 1 prompting on published Human text/image subsets; not clean_exact_pairs_v1
+    supervised protocol
+  regime: FS (five-shot)
+  citation_number: 4
+citation_policy: Numeric citations identify the primary source of the reported number,
+  including later reproductions; complete metadata retained per reference.

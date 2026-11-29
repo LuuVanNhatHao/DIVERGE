@@ -1,3 +1,38 @@
+# DIVERGE estimator roles (2026-11-29)
+
+The new `config/diverge_*.yaml` files preserve both canonical dataset sections. Grouped official-train fit/CAR membership remains approximately 80/20 with actual counts in its lock. S4 explicitly subdivides only the held-out CAR role into group-disjoint probe-fit and probability-calibration cases; actual deployed CAR still uses the entire CAR role and is exported without post-hoc fitting. Scalar-confidence calibration and linear-probe calibration never fit official validation/test labels. T1 reports actual parent/child supports from manifests/receipts, and missing Health train/validation information remains pending. See `docs/DIVERGE_PROTOCOL.md` for the estimator-budget distinction.
+
+## Bounded inspection of the actual raw data, 2026-11-29
+
+Read-only inspection used `D:/task-November/data/Mirage-news` and
+`D:/task-November/data/MM-Health`, with four decoded records per split. The
+MiRAGeNews named Parquet footers contain 10,000 train, 2,500 validation and 500
+records in each of the five named tests. Actual fields are `image` (bytes/path
+struct), `text` (string) and `label` (int64). Generic `test-*.parquet` aliases
+and every prepared/smoke directory were excluded from this inspection.
+
+The Health JSON is 134,937,187 bytes. Bounded decoding inspected explicit
+`Med-MMHL -> train/val/test` article arrays, nested `text.original` and
+`image.original`, the configured first image and source-local article IDs.
+All 12 selected original image paths resolved exactly under the raw root and
+decoded successfully. The complete metadata and other source groups were not
+parsed. This confirms the sampled schema/pairing, not global clean counts.
+
+All first-four sampled raw labels happened to be 1 in both datasets. This
+sample therefore does not independently confirm both raw classes. Existing
+published semantic mappings remain the authority: MiRAGeNews real=0/fake=1;
+Health raw 1=reliable (canonical 0), raw 0=unreliable (canonical 1). Both-class
+loader/loss checks use explicitly synthetic fixtures. No actual pretrained
+tokenizer was loaded for this raw inspection. Global leakage, real prepared
+membership, role inventories and Health cleaning remain pending their actual
+preparation artifacts; a 40-image check cannot certify leakage absence.
+
+Hashes, paths, schemas, sampled identities and dimensions are recorded in
+`verification/diverge_real_schema_audit.json`. No source dataset was modified,
+no image/manifest was generated and no archive was extracted by this audit.
+
+The following sections preserve the predecessor specification and verified data history.
+
 # Dataset contract and Task 1 verification
 
 ## Calibration roles for discriminative BMRGA, 2026-11-25

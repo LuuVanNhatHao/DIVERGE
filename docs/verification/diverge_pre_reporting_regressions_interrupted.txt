@@ -1,0 +1,906 @@
+COMMAND: C:\Program Files\Python310\python.exe -X utf8 -B -m unittest discover -s tests -v
+ENV: offline; no installs; no downloads; source frozen
+test_conditional_gate_matches_active_parameter_budget (test_ablations.AblationTests) ... ok
+test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) ... ok
+test_independent_problem_has_no_optimization_cross_block (test_ablations.AblationTests) ... ok
+test_network_routes_yaml_mode_with_common_encoders_and_optimizer (test_ablations.AblationTests) ... ok
+test_no_joint_is_exactly_static_and_preservation_control_is_explicit (test_ablations.AblationTests) ... ok
+test_one_direction_freezes_opposite_geometry_and_responds_to_perturbation (test_ablations.AblationTests) ... ok
+test_all_twelve_tables_report_unexecuted_evidence_without_fabricated_scores (test_adaptation_metrics.AdaptationMetricTests) ... Ablations: all nine modes/C2-4 backward; one-way response; exact active gate parameter counts C2-4/r8,16
+Write scientific T1: partial_or_unexecuted; rows=1
+Write scientific T2: partial_or_unexecuted; rows=1
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=1
+Write scientific T5: partial_or_unexecuted; rows=1
+Write scientific T6: partial_or_unexecuted; rows=1
+Write scientific T7: partial_or_unexecuted; rows=1
+Write scientific T8: partial_or_unexecuted; rows=1
+Write scientific S1: partial_or_unexecuted; rows=1
+Write scientific S2: partial_or_unexecuted; rows=1
+Write scientific S3: partial_or_unexecuted; rows=1
+Write scientific S4: partial_or_unexecuted; rows=1
+ok
+test_four_boolean_cells_partition_support_and_accuracy_change (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_generator_metrics_are_equal_split_means_at_matched_seed (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_locked_threshold_transitions_are_not_argmax_flips (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_measured_table7_difference_is_relative_to_same_checkpoint_full (test_adaptation_metrics.AdaptationMetricTests) ... Write scientific T1: partial_or_unexecuted; rows=1
+Write scientific T2: complete; rows=5
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: complete; rows=5
+Write scientific T5: complete; rows=5
+Write scientific T6: complete; rows=5
+Write scientific T7: complete; rows=10
+Write scientific T8: complete; rows=1
+Write scientific S1: partial_or_unexecuted; rows=1
+Write scientific S2: partial_or_unexecuted; rows=1
+Write scientific S3: partial_or_unexecuted; rows=1
+Write scientific S4: complete; rows=5
+ok
+test_missing_geometry_is_explicit_and_observed_diagnostics_are_retained (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_probability_vectors_and_saved_decisions_are_validated (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_reporting_rejects_scenarios_and_foreign_design_overwrite (test_adaptation_metrics.AdaptationMetricTests) ... Write scientific T1: partial_or_unexecuted; rows=1
+Write scientific T2: partial_or_unexecuted; rows=1
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=1
+Write scientific T5: partial_or_unexecuted; rows=1
+Write scientific T6: partial_or_unexecuted; rows=1
+Write scientific T7: partial_or_unexecuted; rows=1
+Write scientific T8: partial_or_unexecuted; rows=1
+Write scientific S1: partial_or_unexecuted; rows=1
+Write scientific S2: partial_or_unexecuted; rows=1
+Write scientific S3: partial_or_unexecuted; rows=1
+Write scientific S4: partial_or_unexecuted; rows=1
+ok
+test_stratification_never_mixes_runs_and_uses_declared_split_metadata (test_adaptation_metrics.AdaptationMetricTests) ... ok
+test_cpu_auto_and_explicit_batches_never_probe_or_change_configuration (test_auto_batching.AutoBatchingTests) ... ok
+test_cuda_memory_budget_includes_future_adam_and_preserves_effective_batch (test_auto_batching.AutoBatchingTests) ... ok
+test_cuda_oom_keeps_smaller_candidate_but_other_errors_propagate (test_auto_batching.AutoBatchingTests) ... WARNING:root:CUDA startup calibration OOM at batch 32; trying the next smaller candidate
+ok
+test_invalid_candidates_and_no_fit_fail_without_silent_cpu_fallback (test_auto_batching.AutoBatchingTests) ... ok
+test_probe_activates_full_token_length_without_changing_real_masks (test_auto_batching.AutoBatchingTests) ... ok
+test_probe_state_is_restored_on_error_and_existing_gradients_are_protected (test_auto_batching.AutoBatchingTests) ... ok
+test_real_tiny_forward_backward_restores_weights_buffers_modes_and_rng (test_auto_batching.AutoBatchingTests) ... ok
+test_validation_reserve_differs_from_standalone_evaluation (test_auto_batching.AutoBatchingTests) ... ok
+test_auxiliary_terms_share_weights_and_backpropagate_to_each_real_branch (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_enabled_auxiliary_fields_must_be_actual_paired_finite_logits (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_network_forwards_explicit_adaptive_stopping_inside_the_fp32_head_boundary (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_omitted_and_zero_coefficients_equal_the_exact_legacy_weighted_ce (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_partial_weighted_accumulation_matches_combined_auxiliary_objective (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_benchmarks_share_one_protocol_and_exact_seed_allocation (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_execute_dispatch_is_identical_for_both_benchmarks (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_invalid_enabled_study_fails_before_primary_training (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_offline_seed_group_and_curve_analysis_without_weights (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_optional_regimes_are_declared_in_the_same_yaml (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_public_run_materializes_protocol_without_recursive_experiment_configs (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_real_nearest_capacity_mlp_and_geometric_head_use_their_trainable_parameters (test_capacity_matching.CapacityGradientTests) ... Capacity control: Full head=844; MLP hidden=24, head=842; mismatch=2
+ok
+test_completed_epoch_resume_rejects_corruption_before_noop_success (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_disabled_scaler_integer_buffers_and_validation_are_nonmutating (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_nonfinite_earlier_history_is_not_hidden_by_a_finite_last_epoch (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_nonfinite_model_tensor_is_rejected (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_nonfinite_numpy_state_is_rejected (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_nonfinite_optimizer_moment_is_rejected (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_nonfinite_scaler_scalar_is_rejected (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_nonfinite_scheduler_scalar_is_rejected (test_checkpoint_integrity.CheckpointIntegrityTests) ... ok
+test_changed_selected_checkpoint_is_not_deleted (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_confusion_mismatch_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_foreign_confusion_split_prevents_retirement (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_incomplete_manifest_prevents_any_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_input_pair_hash_mismatch_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_interrupted_deletion_has_durable_intent_and_resumes (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 43 bytes | keep best=False; result CSVs preserved
+ok
+test_missing_history_prevents_any_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_missing_prediction_prevents_any_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_mutated_remaining_checkpoint_after_interruption_is_preserved (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_receipt_tamper_and_checkpoint_reappearance_are_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_same_count_wrong_sample_id_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_scientific_policy_blocks_retirement_of_completed_legacy_evidence (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_status_logging_can_append_without_invalidating_research_receipt (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_success_preserves_results_cache_unknown_files_and_is_idempotent (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_summary_metrics_recomputed_from_probabilities (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_symlink_checkpoint_never_deletes_outside_target (test_checkpoint_retention.CheckpointRetentionTests) ... skipped "Symlink privilege unavailable: [WinError 1314] A required privilege is not held by the client: 'D:\\\\task-November\\\\BMRGA-Net\\\\outputs\\\\.retention-unit-tfs_8_i1\\\\outside.pt' -> 'D:\\\\task-November\\\\BMRGA-Net\\\\outputs\\\\.retention-unit-tfs_8_i1\\\\fixture\\\\best.pt'"
+test_tampered_retained_csv_is_detected_after_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_wrong_history_threshold_prevents_retirement (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_wrong_run_directory_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_canonical_dependency_graph_and_non_destructive_planning (test_checkpoint_retention.DependencyRetentionTests) ... ok
+test_controller_cleans_completed_runs_and_suite_rerun_never_trains (test_checkpoint_retention.DependencyRetentionTests) ... Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.dependency-retention-_ktwi784\suite
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.dependency-retention-_ktwi784\suite\plan.json | 2 registered runs; no training executed
+Experiment policy: 2 active runs / 2 available runs; multiseed=['full', 'static']; checkpoint cleanup=True
+Verify completed runs and reclaim checkpoints:   0%|          | 0/2 [00:00<?, ?run/s]Verify completed runs and reclaim checkpoints: 100%|██████████| 2/2 [00:00<00:00, 3141.80run/s]
+Checkpoint cleanup complete: full__seed_42 | reclaimed 43 bytes | keep best=True; result CSVs preserved
+Checkpoint cleanup complete: static__seed_42 | reclaimed 81 bytes | keep best=False; result CSVs preserved
+Experiment policy: 2 active runs / 2 available runs; multiseed=['full', 'static']; checkpoint cleanup=True
+Verify completed runs and reclaim checkpoints:   0%|          | 0/2 [00:00<?, ?run/s]Verify completed runs and reclaim checkpoints: 100%|██████████| 2/2 [00:00<00:00,  6.97run/s]Verify completed runs and reclaim checkpoints: 100%|██████████| 2/2 [00:00<00:00,  6.97run/s]
+ok
+test_interrupted_last_deletion_keeps_best_and_recovers (test_checkpoint_retention.DependencyRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 43 bytes | keep best=True; result CSVs preserved
+ok
+test_keep_best_then_release_and_reuse_csvs_without_retraining (test_checkpoint_retention.DependencyRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 43 bytes | keep best=True; result CSVs preserved
+Checkpoint cleanup complete: fixture | reclaimed 38 bytes | keep best=False; result CSVs preserved
+ok
+test_partial_training_and_corrupt_results_prevent_deletion (test_checkpoint_retention.DependencyRetentionTests) ... ok
+test_actual_preparation_audit_and_local_processor_batch_preserve_raw_inputs (test_clean_protocol.CleanProtocolTests) ... WARNING:root:CLEAN exclusion: ["publisher","train-overlap"] from train; exact pair retained in validation at ['["publisher","validation-0"]']
+ok
+test_actual_preparation_publishes_no_manifests_for_label_conflict (test_clean_protocol.CleanProtocolTests) ... ok
+test_clean_loader_rejects_changed_valid_image_bytes (test_clean_protocol.CleanProtocolTests) ... ok
+test_clean_loader_rejects_missing_or_incomplete_preparation_audit (test_clean_protocol.CleanProtocolTests) ... ok
+test_clean_loader_rejects_missing_protocol_provenance (test_clean_protocol.CleanProtocolTests) ... ok
+test_contradictory_labels_are_not_hidden_by_excluding_lower_priority_row (test_clean_protocol.CleanProtocolTests) ... ok
+test_distinct_exact_text_stays_distinct_even_with_identical_image (test_clean_protocol.CleanProtocolTests) ... ok
+test_duplicate_article_identity_is_not_hidden_by_exclusion (test_clean_protocol.CleanProtocolTests) ... ok
+test_each_cross_split_pair_retains_higher_priority_membership (test_clean_protocol.CleanProtocolTests) ... WARNING:root:CLEAN exclusion: ["source-A","train-excluded-validation"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+WARNING:root:CLEAN exclusion: ["source-A","train-excluded-test"] from train; exact pair retained in test at ['["source-A","test-0"]']
+WARNING:root:CLEAN exclusion: ["source-A","validation-excluded-test"] from validation; exact pair retained in test at ['["source-A","test-0"]']
+ok
+test_empty_retained_split_is_an_error (test_clean_protocol.CleanProtocolTests) ... WARNING:root:CLEAN exclusion: ["source-A","only-overlap"] from train; exact pair retained in test at ['["source-A","test-0"]']
+ok
+test_final_integrity_failure_keeps_selection_report_incomplete (test_clean_protocol.CleanProtocolTests) ... ok
+test_invalid_clean_settings_and_clean_mirage_are_rejected (test_clean_protocol.CleanProtocolTests) ... ok
+test_inventory_conservation_deterministic_order_and_original_records_unchanged (test_clean_protocol.CleanProtocolTests) ... WARNING:root:CLEAN exclusion: ["source-A","copy-for-audit"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+WARNING:root:CLEAN exclusion: ["source-A","copy-for-audit"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_missing_or_conflicting_identity_provenance_and_invalid_labels_fail (test_clean_protocol.CleanProtocolTests) ... ok
+test_official_mode_keeps_cross_split_rejection_and_does_not_filter (test_clean_protocol.CleanProtocolTests) ... ok
+test_three_split_group_keeps_all_test_article_ids_across_sources (test_clean_protocol.CleanProtocolTests) ... WARNING:root:CLEAN exclusion: ["source-A","shared-train"] from train; exact pair retained in test at ['["source-A","test-0"]', '["source-B","shared-test-other-source"]']
+WARNING:root:CLEAN exclusion: ["source-A","shared-validation"] from validation; exact pair retained in test at ['["source-A","test-0"]', '["source-B","shared-test-other-source"]']
+WARNING:root:Audited retained MM article duplicate within test: ["source-A","test-0"] / ["source-B","shared-test-other-source"]
+ok
+test_clean_preparation_one_epoch_noop_resume_and_one_test_evaluation (test_clean_training_integration.CleanTrainingIntegrationTests) ... WARNING:root:CLEAN exclusion: ["fixture","train-validation-copy"] from train; exact pair retained in validation at ['["fixture","validation-0"]']
+ok
+test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) ... ok
+test_differing_existing_data_is_preserved_before_any_new_extraction (test_data_acquisition.DataAcquisitionTests) ... ok
+test_download_failure_and_unsafe_settings_fail_explicitly (test_data_acquisition.DataAcquisitionTests) ... ok
+test_duplicate_and_file_parent_collisions_are_rejected (test_data_acquisition.DataAcquisitionTests) ... ok
+test_existing_zip_extracts_offline_and_reuses_only_identical_files (test_data_acquisition.DataAcquisitionTests) ... ok
+test_explicit_download_uses_configured_resume_and_output (test_data_acquisition.DataAcquisitionTests) ... ok
+test_unsafe_members_never_write_outside_data_roots (test_data_acquisition.DataAcquisitionTests) ... ok
+test_zero_argument_entrypoint_is_import_safe_and_cwd_independent (test_data_acquisition.DataAcquisitionTests) ... ok
+test_zip_symlink_and_invalid_archive_are_rejected (test_data_acquisition.DataAcquisitionTests) ... ok
+test_ambiguous_image_and_zip_traversal_fail (test_data_contract.DataContractTests) ... ok
+test_archive_extraction_checks_data_crc_and_duplicate_destinations (test_data_contract.DataContractTests) ... ok
+test_configured_official_split_membership_cannot_be_reduced (test_data_contract.DataContractTests) ... ok
+test_documented_mirage_real_test_pair_overlap_is_retained_and_logged (test_data_contract.DataContractTests) ... ok
+test_duplicate_metadata_json_keys_raise_before_any_sample_is_written (test_data_contract.DataContractTests) ... ok
+test_duplicate_record_and_article_ids_raise (test_data_contract.DataContractTests) ... ok
+test_existing_preparation_cannot_be_overwritten_by_a_rerun (test_data_contract.DataContractTests) ... ok
+test_flat_dataset_root_accepts_preextracted_layout_and_protects_sources (test_data_contract.DataContractTests) ... ok
+test_invalid_data_yaml_is_rejected (test_data_contract.DataContractTests) ... ok
+test_mirage_shards_and_loader_with_real_local_processors (test_data_contract.DataContractTests) ... ok
+test_missing_fields_and_conflicting_splits_are_not_silently_dropped (test_data_contract.DataContractTests) ... ok
+test_mm_identity_encoding_and_source_provenance_are_explicit (test_data_contract.DataContractTests) ... ok
+test_mm_numeric_label_fails_before_manifest_publication (test_data_contract.DataContractTests) ... ok
+test_mm_numeric_labels_require_explicit_mapping (test_data_contract.DataContractTests) ... ok
+test_mm_numeric_source_id_retains_exact_raw_value_and_composite_identity (test_data_contract.DataContractTests) ... ok
+test_mm_one_batch_keeps_source_ids_text_labels_and_image_correspondence (test_data_contract.DataContractTests) ... ok
+test_mm_preparation_preserves_two_records_per_official_split (test_data_contract.DataContractTests) ... ok
+test_mm_source_image_cannot_resolve_outside_configured_dataset (test_data_contract.DataContractTests) ... ok
+test_mm_source_local_ids_do_not_collide_across_sources (test_data_contract.DataContractTests) ... ok
+test_mm_strict_relative_image_resolution_preserves_reference (test_data_contract.DataContractTests) ... ok
+test_mm_verified_numeric_mapping_is_applied_without_reassigning_splits (test_data_contract.DataContractTests) ... ok
+test_no_manifests_published_when_any_split_leaks (test_data_contract.DataContractTests) ... ok
+test_normalized_contract_rejects_wrong_split_label_and_bad_image (test_data_contract.DataContractTests) ... ok
+test_pair_and_article_leakage_are_detected (test_data_contract.DataContractTests) ... ok
+test_prepare_entrypoint_accepts_one_yaml_and_logs_completion (test_data_contract.DataContractTests) ... ok
+test_smoke_limit_refuses_unbounded_archive_extraction (test_data_contract.DataContractTests) ... ok
+test_smoke_metadata_budget_is_checked_before_processing_images (test_data_contract.DataContractTests) ... ok
+test_storage_root_keeps_dataset_identity_with_published_directory_names (test_data_contract.DataContractTests) ... ok
+test_symlink_escape_is_rejected_when_os_supports_symlinks (test_data_contract.DataContractTests) ... skipped "Local OS cannot create test symlinks: [WinError 1314] A required privilege is not held by the client: 'D:\\\\task-November\\\\BMRGA-Net\\\\data\\\\mm_health\\\\.outside-audit-6shgda7k' -> 'D:\\\\task-November\\\\BMRGA-Net\\\\data\\\\mm_health\\\\.data-audit-788ljvbi\\\\linked-outside'"
+test_test_overlap_exception_does_not_allow_fake_training_or_other_test_leakage (test_data_contract.DataContractTests) ... WARNING:root:Preserving documented MiRAGeNews real-pair overlap test2_bbc_dalle / test4_bbc_sdxl; example IDs test2_bbc_dalle-0 / test4-real
+WARNING:root:Preserving documented MiRAGeNews real-pair overlap test2_bbc_dalle / test4_bbc_sdxl; example IDs test2_bbc_dalle-0 / test4-real
+ok
+test_variant_selection_is_explicit (test_data_contract.DataContractTests) ... ok
+test_within_split_content_duplicates_raise_for_different_ids (test_data_contract.DataContractTests) ... ok
+test_yaml_and_manifest_paths_cannot_escape_the_dataset (test_data_contract.DataContractTests) ... ok
+test_class_distribution_tampering_is_rejected_even_when_total_is_conserved (test_dataset_integrity.DatasetIntegrityTests) ... WARNING:root:CLEAN exclusion: ["source-A","extra-copy"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_complete_report_checks_conservation_without_changing_membership (test_dataset_integrity.DatasetIntegrityTests) ... WARNING:root:CLEAN exclusion: ["source-A","extra-copy"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_dataset_table_checks_retained_ids_and_labels_not_only_counts (test_dataset_integrity.DatasetIntegrityTests) ... WARNING:root:CLEAN exclusion: ["source-A","extra-copy"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_exclusion_total_and_sample_limit_cannot_be_changed (test_dataset_integrity.DatasetIntegrityTests) ... WARNING:root:CLEAN exclusion: ["source-A","extra-copy"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_highest_priority_membership_is_verified_from_original_inventory (test_dataset_integrity.DatasetIntegrityTests) ... WARNING:root:CLEAN exclusion: ["source-A","extra-copy"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_omitted_required_exclusion_and_overlap_group_are_rejected (test_dataset_integrity.DatasetIntegrityTests) ... WARNING:root:CLEAN exclusion: ["source-A","extra-copy"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_original_counts_cannot_be_relabelled_as_clean_counts (test_dataset_integrity.DatasetIntegrityTests) ... WARNING:root:CLEAN exclusion: ["source-A","extra-copy"] from train; exact pair retained in validation at ['["source-A","validation-0"]']
+ok
+test_batch_independence_zero_radius_and_no_relation (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_bidirectional_dependencies_and_fp32_boundary (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_dense_geometry_and_jacobian (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_inner_gradient_reference_and_outer_graph (test_discriminative_core.DiscriminativeCoreTests) ... D:\task-November\BMRGA-Net\tests\test_discriminative_core.py:78: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:836.)
+  self.assertGreaterEqual(float(gap.min()),-1e-10)
+ok
+test_modes_exact_outputs_and_temperature (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_outer_directional_difference_and_conditional_convexity (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_ties_extremes_and_fixed_representation_ranking_capacity (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_unimodal_evidence_isolation_and_car_detachment (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_approved_source_reference_is_reused_without_rewriting_full (test_displacement_calibration.DisplacementCalibrationTests) ...  p=2 max objective gap after 100 PGD=3.14285218e-07; reference residual=3.24e-10
+ p=4 max objective gap after 100 PGD=0.102994741; reference residual=4.12e-09
+Fit validation displacement scale:   0%|          | 0/3 [00:00<?, ?candidate/s]Fit validation displacement scale: 100%|██████████| 3/3 [00:00<00:00, 1597.42candidate/s]
+ok
+test_changed_reference_bytes_block_fitting (test_displacement_calibration.DisplacementCalibrationTests) ... ok
+test_different_training_or_selection_budget_cannot_supply_the_matching_reference (test_displacement_calibration.DisplacementCalibrationTests) ... ok
+test_failure_restores_flags_rng_and_does_not_publish_scale (test_displacement_calibration.DisplacementCalibrationTests) ... Fit validation displacement scale:   0%|          | 0/3 [00:00<?, ?candidate/s]Fit validation displacement scale:  33%|███▎      | 1/3 [00:00<00:00, 1663.75candidate/s]
+ok
+test_fit_runs_encoder_once_and_preserves_predictor_rng_flags (test_displacement_calibration.DisplacementCalibrationTests) ... Fit validation displacement scale:   0%|          | 0/3 [00:00<?, ?candidate/s]Fit validation displacement scale: 100%|██████████| 3/3 [00:00<00:00, 2285.72candidate/s]
+ok
+test_out_of_tolerance_fit_stays_a_reported_scientific_failure (test_displacement_calibration.DisplacementCalibrationTests) ... Fit validation displacement scale:   0%|          | 0/3 [00:00<?, ?candidate/s]Fit validation displacement scale: 100%|██████████| 3/3 [00:00<00:00, 1684.23candidate/s]
+ok
+test_reference_displacements_cannot_be_invented_from_probabilities (test_displacement_calibration.DisplacementCalibrationTests) ... ok
+test_resumed_reference_uses_its_bound_selected_configuration (test_displacement_calibration.DisplacementCalibrationTests) ... Fit validation displacement scale:   0%|          | 0/3 [00:00<?, ?candidate/s]Fit validation displacement scale: 100%|██████████| 3/3 [00:00<00:00, 1644.18candidate/s]
+ok
+test_source_seed_encoder_and_regime_mismatch_are_explicit (test_displacement_calibration.DisplacementCalibrationTests) ... ok
+test_test_loader_is_rejected_before_encoding (test_displacement_calibration.DisplacementCalibrationTests) ... ok
+test_unapproved_or_wrong_current_source_proof_cannot_bypass_identity (test_displacement_calibration.DisplacementCalibrationTests) ... ok
+test_shipped_core_state_and_predictions_equal_baseline (test_diverge_compatibility.CompatibilityTests) ... ok
+test_one_epoch_resume_all_test_splits_and_diagnostics (test_diverge_integration.DivergeIntegrationTests) ... 2026-11-29 23:27:53,573 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-11-29 23:27:53,573 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-11-29 23:27:53,573 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-11-29 23:27:53,573 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-11-29 23:27:53,573 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-11-29 23:27:53,573 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-11-29 23:27:53,573 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-11-29 23:27:53,574 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:27:53,926 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-11-29 23:27:53,935 | INFO | Loading and validating train manifest
+2026-11-29 23:27:53,955 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 83.52row/s]
+2026-11-29 23:27:54,004 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:27:54,011 | INFO | Loading and validating validation manifest
+2026-11-29 23:27:54,041 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 49.21row/s]
+2026-11-29 23:27:54,083 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 404.15row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 406.86row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 129.04sample/s]
+2026-11-29 23:27:54,149 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:27:54,158 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-11-29 23:27:54,161 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:27:54,162 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-11-29 23:27:54,163 | INFO | Using configured evaluation microbatch=2
+2026-11-29 23:27:54,163 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-11-29 23:27:54,164 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
+2026-11-29 23:27:54,164 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:27:54,164 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-11-29 23:27:54,268 | INFO | Measured trainable parameters=735; frozen backbones=none
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 15.96batch/s, PG=0.186, box=0, dT=0.0724, dV=0.125, loss=4.08956, lr=2.00e-05]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 14.36batch/s, PG=0.186, box=0, dT=0.0724, dV=0.125, loss=4.08956, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 14.36batch/s, PG=0.186, box=0, dT=0.0724, dV=0.125, loss=4.08956, lr=0.00e+00]
+2026-11-29 23:27:54,347 | INFO | CAR-only recalibration on held-out official-train role; base and JDE frozen
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 28.05batch/s, PG=0.616, box=0, dT=0, dV=0, loss=1.39541, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 27.29batch/s, PG=0.616, box=0, dT=0, dV=0, loss=1.39541, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 27.29batch/s, PG=0.616, box=0, dT=0, dV=0, loss=1.39541, lr=3.00e-04]
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.152, box=0, dT=0.0766, dV=0.13, loss=3.78599, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 74.40batch/s, PG=0.152, box=0, dT=0.0766, dV=0.13, loss=3.78599, lr=0.00e+00]
+2026-11-29 23:27:54,404 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 227.65threshold/s]
+2026-11-29 23:27:54,419 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-11-29 23:27:54,511 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.diverge-integration-g3sv87st\runs\full__seed_42\last.pt | epoch=1 | validation threshold=0.500000
+2026-11-29 23:27:54,539 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.diverge-integration-g3sv87st\runs\full__seed_42\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/64.9k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 64.9k/64.9k [00:00<00:00, 64.5MB/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<00:00, 1.18MB/s]
+2026-11-29 23:27:54,655 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.diverge-integration-g3sv87st\runs\full__seed_42\validation_predictions.csv
+2026-11-29 23:27:54,656 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.diverge-integration-g3sv87st\runs\full__seed_42\history.json
+2026-11-29 23:27:54,660 | INFO | Epoch 1 | train loss 4.089561 | validation loss 3.785991 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 2 | skipped 0
+2026-11-29 23:27:54,660 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+2026-11-29 23:27:54,750 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-11-29 23:27:54,771 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-11-29 23:27:54,771 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-11-29 23:27:54,771 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-11-29 23:27:54,772 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-11-29 23:27:54,772 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-11-29 23:27:54,772 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-11-29 23:27:54,772 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-11-29 23:27:54,773 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:27:55,150 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-11-29 23:27:55,168 | INFO | Loading and validating train manifest
+2026-11-29 23:27:55,173 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 190.59row/s]
+2026-11-29 23:27:55,196 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:27:55,210 | INFO | Loading and validating validation manifest
+2026-11-29 23:27:55,217 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 182.13row/s]
+2026-11-29 23:27:55,228 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 500.08row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 334.18row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 189.63sample/s]
+2026-11-29 23:27:55,279 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:27:55,307 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-11-29 23:27:55,311 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:27:55,314 | INFO | Restored batch plan from checkpoint; no batch recalibration on resume
+2026-11-29 23:27:55,315 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
+2026-11-29 23:27:55,316 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:27:55,316 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-11-29 23:27:55,317 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-11-29 23:27:55,350 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Hash best.pt for retained evidence:   0%|          | 0.00/64.9k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 64.9k/64.9k [00:00<00:00, 65.5MB/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<00:00, 1.02MB/s]
+2026-11-29 23:27:55,520 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.diverge-integration-g3sv87st\runs\full__seed_42\history.json
+2026-11-29 23:27:55,525 | INFO | Resumed completed epoch 1 | successful optimizer updates=2
+2026-11-29 23:27:55,534 | INFO | Measured trainable parameters=735; frozen backbones=none
+2026-11-29 23:27:55,539 | INFO | Checkpoint already completed or early-stopped; loaded state without executing another epoch
+Hash selected checkpoint:   0%|          | 0.00/64.9k [00:00<?, ?B/s]Hash selected checkpoint: 100%|██████████| 64.9k/64.9k [00:00<00:00, 21.7MB/s]
+2026-11-29 23:27:55,589 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-11-29 23:27:55,618 | INFO | Phase=TEST | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-11-29 23:27:55,618 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-11-29 23:27:55,619 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-11-29 23:27:55,619 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-11-29 23:27:55,619 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-11-29 23:27:55,619 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-11-29 23:27:55,620 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:27:56,032 | INFO | Loading exactly D:\task-November\BMRGA-Net\outputs\.diverge-integration-g3sv87st\runs\full__seed_42\best.pt with its validation threshold 0.5; no test tuning
+2026-11-29 23:27:56,035 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:27:56,037 | INFO | Using configured evaluation microbatch=2
+2026-11-29 23:27:56,075 | INFO | Loading and validating train manifest
+2026-11-29 23:27:56,083 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 154.22row/s]
+2026-11-29 23:27:56,110 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 193.77sample/s]
+2026-11-29 23:27:56,148 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Frozen auxiliary features: fit:   0%|          | 0/1 [00:00<?, ?batch/s]Frozen auxiliary features: fit: 100%|██████████| 1/1 [00:00<00:00, 23.47batch/s]
+2026-11-29 23:27:56,192 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Frozen auxiliary features: calibration:   0%|          | 0/1 [00:00<?, ?batch/s]Frozen auxiliary features: calibration: 100%|██████████| 1/1 [00:00<00:00, 22.73batch/s]
+2026-11-29 23:27:56,238 | INFO | Correctness estimators text | probe=unavailable_single_fit_class | probe calibration=unavailable_probe | scalar confidence=unavailable_single_fit_class; official-train only
+2026-11-29 23:27:56,252 | INFO | Correctness estimators vision | probe=unavailable_single_fit_class | probe calibration=unavailable_probe | scalar confidence=unavailable_single_fit_class; official-train only
+2026-11-29 23:27:56,310 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:27:56,633 | INFO | Loading and validating validation manifest
+2026-11-29 23:27:56,638 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 181.95row/s]
+2026-11-29 23:27:56,649 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:27:56,650 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 500.04row/s]
+Capture fixed representations: validation:   0%|          | 0/1 [00:00<?, ?batch/s]Capture fixed representations: validation: 100%|██████████| 1/1 [00:00<00:00, 31.14batch/s]
+Fixed-threshold utility: validation:   0%|          | 0/39 [00:00<?, ?condition/s]Fixed-threshold utility: validation:  10%|█         | 4/39 [00:00<00:02, 16.91condition/s]Fixed-threshold utility: validation:  21%|██        | 8/39 [00:00<00:01, 17.75condition/s]Fixed-threshold utility: validation:  31%|███       | 12/39 [00:00<00:01, 15.39condition/s]Fixed-threshold utility: validation:  44%|████▎     | 17/39 [00:01<00:01, 16.33condition/s]Fixed-threshold utility: validation:  54%|█████▍    | 21/39 [00:01<00:01,  9.50condition/s]Fixed-threshold utility: validation:  62%|██████▏   | 24/39 [00:02<00:01, 10.43condition/s]Fixed-threshold utility: validation:  72%|███████▏  | 28/39 [00:02<00:00, 12.42condition/s]Fixed-threshold utility: validation:  82%|████████▏ | 32/39 [00:02<00:00, 13.78condition/s]Fixed-threshold utility: validation:  92%|█████████▏| 36/39 [00:02<00:00, 14.53condition/s]Fixed-threshold utility: validation: 100%|██████████| 39/39 [00:02<00:00, 13.57condition/s]
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s]Profile DGO budgets:  67%|██████▋   | 4/6 [00:00<00:00, 17.70budget/s]Profile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 10.32budget/s]
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s]
+utility.csv:   0%|          | 0/39 [00:00<?, ?row/s][Autility.csv: 100%|██████████| 39/39 [00:00<?, ?row/s]
+
+predictions.csv:   0%|          | 0/78 [00:00<?, ?row/s][Apredictions.csv: 100%|██████████| 78/78 [00:00<00:00, 77875.68row/s]
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][Ageometry.csv: 100%|██████████| 2/2 [00:00<00:00, 1983.12row/s]
+
+solver_reference.csv:   0%|          | 0/3 [00:00<?, ?row/s][Asolver_reference.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+Serialize discriminative evidence:  56%|█████▌    | 5/9 [00:00<00:00, 24.13file/s]
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 18.07file/s]
+Compute test metrics/reports:   0%|          | 0/5 [00:00<?, ?split/s]2026-11-29 23:28:01,055 | INFO | Loading and validating test1_nyt_mj manifest
+2026-11-29 23:28:01,076 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 83.36row/s]
+2026-11-29 23:28:01,101 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 396.61row/s]
+
+Capture fixed representations: test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test1_nyt_mj: 100%|██████████| 1/1 [00:00<00:00, 27.29batch/s]
+
+Fixed-threshold utility: test1_nyt_mj:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  11%|█▏        | 4/35 [00:00<00:02, 15.38condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  23%|██▎       | 8/35 [00:00<00:01, 16.81condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  34%|███▍      | 12/35 [00:00<00:01, 16.93condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  46%|████▌     | 16/35 [00:00<00:01, 17.60condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  57%|█████▋    | 20/35 [00:01<00:01,  8.43condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  69%|██████▊   | 24/35 [00:02<00:01, 10.38condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  80%|████████  | 28/35 [00:02<00:00, 12.19condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  91%|█████████▏| 32/35 [00:02<00:00, 13.63condition/s][AFixed-threshold utility: test1_nyt_mj: 100%|██████████| 35/35 [00:02<00:00, 13.04condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  67%|██████▋   | 4/6 [00:00<00:00, 19.09budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 10.06budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<00:00, 1995.86row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 17.62file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<00:00, 6014.78row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 18.99file/s]
+2026-11-29 23:28:05,080 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:28:05,241 | INFO | TEST test1_nyt_mj | samples=2 | loss=3.721019 | macro F1=0.333333
+Compute test metrics/reports:  20%|██        | 1/5 [00:04<00:16,  4.19s/split]2026-11-29 23:28:05,261 | INFO | Loading and validating test2_bbc_dalle manifest
+2026-11-29 23:28:05,287 | INFO | Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 29.84row/s]
+2026-11-29 23:28:05,357 | INFO | DataLoader test2_bbc_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 142.70row/s]
+
+Capture fixed representations: test2_bbc_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test2_bbc_dalle: 100%|██████████| 1/1 [00:00<00:00, 32.26batch/s]
+
+Fixed-threshold utility: test2_bbc_dalle:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:   9%|▊         | 3/35 [00:00<00:02, 13.01condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  20%|██        | 7/35 [00:00<00:01, 15.65condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  31%|███▏      | 11/35 [00:00<00:01, 16.29condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  46%|████▌     | 16/35 [00:00<00:01, 17.92condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  57%|█████▋    | 20/35 [00:01<00:01,  9.30condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  69%|██████▊   | 24/35 [00:01<00:00, 11.02condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  80%|████████  | 28/35 [00:02<00:00, 12.58condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  91%|█████████▏| 32/35 [00:02<00:00, 13.38condition/s][AFixed-threshold utility: test2_bbc_dalle: 100%|██████████| 35/35 [00:02<00:00, 13.30condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 18.02budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 12.74budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 16.52file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 19.99file/s]
+2026-11-29 23:28:09,138 | INFO | TEST test2_bbc_dalle | samples=2 | loss=3.789274 | macro F1=0.333333
+Compute test metrics/reports:  40%|████      | 2/5 [00:08<00:12,  4.02s/split]2026-11-29 23:28:09,155 | INFO | Loading and validating test3_cnn_dalle manifest
+2026-11-29 23:28:09,175 | INFO | Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 124.47row/s]
+2026-11-29 23:28:09,193 | INFO | DataLoader test3_cnn_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 563.18row/s]
+
+Capture fixed representations: test3_cnn_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test3_cnn_dalle: 100%|██████████| 1/1 [00:00<00:00, 25.00batch/s]
+
+Fixed-threshold utility: test3_cnn_dalle:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:   9%|▊         | 3/35 [00:00<00:02, 13.92condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  20%|██        | 7/35 [00:00<00:01, 16.66condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  31%|███▏      | 11/35 [00:00<00:01, 17.41condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  43%|████▎     | 15/35 [00:00<00:01, 17.16condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  54%|█████▍    | 19/35 [00:01<00:01, 11.98condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  63%|██████▎   | 22/35 [00:01<00:01,  9.26condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  74%|███████▍  | 26/35 [00:02<00:00, 11.38condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  86%|████████▌ | 30/35 [00:02<00:00, 13.11condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  97%|█████████▋| 34/35 [00:02<00:00, 14.63condition/s][AFixed-threshold utility: test3_cnn_dalle: 100%|██████████| 35/35 [00:02<00:00, 13.55condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 14.99budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 11.24budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 19.52file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<00:00, 6003.30row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 22.97file/s]
+2026-11-29 23:28:12,931 | INFO | TEST test3_cnn_dalle | samples=2 | loss=3.349836 | macro F1=0.333333
+Compute test metrics/reports:  60%|██████    | 3/5 [00:11<00:07,  3.92s/split]2026-11-29 23:28:12,940 | INFO | Loading and validating test4_bbc_sdxl manifest
+2026-11-29 23:28:12,960 | INFO | Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 177.41row/s]
+2026-11-29 23:28:12,972 | INFO | DataLoader test4_bbc_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 400.87row/s]
+
+Capture fixed representations: test4_bbc_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test4_bbc_sdxl: 100%|██████████| 1/1 [00:00<00:00, 20.80batch/s]
+
+Fixed-threshold utility: test4_bbc_sdxl:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:   9%|▊         | 3/35 [00:00<00:02, 14.38condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  20%|██        | 7/35 [00:00<00:01, 16.77condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  31%|███▏      | 11/35 [00:00<00:01, 16.95condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  46%|████▌     | 16/35 [00:00<00:01, 18.06condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  57%|█████▋    | 20/35 [00:01<00:01,  9.33condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  69%|██████▊   | 24/35 [00:01<00:01, 10.89condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  80%|████████  | 28/35 [00:02<00:00, 12.48condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  91%|█████████▏| 32/35 [00:02<00:00, 14.00condition/s][AFixed-threshold utility: test4_bbc_sdxl: 100%|██████████| 35/35 [00:02<00:00, 13.64condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 17.55budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 12.62budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 14.94file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<00:00, 4000.29row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 19.76file/s]
+2026-11-29 23:28:16,708 | INFO | TEST test4_bbc_sdxl | samples=2 | loss=3.687668 | macro F1=0.333333
+Compute test metrics/reports:  80%|████████  | 4/5 [00:15<00:03,  3.86s/split]2026-11-29 23:28:16,727 | INFO | Loading and validating test5_cnn_sdxl manifest
+2026-11-29 23:28:16,745 | INFO | Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 181.82row/s]
+2026-11-29 23:28:16,757 | INFO | DataLoader test5_cnn_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 1000.07row/s]
+
+Capture fixed representations: test5_cnn_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test5_cnn_sdxl: 100%|██████████| 1/1 [00:00<00:00, 20.98batch/s]
+
+Fixed-threshold utility: test5_cnn_sdxl:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:   9%|▊         | 3/35 [00:00<00:02, 13.45condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  20%|██        | 7/35 [00:00<00:01, 15.47condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  31%|███▏      | 11/35 [00:00<00:01, 16.33condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  43%|████▎     | 15/35 [00:00<00:01, 16.73condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  54%|█████▍    | 19/35 [00:01<00:01, 10.72condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  63%|██████▎   | 22/35 [00:02<00:01,  8.67condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  74%|███████▍  | 26/35 [00:02<00:00, 10.64condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  86%|████████▌ | 30/35 [00:02<00:00, 12.31condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  97%|█████████▋| 34/35 [00:02<00:00, 13.53condition/s][AFixed-threshold utility: test5_cnn_sdxl: 100%|██████████| 35/35 [00:02<00:00, 12.64condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 18.57budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 11.92budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 17.66file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 21.66file/s]
+2026-11-29 23:28:20,717 | INFO | TEST test5_cnn_sdxl | samples=2 | loss=3.758846 | macro F1=0.333333
+Compute test metrics/reports: 100%|██████████| 5/5 [00:19<00:00,  3.91s/split]Compute test metrics/reports: 100%|██████████| 5/5 [00:19<00:00,  3.93s/split]
+Serialize test predictions/confusion:   0%|          | 0/10 [00:00<?, ?file/s]
+Write predictions_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+Serialize test predictions/confusion: 100%|██████████| 10/10 [00:00<00:00, 198.01file/s]
+Serialize summary.csv:   0%|          | 0/5 [00:00<?, ?split/s]Serialize summary.csv: 100%|██████████| 5/5 [00:00<?, ?split/s]
+2026-11-29 23:28:20,929 | INFO | Completed exclusive evaluation artifacts: D:\task-November\BMRGA-Net\outputs\.diverge-integration-g3sv87st\runs\full__seed_42\evaluation
+2026-11-29 23:28:23,677 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:28:23,693 | INFO | Loading and validating test1_nyt_mj manifest
+2026-11-29 23:28:23,699 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 199.44row/s]
+2026-11-29 23:28:23,710 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+ok
+test_twelve_pending_schemas_and_immutable_export (test_diverge_integration.DivergeIntegrationTests) ... INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mirage_news scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 8030.82run/s]
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mm_health scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 9060.73run/s]
+Export DIVERGE 12-table suite:   0%|          | 0/12 [00:00<?, ?table/s]Export DIVERGE 12-table suite: 100%|██████████| 12/12 [00:00<00:00, 133.82table/s]
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mirage_news scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 7252.43run/s]
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mm_health scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 6905.26run/s]
+ok
+test_artifact_hash_tampering_fails_closed (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_car_model_only_handoff_keeps_optimizer_checkpoint_separate (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_complete_registry_and_capacity (test_diverge_protocol.DivergeProtocolTests) ... INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+ok
+test_correctness_metrics_independent_bin_edges (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_dependency_cycle_and_sensitivity_deduplication (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_explicit_alternative_encoders_without_downloads (test_diverge_protocol.DivergeProtocolTests) ... INFO:root:text encoder trainable=False
+INFO:root:vision encoder trainable=False
+INFO:root:Encoder dimensions text=8 vision=8 shared=8 | fusion=bmrga
+ok
+test_grouped_estimator_partition_and_no_fake_fallback (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_metric_counts_and_undefined_transition_denominators (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_new_control_protocol_rejected_before_weight_loading (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_paired_variance_signflip_power_and_missing_family (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_stage_losses_and_direct_control_have_real_gradients (test_diverge_protocol.DivergeProtocolTests) ... INFO:root:Discriminative geometry | mode=direct_logit | rank=4 | fixed proximal=1 | radius=0.45
+ok
+test_actual_local_auto_tokenizer_and_image_processor_roundtrip (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:Loading tokenizer D:\task-November\BMRGA-Net\.encoder-audit-by0agzuk\text | fast=True | local_only=True
+INFO:root:Loading image processor D:\task-November\BMRGA-Net\.encoder-audit-by0agzuk\vision | backend=auto | fast=False
+INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=True
+INFO:root:vision encoder trainable=True
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+INFO:root:Loading tokenizer D:\task-November\BMRGA-Net\.encoder-audit-by0agzuk\text | fast=True | local_only=True
+INFO:root:Loading image processor D:\task-November\BMRGA-Net\.encoder-audit-by0agzuk\vision | backend=siglip | fast=False
+ok
+test_actual_tiny_architecture_schemas_and_projected_backward (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=True
+INFO:root:vision encoder trainable=True
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+ok
+test_cpu_device_fallback_transfer_and_invalid_precision (test_encoders_runtime.EncoderRuntimeTests) ... ok
+test_cpu_hardware_report_does_not_claim_cuda_validation (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:CPU selected | CUDA wheel=None | CUDA available=False; GPU and Blackwell execution remain unverified
+ok
+test_environment_requirement_check_retains_all_version_failures (test_encoders_runtime.EncoderRuntimeTests) ... ok
+test_freezing_and_unfreezing_preserves_projection_training (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=False
+INFO:root:vision encoder trainable=False
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+INFO:root:text encoder trainable=True
+INFO:root:vision encoder trainable=True
+INFO:root:text encoder trainable=False
+INFO:root:text encoder trainable=True
+ok
+test_full_siglip_injection_retains_only_vision_tower (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=True
+INFO:root:vision encoder trainable=True
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+ok
+test_gradient_checkpointing_actual_tiny_models (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=True
+INFO:root:vision encoder trainable=True
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+ok
+test_loader_worker_options_follow_yaml_without_spawning_workers (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:DataLoader TensorDataset | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+INFO:root:DataLoader TensorDataset | samples=2 | workers=2 | pin=False | prefetch=2 | persistent=True
+ok
+test_local_random_checkpoint_automodel_factories (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:Loading text backbone D:\task-November\BMRGA-Net\.encoder-audit-iwls8hrk\text | local_only=True
+INFO:root:Loading vision backbone D:\task-November\BMRGA-Net\.encoder-audit-iwls8hrk\vision | local_only=True
+INFO:root:Loading vision backbone D:\task-November\BMRGA-Net\.encoder-audit-iwls8hrk\full-vision-checkpoint | local_only=True
+INFO:root:vision ignores 24 checkpoint keys outside the selected tower: ['logit_bias', 'logit_scale', 'text_model.embeddings.position_embedding.weight', 'text_model.embeddings.token_embedding.weight', 'text_model.encoder.layers.0.layer_norm1.bias', 'text_model.encoder.layers.0.layer_norm1.weight', 'text_model.encoder.layers.0.layer_norm2.bias', 'text_model.encoder.layers.0.layer_norm2.weight', 'text_model.encoder.layers.0.mlp.fc1.bias', 'text_model.encoder.layers.0.mlp.fc1.weight', 'text_model.encoder.layers.0.mlp.fc2.bias', 'text_model.encoder.layers.0.mlp.fc2.weight', 'text_model.encoder.layers.0.self_attn.k_proj.bias', 'text_model.encoder.layers.0.self_attn.k_proj.weight', 'text_model.encoder.layers.0.self_attn.out_proj.bias', 'text_model.encoder.layers.0.self_attn.out_proj.weight', 'text_model.encoder.layers.0.self_attn.q_proj.bias', 'text_model.encoder.layers.0.self_attn.q_proj.weight', 'text_model.encoder.layers.0.self_attn.v_proj.bias', 'text_model.encoder.layers.0.self_attn.v_proj.weight', 'text_model.final_layer_norm.bias', 'text_model.final_layer_norm.weight', 'text_model.head.bias', 'text_model.head.weight']
+ok
+test_network_geometry_is_fp32_under_cpu_bf16_autocast (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=True
+INFO:root:vision encoder trainable=True
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+ok
+test_optimizer_groups_cover_only_trainable_backbones_and_heads (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=True
+INFO:root:vision encoder trainable=True
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Optimizer backbone/main-head/CAR tensors=52/18/4
+INFO:root:text checkpointing enabled | use_reentrant=False
+INFO:root:vision checkpointing enabled | use_reentrant=False
+INFO:root:text encoder trainable=False
+INFO:root:vision encoder trainable=False
+INFO:root:Encoder dimensions text=16 vision=16 shared=256 | fusion=bmrga
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Optimizer backbone/main-head/CAR tensors=0/18/4
+ok
+test_optional_cuda_two_example_forward_backward_and_peak_vram (test_encoders_runtime.EncoderRuntimeTests) ... skipped 'CUDA unavailable: local PyTorch build cannot measure VRAM'
+test_pooling_accepts_mapping_tuple_tensor_and_hidden_fallback (test_encoders_runtime.EncoderRuntimeTests) ... ok
+test_pooling_rejects_unsupported_nonfinite_and_empty_masks (test_encoders_runtime.EncoderRuntimeTests) ... ok
+test_processor_explicit_fallback_and_download_errors_are_not_hidden (test_encoders_runtime.EncoderRuntimeTests) ... INFO:root:Loading tokenizer microsoft/deberta-v3-base | fast=True | local_only=True
+INFO:root:Loading image processor google/siglip2-base-patch16-224 | backend=siglip | fast=False
+INFO:root:Loading tokenizer microsoft/deberta-v3-base | fast=True | local_only=True
+INFO:root:Loading image processor google/siglip2-base-patch16-224 | backend=auto | fast=False
+ok
+test_comparison_id_pairs_modes_but_detects_changed_budget_and_seed (test_evaluation.EvaluationTests) ... ok
+test_inference_mismatches_fail_before_loading_encoders_or_writing_results (test_evaluation.EvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+ok
+test_mm_health_single_test_split_and_same_metric_columns (test_evaluation.EvaluationTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Parsing MM-Health JSON metadata: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-i9sqm65b\raw\fixture.json
+INFO:root:MM-Health pairing=single_variant, text=original, image=original, image_index=0; this is a restricted protocol
+INFO:root:Validating train: 2 records, labels, identities and full image decode
+INFO:root:Prepared MM-Health train: 2 samples
+INFO:root:Validating validation: 2 records, labels, identities and full image decode
+INFO:root:Prepared MM-Health validation: 2 samples
+INFO:root:Validating test: 2 records, labels, identities and full image decode
+INFO:root:Prepared MM-Health test: 2 samples
+INFO:root:Auditing ALL MM inputs before clean exclusions | priority=['test', 'validation', 'train']
+INFO:root:CLEAN protocol complete | input={'train': 2, 'validation': 2, 'test': 2} | retained={'train': 2, 'validation': 2, 'test': 2} | excluded={'train': 0, 'validation': 0, 'test': 0}; test unchanged
+INFO:root:Saving clean input inventory, exclusion IDs/reasons and class counts: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-i9sqm65b\prepared\cleaning_report.yaml
+INFO:root:Validating train: 2 records, labels, identities and full image decode
+INFO:root:Clean MM-Health train retained: 2 samples
+INFO:root:Validating validation: 2 records, labels, identities and full image decode
+INFO:root:Clean MM-Health validation retained: 2 samples
+INFO:root:Validating test: 2 records, labels, identities and full image decode
+INFO:root:Clean MM-Health test retained: 2 samples
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-i9sqm65b\prepared\integrity_report.yaml
+INFO:root:Clean report finalized after strict retained-split audit: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-i9sqm65b\prepared\cleaning_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-i9sqm65b\prepared\preparation_config.yaml
+INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_official_five_splits_reports_threshold_and_exclusive_results (test_evaluation.EvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_threshold_and_best_selection_metadata_cannot_be_reassigned (test_evaluation.EvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_terminal_repair_skips_training_and_preserves_failed_artifacts_and_threshold (test_evaluation_only_recovery.EvaluationOnlyRecoveryTests) ... Evaluation smoke: five official MiRAGeNews splits x2; actual sklearn reports before summary; saved validation threshold .73; no test tuning/overwrites
+Validate completed-training state without loading encoders: last.pt
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Validate completed-training state without loading encoders: best.pt
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Hash retained checkpoint for evaluation recovery: best.pt
+Hash retained checkpoint for evaluation recovery: last.pt
+Preserved failed evaluation at C:\Users\ACER\AppData\Local\Temp\bmrga-evaluation-recovery-ba0mdaai\runs\text_only__seed_42\failed_evaluations\evaluation__20261129T162917586903Z; reusing completed training without retraining
+INFO:root:Reusing complete preparation with matching data protocol: C:\Users\ACER\AppData\Local\Temp\bmrga-evaluation-recovery-ba0mdaai\data\mirage_news\prepared
+INFO:root:Existing last.pt detected; requesting verified epoch-boundary resume
+INFO:root:Reusing verified completed baseline training for the approved evaluation repair
+ok
+test_unknown_or_modified_source_cannot_restart_terminal_training (test_evaluation_only_recovery.EvaluationOnlyRecoveryTests) ... ok
+test_custom_design_rejects_path_budget_and_unknown_overrides (test_experiment_design_statistics.DesignStatisticsTests) ... ok
+test_custom_plan_seals_frozen_and_capacity_control_without_dataset_mutation (test_experiment_design_statistics.DesignStatisticsTests) ... Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.design-statistics-2k8v9_kd\suite
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.design-statistics-2k8v9_kd\suite\plan.json | 3 registered runs; no training executed
+ok
+test_empty_statistics_make_no_files_and_duplicate_seed_rows_fail (test_experiment_design_statistics.DesignStatisticsTests) ... Writing seed statistics: 2 contrasts; seed and sample uncertainty remain separate
+ok
+test_group_bootstrap_estimates_equal_split_mean_not_pooled_f1 (test_experiment_design_statistics.DesignStatisticsTests) ... ok
+test_seed_t_interval_and_holm_use_paired_seed_not_split_replicates (test_experiment_design_statistics.DesignStatisticsTests) ... ok
+test_single_seed_is_unavailable_and_incomplete_holm_family_stays_explicit (test_experiment_design_statistics.DesignStatisticsTests) ... ok
+test_stratum_intervals_use_seeds_and_preserve_empty_group_metrics (test_experiment_design_statistics.DesignStatisticsTests) ... ok
+test_yaml_sensitivity_has_margin_and_relation_proximal_interaction (test_experiment_design_statistics.DesignStatisticsTests) ... ok
+test_changed_snapshot_and_nonregular_policy_are_rejected (test_experiment_policy.ExecutionPolicyTests) ... INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+ok
+test_corrupted_revision_never_overwrites_current_policy (test_experiment_policy.ExecutionPolicyTests) ... INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+ok
+test_foreign_plan_and_missing_requested_seed_are_rejected (test_experiment_policy.ExecutionPolicyTests) ... INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+ok
+test_invalid_seed_and_variant_choices_do_not_publish_policy (test_experiment_policy.ExecutionPolicyTests) ... ok
+test_selective_allocation_has_twenty_one_paired_runs (test_experiment_policy.ExecutionPolicyTests) ... INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+ok
+test_settings_change_preserves_immutable_prior_policy (test_experiment_policy.ExecutionPolicyTests) ... INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=False
+ok
+test_source_snapshot_survives_action_edit_and_removed_source (test_experiment_policy.ExecutionPolicyTests) ... INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+INFO:root:Reusing sealed execution policy: 21 active runs
+ok
+test_tampering_and_resealed_inconsistent_ids_are_rejected (test_experiment_policy.ExecutionPolicyTests) ... INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+ok
+test_epoch_sampler_reconstruction_does_not_depend_on_old_worker_stream (test_experiment_resume.ExperimentResumeTests) ... ok
+test_frozen_backbone_empty_encoder_group_keeps_head_schedule_on_resume (test_experiment_resume.ExperimentResumeTests) ... INFO:root:Optimizer backbone/main-head/CAR tensors=0/4/0
+INFO:root:Optimizer backbone/main-head/CAR tensors=0/4/0
+ok
+test_added_configuration_or_extension_tampering_is_rejected (test_experiment_seed_extension.FiveSeedExtensionTests) ... Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.seed-extension-55gm8dbh\suite
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.seed-extension-55gm8dbh\suite\plan.json | 21 registered runs; no training executed

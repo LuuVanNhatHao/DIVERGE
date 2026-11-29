@@ -1,0 +1,90 @@
+# DIVERGE research evidence report
+
+Revision date: 2026-11-29. This document separates executable capability,
+synthetic verification and benchmark evidence. The migration does not establish
+research readiness or empirical superiority.
+
+The final software regression passed 614 tests, with zero failures/errors and
+five explicit platform/CUDA skips. This includes all twelve reporting builders
+and the one-epoch injected-encoder pipeline. The complete result/provenance is
+in `DIVERGE_VERIFICATION.md`; it does not establish G2/G4-G6 scientific completion.
+
+The bounded actual-data inspection decoded four records per split (40 images)
+and verified named MiRAGeNews footer totals and sampled Health original-pair
+paths. It did not parse the full Health JSON or certify leakage absence.
+All sampled first-four raw labels were 1; both-class processing tests are
+synthetic. See `verification/diverge_real_schema_audit.json` and DATA_CONTRACT.
+
+## Claim and evidence ledger
+
+| Claim | Evidence available locally | Status / required dependency |
+|---|---|---|
+| Existing discriminative core is preserved | Bitwise state/output regression against cc84716 for eight modes and p=2/4 | component verification; no performance inference |
+| PSD/Jacobian/conditional gradients and boxes are correct | Tiny mathematical tests and independent FP64 reference | synthetic_test; finite-PGD convergence remains budget-dependent |
+| Geometry beats independently trained score correction | Direct-logit, matched gating and JDE-only runs are executable | pending real matched cohorts and S1 |
+| CAR improves correctness probabilities | Actual CAR records plus train-only probe/calibrator implemented | pending real S4; vision degradation in earlier user log is retained as an unresolved observation |
+| Full corrects more than it corrupts | Same-checkpoint T6/T7 keyed stores and transition equations | pending attributable current Full test predictions |
+| CE guidance helps more than alignment | Matched identity-alignment replacement implemented | pending T5; not identical to historical learned-R mechanism |
+| Solver is useful and efficient | Traces, reference roster and separate timing scopes implemented | pending real S2 hardware measurements |
+| Backbone robustness | Explicit RoBERTa/ViT adapters and FT/Frozen runs | tiny randomly initialized transformer schema tests only; real pretrained/GPU execution pending |
+| Hyperparameter stability | S3 retraining/inference registry with default/grid deduplication | pending measured sensitivity; no test-driven selection |
+| Competitive classification | Twelve schemas and verified published references with protocol flags | no local current DIVERGE receipts/checkpoints; no SOTA claim |
+
+Historical BMRGA alignment CSVs remain historical. Their four top-level checksums
+are preserved in the migration verification record. No local current DGO weight
+file or prepared manifest was available at the initial audit. Server artifacts
+must be recovered under their original checkout/namespace; retired weights cannot
+be reconstructed from CSV. Source mismatches remain hard errors for execution.
+
+## Numerical limitations retained
+
+On the two-case mathematical test, maximum PGD-minus-qualified-reference objective
+gap after 100 iterations was `3.14285218e-7` for p=2 and `0.102994741` for p=4.
+Maximum reference residuals were approximately `3.24e-10` and `4.12e-9`.
+This exposes slow convergence of a conservative global bound in this fixture;
+it does not establish a universal failure or justify choosing a penalty using
+test performance. Full defaults stay quartic. Residuals, stalls and failed
+references must accompany future results. A converged local surrogate need not
+improve exact CE or classification. Binary coupling can behave like one-dimensional
+score modulation; direct controls are required to assess the candidate novelty.
+
+## Verified primary sources and discrepancies
+
+- [MiRAGeNews](https://aclanthology.org/2024.findings-emnlp.959.pdf), Tables 1–2
+  and Appendix B, defines generated-vs-real pairs and official OOD domains.
+  Rounded class recalls do not supply exact per-seed class-F1/Macro-F1. Missing
+  compact-table metrics remain unverified rather than inferred.
+- [MM-Health](https://aclanthology.org/2025.findings-emnlp.1316.pdf), Table 3,
+  Text & Image / Human, reports prompting MF1 by reliability group. These are
+  retained in distinct columns. Its LLaVA table header differs between groups;
+  the precise version is unresolved. Clean single-original-pair supervised
+  results are not a matched reproduction of that prompting experiment.
+- [PCGR](https://arxiv.org/html/2603.25203v1), Table 1 and Appendix C, reports
+  a 70/20/10 repartition. Its reported MiRAGeNews accuracy and baseline
+  reproductions are not the official four-OOD-split estimand. Generic F1 stays
+  in source metadata, with class/Macro-F1 unavailable in the compact table.
+- [ReVR](https://arxiv.org/html/2609.33195v1), Table 1 and section 2, combines
+  two concept-verification paths and a supervised correctness resolver.
+  Correctness prediction alone is therefore not a novelty claim. Its official
+  five-test membership has not been established for matched reproduction.
+- Original [C3N](https://www.sciencedirect.com/science/article/pii/S0306457325000627)
+  and [MGCA](https://ojs.aaai.org/index.php/AAAI/article/download/31999/34154)
+  metadata were located. MiRAGeNews values in PCGR are later reproductions,
+  not results from the original papers. Independent official-protocol external
+  reproductions remain pending, including dependencies/API costs and code access.
+
+No graph/GNN or generative-model dependency was added to the repository for these
+literature comparisons. Prior-work reproduction requires an available external
+implementation, target compute and compatible data protocol; labels in a table are not
+implementations of those methods.
+
+## Reproduction and remaining gates
+
+See `DIVERGE_RUNBOOK.md` for exact one-YAML commands and retained-checkpoint
+requirements. G4–G6 require actual Vast runs on both real prepared datasets,
+followed by the registered cohorts and a new confirmatory statistical plan.
+G2 remains pending actual manifest/role/cleaning/overlap artifacts, including
+Health train/validation support. G7 can render complete schemas and pending
+statuses now; populated measured tables require those experiments and independent
+consistency checks. Negative or tied results must be retained, even if they do
+not support geometry-specific utility.

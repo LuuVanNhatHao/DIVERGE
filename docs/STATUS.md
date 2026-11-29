@@ -1,3 +1,55 @@
+# DIVERGE migration - active status (2026-11-29)
+
+The authority is `DIVERGE_IMPLEMENTATION_GUIDE.md`. The new entry configs are
+`config/diverge_mirage_news.yaml` and `config/diverge_mm_health.yaml`. Original
+canonical/archived YAMLs and measured historical outputs remain in place.
+
+Final local regression: **614 tests, zero failures/errors, five skips** in
+337.413 seconds (349.19 seconds including startup). Two skips require Windows
+symlink privilege; three require CUDA. Release executable SHA256 is
+`41a891220c796f12c73aabc44f51b3f0d0825812f37c03d3bbd5d67b755a5f94`.
+All 12 table builders/exports and the bounded real-engine integration are
+covered. This passes software verification, not full scientific acceptance.
+
+Implemented extensions: independent direct-logit correction, conventional controls
+under the common roles/lifecycle, entropy/unimodal/fixed/alignment ablations,
+independent model-only CAR selection, explicit evidence temperature, actual CAR
+probability stores and train-only correctness estimators, authorized auxiliary
+unimodal evidence, numerical traces/reconstruction/reference roster, inference and
+retraining sensitivity registry, six-contrast statistics/power planning and twelve
+specific report schemas with provenance and pending statuses.
+
+Dedicated component checks include bitwise comparison with cc84716 (eight
+modes, both penalty powers), mathematical/gradient/calibration checks and all
+twelve nonempty table builders. Targeted reporting/integration verification
+passed six tests. Tiny integration completed one joint epoch, a CAR pass,
+terminal resume and five two-example test splits. The final complete regression
+is recorded in `docs/verification/diverge_final_regressions.json` and its log;
+earlier failed/interrupted runs are retained separately. Work-package details
+and exact commands are in [DIVERGE_VERIFICATION.md](DIVERGE_VERIFICATION.md).
+
+The current static inventory parses 174 Python files and imports 86 modules.
+Twelve benchmark entrypoints retain the single-YAML contract. A read-only
+four-record/split raw-data check decoded 40 real images and confirmed MiR
+footer totals plus sampled Health original paths, without certifying leakage
+absence. Local production preflight correctly fails: Transformers 4.48.3 is
+below the declared 4.49 floor, gdown is absent and Torch is CPU-only. No package
+was installed and no pretrained model or full dataset was downloaded/executed.
+
+Unverified: actual current DIVERGE benchmark results, real prepared manifest/role
+inventories (especially Health train/validation), pretrained RoBERTa/ViT and CUDA
+execution, real solver/profile distributions, full matched cohorts, external
+competitor reproductions, and statistical confirmation. Conservative quartic
+steps can leave substantial finite-budget objective gaps. Binary score-modulation
+and correctness-shift risks remain scientific limitations.
+
+Exact GPU commands and action/run accounting are in `docs/DIVERGE_RUNBOOK.md`.
+The default pilot selects seven runs per benchmark; the complete registered plan
+has 145 per benchmark. Checkpoints are retained. No full benchmark was trained or
+evaluated locally. Research readiness is not certified.
+
+The sections below are the preserved predecessor integration/status history.
+
 # Implementation status and scientific honesty
 
 ## Automatic gated continuation default - 2026-11-29

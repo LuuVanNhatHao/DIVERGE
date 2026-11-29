@@ -50,6 +50,9 @@ def initialize_stage(model,cfg,fingerprints,versions):
     for key in ('variant','protocol_sha256','mechanism_version'):
         if previous['project'].get(key)!=cfg['project'].get(key):raise ValueError(f'Stage handoff differs at project.{key}')
     model.load_state_dict(saved['model'],strict=True)
+    if cfg['training'].get('car_handoff'):
+        from .correctness_selection import load_handoff
+        load_handoff(model,cfg['training']['car_handoff'],settings['initialization_sha256'])
     logging.info('Initialized %s from validation-selected %s | sha256=%s',settings['stage'],path,settings['initialization_sha256'])
 
 
@@ -67,6 +70,7 @@ def stage_configuration(cfg,stage,parent=None):
     settings=result['training']['curriculum']
     settings['initialization_checkpoint']=parent['checkpoint'] if parent else None
     settings['initialization_sha256']=parent['checkpoint_sha256'] if parent else None
+    if parent and parent.get('car_handoff'):result['training']['car_handoff']=copy.deepcopy(parent['car_handoff'])
     return result
 
 
@@ -106,6 +110,10 @@ def read_stage_receipt(cfg):
     if checkpoint.is_file():
         if _hash_artifact(checkpoint,cfg)!=record['checkpoint_sha256']:
             raise ValueError('Completed stage checkpoint changed')
+        if record.get('car_handoff'):
+            handoff=Path(record['car_handoff']['path'])
+            if not handoff.is_relative_to(path.parent) or _hash_artifact(handoff,cfg)!=record['car_handoff']['sha256']:
+                raise ValueError('Completed CAR model-only handoff changed')
     elif not record.get('retired_after_stage'):
         raise FileNotFoundError('Completed stage checkpoint is missing without a retirement receipt')
     else:
@@ -133,6 +141,12 @@ def train_curriculum(cfg,*,through='joint'):
                 'data_fingerprints':best['data_fingerprints'],
                 'initialization_sha256':effective['training']['curriculum']['initialization_sha256'],
                 'selected_validation':best['history'][-1]}
+            if 'diverge' in cfg and stage=='evidence' and 'car_selection' in best:
+                from .correctness_selection import write_handoff
+                last=_safe_load(destination/'last.pt')
+                validate_resume(last,effective,last['data_fingerprints'],last['total_steps'],last['versions'])
+                record['car_handoff']=write_handoff(destination/'car_handoff.pt',best,last,record['checkpoint_sha256'])
+                del last
             dump_yaml(_receipt_path(effective),record)
             del best
             gc.collect()
@@ -165,7 +179,7 @@ def retire_stage_checkpoints(cfg,result):
                 path.unlink()
 
 
-def selected_diagnostics(model,cfg,identity,device,tokenizer,processor):
+def selected_diagnostics(model,cfg,identity,device,tokenizer,processor,*,estimator_bundle=None):
     """Reuse only a byte-verified, checkpoint-bound validation analysis."""
     from .discriminative_diagnostics import capture_diagnostics
     settings=cfg['evaluation']['discriminative']
@@ -177,6 +191,8 @@ def selected_diagnostics(model,cfg,identity,device,tokenizer,processor):
              'settings':settings['settings'],'split':'validation','dataset':cfg['data']['dataset'],
              'seed':cfg['project']['seed'],'protocol_sha256':cfg['project'].get('protocol_sha256'),
              'validation_sha256':identity['validation_sha256'],'validation_records':identity['validation_records']}
+    if estimator_bundle is not None:binding['estimator_checkpoint_sha256']=estimator_bundle['estimator_checkpoint_sha256']
+    if 'diverge' in cfg:binding['validation_oracles']=True
     if marker.is_file():
         record=yaml.safe_load(marker.read_text(encoding='utf8'))
         if record.get('binding')!=binding:raise ValueError('Validation diagnostic reference differs from selected checkpoint/protocol')
@@ -187,10 +203,16 @@ def selected_diagnostics(model,cfg,identity,device,tokenizer,processor):
                 raise ValueError('Validation diagnostic artifact changed')
         return record
     loader,loader_cfg=validation_diagnostic_loader(model,cfg,device,tokenizer,processor)
-    result=capture_diagnostics(model,loader,loader_cfg,device,identity['threshold'],root,identity)
+    result=capture_diagnostics(model,loader,loader_cfg,device,identity['threshold'],root,identity,
+        estimator_bundle=estimator_bundle,oracle='diverge' in cfg)
     record={'binding':binding,'mean_evidence':result['mean_evidence'],'utility':result['utility'],
             'correctness':result['correctness']}
+    if 'diverge' in cfg:record['logit_reference']=result['logit_reference']
     dump_yaml(marker,record)
+    if 'diverge' in cfg:
+        # Runtime peaks belong to this capture/process. Do not replay cached
+        # validation profiling peaks as fresh evaluation measurements.
+        return {**record,'memory':result.get('memory',{})}
     return record
 
 

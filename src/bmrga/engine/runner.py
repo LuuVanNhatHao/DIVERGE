@@ -143,7 +143,7 @@ def _classification_numerator(out,labels,cfg,weights=None):
     Validation/test call with no weights and report classification terms only;
     the relation regularizer remains the historical separate training penalty.
     """
-    if cfg['geometry'].get('objective')=='discriminative_utility':
+    if cfg.get('geometry',{}).get('objective')=='discriminative_utility':
         _logits(out,labels,cfg)
         from .discriminative_loss import discriminative_numerator
         return discriminative_numerator(out,labels,cfg,weights)
@@ -204,7 +204,7 @@ def _diagnostic_summary(totals,samples,prefix):
 def _postfix(loss,optimizer=None,diagnostics=None,learning_rate=None):
     values={'loss':f'{loss:.5f}'}
     if optimizer is not None:
-        learning_rate=next(group['lr'] for group in optimizer.param_groups if group['params'])
+        learning_rate=next(group['lr'] for group in optimizer.param_groups if any(p.requires_grad for p in group['params']))
     if learning_rate is not None:
         values['lr']=f'{learning_rate:.2e}'
     for key,short in (('delta_t','dT'),('delta_v','dV'),('max_projected_residual','PG'),('constraint_violation','box')):
@@ -293,7 +293,8 @@ def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoc
                 bar.update(1)
                 if seen_batches%cfg['logging']['log_every_steps']==0 or seen_batches==len(loader):
                     bar.set_postfix(**_postfix(ce_sum/ce_den+regularizer_sum/samples,optimizer,values))
-            updated,_=_optimizer_update(model,optimizer,scheduler,scaler,cfg,advance_scheduler=advance_scheduler)
+            options={} if advance_scheduler else {'advance_scheduler':False}
+            updated,_=_optimizer_update(model,optimizer,scheduler,scaler,cfg,**options)
             updates+=int(updated);skips+=int(not updated)
             bar.set_postfix(**_postfix(ce_sum/ce_den+regularizer_sum/samples,optimizer,values))
     if not samples or seen_batches!=len(loader):
@@ -308,6 +309,7 @@ def _train_epoch(model,loader,cfg,device,optimizer,scheduler,scaler,weights,epoc
 
 def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None,prediction_records=None):
     model.eval();ys=[];probabilities=[];ids=[];loss_sum=0.;geometry={}
+    car_errors=None
     if prediction_records is not None:
         source=getattr(loader.dataset,'rows',None)
         if not isinstance(prediction_records,list) or prediction_records or not isinstance(source,list):
@@ -329,6 +331,10 @@ def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None,predic
             loss_sum+=float(loss)
             targets=y.cpu().tolist();probability_values=proba.cpu().numpy()
             ys.extend(targets);probabilities.append(probability_values);ids.extend(batch['id'])
+            if 'diverge' in cfg and out.get('correctness_logits') is not None:
+                from .discriminative_loss import correctness_targets
+                error=(out['correctness_logits'].sigmoid()-correctness_targets(out,y)).square().sum(0).double().cpu().numpy()
+                car_errors=error if car_errors is None else car_errors+error
             if prediction_records is not None:
                 displacement={}
                 for label,suffix in (('text','t'),('vision','v')):
@@ -356,6 +362,9 @@ def _batches(model,loader,cfg,device,name,*,stats=None,learning_rate=None,predic
         raise ValueError(f'{name} requires nonempty correctly paired labels and sample IDs')
     if stats is not None:
         stats.update(_diagnostic_summary(geometry,len(ys),'val_geom_'))
+        if car_errors is not None:
+            stats.update(validation_car_brier=float(car_errors.mean()/len(ys)),
+                         validation_car_text_brier=float(car_errors[0]/len(ys)),validation_car_vision_brier=float(car_errors[1]/len(ys)))
     return np.asarray(ys,dtype=np.int64),np.concatenate(probabilities),ids,loss_sum/len(ys)
 
 
@@ -460,7 +469,7 @@ def train(cfg:dict):
     else:
         logging.info('Outer supervision | adapted CE + relation regularizer | eta_base=%g | eta_modality=%g',eta_base,eta_modality)
     device=_device(cfg)
-    versions=environment_identity(device)
+    versions=environment_identity(device,cfg) if 'diverge' in cfg else environment_identity(device)
     logging.info('Loading configured pretrained processors/models; training will open train and validation only')
     tokenizer,processor=load_processors(cfg)
     from .execution import resolve_training_batches,effective_config
@@ -519,7 +528,7 @@ def train(cfg:dict):
     if getattr(model,'discriminative',False):state.update(scheduler_updates=0,car_optimizer_steps=0)
     if selection_rule(early)=='strict_best':
         state.update(selection_rule='strict_best',patience_anchor=state['best_score'],patience_epoch=0)
-    history=[];start=0
+    history=[];start=0;car_selection=None
     if checkpoint is not None:
         validate_resume(checkpoint,cfg,fingerprints,total_steps,versions)
         model.load_state_dict(checkpoint['model'])
@@ -533,6 +542,7 @@ def train(cfg:dict):
         for key in state:
             state[key]=checkpoint[key]
         start=checkpoint['epoch'];history=copy.deepcopy(checkpoint['history'])
+        car_selection=checkpoint.get('car_selection')
         selected=_recover_best(dest,checkpoint,cfg)
         if selected is not None and validation_path is not None:_write_validation_evidence(dest,cfg,selected)
         if not (dest/'resolved_config.yaml').exists():
@@ -572,6 +582,7 @@ def train(cfg:dict):
             car=_train_epoch(model,car_loader,runtime_cfg,device,optimizer,scheduler,scaler,None,epoch+1,advance_scheduler=False)
             model.configure_stage(saved_stage)
             training['car_loss']=car['train_loss']
+            training['car_learning_rate']=next(group['lr'] for group in optimizer.param_groups if group.get('role')=='correctness')
             training['car_optimizer_steps']=car['optimizer_steps']
             training['optimizer_steps']+=car['optimizer_steps']
             training['skipped_steps']+=car['skipped_steps']
@@ -582,7 +593,7 @@ def train(cfg:dict):
             state['car_optimizer_steps']+=training.get('car_optimizer_steps',0)
         val_stats={}
         lr=next(group['lr'] for group in optimizer.param_groups if group['params'])
-        if (getattr(model,'discriminative',False) and model.geometry.mode=='displacement_matched_gating'
+        if (getattr(model,'discriminative',False) and model.geometry.mode in ('displacement_matched_gating','direct_logit')
                 and cfg['training']['curriculum']['stage']=='joint'):
             from .displacement import calibrate_discriminative_gate
             model.geometry.validation_calibration=calibrate_discriminative_gate(model,val_loader,cfg,device,epoch+1)
@@ -606,6 +617,9 @@ def train(cfg:dict):
         print(sklearn_metrics.classification_report(true,pred,labels=list(range(cfg['model']['num_classes'])),
               target_names=cfg['data']['labels'],digits=cfg['evaluation']['classification_digits'],zero_division=0),flush=True)
         score=val_loss if early['metric']=='val_loss' else metrics[early['metric']]
+        if 'diverge' in cfg and cfg['training']['curriculum']['stage']=='evidence' and model.geometry.has_car:
+            from .correctness_selection import update_selection
+            car_selection=update_selection(car_selection,model,val_stats,epoch+1)
         state=_selection_update(early,float(score),float(threshold),epoch+1,state)
         row={**training,'epoch':epoch+1,'val_loss':val_loss,**metrics,**val_stats,
              'epoch_optimizer_steps':training['optimizer_steps'],'optimizer_steps':state['optimizer_steps'],
@@ -621,6 +635,7 @@ def train(cfg:dict):
             row['validation_calibration_sha256']=hashlib.sha256(json.dumps(calibration,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf8')).hexdigest()
         history=_append_history(history,row)
         payload=_checkpoint_payload(model,optimizer,scheduler,scaler,epoch+1,state,cfg,history,total_steps,fingerprints,versions,resolved_batching=batch_plan)
+        if car_selection is not None:payload['car_selection']=car_selection
         if state['improved'] and validation_path is not None:
             payload['validation_predictions']=_validation_prediction_rows(true,proba,validation_ids,
                 val_loader.dataset.rows,cfg,epoch+1,threshold,score,captured=captured)

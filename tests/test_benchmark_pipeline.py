@@ -30,7 +30,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.root=Path(self.temporary.name).resolve()
 
     def config(self,dataset='mirage_news'):
-        cfg=read_config('config/'+dataset+'.yaml')
+        cfg=read_config('config/archive/'+dataset+'_alignment.yaml')
         # These tests exercise the historical generic controller; the new
         # scientific dispatcher has its own data-free orchestration suite.
         scientific=cfg['experiments'].pop('scientific')
@@ -62,8 +62,8 @@ class BenchmarkPipelineTests(unittest.TestCase):
         for cfg in (left,right):
             exp=cfg['experiments']
             self.assertEqual(exp['seeds'],[7,13,42,44,46])
-            self.assertEqual(sum(5 if name in exp['multiseed_variants'] else 1 for name in exp['variants']),125)
-            self.assertFalse(exp['cleanup_checkpoints']);self.assertFalse(cfg['logging']['save_history_csv'])
+            self.assertEqual(sum(5 if name in exp['multiseed_variants'] else 1 for name in exp['variants']),41)
+            self.assertTrue(exp['cleanup_checkpoints']);self.assertFalse(cfg['logging']['save_history_csv'])
             self.assertEqual(set(exp['scientific']['regimes']),{'fine_tuned','frozen','alternative'})
             self.assertEqual(exp['scientific']['protocol']['confirmatory_seeds'],[101,211,307,401,503])
         self.assertFalse(list((ROOT/'config').glob('*_v2.yaml')))
@@ -74,7 +74,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
              contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
             runpy.run_path(str(ROOT/'scripts/run.py'),run_name='__main__')
         _,plan=load_plan(self.root/'suite')
-        self.assertEqual(len(plan['runs']),125)
+        self.assertEqual(len(plan['runs']),41)
         for entry in plan['runs']:
             generated=read_config(str(self.root/'suite'/entry['config']))
             self.assertNotIn('experiments',generated)

@@ -1,0 +1,54 @@
+{
+  "source_sha256": "41a891220c796f12c73aabc44f51b3f0d0825812f37c03d3bbd5d67b755a5f94",
+  "final_regression": {
+    "tests": 614,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 5,
+    "unittest_seconds": 337.413
+  },
+  "historical_hash_checks": {
+    "status": "pass",
+    "files": {
+      "outputs/summary.csv": "25dc9df9c849940c8d38b0fe5872a311dcbd0b784d0e7ee1d79ac9868e9e7c94",
+      "outputs/aggregate.csv": "2acd15c4db11596ecabd2336aeade4c48963c0cb6f0c3e3438e4484efcc3d3d7",
+      "outputs/summary_health.csv": "bdc1b9ac614a42535ff1a04448a68395478edc396af25a427f5ed04ed5ffadf7",
+      "outputs/summary_mirage.csv": "91aae929496fb52f67881f5a00fcc7b9e15b108ef75d001a2f6fcaa65dc2fe81",
+      "config/mirage_news.yaml": "a1d75a33cc8ae247b837328f687dcf2e0ff3b4f46e853a91cfd5306802606895",
+      "config/mm_health.yaml": "0cf2ce6b6820581f83282151010a102ed92f23a03d1564b6cc4b6175bbc1f9a9",
+      "DIVERGE_IMPLEMENTATION_GUIDE.md": "6acc29abe20b7effbee34a69028a9e76be18037006b5cbe5609bf3c1604f8ccc"
+    }
+  },
+  "cleanup": {
+    "status": "pass",
+    "owned_interrupted_fixture_removed": "outputs/.seed-extension-55gm8dbh",
+    "remaining_test_directories": {
+      "outputs": [],
+      "data/mirage_news": [],
+      "data/mm_health": []
+    },
+    "remaining_caches": [],
+    "actual_datasets_deleted": false,
+    "historical_outputs_deleted": false,
+    "user_preexisting_gitkeep_deletion_preserved": true
+  },
+  "gates": {
+    "G0": "pass_source_preservation",
+    "G1": "pass_bounded_contract; finite_PGD_and_reference_limits_disclosed",
+    "G2": "partial_raw_schema; prepared_protocol_artifacts_pending",
+    "G3": "pass_bounded_joint_pipeline; full_curriculum_pretrained_pending",
+    "G4": "pending_real_pilots",
+    "G5": "pending_matched_cohorts",
+    "G6": "pending_confirmation",
+    "G7": "software_export_verified; measured_table_completion_pending"
+  },
+  "scientific_readiness": "not_certified",
+  "gpu_pretrained_validation": "not_executed",
+  "dependency_installations": 0,
+  "large_downloads": 0,
+  "git_validation": {
+    "staged_executable_blobs_equal_verified_worktree": 99,
+    "whitespace": "pass excluding unchanged authoritative guide",
+    "guide_exception": "Four original Markdown hard line breaks retain two trailing spaces; guide SHA256 preserved"
+  }
+}

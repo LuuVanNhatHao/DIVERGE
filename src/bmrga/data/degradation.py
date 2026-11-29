@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import math
 from numbers import Real
 
@@ -131,11 +132,20 @@ class PerturbedDataset(Dataset):
             raise ValueError('JPEG condition must declare jpeg_quality')
         self.rows, self.split = base.rows, base.split
         self.cfg = base.cfg
+        mode = self.cfg.get('model', {}).get('fusion_mode', 'bmrga')
+        self.modality_active = not (
+            condition['kind'].startswith('text_') and mode == 'image_only'
+            or condition['kind'].startswith('image_') and mode == 'text_only')
+        if not self.modality_active:
+            logging.info('Corruption %s is an identity for %s: the target modality is absent',
+                         condition['kind'], mode)
 
     def __len__(self):
         return len(self.base)
 
     def __getitem__(self, index):
+        if not self.modality_active:
+            return self.base[index]
         seed = condition_seed(self.seed, self.split, self.rows[index]['id'], self.condition)
         kind, severity = self.condition['kind'], self.condition['severity']
         if kind.startswith('image_'):

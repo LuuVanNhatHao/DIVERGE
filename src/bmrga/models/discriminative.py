@@ -32,9 +32,15 @@ class DiscriminativeGeometry(PrototypeMetric):
         self.lam=float(params['proximal_strength'])
         self.radius=float(params['trust_radius'])
         self.beta = 0. if mode == 'no_preservation' else float(params['preservation_strength'])
+        self.evidence_temperature=float(options.get('evidence_temperature',1.))
         self.heads = (None if mode == 'static' else EvidenceHeads(dim, classes, self.anchors,
             options['evidence_hidden_dim'], options['correctness_hidden_dim'],
-            correctness=mode not in ('no_car', 'jde_only')))
+            correctness=mode not in ('no_car', 'jde_only', 'entropy_reliability'),
+            evidence_scope={'text_evidence':'text','image_evidence':'vision'}.get(mode,'joint'),direct_correction=mode=='direct_logit'))
+        if mode=='fixed_evidence':
+            prior=options.get('fixed_evidence')
+            if prior is None or len(prior)!=classes:
+                raise ValueError('Fixed evidence requires an explicit train-only prior or uniform distribution')
         self.register_buffer('_displacement_scale', torch.tensor(float(options['displacement_scale'])))
         if self.heads is not None:
             # Equal parameter budget: Full and conditional gating use the same
@@ -58,9 +64,10 @@ class DiscriminativeGeometry(PrototypeMetric):
         for name, parameter in self.named_parameters():
             is_head = name.startswith('heads.')
             is_car = name.startswith('heads.correctness.')
+            is_correction=name.startswith('heads.correctness_readout.')
             parameter.requires_grad_(
                 (not is_head) if stage == 'base' else
-                (is_head and not is_car) if stage == 'evidence' and self.heads is not None else
+                (is_head and not is_car and not is_correction) if stage == 'evidence' and self.heads is not None else
                 (not is_head) if stage == 'evidence' else
                 is_car if stage == 'car' else not is_car)
 
@@ -92,15 +99,27 @@ class DiscriminativeGeometry(PrototypeMetric):
         # ||H_softmax||_2 <= 1/2 and ||A||_2^2 <= ||A||_F^2.
         # The attached bound also covers the block-diagonal independent control.
         bound = self.lam + .5*target.sum(-1)*jacobian.square().sum((1, 2)) + (curvature[..., None]*constraints.square()).sum((1, 2))
-        return {'base': base, 'lower': lower,'upper': upper, 'baseline': lt+lv, 'jacobian': jacobian,
+        result={'base': base, 'lower': lower,'upper': upper, 'baseline': lt+lv, 'jacobian': jacobian,
                 'target': target, 'constraints': constraints, 'rhs': torch.cat((ht, hv), 1),
                 'penalty': penalty, 'preservation_power':power,'lipschitz_bound': bound, 'independent': independent,
                 'anchor_q_t':qt,'anchor_q_v':qv,'anchor_offset_t':ot,'anchor_offset_v':ov}
+        if self.mode=='alignment':
+            # Matched identity-relation anchor alignment, not a historical run.
+            # The remaining box/proximal/CAR/drift contract is unchanged.
+            alignment=torch.cat((qt,-qv),-1)
+            result.update(alignment_matrix=alignment,alignment_offset=ot-ov,
+                lipschitz_bound=self.lam+alignment.square().sum((1,2))+
+                    (curvature[...,None]*constraints.square()).sum((1,2)))
+        return result
 
     def objective_and_grad(self, problem, weights):
         delta = weights-problem['base']
         j = problem['jacobian']
-        if problem['independent']:
+        if 'alignment_matrix' in problem:
+            residual=torch.einsum('bar,br->ba',problem['alignment_matrix'],weights)+problem['alignment_offset']
+            ce=.5*residual.square().sum(-1)
+            gradient=torch.einsum('bar,ba->br',problem['alignment_matrix'],residual)
+        elif problem['independent']:
             jt, jv = j.split(self.rank, -1)
             dt, dv = delta.split(self.rank, -1)
             scores = torch.stack((problem['baseline']+torch.einsum('bcr,br->bc', jt, dt),
@@ -149,7 +168,7 @@ class DiscriminativeGeometry(PrototypeMetric):
     def forward(self, text, vision, *, return_solver_state=False, return_research_state=False,
                 intervention='full', solver_steps=None, relation_override=None, reference_options=None,
                 adaptive_stopping=None, displacement_scale=None, evidence_override=None,
-                reliability_override=None, radius_scale=1.):
+                reliability_override=None, radius_scale=1., evidence_temperature=None):
         if relation_override is not None or adaptive_stopping:
             raise ValueError('DGO has no affine relation or adaptive-stopping policy')
         if reference_options is not None:
@@ -169,8 +188,15 @@ class DiscriminativeGeometry(PrototypeMetric):
         lv, _, dv = self._linearization(qv, ov, bv)
         base_logits = lt+lv
         evidence = self.heads(evidence_features(text, vision, lt, lv, dt, dv)) if self.heads is not None else {}
-        target = evidence['evidence_logits'].softmax(-1) if evidence else base_logits.softmax(-1)
+        temperature=self.evidence_temperature if evidence_temperature is None else evidence_temperature
+        if type(temperature) not in (int,float) or not 0<temperature<float('inf'):
+            raise ValueError('Evidence temperature must be finite and positive')
+        target = (evidence['evidence_logits']/temperature).softmax(-1) if evidence else base_logits.softmax(-1)
         reliability = (evidence['correctness_logits'].sigmoid() if self.has_car else base_logits.new_ones((len(text),2)))
+        if self.mode=='fixed_evidence':
+            target=base_logits.new_tensor(self.options['fixed_evidence']).expand_as(base_logits)
+        if self.mode=='entropy_reliability':
+            reliability=torch.stack([entropy_reliability(scores) for scores in (lt,lv)],-1)
         if intervention == 'uniform_evidence':
             target = torch.full_like(target, 1/self.classes)
         if intervention == 'uniform_reliability':
@@ -199,7 +225,7 @@ class DiscriminativeGeometry(PrototypeMetric):
         steps = self.steps if solver_steps is None else solver_steps
         if type(steps) is not int or steps < 0:
             raise ValueError('solver_steps must be a nonnegative integer')
-        enabled = self.stage == 'joint' and self.mode not in ('static', 'jde_only') and intervention not in ('base', 'disable_adaptation')
+        enabled = self.stage == 'joint' and self.mode not in ('static', 'jde_only','direct_logit') and intervention not in ('base', 'disable_adaptation')
         gate = self.mode in ('conditional_gating', 'displacement_matched_gating')
         if enabled and gate:
             features = torch.cat((evidence['evidence_hidden'], evidence['evidence_logits'], reliability), -1)
@@ -223,6 +249,12 @@ class DiscriminativeGeometry(PrototypeMetric):
         text_logits = self._class_logits(torch.einsum('bar,br->ba', qt, wt)+ot)
         vision_logits = self._class_logits(torch.einsum('bar,br->ba', qv, wv)+ov)
         logits = text_logits+vision_logits
+        direct_delta=None
+        if self.mode=='direct_logit' and self.stage=='joint' and intervention not in ('base','disable_adaptation'):
+            correction=evidence['direct_correction_logits']
+            direct_delta=correction-correction.mean(-1,keepdim=True)
+            scale=self._displacement_scale if displacement_scale is None else displacement_scale
+            logits=base_logits+scale*direct_delta
         if evidence and (self.mode == 'jde_only' and self.stage != 'base' or self.stage == 'evidence'):
             logits = evidence['evidence_logits']
         linearized = problem['baseline']+torch.einsum('bcr,br->bc', problem['jacobian'], weights-problem['base'])
@@ -234,19 +266,24 @@ class DiscriminativeGeometry(PrototypeMetric):
                   'base_weights_t': bt, 'base_weights_v': bv, 'reliability_t': reliability[:, 0],
                   'reliability_v': reliability[:, 1], 'evidence_logits': evidence.get('evidence_logits'),
                   'correctness_logits': evidence.get('correctness_logits'), 'training_stage': self.stage,
+                  'direct_logit_correction':direct_delta,'geometry_mode':self.mode,
                   'diagnostics': {'delta_t': (wt-bt).abs().mean(), 'delta_v': (wv-bv).abs().mean(),
                     'constraint_violation': violation.max(), 'linearization_error': (text_logits+vision_logits-linearized).abs().mean(),
                     'max_projected_residual': state['projected_residual'].max(),
                     'inner_objective': state['objective'].mean(), 'min_metric_weight': weights.min(),
                     'precision_stalled_fraction':state['precision_stalled'].float().mean(),
                     'min_step_size':state['step_size'].min(),'max_lipschitz_bound':problem['lipschitz_bound'].max()}}
+        if return_research_state:
+            output['observable_features']=evidence_features(text,vision,lt,lv,dt,dv)
         if return_solver_state:
             output['solver_state'] = {**state, 'problem': problem, 'weights': weights,
-                'optimization_ran': enabled and not gate and steps>0, 'objective_kind': 'soft_target_ce_surrogate'}
+                'optimization_ran': enabled and not gate and steps>0,
+                'objective_kind':'identity_anchor_alignment' if self.mode=='alignment' else
+                    'direct_logit_control_no_solver' if self.mode=='direct_logit' else 'soft_target_ce_surrogate'}
         if return_research_state:
             optimization_ran=enabled and not gate and steps>0
             coupling=None
-            if optimization_ran:
+            if optimization_ran and self.mode!='alignment':
                 jt,jv=problem['jacobian'].split(self.rank,-1)
                 probabilities=linearized.softmax(-1)
                 centered=jv-torch.einsum('bc,bcr->br',probabilities,jv)[:,None]
@@ -257,4 +294,7 @@ class DiscriminativeGeometry(PrototypeMetric):
                 'ce_cross_hessian_norm':coupling,
                 'max_anchor_drift_violation':F.relu(problem['rhs']-torch.einsum('bar,br->ba',problem['constraints'],weights)).amax(-1),
                 'optimization_ran': optimization_ran, 'iterations': state['iterations']}
+            if optimization_ran and self.mode=='alignment':
+                cross=-torch.einsum('bar,bas->brs',qt,qv)
+                output['research_state']['alignment_cross_hessian_norm']=cross.square().sum((1,2)).sqrt()
         return output

@@ -12,7 +12,7 @@ from torch.nn import functional as F
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
 from bmrga.models.geometry import BMRGAGeometry
-from bmrga.utils.config import GEOMETRY_MODES,read_config
+from bmrga.utils.config import ALIGNMENT_GEOMETRY_MODES as GEOMETRY_MODES,read_config
 from bmrga.models.network import BMRGANet
 from bmrga.engine.runner import _optimizer
 import test_training_engine as training_fixtures

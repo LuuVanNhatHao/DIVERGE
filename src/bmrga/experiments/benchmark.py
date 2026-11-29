@@ -111,6 +111,9 @@ def _preflight(cfg,primary):
 
 def run_benchmark(config_path):
     cfg=read_config(str(config_path)); experiment=cfg.get('experiments')
+    if isinstance(experiment,dict) and 'diverge' in experiment:
+        from .diverge import run_suite
+        return run_suite(cfg)
     if isinstance(experiment,dict) and 'roadmap' in experiment:
         from .roadmap import run_roadmap
         return run_roadmap(cfg)
@@ -158,6 +161,10 @@ def run_benchmark(config_path):
 def run_research_family(config_path, family):
     """Run one registered scientific family with exactly one dataset YAML."""
     cfg=read_config(str(config_path))
+    if 'diverge' in cfg.get('experiments',{}):
+        from ..reporting.diverge import export_tables
+        print(f'DIVERGE {family}: exporting checkpoint-bound measurements already captured during evaluation',flush=True)
+        return export_tables(cfg)
     if 'roadmap' in cfg.get('experiments',{}):
         from ..reporting.discriminative import export_discriminative_tables
         print(f'Discriminative {family} measurements are captured during evaluation; exporting existing evidence only',flush=True)

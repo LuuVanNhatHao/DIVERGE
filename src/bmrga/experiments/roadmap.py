@@ -61,6 +61,9 @@ def _load_selected(cfg,record):
     if saved['versions']['source_sha256']!=environment_identity(device)['source_sha256']:
         raise ValueError('Diagnostic checkpoint source differs from current objective implementation')
     model.load_state_dict(saved['model'],strict=True)
+    if record.get('car_handoff'):
+        from ..engine.correctness_selection import load_handoff
+        load_handoff(model,record['car_handoff'],record['checkpoint_sha256'])
     model.configure_stage('joint');model.requires_grad_(False);model.eval()
     del saved
     return model,tokenizer,processor,device
@@ -78,6 +81,7 @@ def _validation_diagnostic(cfg,record,name,*,oracle=False,locked_threshold=None)
         'variant':cfg['project']['variant'],'stage':record['stage']}
     identity.update(validation_sha256=record['data_fingerprints']['validation']['sha256'],
                     validation_records=record['data_fingerprints']['validation']['records'])
+    if record.get('car_handoff'):identity['car_handoff_sha256']=record['car_handoff']['sha256']
     saved=root/'result.yaml'
     binding={'identity':identity,'options':cfg['evaluation']['discriminative']['settings'],'oracle':oracle}
     if saved.is_file():
@@ -223,9 +227,11 @@ def _commit_results(cfg,record,cleanup):
             if len(confusion)!=cfg['model']['num_classes'] or sum(int(row[f'pred_{c}']) for row in confusion for c in range(cfg['model']['num_classes']))!=expected:
                 raise ValueError('Test confusion counts do not cover the evaluated split')
     evidence_roots=(destination,run/cfg['evaluation']['discriminative']['validation_output_subdir'])
+    if 'diverge' in cfg and cfg['diverge']['correctness']['enabled']:
+        evidence_roots+=(run/cfg['diverge']['correctness']['output_subdir'],)
     files={str(path.relative_to(run)):hashlib.sha256(path.read_bytes()).hexdigest()
            for evidence_root in evidence_roots for path in evidence_root.rglob('*')
-           if path.is_file() and path.suffix in ('.csv','.yaml','.json')}
+           if path.is_file() and path.suffix in (('.csv','.yaml','.json','.npz') if 'diverge' in cfg else ('.csv','.yaml','.json'))}
     if str((destination/'summary.csv').relative_to(run)) not in files:raise ValueError('Test summary is missing')
     receipt={'status':'complete','checkpoint_sha256':record['checkpoint_sha256'],'files':files,
              'checkpoint_retired':cleanup,'config_sha256':config_digest(cfg)}

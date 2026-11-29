@@ -1,0 +1,78 @@
+{
+  "command": "python -X utf8 -B -m unittest discover -s tests -v",
+  "returncode": 0,
+  "elapsed_seconds": 458.22,
+  "source_sha256": "1aea8148af56beb983b501f4ecd26de27f36fa9b11f1eca3c9f5aead8c971c4f",
+  "log_sha256": "927fb68fa2370d70d457bc0b5cb01f3b5d72c4df8e0328e88274c52e6b1855aa",
+  "evidence_kind": "synthetic_and_unit_software_verification_not_benchmark_results",
+  "full_dataset_training": false,
+  "tests": 614,
+  "unittest_seconds": 439.316,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 5,
+  "skip_details": [
+    "test_symlink_checkpoint_never_deletes_outside_target (test_checkpoint_retention.CheckpointRetentionTests) ... skipped \"Symlink privilege unavailable: [WinError 1314] A required privilege is not held by the client: 'D:\\\\\\\\task-November\\\\\\\\BMRGA-Net\\\\\\\\outputs\\\\\\\\.retention-unit-n8_m2cw7\\\\\\\\outside.pt' -> 'D:\\\\\\\\task-November\\\\\\\\BMRGA-Net\\\\\\\\outputs\\\\\\\\.retention-unit-n8_m2cw7\\\\\\\\fixture\\\\\\\\best.pt'\"",
+    "test_symlink_escape_is_rejected_when_os_supports_symlinks (test_data_contract.DataContractTests) ... skipped \"Local OS cannot create test symlinks: [WinError 1314] A required privilege is not held by the client: 'D:\\\\\\\\task-November\\\\\\\\BMRGA-Net\\\\\\\\data\\\\\\\\mm_health\\\\\\\\.outside-audit-2zej439j' -> 'D:\\\\\\\\task-November\\\\\\\\BMRGA-Net\\\\\\\\data\\\\\\\\mm_health\\\\\\\\.data-audit-wqvpb0_y\\\\\\\\linked-outside'\"",
+    "test_optional_cuda_two_example_forward_backward_and_peak_vram (test_encoders_runtime.EncoderRuntimeTests) ... skipped 'CUDA unavailable: local PyTorch build cannot measure VRAM'",
+    "test_gpu_autocast_keeps_proxy_outputs_and_gradients_finite (test_reliability.ReliabilityTests) ... skipped 'CUDA is unavailable; GPU proxy verification remains pending'",
+    "test_gpu_encoder_autocast_keeps_geometry_fp32_and_measures_tiny_peak (test_reliability_geometry.ReliabilityGeometryTests) ... skipped 'CUDA is unavailable; real GPU geometry validation remains pending'"
+  ],
+  "synthetic_reference_coverage": [
+    {
+      "check": "independent_FP64_reference_coverage",
+      "status": "pending_unqualified_or_missing_reference",
+      "requested_samples": 2,
+      "reference_samples": 2,
+      "qualified_samples": 1,
+      "residual_step": 1.0,
+      "convergence_tolerance": 1e-06,
+      "run_id": "full__seed_42",
+      "split": "test1_nyt_mj"
+    },
+    {
+      "check": "independent_FP64_reference_coverage",
+      "status": "pass",
+      "requested_samples": 2,
+      "reference_samples": 2,
+      "qualified_samples": 2,
+      "residual_step": 1.0,
+      "convergence_tolerance": 1e-06,
+      "run_id": "full__seed_42",
+      "split": "test2_bbc_dalle"
+    },
+    {
+      "check": "independent_FP64_reference_coverage",
+      "status": "pass",
+      "requested_samples": 2,
+      "reference_samples": 2,
+      "qualified_samples": 2,
+      "residual_step": 1.0,
+      "convergence_tolerance": 1e-06,
+      "run_id": "full__seed_42",
+      "split": "test3_cnn_dalle"
+    },
+    {
+      "check": "independent_FP64_reference_coverage",
+      "status": "pending_unqualified_or_missing_reference",
+      "requested_samples": 2,
+      "reference_samples": 2,
+      "qualified_samples": 0,
+      "residual_step": 1.0,
+      "convergence_tolerance": 1e-06,
+      "run_id": "full__seed_42",
+      "split": "test4_bbc_sdxl"
+    },
+    {
+      "check": "independent_FP64_reference_coverage",
+      "status": "pass",
+      "requested_samples": 2,
+      "reference_samples": 2,
+      "qualified_samples": 2,
+      "residual_step": 1.0,
+      "convergence_tolerance": 1e-06,
+      "run_id": "full__seed_42",
+      "split": "test5_cnn_sdxl"
+    }
+  ]
+}

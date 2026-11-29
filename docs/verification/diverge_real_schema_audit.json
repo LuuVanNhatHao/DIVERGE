@@ -1,0 +1,755 @@
+{
+  "scope": "read_only_bounded_raw_schema_audit",
+  "max_examples_per_split": 4,
+  "datasets": {
+    "mirage_news": {
+      "root": "D:\\task-November\\data\\Mirage-news",
+      "ignored": "generic test-*.parquet aliases and all prepared/smoke folders",
+      "splits": {
+        "train": {
+          "footer_rows": 10000,
+          "shards": [
+            "train-00000-of-00001.parquet"
+          ],
+          "schema": {
+            "image": "struct<bytes: binary, path: string>",
+            "label": "int64",
+            "text": "string"
+          },
+          "checked_records": [
+            {
+              "adapter_id": "train-000000",
+              "source_shard": "train-00000-of-00001.parquet",
+              "source_row": 0,
+              "source_label": 1,
+              "text_sha256": "0954887a1a7daba7669500efcc11f6294e71fd007555b03915167e31ac1eed76",
+              "image_sha256": "6aca0c5d34671d508988de71ef06645067ab3dd11de33c1e7fa562ef6ad5c69d",
+              "image_size": [
+                600,
+                353
+              ]
+            },
+            {
+              "adapter_id": "train-000001",
+              "source_shard": "train-00000-of-00001.parquet",
+              "source_row": 1,
+              "source_label": 1,
+              "text_sha256": "ff0ac8b204f69246357e19748d8506f51432ea524eaaeeddc244e2e8121829f1",
+              "image_sha256": "8ee5d2595d99d1ddca0b8718d6b947e3c5474ba570772f27a94a5608ae76e3aa",
+              "image_size": [
+                600,
+                280
+              ]
+            },
+            {
+              "adapter_id": "train-000002",
+              "source_shard": "train-00000-of-00001.parquet",
+              "source_row": 2,
+              "source_label": 1,
+              "text_sha256": "40bb6f6ca90b6498db1ee29cf48f927018b2d2e06c0d6b310cb29913e16a4c63",
+              "image_sha256": "ec262015a78d1ccdc3b53d7dbbcf30a94a2ae2091bb6c8db78f52c2e8aaf8410",
+              "image_size": [
+                600,
+                345
+              ]
+            },
+            {
+              "adapter_id": "train-000003",
+              "source_shard": "train-00000-of-00001.parquet",
+              "source_row": 3,
+              "source_label": 1,
+              "text_sha256": "9a5043c2f10ce0a929782bd7db4506195045daeba959582bd919b49923894d42",
+              "image_sha256": "fbd75a16ef7898994a5f60e0b7b4f6e213979b59a7eb3851147c29fc82a3e192",
+              "image_size": [
+                600,
+                330
+              ]
+            }
+          ],
+          "observed_class_counts": {
+            "1": 4
+          }
+        },
+        "validation": {
+          "footer_rows": 2500,
+          "shards": [
+            "validation-00000-of-00001.parquet"
+          ],
+          "schema": {
+            "image": "struct<bytes: binary, path: string>",
+            "label": "int64",
+            "text": "string"
+          },
+          "checked_records": [
+            {
+              "adapter_id": "validation-000000",
+              "source_shard": "validation-00000-of-00001.parquet",
+              "source_row": 0,
+              "source_label": 1,
+              "text_sha256": "5e2506b13b54fbe71d87299040f99fdbd8d5b634d8e595cde098bcf77cca4632",
+              "image_sha256": "3d63d81a19ee8d5446d72c3e1966a135622b82db106e5d403484caffa9eb2217",
+              "image_size": [
+                600,
+                350
+              ]
+            },
+            {
+              "adapter_id": "validation-000001",
+              "source_shard": "validation-00000-of-00001.parquet",
+              "source_row": 1,
+              "source_label": 1,
+              "text_sha256": "1d6e815ec445181fac4bf1b5b2a66a724b9286bc8146ed34422b518c9b0d7082",
+              "image_sha256": "1d84441c50b6ad47b51bbf8b8c3f4fb948bf1fed1acb219012a6a20fa288f600",
+              "image_size": [
+                600,
+                330
+              ]
+            },
+            {
+              "adapter_id": "validation-000002",
+              "source_shard": "validation-00000-of-00001.parquet",
+              "source_row": 2,
+              "source_label": 1,
+              "text_sha256": "e1fee4d4c792c048461ab20c01ede8d336cb7840209e1df0753b3f789b0c54b4",
+              "image_sha256": "f6a4ce714460c3bd8c3278b25bd4ef9f838c6b1e2f1e5c3fe21ba8a7bc4e2ed2",
+              "image_size": [
+                600,
+                360
+              ]
+            },
+            {
+              "adapter_id": "validation-000003",
+              "source_shard": "validation-00000-of-00001.parquet",
+              "source_row": 3,
+              "source_label": 1,
+              "text_sha256": "1e344de9c31e0dedbaba58d4ac1cfbc8d279c4d0598a701474a1390f6fc6b9d0",
+              "image_sha256": "1cd2ae2a853aa7bc23f6a96ea770fee7fd3bb7a662a6a494d88aa572c9389549",
+              "image_size": [
+                600,
+                331
+              ]
+            }
+          ],
+          "observed_class_counts": {
+            "1": 4
+          }
+        },
+        "test1_nyt_mj": {
+          "footer_rows": 500,
+          "shards": [
+            "test1_nyt_mj-00000-of-00001.parquet"
+          ],
+          "schema": {
+            "image": "struct<bytes: binary, path: string>",
+            "label": "int64",
+            "text": "string"
+          },
+          "checked_records": [
+            {
+              "adapter_id": "test1_nyt_mj-000000",
+              "source_shard": "test1_nyt_mj-00000-of-00001.parquet",
+              "source_row": 0,
+              "source_label": 1,
+              "text_sha256": "bb67ab3752658b47011b889f2c55fae1fedb3a1f9cb0e73f6d54e5ccd41956ef",
+              "image_sha256": "17595ae63bef1a5cdb6438f30252d14038ccf5011ce2d5be8a5db3c56827b712",
+              "image_size": [
+                600,
+                395
+              ]
+            },
+            {
+              "adapter_id": "test1_nyt_mj-000001",
+              "source_shard": "test1_nyt_mj-00000-of-00001.parquet",
+              "source_row": 1,
+              "source_label": 1,
+              "text_sha256": "782286c2000ff03894c94d5e0ad9f4cc91c76bbeb98a8739227cd6e9b61a532c",
+              "image_sha256": "065ef8e206b922a322f1564f85a3103f22f253e13a37ae716cab5e7d87be42fa",
+              "image_size": [
+                600,
+                330
+              ]
+            },
+            {
+              "adapter_id": "test1_nyt_mj-000002",
+              "source_shard": "test1_nyt_mj-00000-of-00001.parquet",
+              "source_row": 2,
+              "source_label": 1,
+              "text_sha256": "b84c21df9d4c55a4da07dba2ba452cca048f06be20f2c4b916ee8b1c1f3be3ac",
+              "image_sha256": "7b798cff7d3f7721ef2366cd3deb1d1a6edd33824c2fbcae36378699f44c4d34",
+              "image_size": [
+                600,
+                330
+              ]
+            },
+            {
+              "adapter_id": "test1_nyt_mj-000003",
+              "source_shard": "test1_nyt_mj-00000-of-00001.parquet",
+              "source_row": 3,
+              "source_label": 1,
+              "text_sha256": "925501a8fbbfe7f1c38506946aab6bab4752d880c300d5c6eda2561bbb1e0cb9",
+              "image_sha256": "8180f89d9a0e77f50632f7ad632bada10aed7c2e38fdff2e4aac858a82466317",
+              "image_size": [
+                600,
+                360
+              ]
+            }
+          ],
+          "observed_class_counts": {
+            "1": 4
+          }
+        },
+        "test2_bbc_dalle": {
+          "footer_rows": 500,
+          "shards": [
+            "test2_bbc_dalle-00000-of-00002.parquet",
+            "test2_bbc_dalle-00001-of-00002.parquet"
+          ],
+          "schema": {
+            "image": "struct<bytes: binary, path: string>",
+            "label": "int64",
+            "text": "string"
+          },
+          "checked_records": [
+            {
+              "adapter_id": "test2_bbc_dalle-000000",
+              "source_shard": "test2_bbc_dalle-00000-of-00002.parquet",
+              "source_row": 0,
+              "source_label": 1,
+              "text_sha256": "ed598830e9239838cae5a3103a70c6be9eca9f6acb2a9ba5766f6b8abc9b674f",
+              "image_sha256": "52613ea5fe652e77a5f21018665e17687d253e946884a51633e5e44f88796733",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test2_bbc_dalle-000001",
+              "source_shard": "test2_bbc_dalle-00000-of-00002.parquet",
+              "source_row": 1,
+              "source_label": 1,
+              "text_sha256": "0b0370b6d25d97f4650f5562ad5230f6dea87eacca6f857062ad3f1579a41302",
+              "image_sha256": "1c02ca1577251910839cf6567e6263a9b84e518b150ac4a6ae497efee3d001fc",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test2_bbc_dalle-000002",
+              "source_shard": "test2_bbc_dalle-00000-of-00002.parquet",
+              "source_row": 2,
+              "source_label": 1,
+              "text_sha256": "ad4ba903f1c4712372febeb9ab913288f81fbc027a59dbcd9f4f93eb5e121ed5",
+              "image_sha256": "1f01e28c486a22a15197e32eb31d75981c7256fc45a30f84abf34fbacc44c7ea",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test2_bbc_dalle-000003",
+              "source_shard": "test2_bbc_dalle-00000-of-00002.parquet",
+              "source_row": 3,
+              "source_label": 1,
+              "text_sha256": "39bf9979342a091796a08435ab22e9a9e21fc2d03d00988951b37274a1211408",
+              "image_sha256": "1d705c7865420a5d4cc46ae95aedc573ab3c5399bfa11b4e4575ad0b3473fc3b",
+              "image_size": [
+                1024,
+                1024
+              ]
+            }
+          ],
+          "observed_class_counts": {
+            "1": 4
+          }
+        },
+        "test3_cnn_dalle": {
+          "footer_rows": 500,
+          "shards": [
+            "test3_cnn_dalle-00000-of-00002.parquet",
+            "test3_cnn_dalle-00001-of-00002.parquet"
+          ],
+          "schema": {
+            "image": "struct<bytes: binary, path: string>",
+            "label": "int64",
+            "text": "string"
+          },
+          "checked_records": [
+            {
+              "adapter_id": "test3_cnn_dalle-000000",
+              "source_shard": "test3_cnn_dalle-00000-of-00002.parquet",
+              "source_row": 0,
+              "source_label": 1,
+              "text_sha256": "447fc4b50051288e845fb702a915b0fd5b6888a0b62dc985d40c6c6938d443df",
+              "image_sha256": "35be1403df8d1e5215b80d502623bd72dd8b0f790f59f81aabaebc934c7bcf6a",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test3_cnn_dalle-000001",
+              "source_shard": "test3_cnn_dalle-00000-of-00002.parquet",
+              "source_row": 1,
+              "source_label": 1,
+              "text_sha256": "a0eeefa7c4d14027f3813ae081c19a3ce8f3a7ca90fd90b7c6dbee6622c7498c",
+              "image_sha256": "4c2fdfe995ee1c5d94ec92dc7e69c6914652e3153337f9e589e5ee94d0587de5",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test3_cnn_dalle-000002",
+              "source_shard": "test3_cnn_dalle-00000-of-00002.parquet",
+              "source_row": 2,
+              "source_label": 1,
+              "text_sha256": "dcf90fbc594ed38f7743d872dd2ffa70f07ce90667e1eea11073e85f0ba9abe7",
+              "image_sha256": "f2e693a824d57c60c44f3b32eeaeeafc19f743a8be55816b06d345a3b1dbc27a",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test3_cnn_dalle-000003",
+              "source_shard": "test3_cnn_dalle-00000-of-00002.parquet",
+              "source_row": 3,
+              "source_label": 1,
+              "text_sha256": "bc6042ec0d1b0869fe225f9a125d0b1ff7f183aed52a1225ff0bb8c8484a92d0",
+              "image_sha256": "774caee783985104e794aad3b7664a4210144522687cfdc415151eb8905e8df5",
+              "image_size": [
+                1024,
+                1024
+              ]
+            }
+          ],
+          "observed_class_counts": {
+            "1": 4
+          }
+        },
+        "test4_bbc_sdxl": {
+          "footer_rows": 500,
+          "shards": [
+            "test4_bbc_sdxl-00000-of-00001.parquet"
+          ],
+          "schema": {
+            "image": "struct<bytes: binary, path: string>",
+            "label": "int64",
+            "text": "string"
+          },
+          "checked_records": [
+            {
+              "adapter_id": "test4_bbc_sdxl-000000",
+              "source_shard": "test4_bbc_sdxl-00000-of-00001.parquet",
+              "source_row": 0,
+              "source_label": 1,
+              "text_sha256": "ed598830e9239838cae5a3103a70c6be9eca9f6acb2a9ba5766f6b8abc9b674f",
+              "image_sha256": "80d5569cbbb157810c273b1465c7fdda4dafd95af731099ece269c7e366d3c10",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test4_bbc_sdxl-000001",
+              "source_shard": "test4_bbc_sdxl-00000-of-00001.parquet",
+              "source_row": 1,
+              "source_label": 1,
+              "text_sha256": "0b0370b6d25d97f4650f5562ad5230f6dea87eacca6f857062ad3f1579a41302",
+              "image_sha256": "7f09e382b391b555a3f2423e92c91d7269c632cedb00d4ccc642c3bb33a58c1f",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test4_bbc_sdxl-000002",
+              "source_shard": "test4_bbc_sdxl-00000-of-00001.parquet",
+              "source_row": 2,
+              "source_label": 1,
+              "text_sha256": "f673e7c5e80eb7ac6423b523f31f4b9cdc0a66dd8b5d687aa210d3278d76a9d5",
+              "image_sha256": "6983faf2d6db3878c52479c9755a607c8b5f92d04c013d4b9fe738164c45b915",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test4_bbc_sdxl-000003",
+              "source_shard": "test4_bbc_sdxl-00000-of-00001.parquet",
+              "source_row": 3,
+              "source_label": 1,
+              "text_sha256": "38a75479fdb450c4b969894a5ac34fe4aabf907c7b2c765b5178d4a9c9d29461",
+              "image_sha256": "3c3fecc300dc17729974cfa0b456cbd2003179d74b648c202f7e42da20398e1c",
+              "image_size": [
+                1024,
+                1024
+              ]
+            }
+          ],
+          "observed_class_counts": {
+            "1": 4
+          }
+        },
+        "test5_cnn_sdxl": {
+          "footer_rows": 500,
+          "shards": [
+            "test5_cnn_sdxl-00000-of-00001.parquet"
+          ],
+          "schema": {
+            "image": "struct<bytes: binary, path: string>",
+            "label": "int64",
+            "text": "string"
+          },
+          "checked_records": [
+            {
+              "adapter_id": "test5_cnn_sdxl-000000",
+              "source_shard": "test5_cnn_sdxl-00000-of-00001.parquet",
+              "source_row": 0,
+              "source_label": 1,
+              "text_sha256": "447fc4b50051288e845fb702a915b0fd5b6888a0b62dc985d40c6c6938d443df",
+              "image_sha256": "44168cf944bb10bfd96b4a392cefc3441ec3fff6bff41c8fea78ff7715e156e0",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test5_cnn_sdxl-000001",
+              "source_shard": "test5_cnn_sdxl-00000-of-00001.parquet",
+              "source_row": 1,
+              "source_label": 1,
+              "text_sha256": "a0eeefa7c4d14027f3813ae081c19a3ce8f3a7ca90fd90b7c6dbee6622c7498c",
+              "image_sha256": "13ef8388b55cb2acfe6cdd26b65385e8ee6443ab5f1553b8b202a063712ab73f",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test5_cnn_sdxl-000002",
+              "source_shard": "test5_cnn_sdxl-00000-of-00001.parquet",
+              "source_row": 2,
+              "source_label": 1,
+              "text_sha256": "dcf90fbc594ed38f7743d872dd2ffa70f07ce90667e1eea11073e85f0ba9abe7",
+              "image_sha256": "9125a855684d792b648abc450efacaaba59c43700f1b9e36bc465b93cabf5f17",
+              "image_size": [
+                1024,
+                1024
+              ]
+            },
+            {
+              "adapter_id": "test5_cnn_sdxl-000003",
+              "source_shard": "test5_cnn_sdxl-00000-of-00001.parquet",
+              "source_row": 3,
+              "source_label": 1,
+              "text_sha256": "bc6042ec0d1b0869fe225f9a125d0b1ff7f183aed52a1225ff0bb8c8484a92d0",
+              "image_sha256": "819b6df5c1c97b8f135acec8e828cb4fc2e097ccb7a01a880ed59082ee680d0d",
+              "image_size": [
+                1024,
+                1024
+              ]
+            }
+          ],
+          "observed_class_counts": {
+            "1": 4
+          }
+        }
+      }
+    },
+    "mm_health": {
+      "metadata_path": "D:\\task-November\\data\\MM-Health\\train_test_splited_data.json",
+      "metadata_bytes": 134937187,
+      "full_metadata_parsed": false,
+      "raw_label_mapping": {
+        "0": "unreliable",
+        "1": "reliable"
+      },
+      "splits": {
+        "train": {
+          "raw_split_key": "train",
+          "source_group": "Med-MMHL",
+          "checked_records": [
+            {
+              "source_id": "[\"Med-MMHL\",\"1044\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/403_0.jpg",
+              "text_sha256": "10bd56c30cc7f43dbeb300eb78b3b9fa1692e8dbb088932a2421825e72b4320f",
+              "image_sha256": "a54c8dcf0c4c91ac5edb183995129222b0efbb695e7484a2d7835afc24185083",
+              "image_size": [
+                575,
+                381
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"3272\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/1011_0_1.jpg",
+              "text_sha256": "3897582dc4602c547867951d503317e8436e37a69394b28f5da4c9a57bdf67df",
+              "image_sha256": "9bee0436538f0c430529bb6b951e2ec3efe805db5ec515e1eed22724c28692a7",
+              "image_size": [
+                873,
+                865
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"3403\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/887_0_1.jpg",
+              "text_sha256": "c49ee193ab23bef47e908a4433eef96fbe64aebaf7caf220ac32b731e3fb9358",
+              "image_sha256": "b6be06aedbc2910a8f040f47ecb6013defe39aeed72e5f69b3e94412bb0a564e",
+              "image_size": [
+                1155,
+                649
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"1354\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/495_0_2.jpg",
+              "text_sha256": "003fa04e40d127afa8fdba1b6caa46199c2e60e71da09062f760ae3207a6b6ea",
+              "image_sha256": "12638443ea30a4b451b2ceaab10173b0871f1a08bfd6130e4c558ff58d0bbf4b",
+              "image_size": [
+                1024,
+                682
+              ]
+            }
+          ],
+          "observed_raw_class_counts": {
+            "1": 4
+          }
+        },
+        "validation": {
+          "raw_split_key": "val",
+          "source_group": "Med-MMHL",
+          "checked_records": [
+            {
+              "source_id": "[\"Med-MMHL\",\"1016\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/570_0.jpg",
+              "text_sha256": "23f47fd27bebfe525065eeb6a313a1a6f80acf142d3bd5d45ddc9e80426e4373",
+              "image_sha256": "1614f9c9c9de3427533fd704aa4042c74869bc59bb61484a4274f71c5dbfafd8",
+              "image_size": [
+                1265,
+                711
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"699\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/131_0_2.jpg",
+              "text_sha256": "6cd14b5a60a3c7c99183a68aba060bbed3d60cde0f92807e1366033a392dc2a9",
+              "image_sha256": "ccc35b492207126d1c4928e126bbd2bfdce2ed2e6fb0b82f7f4b6feb189e6e7f",
+              "image_size": [
+                640,
+                427
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"2040\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/582_0_1.jpg",
+              "text_sha256": "6e4bd71df4cd986ebf4eec3ef1e0a727a5bf2c73c09c4a537435b59d94f2d49b",
+              "image_sha256": "f0a5e20f8e1e13e8ce9a3e4540215a7021caef90dd374267c5d7c188b53fafea",
+              "image_size": [
+                1155,
+                649
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"555\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/1099_0.jpg",
+              "text_sha256": "a6fe1c17fbb838f77665997f698d468a5dda854f0cbca822caf3e6f51c3e701b",
+              "image_sha256": "71fce074634c97543b2e61913c6d521a67bd204c1e40ad62836914e9ee4c658b",
+              "image_size": [
+                1155,
+                648
+              ]
+            }
+          ],
+          "observed_raw_class_counts": {
+            "1": 4
+          }
+        },
+        "test": {
+          "raw_split_key": "test",
+          "source_group": "Med-MMHL",
+          "checked_records": [
+            {
+              "source_id": "[\"Med-MMHL\",\"2903\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/1488_0.jpg",
+              "text_sha256": "f55221437dda944a4b0cfddd33f9b861911a271cb23ededef0368a0ff2e8d07c",
+              "image_sha256": "e9c9f02dd0b875c6a0b7682053bce991ac6b09179526d0d8960c72fe668d61a2",
+              "image_size": [
+                873,
+                873
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"2393\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/1157_0.jpg",
+              "text_sha256": "a84c1c1c987b2f7d1e4635d748675aa01a918cccb2737d61269259bf7d0476e6",
+              "image_sha256": "a631cba4a65f248e19906b632bfd12ede7b51b9998415484be16e04523dd5f76",
+              "image_size": [
+                1372,
+                872
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"2814\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/1686_0.jpg",
+              "text_sha256": "89fde6e40da7b8d7adfb217832696f55369030a67c7e86bdfcb5961e97edd6b3",
+              "image_sha256": "21cc71a44fef5d74df6b50e8dfa9c5c52ac0ecde155f47a892895218467d2839",
+              "image_size": [
+                873,
+                714
+              ]
+            },
+            {
+              "source_id": "[\"Med-MMHL\",\"140\"]",
+              "metadata_fields": [
+                "id",
+                "image",
+                "index",
+                "is_english",
+                "label",
+                "source",
+                "text"
+              ],
+              "source_label": 1,
+              "canonical_label": 0,
+              "source_image_reference": "human_data/Med-MMHL-merge/1264_0.jpg",
+              "text_sha256": "98faf3bb2f50706a4f29bf63535f7d573329c54c9ce4a53d881ccf3059353e1f",
+              "image_sha256": "86ee5a431b8108e42b4eaf1806bdd0f7b7790787ffd4ffeffb86475dc9d5ffd7",
+              "image_size": [
+                873,
+                563
+              ]
+            }
+          ],
+          "observed_raw_class_counts": {
+            "1": 4
+          }
+        }
+      }
+    }
+  },
+  "full_prepared_membership_and_leakage_audit": "pending",
+  "pretrained_tokenization": "not_executed",
+  "data_mutations": 0
+}

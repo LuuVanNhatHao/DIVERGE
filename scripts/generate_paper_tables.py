@@ -10,6 +10,9 @@ from bmrga.reporting.export import export_paper_tables
 
 def main(config_path):
     cfg=read_config(config_path)
+    if 'diverge' in cfg.get('experiments',{}):
+        from bmrga.reporting.diverge import export_tables
+        return export_tables(cfg)
     if 'roadmap' in cfg.get('experiments',{}):
         from bmrga.reporting.discriminative import export_discriminative_tables
         return export_discriminative_tables(cfg)

@@ -264,7 +264,7 @@ class DependencyRetentionTests(unittest.TestCase):
         from bmrga.experiments.scientific import _suite_settings
         from bmrga.experiments.retention import validate_execution_retention
         for dataset in ('mirage_news','mm_health'):
-            cfg=read_config(f'config/{dataset}.yaml');settings=cfg['experiments']['scientific']
+            cfg=read_config(f'config/archive/{dataset}_alignment.yaml');settings=cfg['experiments']['scientific']
             variants=cfg['experiments']['variants']
             options=_suite_settings('base.yaml',cfg,settings,variants,'main','fine_tuned')
             self.assertTrue(options['cleanup_checkpoints'])

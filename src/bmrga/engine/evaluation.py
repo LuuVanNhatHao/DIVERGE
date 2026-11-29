@@ -135,7 +135,9 @@ def evaluate(cfg, *, batches, load_checkpoint):
     init_runtime(runtime_cfg,'TEST')
     preflight(cfg)
     device=resolve_device(cfg)
-    versions=environment_identity(device)
+    versions=environment_identity(device,cfg) if 'diverge' in cfg else environment_identity(device)
+    if 'diverge' in cfg and checkpoint['versions']['source_sha256']!=versions['source_sha256']:
+        raise ValueError('DIVERGE evaluation source differs from the selected checkpoint; use its preserved checkout')
     identity={'project':cfg['project']['name'],'dataset':cfg['data']['dataset'],
               'data_protocol':cfg['data'].get('split_protocol','official'),
               'data_image_overlap_policy':('documented_exact_image_content'
@@ -163,6 +165,14 @@ def evaluate(cfg, *, batches, load_checkpoint):
               'decision_rule':'binary_threshold' if cfg['model']['num_classes']==2 else 'argmax',
               'threshold_applied':cfg['model']['num_classes']==2,
               'label_mapping':json.dumps(dict(enumerate(cfg['data']['labels'])),ensure_ascii=False)}
+    if 'diverge' in cfg:
+        status=cfg['project'].get('evidence_status','pending')
+        if cfg['data'].get('max_samples_per_split') is not None and status=='measured':status='pending'
+        identity.update(method_display_name=cfg['project'].get('method_display_name','DIVERGE'),
+            source_sha256=checkpoint['versions']['source_sha256'],
+            config_sha256=hashlib.sha256(json.dumps(cfg,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest(),
+            protocol_id=cfg['project'].get('protocol_sha256'),
+            evidence_status=status)
     calibration=checkpoint.get('validation_calibration')
     if calibration is not None:
         identity['validation_matching_reference_checkpoint_sha256']=(calibration['reference_checkpoint_sha256']
@@ -219,7 +229,7 @@ def evaluate(cfg, *, batches, load_checkpoint):
     discriminative=cfg['geometry'].get('objective')=='discriminative_utility' and cfg['evaluation'].get('discriminative',{}).get('enabled',False)
     if discriminative:
         from .discriminative_diagnostics import DiscriminativeEvaluator
-        research=DiscriminativeEvaluator(model,cfg,identity,dest,device,tokenizer,processor)
+        research=DiscriminativeEvaluator(model,cfg,identity,dest,device,tokenizer,processor,runtime_cfg=effective)
         research.prepare()
     elif research_settings(cfg) is not None:
         from .research import ResearchEvaluator

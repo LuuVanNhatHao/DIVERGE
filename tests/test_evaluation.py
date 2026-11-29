@@ -63,7 +63,7 @@ class EvaluationTests(unittest.TestCase):
     def fixture(self,dataset='mirage_news'):
         temp=tempfile.TemporaryDirectory(prefix='.evaluation-audit-',dir=ROOT/'data'/dataset)
         self.temporary.append(temp);root=Path(temp.name)
-        cfg=read_config(f'config/{dataset}.yaml')
+        cfg=read_config(f'config/archive/{dataset}_alignment.yaml')
         cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         cfg['project'].update(output_dir=str(root/'outputs'),run_name='fixture',seed=42,deterministic=True)
         raw=root/'raw';prepared=root/'prepared'

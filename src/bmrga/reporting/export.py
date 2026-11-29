@@ -129,8 +129,12 @@ def _presentation(table,rows,settings):
 
 
 def _tex(value):
+    if isinstance(value,dict) and 'text' in value:
+        text=_tex(value['text'])
+        return r'\textbf{'+text+'}' if value.get('bold') else r'\underline{'+text+'}' if value.get('underline') else text
     mapping={'\\':r'\textbackslash{}','&':r'\&','%':r'\%','$':r'\$','#':r'\#',
-        '_':r'\_','{':r'\{','}':r'\}','~':r'\textasciitilde{}','^':r'\textasciicircum{}','±':r'\(\pm\)'}
+        '_':r'\_','{':r'\{','}':r'\}','~':r'\textasciitilde{}','^':r'\textasciicircum{}','±':r'\(\pm\)',
+        '∞':r'\(\infty\)','‡':r'\(\ddagger\)'}
     return ''.join(mapping.get(char,char) for char in str(value))
 
 
@@ -159,16 +163,19 @@ def _element(parent,name,**attrs):
 
 
 def _paragraph(parent,text,*,bold=False):
+    style=text if isinstance(text,dict) and 'text' in text else {}
+    if style:text=style['text']
     paragraph=_element(parent,'p');run=_element(paragraph,'r')
     properties=_element(run,'rPr');_element(properties,'rFonts',ascii='Times New Roman',hAnsi='Times New Roman');_element(properties,'sz',val=16)
-    if bold:_element(properties,'b')
+    if bold or style.get('bold'):_element(properties,'b')
+    if style.get('underline'):_element(properties,'u',val='single')
     node=_element(run,'t');node.text=str(text)
     return paragraph
 
 
 def _write_docx(path,tables,settings,*,presentations=None):
     document=ET.Element('{'+_W+'}document');body=_element(document,'body')
-    _paragraph(body,'BMRGA-Net research tables',bold=True)
+    _paragraph(body,settings.get('method_display_name','BMRGA-Net')+' research tables',bold=True)
     units='percentages' if settings['score_scale']==100 else 'proportions'
     _paragraph(body,'Mean ± sample SD across matched training seeds. Scores are '+units+'; N/A is unavailable. Published rows retain their original protocols.')
     for table in TABLE_IDS if presentations is None else presentations:

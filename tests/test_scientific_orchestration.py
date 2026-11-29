@@ -87,7 +87,7 @@ class ScientificOrchestrationTests(unittest.TestCase):
         from bmrga.utils.config import read_config
         core=['full','static','independent','conditional_gating']
         for dataset in ('mirage_news','mm_health'):
-            cfg=read_config(f'config/{dataset}.yaml');settings=cfg['experiments']['scientific']
+            cfg=read_config(f'config/archive/{dataset}_alignment.yaml');settings=cfg['experiments']['scientific']
             options=scientific._suite_settings('base.yaml',cfg,settings,cfg['experiments']['variants'],'main','fine_tuned')
             roster=variant_seed_selection(list(options['variants']),options['seeds'],options['single_seed'],options['multiseed_variants'])
             self.assertEqual(settings['phase'],'matched')
@@ -156,7 +156,7 @@ class ScientificOrchestrationTests(unittest.TestCase):
         self.assertEqual((root/'plan.json').read_bytes(),original)
         self.assertTrue(all((root/key).read_bytes()==value for key,value in original_configs.items()))
         again=scientific._training_family('unused.yaml',self.cfg,self.settings,self.variants,'main')
-        self.assertEqual(len(again['runs']),125)
+        self.assertEqual(len(again['runs']),41)
         self.assertEqual(len(load_plan(root)[1]['runs']),170)
         for family in ('frozen','alternative','sensitivity'):
             result=scientific._training_family('unused.yaml',self.cfg,self.settings,self.variants,family) if family!='sensitivity' else scientific._sensitivity_family(self.cfg,self.settings,self.variants)

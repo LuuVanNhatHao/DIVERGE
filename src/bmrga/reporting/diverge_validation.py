@@ -1,0 +1,202 @@
+"""Independent cross-store checks using saved logits/counts/solver coefficients."""
+from __future__ import annotations
+import json
+import numpy as np
+from scipy.special import softmax,logsumexp
+
+from .diverge_metrics import OOD,keyed
+
+
+def _frozen_evaluator(arrays,prefix,lam,power,independent):
+    """NumPy derivative of saved coefficients; never calls the Torch solver."""
+    get=lambda key:arrays[prefix+'__'+key].astype(np.float64)
+    base,jacobian,target,baseline=(get(key) for key in ('base','jacobian','target','baseline'))
+    constraints,rhs,penalty=(get(key) for key in ('constraints','rhs','penalty'))
+    lower,upper=get('lower'),get('upper');rank=len(base)//2
+    def evaluate(weights):
+        delta=weights-base
+        if prefix+'__alignment_matrix' in arrays:
+            matrix=get('alignment_matrix');residual=matrix@weights+get('alignment_offset')
+            primary=.5*(residual@residual);gradient=matrix.T@residual
+        elif independent:
+            scores=np.stack((baseline+jacobian[:,:rank]@delta[:rank],baseline+jacobian[:,rank:]@delta[rank:]))
+            primary=-np.sum(target*(scores-logsumexp(scores,axis=-1,keepdims=True)))
+            residual=softmax(scores,axis=-1)*target.sum()-target
+            gradient=np.concatenate((jacobian[:,:rank].T@residual[0],jacobian[:,rank:].T@residual[1]))
+        else:
+            scores=baseline+jacobian@delta
+            primary=-np.sum(target*(scores-logsumexp(scores)))
+            gradient=jacobian.T@(softmax(scores)*target.sum()-target)
+        violation=np.maximum(rhs-constraints@weights,0.)
+        objective=primary+.5*lam*(delta@delta)+.5*np.sum(penalty*violation**power)
+        gradient=gradient+lam*delta-constraints.T@((power/2)*penalty*violation**(power-1))
+        return float(objective),gradient,float(np.max(violation))
+    return evaluate,base,lower,upper
+
+
+def verify_numerical_store(arrays,roster,diagnostic,cfg):
+    """Check every saved PGD iterate and reference with an independent formula.
+
+    The scaled FP32 tolerance covers arithmetic ordering, not unconverged
+    numerical references. A failed reference remains a failed coverage item.
+    """
+    if roster.get('numerical_store_version')!=1:
+        return [{'check':'independent_PGD_trajectory_objective_residual_feasibility',
+                 'status':'pending_historical_store_without_weight_trajectories'},
+                {'check':'independent_FP64_reference_coverage','status':'pending_historical_numerical_schema'}]
+    traces=diagnostic.get('solver_traces.csv',[]);references=diagnostic.get('solver_reference.csv',[])
+    lookup={}
+    for row in traces:
+        key=row['sample_id'],row['condition'],int(row['iteration'])
+        if key in lookup:raise ValueError('Duplicate numerical trace key')
+        lookup[key]=row
+    comparisons=0;reference_count=0;qualified=0;maximum=0.;tolerance=2e-5
+    seen=set()
+    for prefix,sample in roster['array_prefix_to_id'].items():
+        if prefix+'__base' not in arrays:continue
+        evaluate,base,lower,upper=_frozen_evaluator(arrays,prefix,roster['initial_problem_lam'],
+            roster['preservation_power'],roster.get('independent_objective',False))
+        for name in arrays.files:
+            if not name.startswith(prefix+'__trace__'):continue
+            condition=name.split('__trace__',1)[1];trajectory=arrays[name].astype(np.float64)
+            if not np.isfinite(trajectory).all() or trajectory.ndim!=2 or trajectory.shape[1:]!=base.shape:
+                raise ValueError('Invalid saved numerical trajectory')
+            if not np.allclose(trajectory[0],base,atol=1e-7,rtol=0):raise ValueError('PGD trace does not start at base weights')
+            prior=None
+            for iteration,weights in enumerate(trajectory):
+                key=sample,condition,iteration
+                if key not in lookup:raise ValueError('Saved weights have no corresponding trace row')
+                seen.add(key);row=lookup[key]
+                value,gradient,soft=evaluate(weights)
+                residual=float(np.linalg.norm(weights-np.clip(weights-gradient,lower,upper)))
+                hard=float(np.maximum(np.maximum(lower-weights,weights-upper),0.).max())
+                if hard>1e-6:raise ValueError('Saved PGD iterate violates a hard constraint')
+                expected={'objective':value,'projected_residual':residual,
+                    'soft_anchor_drift_violation':soft,'hard_bound_violation':hard}
+                for field,actual in expected.items():
+                    error=abs(float(row[field])-actual)/(1+abs(actual));maximum=max(maximum,error)
+                    if not np.isfinite(actual) or error>tolerance:raise ValueError('Independent numerical trace mismatch: '+field)
+                    comparisons+=1
+                if float(row['residual_step'])!=1.:raise ValueError('Numerical residual must use the registered unit step')
+                if prior is not None:
+                    previous_value,previous_gradient,_=evaluate(prior)
+                    expected_weights=np.clip(prior-float(row['step_size'])*previous_gradient,lower,upper)
+                    error=float(np.max(np.abs(weights-expected_weights)/(1+np.abs(expected_weights))))
+                    maximum=max(maximum,error)
+                    if error>tolerance:raise ValueError('Saved trajectory differs from declared projected-gradient update')
+                    if value-previous_value>tolerance*(1+abs(previous_value)):
+                        raise ValueError('Saved PGD objective increases beyond FP32 tolerance')
+                prior=weights
+        selected=[r for r in references if r['condition']=='full' and r['id']==sample]
+        if len(selected)>1:raise ValueError('Duplicate numerical reference sample')
+        if selected:
+            if prefix+'__reference_weights' not in arrays:raise ValueError('Reference row lacks independent FP64 weights')
+            weights=arrays[prefix+'__reference_weights'].astype(np.float64);row=selected[0]
+            value,gradient,_=evaluate(weights)
+            residual=float(np.linalg.norm(weights-np.clip(weights-gradient,lower,upper)))
+            if not np.isfinite(weights).all() or np.maximum(lower-weights,weights-upper).max()>1e-8:
+                raise ValueError('Numerical reference violates finite box constraints')
+            for field,actual in (('objective',value),('projected_residual',residual)):
+                error=abs(float(row[field])-actual)/(1+abs(actual));maximum=max(maximum,error)
+                if error>1e-9:raise ValueError('Independent FP64 reference mismatch: '+field)
+            reference_count+=1
+            declared=str(row['converged']).lower() in ('true','1')
+            converged=residual<=cfg['evaluation']['discriminative']['settings']['reference_tolerance']*(1+1e-6)+1e-10
+            if declared and not converged:raise ValueError('Reference is falsely marked converged')
+            qualified+=int(converged)
+    if lookup and seen!=set(lookup):raise ValueError('Numerical trace rows lack frozen weight trajectories')
+    requested=len(roster['reference_ids'])
+    return [
+        {'check':'independent_PGD_trajectory_objective_residual_feasibility','status':'pass' if comparisons else 'pending_missing_weight_trajectories',
+         'comparisons':comparisons,'trace_iterates':len(seen),'scaled_fp32_tolerance':tolerance,'max_discrepancy':maximum},
+        {'check':'independent_FP64_reference_coverage','status':'pass' if requested and qualified==requested else 'pending_unqualified_or_missing_reference',
+         'requested_samples':requested,'reference_samples':reference_count,'qualified_samples':qualified,
+         'residual_step':1.,'convergence_tolerance':cfg['evaluation']['discriminative']['settings']['reference_tolerance']}]
+
+
+def verify_diagnostics(runs,configurations):
+    configurations={cfg['data']['dataset']:cfg for cfg in configurations};checks=[]
+    for (dataset,variant,seed),run in runs.items():
+        cfg=configurations[dataset]
+        for split,diagnostic in run['diagnostics'].items():
+            records=diagnostic.get('predictions.csv',[]);full=keyed(records,condition='full')
+            conditions=sorted({row['condition'] for row in records})
+            for condition in conditions:
+                rows=keyed(records,condition=condition)
+                if rows.keys()!=full.keys():raise ValueError('Intervention changes sample membership')
+                for key,row in rows.items():
+                    baseline=full[key]
+                    if (row['checkpoint_sha256'],row['target'],row['base_prediction'])!=(baseline['checkpoint_sha256'],baseline['target'],baseline['base_prediction']):
+                        raise ValueError('Intervention changes checkpoint, labels or initial predictions')
+                    if row['diagnostic_only'] not in ('False','false','0'):raise ValueError('Oracle condition present in test store')
+                    if not condition.endswith('_threshold_control') and float(row['threshold'])!=float(run['identity']['threshold']):
+                        raise ValueError('Intervention has a separately fitted test threshold')
+                    if row.get('logits_final'):
+                        scores=np.asarray(json.loads(row['logits_final']),dtype=float)
+                        observed=np.array([float(row[f'prob_{i}']) for i in range(len(scores))])
+                        if not np.allclose(softmax(scores),observed,atol=2e-6,rtol=0):raise ValueError('Stored logits/probabilities disagree')
+                        initial=np.asarray(json.loads(row['logits_base']),dtype=float)
+                        before=int(softmax(initial)[1]>=float(run['identity']['threshold']))
+                        if before!=int(row['base_prediction']):raise ValueError('Stored initial decision is not from same checkpoint threshold')
+                        for modality in ('text','vision'):
+                            pred=int(np.argmax(json.loads(row[f'logits_{modality}_base'])))
+                            if pred!=int(row[f'pred_{modality}_base']):raise ValueError('Base unimodal decision differs from stored logits')
+                        for modality in ('text','vision'):
+                            w=np.asarray(json.loads(row['weights_'+modality]));base_w=np.asarray(json.loads(row['base_weights_'+modality]))
+                            radius=float(row['applied_trust_radius'])
+                            if (w<np.maximum(0,base_w-radius)-1e-6).any() or (w>base_w+radius+1e-6).any():raise ValueError('Exported metric violates hard positivity/trust box')
+                        evidence=np.asarray(json.loads(row['class_evidence']));reliability=np.asarray(json.loads(row['correctness_probability']))
+                        if abs(float(evidence.sum())-1)>1e-6 or (evidence<0).any() or (reliability<0).any() or (reliability>1).any():
+                            raise ValueError('Invalid evidence/correctness probability record')
+                        if condition=='uniform_evidence' and not np.allclose(evidence,1/len(evidence),atol=1e-6,rtol=0):raise ValueError('Uniform evidence intervention did not execute')
+                        if condition=='uniform_reliability' and not np.array_equal(reliability,np.ones(2)):raise ValueError('Constant reliability intervention did not execute')
+                        if condition=='shuffled_evidence':
+                            donor=row['evidence_donor_id']
+                            if donor==key[1] or (split,donor) not in full:raise ValueError('Invalid shuffled evidence donor')
+                            expected=np.asarray(json.loads(full[split,donor]['class_evidence']))
+                            if not np.array_equal(evidence,expected):raise ValueError('Shuffled evidence differs from actual donor distribution')
+            for a,b in (('base','pgd_0'),('full','pgd_'+str(cfg['geometry']['qp_steps']))):
+                if a not in conditions or b not in conditions:
+                    checks.append({'check':'default_and_zero_step_identity','run_id':run['definition']['run_id'],'split':split,'status':'pending_missing_condition','conditions':[a,b]});continue
+                left=keyed(records,condition=a);right=keyed(records,condition=b)
+                for key in left:
+                    if any(abs(float(left[key][f'prob_{c}'])-float(right[key][f'prob_{c}']))>1e-12 for c in (0,1)):
+                        raise ValueError('Full/default or base/zero-step cross-table identity failed')
+                checks.append({'check':'default_and_zero_step_identity','run_id':run['definition']['run_id'],'split':split,'status':'pass','comparisons':len(left),'conditions':[a,b]})
+            path=run['root']/cfg['evaluation']['output_subdir']/cfg['evaluation']['discriminative']['settings']['output_subdir']/split/'solver_reconstruction.npz'
+            roster_path=path.with_name('solver_roster.yaml')
+            if path.is_file() and roster_path.is_file():
+                import yaml
+                roster=yaml.safe_load(roster_path.read_text(encoding='utf8'));maximum=0.
+                with np.load(path,allow_pickle=False) as arrays:
+                    for prefix,sample in roster['array_prefix_to_id'].items():
+                        if prefix+'__weights' not in arrays:continue
+                        get=lambda key:arrays[prefix+'__'+key].astype(np.float64)
+                        w=get('weights');rank=len(w)//2;tau=cfg['geometry']['prototype_softmin_temperature'];classes=cfg['model']['num_classes'];k=cfg['model']['subprototypes_per_class']
+                        logits=0.
+                        for suffix,part in (('t',w[:rank]),('v',w[rank:])):
+                            distance=get('anchor_q_'+suffix)@part+get('anchor_offset_'+suffix)
+                            logits=logits+tau*logsumexp(-distance.reshape(classes,k)/tau,axis=-1)
+                        observed=np.asarray(json.loads(full[split,sample]['logits_final']))
+                        error=float(np.max(np.abs(observed-logits)));maximum=max(maximum,error)
+                        if error>1e-5:raise ValueError('Saved metric weights do not reconstruct exact Full logits')
+                    for check in verify_numerical_store(arrays,roster,diagnostic,cfg):
+                        checks.append({**check,'run_id':run['definition']['run_id'],'split':split})
+                checks.append({'check':'independent_exact_logit_reconstruction','run_id':run['definition']['run_id'],'split':split,
+                    'status':'pass','max_discrepancy':maximum,'atol':1e-5})
+            else:checks.append({'check':'independent_exact_logit_reconstruction','run_id':run['definition']['run_id'],'split':split,
+                'status':'pending_missing_reconstruction_coefficients'})
+    if not checks:checks.append({'check':'cross_store_consistency','status':'pending_no_measured_prediction_stores'})
+    return checks
+
+
+def verify_paired_table_identity(tables):
+    ablations={row['variant']:row for row in tables['T5']};checks=[]
+    for row in tables['S1']:
+        control=ablations[row['control']];field=row['benchmark']+'_paired_seed_values'
+        left=json.loads(control[field]);right=json.loads(row['paired_differences'])
+        common=set(left)&set(right);maximum=max((abs(left[seed]+right[seed]) for seed in common),default=None)
+        if maximum is not None and maximum>1e-12:raise ValueError('T5/S1 paired sign reversal failed')
+        checks.append({'check':'T5_S1_exact_paired_sign_reversal','benchmark':row['benchmark'],'control':row['control'],
+            'status':'pass' if common else 'pending_no_paired_seeds','comparisons':len(common),'max_discrepancy':maximum,'atol':1e-12})
+    return checks

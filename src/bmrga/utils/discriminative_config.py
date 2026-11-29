@@ -3,7 +3,8 @@ from __future__ import annotations
 import math
 
 MODES = ('bmrga','static','jde_only','no_car','no_preservation','independent',
-         'conditional_gating','displacement_matched_gating')
+         'conditional_gating','displacement_matched_gating','direct_logit',
+         'entropy_reliability','text_evidence','image_evidence','fixed_evidence','alignment')
 
 
 def _number(value, name, lower=0., strict=False):
@@ -34,13 +35,19 @@ def validate_discriminative_geometry(params):
     if params['qp_step_safety']>1 or params['drift_budget_fraction']>=.5:
         raise ValueError('Step safety must be <=1 and drift_budget_fraction must be <0.5')
     options=params['discriminative']
-    if not isinstance(options,dict) or set(options)!={'evidence_hidden_dim','correctness_hidden_dim','displacement_scale','preservation_power'}:
+    if not isinstance(options,dict) or not {'evidence_hidden_dim','correctness_hidden_dim','displacement_scale','preservation_power'}.issubset(options) or set(options)-{'evidence_hidden_dim','correctness_hidden_dim','displacement_scale','preservation_power','evidence_temperature','fixed_evidence'}:
         raise ValueError('Declare evidence/correctness widths, displacement_scale and preservation_power')
     for key in ('evidence_hidden_dim','correctness_hidden_dim'):
         if type(options[key]) is not int or options[key]<1:raise ValueError(f'{key} must be a positive integer')
     _number(options['displacement_scale'],'displacement_scale')
     if type(options['preservation_power']) is not int or options['preservation_power'] not in (2,4):
         raise ValueError('preservation_power must be 4 (literal squared V) or 2 (ordinary squared hinge)')
+    _number(options.get('evidence_temperature',1.),'evidence_temperature',strict=True)
+    fixed=options.get('fixed_evidence')
+    if fixed is not None and (not isinstance(fixed,list) or not fixed or
+            any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in fixed) or
+            not math.isclose(sum(fixed),1.,abs_tol=1e-7)):
+        raise ValueError('fixed_evidence must be a normalized nonnegative class distribution')
 
 
 def validate_curriculum(cfg):

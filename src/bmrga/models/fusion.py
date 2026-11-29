@@ -30,6 +30,8 @@ class FusionBaseline(nn.Module):
         if isinstance(dropout, bool) or not isinstance(dropout, Real) or not math.isfinite(dropout) or not 0 <= dropout < 1:
             raise ValueError('fusion_dropout must be finite and in [0,1)')
         self.mode, self.dim, self.classes = mode, dim, classes
+        self.stage='joint'
+        self.has_car=False
         if mode in ('text_only', 'image_only'):
             self.classifier = nn.Linear(dim, classes)
         elif mode == 'late_fusion':
@@ -46,6 +48,12 @@ class FusionBaseline(nn.Module):
             self.vision_cross = nn.MultiheadAttention(dim, attention_heads, dropout=float(dropout), batch_first=True)
             self.text_norm = nn.LayerNorm(dim)
             self.vision_norm = nn.LayerNorm(dim)
+
+    def configure_stage(self,stage):
+        if stage not in ('base','evidence','joint'):
+            raise ValueError('Conventional controls have no CAR stage')
+        self.stage=stage
+        self.requires_grad_(True)
 
     def _embedding(self, value, name):
         if not isinstance(value, torch.Tensor) or value.ndim != 2 or value.shape[0] < 1 or value.shape[1] != self.dim:
@@ -98,7 +106,7 @@ class FusionBaseline(nn.Module):
         # The same head is the base because conventional controls perform no
         # metric adaptation. Missing modality classifiers/geometry are explicit
         # None values, never fabricated confidence scores or unused heads.
-        output = {'logits': logits, 'base_logits': logits,
+        output = {'logits': logits, 'base_logits': logits,'training_stage':self.stage,
                   'text_logits': text_logits, 'vision_logits': vision_logits,
                   'base_text_logits': text_logits, 'base_vision_logits': vision_logits,
                   'weights_t': None, 'weights_v': None,

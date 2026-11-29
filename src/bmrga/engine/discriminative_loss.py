@@ -18,6 +18,11 @@ def discriminative_numerator(output, labels, cfg, weights=None):
         if value is None or value.shape != (len(labels),cfg['model']['num_classes']):
             raise ValueError(f'Declared supervision requires valid {key}')
         return F.cross_entropy(value.float(),labels,weight=weights,reduction='none')
+    if cfg['model'].get('fusion_mode','bmrga')!='bmrga':
+        value=ce('logits')
+        if eta['eta_modality']:
+            value=value+eta['eta_modality']*(ce('base_text_logits')+ce('base_vision_logits'))
+        return value.sum()
     if stage == 'car':
         if weights is not None:raise ValueError('CAR BCE uses a sample denominator, not class-weighted CE')
         logits = output.get('correctness_logits')

@@ -22,7 +22,8 @@ OFFICIAL_SPLITS = {
 ALIGNMENT_GEOMETRY_MODES = ('bmrga', 'static', 'no_joint', 'text_to_vision',
                   'image_to_text', 'no_preservation', 'no_relation',
                   'independent', 'conditional_gating','reliability_one_way')
-GEOMETRY_MODES = ALIGNMENT_GEOMETRY_MODES + ('jde_only','no_car','displacement_matched_gating')
+GEOMETRY_MODES = ALIGNMENT_GEOMETRY_MODES + ('jde_only','no_car','displacement_matched_gating',
+    'direct_logit','entropy_reliability','text_evidence','image_evidence','fixed_evidence','alignment')
 
 FUSION_MODES = ('bmrga', 'text_only', 'image_only', 'concat_mlp',
                 'late_fusion', 'cross_attention')
@@ -168,6 +169,10 @@ def validate_model_settings(model:dict,*,geometry=None,project=None)->None:
         raise ValueError('model.subprototypes_per_class must be in [2,16]')
     if model['geometry_mode'] not in GEOMETRY_MODES:
         raise ValueError(f'model.geometry_mode must be one of {GEOMETRY_MODES}')
+    completion_modes = ('direct_logit', 'entropy_reliability', 'text_evidence',
+                        'image_evidence', 'fixed_evidence', 'alignment')
+    if model['geometry_mode'] in completion_modes and not str((project or {}).get('mechanism_version','')).startswith('diverge'):
+        raise ValueError('This control requires the versioned DIVERGE protocol')
     validate_fusion_settings(model)
     for key in ('text_id','vision_id','text_revision','vision_revision','cache_dir'):
         value=model[key]
@@ -183,6 +188,9 @@ def validate_model_settings(model:dict,*,geometry=None,project=None)->None:
         raise ValueError('model.image_processor_backend must be auto or siglip')
     if model['image_processor_backend']=='siglip' and model['image_processor_use_fast']:
         raise ValueError('The SiglipImageProcessor fallback requires image_processor_use_fast: false')
+    for field,allowed in (('text_family',('deberta','roberta')),('vision_family',('siglip','vit')),
+                          ('text_pooling',('auto','masked_mean','cls')),('vision_pooling',('auto','cls'))):
+        if field in model and model[field] not in allowed:raise ValueError(f'Unknown explicit adapter setting {field}')
     regime=(project or {}).get('encoder_regime')
     if regime is not None:
         if regime not in ('fine_tuned','frozen','alternative'):
@@ -196,9 +204,13 @@ def validate_model_settings(model:dict,*,geometry=None,project=None)->None:
         validate_geometry_settings(geometry)
         if geometry.get('objective')=='discriminative_utility':
             from .discriminative_config import MODES
-            if model['geometry_mode'] not in MODES or model.get('fusion_mode','bmrga')!='bmrga':
+            if model['geometry_mode'] not in MODES:
                 raise ValueError('Discriminative utility requires a registered discriminative geometry mode')
-        elif model['geometry_mode'] in ('jde_only','no_car','displacement_matched_gating'):
+            if model['geometry_mode']=='fixed_evidence' and len(geometry['discriminative'].get('fixed_evidence', []))!=model['num_classes']:
+                raise ValueError('fixed_evidence must declare one probability per configured class')
+            if model.get('fusion_mode','bmrga')!='bmrga' and not str((project or {}).get('mechanism_version','')).startswith('diverge'):
+                raise ValueError('Conventional discriminative controls require the versioned DIVERGE role protocol')
+        elif model['geometry_mode'] in ('jde_only','no_car','displacement_matched_gating') + completion_modes:
             raise ValueError('This geometry mode requires objective: discriminative_utility')
         if geometry.get('calibrate_displacement',False) and (model.get('fusion_mode','bmrga')!='bmrga' or model['geometry_mode']!='conditional_gating'):
             raise ValueError('Displacement calibration requires the conditional_gating geometric head')
@@ -692,12 +704,18 @@ def _validate_config_fields(config,purpose):
         if type(env[key]) is not bool:raise ValueError(f'environment.{key} must be boolean')
     if type(env['cuda_probe_size']) is not int or not 1<=env['cuda_probe_size']<=64:
         raise ValueError('environment.cuda_probe_size must be an integer in [1,64]')
+    timeout = env.get('driver_query_timeout_seconds', 5.)
+    if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError('environment.driver_query_timeout_seconds must be finite and positive')
     validate_training_settings(config)
     validate_evaluation_settings(config)
     from ..engine.research_settings import validate_research_settings
     validate_research_settings(config['evaluation'].get('research'))
     validate_data_paths(config)
     validate_experiment_settings(config)
+    if 'diverge' in config and 'diverge' not in config.get('experiments',{}):
+        from .diverge_config import validate_options
+        validate_options(config)
     validate_paper_reporting(config.get('paper_reporting'))
     workflow=config['workflow']
     for key in ('prepare_if_missing','resume_existing','evaluate_after_training'):
@@ -712,6 +730,10 @@ def validate_experiment_settings(cfg:dict)->None:
     if not isinstance(experiments,dict):raise ValueError('experiments must be a mapping')
     enabled=experiments.get('enabled',False)
     if type(enabled) is not bool:raise ValueError('experiments.enabled must be boolean')
+    if 'diverge' in experiments:
+        from .diverge_config import validate_suite
+        validate_suite(cfg)
+        return
     if 'roadmap' in experiments:
         from .discriminative_config import validate_roadmap
         validate_roadmap(cfg)
@@ -807,7 +829,7 @@ def validate_paper_reporting(settings)->None:
     if 'multiseed_variants' in settings:
         roster=names(settings['multiseed_variants'],'multiseed_variants')
         if not {settings['full_method'],*settings['primary_controls']}.issubset(roster):
-            raise ValueError('Paper multi-seed methods must include Full and every paired primary control')
+            raise ValueError('paper_reporting multi-seed methods must include Full and every paired primary control')
     for field in ('output_dir','publication_references'):
         names([settings[field]],field)
     if any(Path(value).suffix.lower() not in ('.yaml','.yml') for value in settings['source_configs']):

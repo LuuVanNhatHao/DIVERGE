@@ -1,0 +1,111 @@
+{
+  "ValueError: Alignment geometry mode must be one of ('bmrga', 'static', 'no_joint', 'text_to_vision', 'image_to_text', 'no_preservation', 'no_relation', 'independent', 'conditional_gating', 'reliability_one_way')": [
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='jde_only')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='no_car')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='displacement_matched_gating')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='direct_logit')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='entropy_reliability')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='text_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='image_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='fixed_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=2, mode='alignment')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='jde_only')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='no_car')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='displacement_matched_gating')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='direct_logit')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='entropy_reliability')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='text_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='image_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='fixed_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=3, mode='alignment')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='jde_only')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='no_car')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='displacement_matched_gating')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='direct_logit')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='entropy_reliability')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='text_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='image_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='fixed_evidence')",
+    "ERROR: test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) (classes=4, mode='alignment')"
+  ],
+  "KeyError: 'geometry'": [
+    "ERROR: test_probe_state_is_restored_on_error_and_existing_gradients_are_protected (test_auto_batching.AutoBatchingTests)",
+    "ERROR: test_real_tiny_forward_backward_restores_weights_buffers_modes_and_rng (test_auto_batching.AutoBatchingTests)",
+    "ERROR: test_auxiliary_terms_share_weights_and_backpropagate_to_each_real_branch (test_auxiliary_objective.AuxiliaryObjectiveTests)",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=2, mode='text_only')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=2, mode='image_only')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=2, mode='concat_mlp')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=2, mode='late_fusion')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=2, mode='cross_attention')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=3, mode='text_only')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=3, mode='image_only')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=3, mode='concat_mlp')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=3, mode='late_fusion')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=3, mode='cross_attention')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=4, mode='text_only')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=4, mode='image_only')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=4, mode='concat_mlp')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=4, mode='late_fusion')",
+    "ERROR: test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) (classes=4, mode='cross_attention')",
+    "ERROR: test_enabled_auxiliary_fields_must_be_actual_paired_finite_logits (test_auxiliary_objective.AuxiliaryObjectiveTests) (field='base_logits')",
+    "ERROR: test_enabled_auxiliary_fields_must_be_actual_paired_finite_logits (test_auxiliary_objective.AuxiliaryObjectiveTests) (field='base_logits')",
+    "ERROR: test_enabled_auxiliary_fields_must_be_actual_paired_finite_logits (test_auxiliary_objective.AuxiliaryObjectiveTests) (field='base_logits')",
+    "ERROR: test_enabled_auxiliary_fields_must_be_actual_paired_finite_logits (test_auxiliary_objective.AuxiliaryObjectiveTests)",
+    "ERROR: test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) (coefficients={'eta_base': -1.0})",
+    "ERROR: test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) (coefficients={'eta_modality': nan})",
+    "ERROR: test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) (coefficients={'eta_base': True})",
+    "ERROR: test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) (coefficients={'eta_modality': inf})",
+    "ERROR: test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) (coefficients={'unknown': 1.0})",
+    "ERROR: test_omitted_and_zero_coefficients_equal_the_exact_legacy_weighted_ce (test_auxiliary_objective.AuxiliaryObjectiveTests)",
+    "ERROR: test_partial_weighted_accumulation_matches_combined_auxiliary_objective (test_auxiliary_objective.AuxiliaryObjectiveTests)"
+  ],
+  "AttributeError: 'BMRGANet' object has no attribute 'discriminative'": [
+    "ERROR: test_network_forwards_explicit_adaptive_stopping_inside_the_fp32_head_boundary (test_auxiliary_objective.AuxiliaryObjectiveTests)"
+  ],
+  "KeyError: 'scientific'": [
+    "ERROR: test_execute_dispatch_is_identical_for_both_benchmarks (test_benchmark_pipeline.BenchmarkPipelineTests)",
+    "ERROR: test_invalid_enabled_study_fails_before_primary_training (test_benchmark_pipeline.BenchmarkPipelineTests)",
+    "ERROR: test_optional_regimes_are_declared_in_the_same_yaml (test_benchmark_pipeline.BenchmarkPipelineTests)",
+    "ERROR: test_public_run_materializes_protocol_without_recursive_experiment_configs (test_benchmark_pipeline.BenchmarkPipelineTests)",
+    "ERROR: test_canonical_dependency_graph_and_non_destructive_planning (test_checkpoint_retention.DependencyRetentionTests)",
+    "ERROR: test_canonical_budgets_and_single_seed_reporting (test_scientific_orchestration.ScientificOrchestrationTests)"
+  ],
+  "ValueError: Use DiscriminativeGeometry for the discriminative objective": [
+    "ERROR: test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) (variant='text_only')",
+    "ERROR: test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) (variant='image_only')",
+    "ERROR: test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) (variant='late_fusion')",
+    "ERROR: test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) (variant='concat_mlp')",
+    "ERROR: test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) (variant='capacity_matched_mlp')",
+    "ERROR: test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) (variant='cross_attention')",
+    "ERROR: test_inference_mismatches_fail_before_loading_encoders_or_writing_results (test_evaluation.EvaluationTests)",
+    "ERROR: test_mm_health_single_test_split_and_same_metric_columns (test_evaluation.EvaluationTests)",
+    "ERROR: test_official_five_splits_reports_threshold_and_exclusive_results (test_evaluation.EvaluationTests)",
+    "ERROR: test_threshold_and_best_selection_metadata_cannot_be_reassigned (test_evaluation.EvaluationTests)",
+    "ERROR: test_verified_probabilities_and_original_counts_are_not_invented (test_reporting_loading.ReportingLoadingTests)",
+    "ERROR: test_parameter_budget_keeps_the_checkpoint_training_freeze_policy (test_research_evaluation.ResearchEvaluationTests)",
+    "ERROR: test_real_evaluation_exports_solver_calibration_and_profile_artifacts (test_research_evaluation.ResearchEvaluationTests)",
+    "ERROR: test_real_geometry_research_reports_then_safe_retirement (test_research_integration.ResearchIntegrationTests)",
+    "ERROR: test_all_canonical_interventions_and_solver_evidence_share_one_checkpoint (test_scientific_research.ScientificResearchTests)",
+    "ERROR: test_real_evaluation_csv_archival_and_live_reuse_without_weights (test_selective_retention_integration.SelectiveRetentionIntegrationTests)"
+  ],
+  "TypeError: PipelineIntegrationTests.test_raw_preparation_training_resume_and_single_evaluation_are_connected.<locals>.update() got an unexpected keyword argument 'advance_scheduler'": [
+    "ERROR: test_raw_preparation_training_resume_and_single_evaluation_are_connected (test_pipeline_integration.PipelineIntegrationTests)"
+  ],
+  "NameError: name 'prepared' is not defined": [
+    "ERROR: test_parquet_three_class_training_evaluation_and_completed_resume (test_snli_parquet.SNLIParquetTests)",
+    "ERROR: test_three_class_prepare_train_evaluate_and_completed_resume (test_snli_ve.SNLIVEDataTests)",
+    "ERROR: test_complete_evaluation_is_reused_only_with_current_test_fingerprints (test_workflow.WorkflowTests)",
+    "ERROR: test_completed_evaluation_cannot_silently_skip_new_profile_settings (test_workflow.WorkflowTests)",
+    "ERROR: test_missing_or_corrupt_evaluation_attribution_is_rejected (test_workflow.WorkflowTests)",
+    "ERROR: test_modified_test_image_cannot_reuse_a_completed_summary (test_workflow.WorkflowTests)",
+    "ERROR: test_summary_from_another_data_protocol_cannot_be_reused (test_workflow.WorkflowTests)"
+  ],
+  "AssertionError: 41 != 125": [
+    "FAIL: test_benchmarks_share_one_protocol_and_exact_seed_allocation (test_benchmark_pipeline.BenchmarkPipelineTests)",
+    "FAIL: test_archived_alignment_settings_share_the_revised_protocol_and_symmetric_archive_is_explicit (test_reliability_config.ReliabilityConfigTests)",
+    "FAIL: test_real_catalog_appends_only_registered_contrasts_and_preserves_base_bytes (test_scientific_orchestration.ScientificOrchestrationTests)"
+  ],
+  "ValueError: Paper multi-seed methods must include Full and every paired primary control | AssertionError: \"paper_reporting\" does not match \"Paper multi-seed methods must include Full and every paired primary control\"": [
+    "FAIL: test_optional_paper_reporting_contract_fails_before_artifact_reads (test_solver.SolverContractTests) (field='full_method')"
+  ]
+}

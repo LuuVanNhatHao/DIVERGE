@@ -32,6 +32,30 @@ class ImageTextDataset(Dataset):
     def get_item(self,index,*,image_transform=None):
         """Optional raw RGB transformation for explicitly configured evaluations."""
         item=self.rows[index]
+        use_text=self.cfg['model'].get('fusion_mode','bmrga')!='image_only'
+        use_vision=self.cfg['model'].get('fusion_mode','bmrga')!='text_only'
+        # Empty inactive tensors collate without inventing observations. The
+        # corresponding encoder is absent and never inspects these tensors.
+        px=self._image(item,image_transform) if use_vision else torch.empty(3,0,0)
+        if use_text:
+            encoded=self.tokenizer(item['text'],max_length=self.cfg['model']['text_max_length'],
+                                   truncation=True,padding='max_length',return_tensors='pt')
+            expected=(1,self.cfg['model']['text_max_length'])
+            for key in ('input_ids','attention_mask'):
+                if key not in encoded or tuple(encoded[key].shape)!=expected:
+                    raise ValueError(f'Tokenizer {key} must have shape {expected} for {item["id"]}')
+            if encoded['input_ids'].dtype not in (torch.int32,torch.int64):
+                raise ValueError(f'Tokenizer input_ids must contain integers for {item["id"]}')
+            if not ((encoded['attention_mask']==0)|(encoded['attention_mask']==1)).all():
+                raise ValueError(f'Tokenizer attention_mask must contain only 0/1 for {item["id"]}')
+        else:
+            encoded={key:torch.empty(1,0,dtype=torch.long) for key in ('input_ids','attention_mask')}
+        return {'input_ids':encoded['input_ids'][0], 'attention_mask':encoded['attention_mask'][0],
+                'pixel_values':px,
+                'labels':torch.tensor(label_index(item['label'],self.cfg['data']['labels']),dtype=torch.long),
+                'id':str(item['id'])}
+
+    def _image(self,item,image_transform):
         path=dataset_path(self.cfg,item['image_path'],f'image {item["id"]}')
         try:
             with Image.open(path) as im:
@@ -51,21 +75,7 @@ class ImageTextDataset(Dataset):
                     raise ValueError('Image processor must produce finite floating-point pixels')
         except Exception as exc:
             raise RuntimeError(f'Image decode failed for {item["id"]}: {path}') from exc
-        encoded=self.tokenizer(item['text'],max_length=self.cfg['model']['text_max_length'],
-                               truncation=True,padding='max_length',return_tensors='pt')
-        expected=(1,self.cfg['model']['text_max_length'])
-        for key in ('input_ids','attention_mask'):
-            if key not in encoded or tuple(encoded[key].shape)!=expected:
-                raise ValueError(f'Tokenizer {key} must have shape {expected} for {item["id"]}')
-        if encoded['input_ids'].dtype not in (torch.int32,torch.int64):
-            raise ValueError(f'Tokenizer input_ids must contain integers for {item["id"]}')
-        if not ((encoded['attention_mask']==0)|(encoded['attention_mask']==1)).all():
-            raise ValueError(f'Tokenizer attention_mask must contain only 0/1 for {item["id"]}')
-        return {'input_ids':encoded['input_ids'][0],
-                'attention_mask':encoded['attention_mask'][0],
-                'pixel_values':px,
-                'labels':torch.tensor(label_index(item['label'],self.cfg['data']['labels']),dtype=torch.long),
-                'id':str(item['id'])}
+        return px
 
 
 def make_loader(cfg:dict,split:str,tokenizer,processor,train:bool):

@@ -48,7 +48,8 @@ def _quality(output,labels):
     return _array(correctness_targets(output,labels)),_array(output['research_state']['reliability']),_array(entropy)
 
 
-def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*,oracle=False,mean_evidence=None):
+def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*,oracle=False,mean_evidence=None,
+                        estimator_bundle=None,logit_reference=None):
     """Use official validation for roadmap gates and ordinary tests for analysis."""
     split=loader.dataset.split
     if oracle and split!='validation':raise ValueError('Oracle diagnostics are validation-only')
@@ -58,15 +59,29 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
         if fingerprint['sha256']!=identity.get('validation_sha256') or fingerprint['samples']!=identity.get('validation_records'):
             raise ValueError('Validation diagnostic data differs from the selected checkpoint fingerprint')
     settings=cfg['evaluation']['discriminative']['settings']
+    extended='diverge' in cfg and cfg['diverge']['diagnostics']['enabled']
+    if extended:
+        from .diverge_diagnostics import (diagnostic_roster,conditions as extra_conditions,conditional_parameters,
+            centered_delta,logit_direction,logit_budget,trace_records,complete_trace_references,profile_solver)
     root=Path(destination)
     if root.exists():raise FileExistsError(f'Diagnostics are exclusive: {root}')
     root.mkdir(parents=True)
     definition={'identity':identity,'settings':settings,'threshold':threshold,'split':split,'oracle':oracle,
                 'runtime':{'eval_batch_size':cfg['training']['eval_batch_size'],'device':str(device),'encoder_precision':cfg['training']['precision']}}
     checksum=hashlib.sha256(json.dumps(definition,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    config_checksum=hashlib.sha256(json.dumps(cfg,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest()
     dump_yaml(root/'manifest.yaml',{'status':'incomplete','definition_sha256':checksum,**definition})
     cache=[]; targets=[]; ids=[]; base=[]; car_targets=[]; car_values=[]; entropy_values=[]; evidence=[]
     samples=[]; geometry=[]; solver=[]; loss_sum=0.;diagnostics={}
+    frozen_scores=[];frozen_base_scores=[];frozen_features=[];frozen_confidence=[];frozen_predictions=[];traces=[];profiles=[];reconstruction={}
+    sources={row['id']:row for row in loader.dataset.rows}
+    if extended:
+        from ..data.schema import fingerprint
+        pairs={sample:fingerprint(row) for sample,row in sources.items()}
+        roster=diagnostic_roster(list(sources),[row['label'] for row in sources.values()],
+            cfg['diverge']['diagnostics']['reference_sample_limit'],cfg['project']['seed'])
+        trace_roster=set(diagnostic_roster(list(sources),[row['label'] for row in sources.values()],
+            cfg['diverge']['diagnostics']['trace_sample_limit'],cfg['project']['seed']))
     model.eval()
     with torch.inference_mode():
         for original in progress(loader,cfg,desc=f'Capture fixed representations: {split}',unit='batch'):
@@ -83,25 +98,40 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                 c,r,e=_quality(output,batch['labels'])
                 car_targets.extend(c);car_values.extend(r);entropy_values.extend(e)
             evidence.extend(_array(output['research_state']['evidence']))
+            if extended:
+                frozen_scores.extend(_array(output['logits']));frozen_base_scores.extend(_array(output['base_logits']))
+                frozen_features.extend(_array(output['observable_features']))
+                frozen_confidence.extend(_array(torch.stack([output[f'base_{m}_logits'].softmax(-1).amax(-1) for m in ('text','vision')],-1)))
+                frozen_predictions.extend(_array(torch.stack([output[f'base_{m}_logits'].argmax(-1) for m in ('text','vision')],-1)))
+            measurements={
+                'linearization_error':output['research_state']['linearization_error'],
+                'text_displacement':(output['weights_t']-output['base_weights_t']).abs().mean(-1),
+                'vision_displacement':(output['weights_v']-output['base_weights_v']).abs().mean(-1),
+                'max_anchor_drift_violation':output['research_state']['max_anchor_drift_violation'],
+                'base_argmax':output['base_logits'].argmax(-1),'adapted_argmax':output['logits'].argmax(-1)}
+            coupling=output['research_state']['ce_cross_hessian_norm']
+            if coupling is not None:measurements['ce_cross_hessian_norm']=coupling
+            if extended:
+                measurements.update(centered_logit_displacement=centered_delta(output['logits'],output['base_logits']).norm(dim=-1),
+                    text_displacement_l2=(output['weights_t']-output['base_weights_t']).norm(dim=-1),
+                    vision_displacement_l2=(output['weights_v']-output['base_weights_v']).norm(dim=-1))
+            # One transfer per field/batch, never one CUDA synchronization per
+            # sample/field. Numerical values are serialized on the CPU.
+            measurements={key:_array(value) for key,value in measurements.items()}
             for index,sample in enumerate(batch['id']):
                 geometry.append({**identity,'split':split,'id':sample,
-                    'linearization_error':float(output['research_state']['linearization_error'][index]),
-                    'text_displacement':float((output['weights_t']-output['base_weights_t'])[index].abs().mean()),
-                    'vision_displacement':float((output['weights_v']-output['base_weights_v'])[index].abs().mean()),
-                    'ce_cross_hessian_norm':float(output['research_state']['ce_cross_hessian_norm'][index])
-                        if output['research_state']['ce_cross_hessian_norm'] is not None else None,
-                    'max_anchor_drift_violation':float(output['research_state']['max_anchor_drift_violation'][index]),
-                    'base_argmax':int(output['base_logits'][index].argmax()),'adapted_argmax':int(output['logits'][index].argmax()),
+                    'ce_cross_hessian_norm':None,
+                    **{key:int(value[index]) if key.endswith('_argmax') else float(value[index]) for key,value in measurements.items()},
                     'optimization_ran':output['solver_state']['optimization_ran']})
-    y=np.asarray(targets);base=np.asarray(base,dtype=np.float64);evidence=np.asarray(evidence)
+    y=np.asarray(targets,dtype=np.int64);base=np.asarray(base,dtype=np.float64);evidence=np.asarray(evidence)
     order=split_derangement(ids,cfg['project']['seed'],split) if len(y)>1 else None
     permutation=(permutation_identity(ids,order,cfg['project']['seed'],split) if order is not None else None)
-    conditions=[('full',{}),('base',{})]
+    conditions=[('full',{}),('base',{'intervention':'base'})]
     if cfg['model']['num_classes']==2:
         conditions.extend([('full_threshold_control',{}),('base_threshold_control',{})])
-    if model.geometry.heads is not None:
-        conditions.append(('jde_only',{}))
-    solver_mode=model.geometry.mode in ('bmrga','no_car','no_preservation','independent')
+    if model.geometry.heads is not None and model.geometry.mode!='direct_logit':
+        conditions.append(('jde_only',{'intervention':'base'}))
+    solver_mode=model.geometry.mode in ('bmrga','no_car','no_preservation','independent','entropy_reliability','text_evidence','image_evidence','fixed_evidence','alignment')
     if solver_mode:
         conditions.extend((name,{'intervention':name}) for name in
             ('disable_preservation','uniform_evidence','uniform_reliability','entropy_reliability','independent','text_side_only','vision_side_only'))
@@ -110,37 +140,96 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
         conditions.extend((f'pgd_{steps}',{'solver_steps':steps}) for steps in settings['solver_steps'])
     if oracle:
         conditions.extend([('oracle_evidence',{}),('oracle_evidence_and_reliability',{}),('oracle_expanded',{})])
+        if extended:conditions.append(('oracle_reliability',{}))
+    sensitivity_inventory=None;auxiliary_status={}
+    if extended:
+        full_scores=np.asarray(frozen_scores);base_scores=np.asarray(frozen_base_scores)
+        # Retain actual logits: clipping saturated probabilities before taking
+        # their logarithm would change the centered displacement budget.
+        if split=='validation':logit_reference=logit_budget(base_scores,evidence,full_scores,cfg)
+        if logit_reference is None or logit_reference['selection_split']!='validation':
+            raise ValueError('Logit intervention needs a validation-bound budget')
+        conditions.append(('matched_logit',{'intervention':'base'}))
+        for modality in ('text','vision'):
+            available=estimator_bundle is not None and estimator_bundle['auxiliary_evidence'][modality]['estimator']['status']=='complete'
+            auxiliary_status[modality]='available' if available else 'pending_authorized_auxiliary_head'
+            if available:conditions.append((modality+'_evidence',{}))
+        extra,sensitivity_inventory=extra_conditions(cfg)
+        conditions.extend(extra)
     summaries=[];reference_counts={'full':0,'oracle_expanded':0}
     for condition,options in progress(conditions,cfg,desc=f'Fixed-threshold utility: {split}',unit='condition'):
-        probabilities=[];offset=0;objectives=[];residuals=[];errors=[]
+        probabilities=[];offset=0;objectives=[];residuals=[];errors=[];logits_store=[]
         with torch.inference_mode():
             for encoded in cache:
                 count=len(encoded['text']);encoded={key:value.to(device) for key,value in encoded.items()}
                 kwargs=dict(options)
+                overrides=kwargs.pop('parameter_overrides',None)
                 if condition=='shuffled_evidence':kwargs['evidence_override']=torch.as_tensor(evidence[order[offset:offset+count]],device=device)
                 if condition=='mean_evidence':
                     if split!='validation' and mean_evidence is None:
                         raise ValueError('Mean evidence requires a validation-bound reference; not a test-derived mean')
                     mean=evidence.mean(0) if split=='validation' else np.asarray(mean_evidence,dtype=np.float32)
                     kwargs['evidence_override']=torch.as_tensor(mean,device=device).expand(count,-1)
+                if condition in ('text_evidence','vision_evidence'):
+                    from .correctness import auxiliary_evidence
+                    modality=condition.split('_')[0]
+                    features=np.asarray(frozen_features[offset:offset+count])
+                    kwargs['evidence_override']=torch.as_tensor(auxiliary_evidence(estimator_bundle,modality,features),device=device,dtype=torch.float32)
                 if condition.startswith('oracle'):
-                    labels=torch.as_tensor(y[offset:offset+count],device=device)
-                    kwargs['evidence_override']=torch.nn.functional.one_hot(labels,cfg['model']['num_classes']).float()
+                    labels=torch.as_tensor(y[offset:offset+count],device=device,dtype=torch.long)
+                    if condition!='oracle_reliability':kwargs['evidence_override']=torch.nn.functional.one_hot(labels,cfg['model']['num_classes']).float()
                     if condition!='oracle_evidence':
                         initial=model.classify_embeddings(encoded,intervention='base')
                         kwargs['reliability_override']=correctness_targets(initial,labels)
                     if condition=='oracle_expanded':kwargs['radius_scale']=settings['oracle_radius_scale']
-                output=model.classify_embeddings(encoded,return_research_state=True,return_solver_state=True,**kwargs)
+                if extended:
+                    with conditional_parameters(model.geometry,overrides):
+                        output=model.classify_embeddings(encoded,return_research_state=True,return_solver_state=True,**kwargs)
+                else:output=model.classify_embeddings(encoded,return_research_state=True,return_solver_state=True,**kwargs)
                 scores=output['base_logits'] if condition in ('base','base_threshold_control') else output['evidence_logits'] if condition=='jde_only' else output['logits']
+                if condition=='matched_logit':
+                    direction=logit_direction(output['base_logits'],output['research_state']['evidence'],cfg['geometry']['qp_lipschitz_floor'])
+                    scores=output['base_logits']+logit_reference['budget']*direction
                 probabilities.extend(_array(scores.softmax(-1)))
                 state=output['solver_state']
+                if extended:
+                    export_values={key:_array(value) for key,value in (
+                        ('logits_text_base',output['base_text_logits']),('logits_vision_base',output['base_vision_logits']),
+                        ('logits_text_final',output['text_logits']),('logits_vision_final',output['vision_logits']),
+                        ('logits_base',output['base_logits']),('logits_surrogate',output['research_state']['linearized_logits']),
+                        ('logits_final',scores),('class_evidence',output['research_state']['evidence']),
+                        ('correctness_probability',output['research_state']['reliability']),
+                        ('weights_text',output['weights_t']),('weights_vision',output['weights_v']),
+                        ('base_weights_text',output['base_weights_t']),('base_weights_vision',output['base_weights_v']))}
+                    for i in range(count):
+                        logits_store.append({key:json.dumps(value[i].tolist(),separators=(',',':')) for key,value in export_values.items()}|
+                            {'solver_steps':state['iterations'],'optimization_ran':state['optimization_ran'],
+                             'applied_trust_radius':(overrides['radius'] if overrides else model.geometry.radius)*kwargs.get('radius_scale',1.)})
+                    if condition=='full' or condition.startswith('pgd_'):
+                        traces.extend(trace_records(model.geometry,state,ids[offset:offset+count],identity,split,condition,trace_roster))
+                        selected=[i for i,sample in enumerate(ids[offset:offset+count]) if sample in trace_roster]
+                        if selected:
+                            # Keep a small, outcome-independent weight trajectory
+                            # so reporting can recompute the trace independently.
+                            trajectory=torch.stack(state['weight_trace'])[:,selected].detach().cpu().numpy()
+                            for column,index in enumerate(selected):
+                                prefix='sample_'+hashlib.sha256(ids[offset+index].encode('utf8')).hexdigest()
+                                reconstruction[prefix+'__trace__'+condition]=trajectory[:,column]
+                    if condition=='full':
+                        for i,sample in enumerate(ids[offset:offset+count]):
+                            if sample in trace_roster or sample in roster:
+                                prefix='sample_'+hashlib.sha256(sample.encode('utf8')).hexdigest()
+                                for key,value in state['problem'].items():
+                                    if isinstance(value,torch.Tensor):reconstruction[prefix+'__'+key]=value[i].detach().cpu().numpy()
+                                reconstruction[prefix+'__weights']=state['weights'][i].detach().cpu().numpy()
                 if solver_mode:
                     objectives.extend(_array(state['objective']));residuals.extend(_array(state['projected_residual']))
                 errors.extend(_array(output['research_state']['linearization_error']))
-                if condition in reference_counts and solver_mode and reference_counts[condition]<settings['reference_sample_limit']:
+                reference_limit=cfg['diverge']['diagnostics']['reference_sample_limit'] if extended else settings['reference_sample_limit']
+                if condition in reference_counts and solver_mode and reference_counts[condition]<reference_limit:
                     eligible=(np.flatnonzero(decisions(base[offset:offset+count],threshold)!=y[offset:offset+count])
-                              if condition=='oracle_expanded' else np.arange(count))
-                    indices=eligible[:settings['reference_sample_limit']-reference_counts[condition]]
+                              if condition=='oracle_expanded' else np.asarray([i for i,sample in enumerate(ids[offset:offset+count]) if not extended or sample in roster],dtype=int))
+                    indices=eligible[:reference_limit-reference_counts[condition]]
                     n=len(indices)
                     if not n:
                         offset+=count
@@ -155,6 +244,10 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                     reference_predictions=decisions(_array(exact.softmax(-1)),threshold)
                     for i,record in enumerate(records):
                         j=int(indices[i])
+                        reference_weights=record.pop('weights_fp64',None)
+                        if extended and condition=='full' and reference_weights is not None:
+                            prefix='sample_'+hashlib.sha256(ids[offset+j].encode('utf8')).hexdigest()
+                            reconstruction[prefix+'__reference_weights']=np.asarray(reference_weights,dtype=np.float64)
                         solver.append({**identity,'split':split,'condition':condition,'id':ids[offset+j],**record,
                             'pgd_objective':float(state['objective'][j]),
                             'objective_gap':float(state['objective'][j])-record['objective'],
@@ -189,44 +282,101 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                 'evidence_donor_id':ids[order[index]] if condition=='shuffled_evidence' else None,
                 'threshold':applied_threshold,'threshold_source':'fixed_threshold_control' if condition.endswith('_threshold_control') else 'validation',
                 **{f'prob_{c}':float(probabilities[index,c]) for c in range(probabilities.shape[1])}})
+            if extended:
+                samples[-1].update(run_id=identity.get('run_name',cfg['project']['run_name']),sample_id=sample,
+                    protocol_id=cfg['data'].get('split_protocol','official'),pair_hash=pairs[sample],
+                    source_group_id_or_unknown=sources[sample].get('source_id','unknown'),
+                    class_order=json.dumps(cfg['data']['labels']),config_hash=config_checksum,
+                    pred_text_base=int(frozen_predictions[index][0]),pred_vision_base=int(frozen_predictions[index][1]),
+                    auxiliary_estimator_checkpoint_hash=estimator_bundle['estimator_checkpoint_sha256']
+                        if estimator_bundle is not None and condition in ('text_evidence','vision_evidence') else None,
+                    **logits_store[index])
     quality=([{**identity,'split':split,**row} for row in correctness_metrics(car_targets,car_values,entropy_values)]
              if car_targets else [])
     tables={'utility.csv':summaries,'predictions.csv':samples,'geometry.csv':geometry,'solver_reference.csv':solver,'correctness.csv':quality}
+    if extended:
+        if traces:tables['solver_traces.csv']=complete_trace_references(traces,solver,settings['reference_tolerance'])
+        if reconstruction:
+            np.savez_compressed(root/'solver_reconstruction.npz',**reconstruction)
+            dump_yaml(root/'solver_roster.yaml',{'reference_ids':roster,'trace_ids':sorted(trace_roster),
+                'array_prefix_to_id':{'sample_'+hashlib.sha256(sample.encode('utf8')).hexdigest():sample for sample in sorted(trace_roster|set(roster))},
+                'roster_policy':'class-stratified ID hash independent of outcomes','initial_problem_lam':model.geometry.lam,
+                'preservation_power':model.geometry.options['preservation_power'],
+                'independent_objective':model.geometry.mode=='independent','numerical_store_version':1})
+        if estimator_bundle is not None and car_targets:
+            from .correctness import correctness_records
+            correctness_rows,estimator_metrics,availability=correctness_records(estimator_bundle,np.asarray(frozen_features),
+                np.asarray(frozen_confidence),np.asarray(car_values),np.asarray(frozen_predictions,dtype=int),y,ids,identity,split)
+            tables['correctness_probabilities.csv']=correctness_rows;tables['correctness_estimators.csv']=estimator_metrics
+            dump_yaml(root/'estimator_availability.yaml',{'pending':availability})
+        if cfg['diverge']['diagnostics']['profile_solver'] and cache:
+            batch={key:value[:cfg['evaluation']['profile']['batch_size']].to(device) for key,value in cache[0].items()}
+            for steps in progress(cfg['diverge']['diagnostics']['solver_steps'],cfg,desc='Profile DGO budgets',unit='budget'):
+                profiles.append({**identity,'split':split,**profile_solver(model,batch,cfg,device,steps)})
+            tables['solver_profile.csv']=profiles
+        dump_yaml(root/'conditional_inference.yaml',{'sensitivity':sensitivity_inventory,'logit_reference':logit_reference,
+            'auxiliary_evidence':auxiliary_status,'same_checkpoint_threshold':threshold})
     files={}
     for name,rows in progress(tables.items(),cfg,desc='Serialize discriminative evidence',unit='file'):
         if rows:
             write_csv(root/name,progress(rows,cfg,desc=name,unit='row'))
             files[name]=hashlib.sha256((root/name).read_bytes()).hexdigest()
+    if extended:
+        for path in root.iterdir():
+            if path.is_file() and path.name!='manifest.yaml' and path.name not in files:
+                files[path.name]=hashlib.sha256(path.read_bytes()).hexdigest()
     manifest={'status':'complete','definition_sha256':checksum,**definition,'files':files,
         'evidence_permutation':permutation,'shuffled_evidence_status':'defined' if permutation else 'unavailable_single_sample',
         'reference_samples':reference_counts,'correctness_status':'measured' if quality else 'not_applicable_no_car'}
     dump_yaml(root/'manifest.yaml',manifest)
     from .runner import _diagnostic_summary
-    return {'utility':summaries,'correctness':quality,'manifest':manifest,'mean_evidence':evidence.mean(0).tolist(),
+    memory={}
+    if extended and device.type=='cuda':
+        for name,current in (('peak_allocated_bytes',torch.cuda.max_memory_allocated(device)),
+                             ('peak_reserved_bytes',torch.cuda.max_memory_reserved(device))):
+            memory[name]=max([current]+[value for profile in profiles for value in
+                (profile[name],profile['pre_reset_'+name]) if value is not None])
+    return {'utility':summaries,'correctness':quality,'manifest':manifest,'mean_evidence':evidence.mean(0).tolist(),'logit_reference':logit_reference,
+            'memory':memory,
             'geometry_summary':_diagnostic_summary(diagnostics,len(y),'val_geom_'),
             'true':y,'probabilities':full_probabilities,'ids':ids,'loss':loss_sum/len(y)}
 
 
 class DiscriminativeEvaluator:
     """Evaluation adapter using the common checkpoint/threshold/CSV protocol."""
-    def __init__(self,model,cfg,identity,destination,device,tokenizer,processor):
+    def __init__(self,model,cfg,identity,destination,device,tokenizer,processor,*,runtime_cfg=None):
         self.model,self.cfg,self.identity,self.device=model,cfg,identity,device
         self.destination=Path(destination)
         self.root=self.destination/cfg['evaluation']['discriminative']['settings']['output_subdir']
         self.tokenizer,self.processor=tokenizer,processor
+        self.runtime_cfg=runtime_cfg or cfg
         self.peak_allocated_bytes=self.peak_reserved_bytes=0
         self.manifests={}
         self.robustness={}
 
     def prepare(self):
         from .curriculum import selected_diagnostics
-        result=selected_diagnostics(self.model,self.cfg,self.identity,self.device,self.tokenizer,self.processor)
+        self.estimator_bundle=None
+        if self.cfg.get('diverge',{}).get('correctness',{}).get('enabled',False) and self.model.geometry.has_car:
+            from .correctness import prepare_estimators
+            self.estimator_bundle=prepare_estimators(self.model,self.cfg,self.identity,self.device,self.tokenizer,self.processor,
+                loader_cfg=self.runtime_cfg)
+        result=selected_diagnostics(self.model,self.cfg,self.identity,self.device,self.tokenizer,self.processor,
+            estimator_bundle=self.estimator_bundle)
         self.mean_evidence=result['mean_evidence']
+        self.logit_reference=result.get('logit_reference')
+        self._memory(result)
+
+    def _memory(self,result):
+        for name in ('peak_allocated_bytes','peak_reserved_bytes'):
+            setattr(self,name,max(getattr(self,name),result.get('memory',{}).get(name,0)))
 
     def clean(self,loader,effective,split,stats):
         result=capture_diagnostics(self.model,loader,effective,self.device,self.identity['threshold'],
-            self.root/split,self.identity,mean_evidence=self.mean_evidence)
+            self.root/split,self.identity,mean_evidence=self.mean_evidence,
+            estimator_bundle=self.estimator_bundle,logit_reference=self.logit_reference)
         self.manifests[split]=result['manifest']
+        self._memory(result)
         stats.update(result['geometry_summary'])
         self._corruptions(loader,effective,split,result)
         if self.device.type=='cuda':

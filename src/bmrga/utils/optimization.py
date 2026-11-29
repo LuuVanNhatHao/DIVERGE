@@ -146,7 +146,12 @@ def solve_discriminative_reference(problem, proximal_strength, rank, *, max_iter
         lower,upper=values['lower'][index],values['upper'][index]
         def objective(w):
             delta=w-base
-            if values['independent']:
+            if 'alignment_matrix' in values:
+                matrix=values['alignment_matrix'][index]
+                residual=matrix@w+values['alignment_offset'][index]
+                ce=.5*(residual@residual)
+                gradient=matrix.T@residual
+            elif values['independent']:
                 scores=np.stack((baseline+j[:,:rank]@delta[:rank],baseline+j[:,rank:]@delta[rank:]))
                 residual=softmax(scores,axis=-1)*target.sum()-target
                 ce=-(target*(scores-logsumexp(scores,axis=-1,keepdims=True))).sum()
@@ -169,5 +174,6 @@ def solve_discriminative_reference(problem, proximal_strength, rank, *, max_iter
         records.append({'objective':float(value),'projected_residual':float(residual),
                         'residual_definition':'l2_norm(w-clip(w-gradient,lower,upper))',
                         'converged':bool(residual<=tolerance),'optimizer_success':bool(result.success),
-                        'iterations':int(result.nit),'termination':str(result.message)})
+                        'iterations':int(result.nit),'termination':str(result.message),
+                        'weights_fp64':result.x.tolist()})
     return torch.as_tensor(np.stack(weights),device=problem['base'].device,dtype=problem['base'].dtype),records

@@ -72,7 +72,8 @@ class BMRGANet(nn.Module):
                             return_research_state=False, intervention='full',
                             solver_steps=None, relation_override=None, reference_options=None,
                             adaptive_stopping=None,displacement_scale=None,
-                            evidence_override=None,reliability_override=None,radius_scale=1.):
+                            evidence_override=None,reliability_override=None,radius_scale=1.,
+                            evidence_temperature=None):
         """Apply the existing FP32 head without recomputing encoder features."""
         if not isinstance(encoded, dict) or 'text' not in encoded or 'vision' not in encoded:
             raise ValueError('Encoded modalities must contain text and vision entries')
@@ -98,9 +99,10 @@ class BMRGANet(nn.Module):
                 if adaptive_stopping is not None:
                     extra['adaptive_stopping']=adaptive_stopping
                 if displacement_scale is not None:extra['displacement_scale']=displacement_scale
-                if self.discriminative:
+                if getattr(self,'discriminative',False):
                     extra.update(evidence_override=evidence_override,reliability_override=reliability_override,
                                  radius_scale=radius_scale)
+                    if evidence_temperature is not None:extra['evidence_temperature']=evidence_temperature
                 elif evidence_override is not None or reliability_override is not None or radius_scale!=1.:
                     raise ValueError('Evidence overrides require discriminative geometry')
             elif (intervention != 'full' or solver_steps is not None or relation_override is not None
@@ -121,3 +123,7 @@ class BMRGANet(nn.Module):
             solver_steps=solver_steps, relation_override=relation_override,
             reference_options=reference_options, adaptive_stopping=adaptive_stopping,
             displacement_scale=displacement_scale)
+
+
+# Serialization and old imports retain the original class name/state keys.
+DIVERGE = BMRGANet

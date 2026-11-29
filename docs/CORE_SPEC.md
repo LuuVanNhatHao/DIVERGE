@@ -1,3 +1,9 @@
+# DIVERGE completion protocol (2026-11-29)
+
+The authoritative migration contract is `DIVERGE_IMPLEMENTATION_GUIDE.md`; executable details and new controls are documented in `docs/DIVERGE_PROTOCOL.md`. Full retains the existing CE/proximal/quartic-drift conditional objective and exact final geometry. The independent direct-logit control has its own trained checkpoint and retains CAR/JDE supervision. It is distinct from affine-vs-exact and same-checkpoint matched-logit diagnostics. Original historical formulations below remain attributable to their mechanism versions.
+
+The following sections preserve the predecessor specification and verified data history.
+
 # BMRGA mathematical mechanisms and verification
 
 ## Active canonical formulation: discriminative utility, 2026-11-28

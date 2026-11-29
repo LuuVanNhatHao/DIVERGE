@@ -16,6 +16,8 @@ import math
 import platform
 import random
 import sys
+import shutil
+import subprocess
 from numbers import Real
 from pathlib import Path
 
@@ -82,7 +84,7 @@ def validate_resume_config(cfg, saved):
         raise ValueError('Resume configuration differs at: '+', '.join(changes))
 
 
-def environment_identity(device):
+def environment_identity(device,cfg=None):
     logging.info('Recording package/build/source identity for epoch-boundary resume')
     versions={'python':sys.version.split()[0],'platform':platform.platform(),
               'torch_build':str(torch.__version__),'torch_cuda':str(torch.version.cuda),
@@ -97,6 +99,20 @@ def environment_identity(device):
     if device.type=='cuda':
         versions['gpu']=torch.cuda.get_device_name(device)
         versions['capability']=str(torch.cuda.get_device_capability(device))
+        if cfg is not None and 'diverge' in cfg:
+            executable=shutil.which('nvidia-smi')
+            driver={'status':'unavailable','reason':'nvidia-smi not on PATH'}
+            if executable is not None:
+                try:
+                    result=subprocess.run([executable,'--query-gpu=driver_version','--format=csv,noheader'],
+                        capture_output=True,text=True,check=True,timeout=cfg['environment']['driver_query_timeout_seconds'])
+                    driver={'status':'recorded','scope':'host_nvidia_smi_unique_driver_versions',
+                            'versions':sorted(set(line.strip() for line in result.stdout.splitlines() if line.strip()))}
+                    if not driver['versions']:raise ValueError('nvidia-smi returned no driver versions')
+                except (OSError,subprocess.SubprocessError) as error:
+                    driver={'status':'unavailable','reason':str(error)}
+            if driver['status']=='unavailable':logging.warning('GPU driver metadata unavailable: %s',driver['reason'])
+            versions['nvidia_driver']=driver
     versions['source_sha256']=source_identity()
     return versions
 
@@ -232,6 +248,7 @@ def validate_checkpoint_finiteness(checkpoint):
             for index,item in enumerate(value):visit(item,f'{path}[{index}]')
     for field in ('model','optimizer','scheduler','scaler','history'):
         visit(checkpoint[field],field)
+    if 'car_selection' in checkpoint:visit(checkpoint['car_selection'],'car_selection')
     for device,finite in valid.items():
         if not bool(finite):
             bad=next(path for path,value in tensors if value.device==device and not bool(torch.isfinite(value.detach()).all()))
@@ -277,6 +294,15 @@ def validate_resume(checkpoint,cfg,data_fingerprints,total_steps,versions):
             raise ValueError(f'Invalid checkpoint {key}')
     if history[-1].get('threshold')!=checkpoint['threshold']:
         raise ValueError('Current checkpoint threshold does not match its epoch history')
+    if ('diverge' in cfg and cfg['training']['curriculum']['stage']=='evidence' and
+            cfg['model'].get('fusion_mode','bmrga')=='bmrga' and
+            cfg['model']['geometry_mode'] not in ('static','no_car','jde_only','entropy_reliability')):
+        selected=checkpoint.get('car_selection')
+        if not isinstance(selected,dict) or any('validation_car_brier' not in row for row in history):
+            raise ValueError('Evidence checkpoint lacks independent CAR selection history')
+        expected=min(history,key=lambda row:row['validation_car_brier'])
+        if selected.get('epoch')!=expected['epoch'] or selected.get('score')!=expected['validation_car_brier']:
+            raise ValueError('CAR checkpoint selection differs from minimum validation Brier history')
     best_epoch=checkpoint['best_epoch']
     if type(best_epoch) is not int or not 1<=best_epoch<=epoch:
         raise ValueError('Invalid best checkpoint epoch')

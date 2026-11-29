@@ -13,8 +13,8 @@ from bmrga.experiments.suite import create_plan,load_plan,variants
 
 
 class ReliabilityConfigTests(unittest.TestCase):
-    def test_canonical_settings_share_the_revised_protocol_and_archive_is_explicit(self):
-        configs=[read_config('config/'+name+'.yaml') for name in ('mirage_news','mm_health')]
+    def test_archived_alignment_settings_share_the_revised_protocol_and_symmetric_archive_is_explicit(self):
+        configs=[read_config('config/archive/'+name+'_alignment.yaml') for name in ('mirage_news','mm_health')]
         self.assertEqual(configs[0]['geometry'],configs[1]['geometry'])
         for cfg in configs:
             self.assertTrue(cfg['geometry']['reliability']['enabled'])
@@ -23,7 +23,7 @@ class ReliabilityConfigTests(unittest.TestCase):
             self.assertEqual(cfg['training']['auxiliary_losses'],{'eta_base':0.,'eta_modality':0.})
             self.assertIsNone(cfg['data']['max_samples_per_split'])
             exp=cfg['experiments']
-            self.assertEqual(sum(len(exp['seeds']) if name in exp['multiseed_variants'] else 1 for name in exp['variants']),125)
+            self.assertEqual(sum(len(exp['seeds']) if name in exp['multiseed_variants'] else 1 for name in exp['variants']),41)
             scientific=exp['scientific'];mapping=scientific['sensitivity_mapping']
             self.assertEqual(mapping['trust_radius'],'geometry.reliability.rho_max')
             self.assertEqual(mapping['margin_tolerance'],'geometry.drift_budget_fraction')

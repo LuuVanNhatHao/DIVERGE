@@ -32,7 +32,7 @@ class FusionControlTests(unittest.TestCase):
         torch.set_num_threads(cls.threads)
 
     def config(self, mode, classes=2):
-        cfg = read_config(ROOT / 'config' / 'mirage_news.yaml')
+        cfg = read_config(ROOT / 'config' / 'archive' / 'mirage_news_alignment.yaml')
         cfg['model'].update(fusion_mode=mode, embed_dim=16, num_classes=classes,
                             metric_rank=8, subprototypes_per_class=2,
                             fusion_dropout=0., cross_attention_heads=2,

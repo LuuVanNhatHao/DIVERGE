@@ -138,7 +138,7 @@ class TrainingEngineTests(unittest.TestCase):
         logger.setLevel(self.original_log_level)
 
     def fixture(self):
-        cfg = read_config(str(ROOT / 'config' / 'mirage_news.yaml'))
+        cfg = read_config(str(ROOT / 'config' / 'archive' / 'mirage_news_alignment.yaml'))
         cfg['environment'].update(check_on_start=False,probe_on_start=False,require_cuda=False)
         cfg['project'].update(seed=731, deterministic=True,
                               output_dir=str(self.root / 'outputs'), run_name='one-epoch-smoke')
@@ -210,7 +210,7 @@ class TrainingEngineTests(unittest.TestCase):
             runpy.run_path(str(ROOT / 'scripts' / 'train.py'), run_name='__main__')
 
     def unit_config(self):
-        cfg = read_config(str(ROOT / 'config' / 'mirage_news.yaml'))
+        cfg = read_config(str(ROOT / 'config' / 'archive' / 'mirage_news_alignment.yaml'))
         cfg['training'].update(device='cpu', precision='fp32', batch_size=2,
                                eval_batch_size=2, accumulation_steps=2, max_grad_norm=1000.0,
                                num_workers=0, use_fused_adamw=False)

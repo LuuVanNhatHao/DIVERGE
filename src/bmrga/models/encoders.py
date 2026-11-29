@@ -23,12 +23,16 @@ def load_processors(cfg: dict):
     model = cfg['model']
     logging.info('Loading tokenizer %s | fast=%s | local_only=%s',
                  model['text_id'], model['text_tokenizer_use_fast'], model['local_files_only'])
-    tokenizer = AutoTokenizer.from_pretrained(model['text_id'],
-        use_fast=model['text_tokenizer_use_fast'], **_load_options(cfg, 'text'))
+    use_text=model.get('fusion_mode','bmrga')!='image_only'
+    use_vision=model.get('fusion_mode','bmrga')!='text_only'
+    tokenizer = (AutoTokenizer.from_pretrained(model['text_id'],
+        use_fast=model['text_tokenizer_use_fast'], **_load_options(cfg, 'text')) if use_text else None)
     backend = model['image_processor_backend']
     logging.info('Loading image processor %s | backend=%s | fast=%s',
                  model['vision_id'], backend, model['image_processor_use_fast'])
-    if backend == 'siglip':
+    if not use_vision:
+        processor=None
+    elif backend == 'siglip':
         if model['image_processor_use_fast']:
             raise ValueError('SiglipImageProcessor fallback is slow; disable image_processor_use_fast')
         processor = SiglipImageProcessor.from_pretrained(model['vision_id'], **_load_options(cfg, 'vision'))
@@ -37,23 +41,34 @@ def load_processors(cfg: dict):
             use_fast=model['image_processor_use_fast'], **_load_options(cfg, 'vision'))
     else:
         raise ValueError('Image processor backend must be auto or siglip')
-    if not callable(tokenizer) or not callable(processor):
+    if (use_text and not callable(tokenizer)) or (use_vision and not callable(processor)):
         raise TypeError('Loaded tokenizer and image processor must be callable')
     return tokenizer, processor
 
 
-def _load_auto(name: str, trust: bool, *, modality: str, **options):
+def _load_auto(name: str, trust: bool, *, modality: str, family=None, **options):
     """Load complete weights for just the required tower; never use random fallbacks."""
     from transformers import AutoConfig, AutoModel
     logging.info('Loading %s backbone %s | local_only=%s', modality, name, options['local_files_only'])
     config = AutoConfig.from_pretrained(name, trust_remote_code=trust, **options)
+    families={'text':{'deberta':('deberta-v2',),'roberta':('roberta',)},
+              'vision':{'siglip':('siglip','siglip_vision_model'),'vit':('vit',)}}
+    if family is not None and (modality not in families or family not in families[modality] or
+                              config.model_type not in families[modality][family]):
+        raise ValueError(f'Explicit {modality} family {family!r} disagrees with model_type {config.model_type!r}')
     if modality == 'vision':
         if config.model_type == 'siglip':
             config = config.vision_config
+        elif config.model_type=='vit' and family=='vit':
+            logging.info('Explicit ViT adapter: CLS pooling, no SigLIP text tower')
         elif config.model_type != 'siglip_vision_model':
             raise ValueError(f'Expected SigLIP FixRes, got {config.model_type!r}. Native Siglip2/NaFlex is outside this adapter contract.')
     elif modality == 'text':
-        if config.model_type != 'deberta-v2':
+        if config.model_type=='roberta' and family=='roberta':
+            # MLM checkpoint has no trained pooler. Do not initialize and use a
+            # random pooler merely to satisfy AutoModel's default constructor.
+            options['add_pooling_layer']=False
+        elif config.model_type != 'deberta-v2':
             raise ValueError(f'Expected DeBERTa-v3 using deberta-v2, got {config.model_type!r}')
     else:
         raise ValueError(f'Unknown encoder modality: {modality!r}')
@@ -63,11 +78,13 @@ def _load_auto(name: str, trust: bool, *, modality: str, **options):
         if info.get(key):
             raise RuntimeError(f'{modality} backbone {name} incomplete weights: {key}={info[key]}')
     unexpected = info.get('unexpected_keys', [])
-    if modality == 'vision':
+    if modality == 'vision' and config.model_type!='vit':
         invalid = [key for key in unexpected if key not in ('logit_bias', 'logit_scale')
                    and not key.startswith('text_model.')]
         if invalid:
             raise RuntimeError(f'Unexpected vision checkpoint weights: {invalid}')
+    if modality=='text' and config.model_type=='roberta' and any(not key.startswith('lm_head.') for key in unexpected):
+        raise RuntimeError(f'Unexpected RoBERTa checkpoint weights: {unexpected}')
     if unexpected:
         logging.info('%s ignores %d checkpoint keys outside the selected tower: %s', modality, len(unexpected), unexpected)
     return model
@@ -122,6 +139,19 @@ def _width(config) -> int:
     return width
 
 
+def _adapter_pool(output,mask,width,policy):
+    if policy=='auto':return _pooled(output,mask,expected_dim=width)
+    hidden=_field(output,'last_hidden_state')
+    if not isinstance(hidden,torch.Tensor) or hidden.ndim!=3 or hidden.shape[-1]!=width or hidden.shape[1]<1:
+        raise RuntimeError('Explicit pooling requires compatible last_hidden_state tokens')
+    if policy=='cls':
+        pooled=hidden[:,0]
+        if not torch.isfinite(pooled).all():raise FloatingPointError('Nonfinite CLS features')
+        return pooled
+    if policy=='masked_mean':return _pooled({'last_hidden_state':hidden},mask,expected_dim=width)
+    raise ValueError('Unknown explicit encoder pooling policy')
+
+
 class DualEncoders(nn.Module):
     def __init__(self, cfg: dict, text_model: nn.Module | None = None, vision_model: nn.Module | None = None):
         """Optional module injection isolates tests; no YAML synthetic-model fallback exists."""
@@ -134,13 +164,13 @@ class DualEncoders(nn.Module):
             options = _load_options(cfg, 'text')
             trust = options.pop('trust_remote_code')
             self.text = text_model if text_model is not None else _load_auto(
-                model['text_id'], trust, modality='text', **options)
+                model['text_id'], trust, modality='text',family=model.get('text_family'), **options)
         vision = None
         if self.use_vision:
             options = _load_options(cfg, 'vision')
             trust = options.pop('trust_remote_code')
             vision = vision_model if vision_model is not None else _load_auto(
-                model['vision_id'], trust, modality='vision', **options)
+                model['vision_id'], trust, modality='vision',family=model.get('vision_family'), **options)
         if model['gradient_checkpointing']:
             for name, backbone in (('text', self.text), ('vision', vision)):
                 if backbone is None:
@@ -164,6 +194,8 @@ class DualEncoders(nn.Module):
         self.vision_proj = (nn.Sequential(nn.Linear(self.vision_dim, self.embed_dim), nn.LayerNorm(self.embed_dim))
                             if self.use_vision else None)
         self._text_trainable = self._vision_trainable = True
+        self.text_pooling=model.get('text_pooling','auto')
+        self.vision_pooling=model.get('vision_pooling','auto')
         self.set_encoder_trainable(text=not model['freeze_text'], vision=not model['freeze_vision'])
         logging.info('Encoder dimensions text=%s vision=%s shared=%d | fusion=%s',
                      self.text_dim, self.vision_dim, self.embed_dim, mode)
@@ -194,22 +226,22 @@ class DualEncoders(nn.Module):
         return self
 
     def forward(self, input_ids, attention_mask, pixel_values, *, return_tokens=False, **extra):
-        if input_ids.ndim != 2 or attention_mask.shape != input_ids.shape:
+        if self.use_text and (input_ids.ndim != 2 or attention_mask.shape != input_ids.shape):
             raise ValueError('input_ids and attention_mask need matching [batch,length] shapes')
-        if pixel_values.ndim != 4 or pixel_values.shape[:2] != (input_ids.shape[0], 3):
+        if self.use_vision and (pixel_values.ndim != 4 or pixel_values.shape[1] != 3 or self.use_text and pixel_values.shape[0]!=input_ids.shape[0]):
             raise ValueError('pixel_values must have shape [batch,3,height,width] matching text batch size')
-        if (attention_mask.sum(dim=1) <= 0).any():
+        if self.use_text and (attention_mask.sum(dim=1) <= 0).any():
             raise ValueError('Each text example needs at least one unmasked token')
         text = vision = t = v = None
         if self.use_text:
             with nullcontext() if self._text_trainable else torch.no_grad():
                 text = self.text(input_ids=input_ids, attention_mask=attention_mask, return_dict=True)
-                text_features = _pooled(text, attention_mask, expected_dim=self.text_dim)
+                text_features = _adapter_pool(text,attention_mask,self.text_dim,self.text_pooling)
             t = self.text_proj(text_features)
         if self.use_vision:
             with nullcontext() if self._vision_trainable else torch.no_grad():
                 vision = self.vision(pixel_values=pixel_values, return_dict=True)
-                vision_features = _pooled(vision, expected_dim=self.vision_dim)
+                vision_features = _adapter_pool(vision,None,self.vision_dim,self.vision_pooling)
             v = self.vision_proj(vision_features)
         expected = (input_ids.shape[0], self.embed_dim)
         for embedding in (t, v):

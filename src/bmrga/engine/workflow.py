@@ -101,6 +101,7 @@ def run(cfg):
                     or identity.get('geometry_mode')!=cfg['model']['geometry_mode']):
                 raise FileExistsError('Existing evaluation belongs to another checkpoint/seed/mode; select a fresh output_subdir')
             for split in cfg['data']['test_splits']:
+                prepared=dataset_path(cfg,cfg['data']['prepared_dir'])
                 rows=read_jsonl(prepared/f'{split}.jsonl')
                 validate_records(rows,cfg,split)
                 if records_identity(rows,cfg,split)!=saved.get('test_fingerprints',{}).get(split):

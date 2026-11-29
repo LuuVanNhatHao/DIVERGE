@@ -1,0 +1,1310 @@
+Synthetic regression evidence; no benchmark measurements.
+COMMAND: C:\Program Files\Python310\python.exe -X utf8 -B -m unittest test_ablations test_auto_batching test_auxiliary_objective test_benchmark_pipeline test_checkpoint_retention test_conventional_research_capture test_discriminative_core test_diverge_compatibility test_diverge_integration test_diverge_protocol test_evaluation test_pipeline_integration test_reliability_config test_reporting_loading test_research_evaluation test_research_integration test_scientific_orchestration test_scientific_research test_selective_retention_integration test_snli_parquet test_snli_ve test_solver test_workflow -v
+test_conditional_gate_matches_active_parameter_budget (test_ablations.AblationTests) ... ok
+test_every_control_forward_backward_and_feasible_metrics (test_ablations.AblationTests) ... ok
+test_independent_problem_has_no_optimization_cross_block (test_ablations.AblationTests) ... ok
+test_network_routes_yaml_mode_with_common_encoders_and_optimizer (test_ablations.AblationTests) ... ok
+test_no_joint_is_exactly_static_and_preservation_control_is_explicit (test_ablations.AblationTests) ... ok
+test_one_direction_freezes_opposite_geometry_and_responds_to_perturbation (test_ablations.AblationTests) ... ok
+test_cpu_auto_and_explicit_batches_never_probe_or_change_configuration (test_auto_batching.AutoBatchingTests) ... ok
+test_cuda_memory_budget_includes_future_adam_and_preserves_effective_batch (test_auto_batching.AutoBatchingTests) ... ok
+test_cuda_oom_keeps_smaller_candidate_but_other_errors_propagate (test_auto_batching.AutoBatchingTests) ... WARNING:root:CUDA startup calibration OOM at batch 32; trying the next smaller candidate
+ok
+test_invalid_candidates_and_no_fit_fail_without_silent_cpu_fallback (test_auto_batching.AutoBatchingTests) ... ok
+test_probe_activates_full_token_length_without_changing_real_masks (test_auto_batching.AutoBatchingTests) ... ok
+test_probe_state_is_restored_on_error_and_existing_gradients_are_protected (test_auto_batching.AutoBatchingTests) ... ok
+test_real_tiny_forward_backward_restores_weights_buffers_modes_and_rng (test_auto_batching.AutoBatchingTests) ... ok
+test_validation_reserve_differs_from_standalone_evaluation (test_auto_batching.AutoBatchingTests) ... ok
+test_auxiliary_terms_share_weights_and_backpropagate_to_each_real_branch (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_conventional_heads_expose_genuine_or_explicitly_unavailable_outputs (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_enabled_auxiliary_fields_must_be_actual_paired_finite_logits (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_invalid_auxiliary_coefficients_fail_explicitly (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_network_forwards_explicit_adaptive_stopping_inside_the_fp32_head_boundary (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_omitted_and_zero_coefficients_equal_the_exact_legacy_weighted_ce (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_partial_weighted_accumulation_matches_combined_auxiliary_objective (test_auxiliary_objective.AuxiliaryObjectiveTests) ... ok
+test_benchmarks_share_one_protocol_and_exact_seed_allocation (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_execute_dispatch_is_identical_for_both_benchmarks (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_invalid_enabled_study_fails_before_primary_training (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_offline_seed_group_and_curve_analysis_without_weights (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_optional_regimes_are_declared_in_the_same_yaml (test_benchmark_pipeline.BenchmarkPipelineTests) ... ok
+test_public_run_materializes_protocol_without_recursive_experiment_configs (test_benchmark_pipeline.BenchmarkPipelineTests) ... FAIL
+test_changed_selected_checkpoint_is_not_deleted (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_confusion_mismatch_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_foreign_confusion_split_prevents_retirement (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_incomplete_manifest_prevents_any_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_input_pair_hash_mismatch_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_interrupted_deletion_has_durable_intent_and_resumes (test_checkpoint_retention.CheckpointRetentionTests) ... Ablations: all nine modes/C2-4 backward; one-way response; exact active gate parameter counts C2-4/r8,16
+Checkpoint cleanup complete: fixture | reclaimed 43 bytes | keep best=False; result CSVs preserved
+ok
+test_missing_history_prevents_any_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_missing_prediction_prevents_any_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_mutated_remaining_checkpoint_after_interruption_is_preserved (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_receipt_tamper_and_checkpoint_reappearance_are_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_same_count_wrong_sample_id_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_scientific_policy_blocks_retirement_of_completed_legacy_evidence (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_status_logging_can_append_without_invalidating_research_receipt (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_success_preserves_results_cache_unknown_files_and_is_idempotent (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_summary_metrics_recomputed_from_probabilities (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_symlink_checkpoint_never_deletes_outside_target (test_checkpoint_retention.CheckpointRetentionTests) ... skipped "Symlink privilege unavailable: [WinError 1314] A required privilege is not held by the client: 'D:\\\\task-November\\\\BMRGA-Net\\\\outputs\\\\.retention-unit-lv20tei2\\\\outside.pt' -> 'D:\\\\task-November\\\\BMRGA-Net\\\\outputs\\\\.retention-unit-lv20tei2\\\\fixture\\\\best.pt'"
+test_tampered_retained_csv_is_detected_after_deletion (test_checkpoint_retention.CheckpointRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_wrong_history_threshold_prevents_retirement (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_wrong_run_directory_is_rejected (test_checkpoint_retention.CheckpointRetentionTests) ... ok
+test_canonical_dependency_graph_and_non_destructive_planning (test_checkpoint_retention.DependencyRetentionTests) ... ok
+test_controller_cleans_completed_runs_and_suite_rerun_never_trains (test_checkpoint_retention.DependencyRetentionTests) ... Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.dependency-retention-rdyrmd7a\suite
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.dependency-retention-rdyrmd7a\suite\plan.json | 2 registered runs; no training executed
+Experiment policy: 2 active runs / 2 available runs; multiseed=['full', 'static']; checkpoint cleanup=True
+Verify completed runs and reclaim checkpoints:   0%|          | 0/2 [00:00<?, ?run/s]Verify completed runs and reclaim checkpoints: 100%|██████████| 2/2 [00:00<00:00, 1797.05run/s]
+Checkpoint cleanup complete: full__seed_42 | reclaimed 43 bytes | keep best=True; result CSVs preserved
+Checkpoint cleanup complete: static__seed_42 | reclaimed 81 bytes | keep best=False; result CSVs preserved
+Experiment policy: 2 active runs / 2 available runs; multiseed=['full', 'static']; checkpoint cleanup=True
+Verify completed runs and reclaim checkpoints:   0%|          | 0/2 [00:00<?, ?run/s]Verify completed runs and reclaim checkpoints:  50%|█████     | 1/2 [00:00<00:00,  5.40run/s]Verify completed runs and reclaim checkpoints: 100%|██████████| 2/2 [00:00<00:00,  4.98run/s]Verify completed runs and reclaim checkpoints: 100%|██████████| 2/2 [00:00<00:00,  5.04run/s]
+ok
+test_interrupted_last_deletion_keeps_best_and_recovers (test_checkpoint_retention.DependencyRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 43 bytes | keep best=True; result CSVs preserved
+ok
+test_keep_best_then_release_and_reuse_csvs_without_retraining (test_checkpoint_retention.DependencyRetentionTests) ... Checkpoint cleanup complete: fixture | reclaimed 43 bytes | keep best=True; result CSVs preserved
+Checkpoint cleanup complete: fixture | reclaimed 38 bytes | keep best=False; result CSVs preserved
+ok
+test_partial_training_and_corrupt_results_prevent_deletion (test_checkpoint_retention.DependencyRetentionTests) ... ok
+test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) ... test_batch_independence_zero_radius_and_no_relation (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_dense_geometry_and_jacobian (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_inner_gradient_reference_and_outer_graph (test_discriminative_core.DiscriminativeCoreTests) ... D:\task-November\BMRGA-Net\tests\test_discriminative_core.py:74: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:836.)
+  self.assertLessEqual(float((trace[1:]-trace[:-1]).max()),1e-12)
+ok
+test_modes_exact_outputs_and_temperature (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_outer_directional_difference_and_conditional_convexity (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_unimodal_evidence_isolation_and_car_detachment (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_shipped_core_state_and_predictions_equal_baseline (test_diverge_compatibility.CompatibilityTests) ... ok
+test_one_epoch_resume_all_test_splits_and_diagnostics (test_diverge_integration.DivergeIntegrationTests) ... 2026-11-29 23:02:27,767 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-11-29 23:02:27,767 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-11-29 23:02:27,767 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-11-29 23:02:27,768 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-11-29 23:02:27,768 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-11-29 23:02:27,768 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-11-29 23:02:27,768 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-11-29 23:02:27,769 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:02:28,017 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-11-29 23:02:28,042 | INFO | Loading and validating train manifest
+2026-11-29 23:02:28,066 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 36.88row/s]
+2026-11-29 23:02:28,175 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:28,193 | INFO | Loading and validating validation manifest
+2026-11-29 23:02:28,220 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 38.87row/s]
+2026-11-29 23:02:28,272 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 436.97row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 498.43row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 228.92sample/s]
+2026-11-29 23:02:28,322 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:28,331 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-11-29 23:02:28,335 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:02:28,336 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-11-29 23:02:28,337 | INFO | Using configured evaluation microbatch=2
+2026-11-29 23:02:28,337 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-11-29 23:02:28,337 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
+2026-11-29 23:02:28,338 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:28,338 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-11-29 23:02:28,448 | INFO | Measured trainable parameters=735; frozen backbones=none
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 22.12batch/s, PG=0.186, box=0, dT=0.0724, dV=0.125, loss=4.08956, lr=2.00e-05]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 16.74batch/s, PG=0.186, box=0, dT=0.0724, dV=0.125, loss=4.08956, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 16.46batch/s, PG=0.186, box=0, dT=0.0724, dV=0.125, loss=4.08956, lr=0.00e+00]
+2026-11-29 23:02:28,517 | INFO | CAR-only recalibration on held-out official-train role; base and JDE frozen
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 49.32batch/s, PG=0.616, box=0, dT=0, dV=0, loss=1.39541, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 44.91batch/s, PG=0.616, box=0, dT=0, dV=0, loss=1.39541, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 42.98batch/s, PG=0.616, box=0, dT=0, dV=0, loss=1.39541, lr=3.00e-04]
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.152, box=0, dT=0.0766, dV=0.13, loss=3.78599, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 21.24batch/s, PG=0.152, box=0, dT=0.0766, dV=0.13, loss=3.78599, lr=0.00e+00]
+2026-11-29 23:02:28,600 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 231.10threshold/s]
+2026-11-29 23:02:28,613 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-11-29 23:02:28,726 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.diverge-integration-iufg_g49\runs\full__seed_42\last.pt | epoch=1 | validation threshold=0.500000
+2026-11-29 23:02:28,764 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.diverge-integration-iufg_g49\runs\full__seed_42\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/64.9k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 64.9k/64.9k [00:00<00:00, 32.3MB/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<00:00, 1.07MB/s]
+2026-11-29 23:02:28,873 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.diverge-integration-iufg_g49\runs\full__seed_42\validation_predictions.csv
+2026-11-29 23:02:28,874 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.diverge-integration-iufg_g49\runs\full__seed_42\history.json
+2026-11-29 23:02:28,883 | INFO | Epoch 1 | train loss 4.089561 | validation loss 3.785991 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 2 | skipped 0
+2026-11-29 23:02:28,883 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+2026-11-29 23:02:28,966 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-11-29 23:02:28,993 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-11-29 23:02:28,994 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-11-29 23:02:28,994 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-11-29 23:02:28,994 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-11-29 23:02:28,994 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-11-29 23:02:28,994 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-11-29 23:02:28,995 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-11-29 23:02:28,995 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:02:29,224 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-11-29 23:02:29,242 | INFO | Loading and validating train manifest
+2026-11-29 23:02:29,250 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 176.06row/s]
+2026-11-29 23:02:29,275 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:29,290 | INFO | Loading and validating validation manifest
+2026-11-29 23:02:29,295 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 222.14row/s]
+2026-11-29 23:02:29,306 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 499.38row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 666.40row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 235.03sample/s]
+2026-11-29 23:02:29,370 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:29,402 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-11-29 23:02:29,407 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:02:29,409 | INFO | Restored batch plan from checkpoint; no batch recalibration on resume
+2026-11-29 23:02:29,411 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
+2026-11-29 23:02:29,411 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:29,412 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-11-29 23:02:29,412 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-11-29 23:02:29,443 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Hash best.pt for retained evidence:   0%|          | 0.00/64.9k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 64.9k/64.9k [00:00<00:00, 65.0MB/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<00:00, 528kB/s]
+2026-11-29 23:02:29,633 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.diverge-integration-iufg_g49\runs\full__seed_42\history.json
+2026-11-29 23:02:29,637 | INFO | Resumed completed epoch 1 | successful optimizer updates=2
+2026-11-29 23:02:29,656 | INFO | Measured trainable parameters=735; frozen backbones=none
+2026-11-29 23:02:29,663 | INFO | Checkpoint already completed or early-stopped; loaded state without executing another epoch
+Hash selected checkpoint:   0%|          | 0.00/64.9k [00:00<?, ?B/s]Hash selected checkpoint: 100%|██████████| 64.9k/64.9k [00:00<00:00, 64.3MB/s]
+2026-11-29 23:02:29,696 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-11-29 23:02:29,718 | INFO | Phase=TEST | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-11-29 23:02:29,718 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-11-29 23:02:29,718 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-11-29 23:02:29,718 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-11-29 23:02:29,719 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-11-29 23:02:29,719 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-11-29 23:02:29,719 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:02:30,027 | INFO | Loading exactly D:\task-November\BMRGA-Net\outputs\.diverge-integration-iufg_g49\runs\full__seed_42\best.pt with its validation threshold 0.5; no test tuning
+2026-11-29 23:02:30,030 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:02:30,033 | INFO | Using configured evaluation microbatch=2
+2026-11-29 23:02:30,069 | INFO | Loading and validating train manifest
+2026-11-29 23:02:30,075 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 166.65row/s]
+2026-11-29 23:02:30,099 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 236.65sample/s]
+2026-11-29 23:02:30,130 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Frozen auxiliary features: fit:   0%|          | 0/1 [00:00<?, ?batch/s]Frozen auxiliary features: fit: 100%|██████████| 1/1 [00:00<00:00, 30.42batch/s]
+2026-11-29 23:02:30,163 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Frozen auxiliary features: calibration:   0%|          | 0/1 [00:00<?, ?batch/s]Frozen auxiliary features: calibration: 100%|██████████| 1/1 [00:00<00:00, 35.64batch/s]
+2026-11-29 23:02:30,193 | INFO | Correctness estimators text | probe=unavailable_single_fit_class | probe calibration=unavailable_probe | scalar confidence=unavailable_single_fit_class; official-train only
+2026-11-29 23:02:30,206 | INFO | Correctness estimators vision | probe=unavailable_single_fit_class | probe calibration=unavailable_probe | scalar confidence=unavailable_single_fit_class; official-train only
+2026-11-29 23:02:30,291 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-11-29 23:02:30,520 | INFO | Loading and validating validation manifest
+2026-11-29 23:02:30,527 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 182.83row/s]
+2026-11-29 23:02:30,538 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:30,539 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 330.91row/s]
+Capture fixed representations: validation:   0%|          | 0/1 [00:00<?, ?batch/s]Capture fixed representations: validation: 100%|██████████| 1/1 [00:00<00:00, 31.21batch/s]
+Fixed-threshold utility: validation:   0%|          | 0/39 [00:00<?, ?condition/s]Fixed-threshold utility: validation:  10%|█         | 4/39 [00:00<00:02, 15.95condition/s]Fixed-threshold utility: validation:  21%|██        | 8/39 [00:00<00:01, 15.67condition/s]Fixed-threshold utility: validation:  31%|███       | 12/39 [00:00<00:01, 15.74condition/s]Fixed-threshold utility: validation:  41%|████      | 16/39 [00:01<00:01, 15.75condition/s]Fixed-threshold utility: validation:  51%|█████▏    | 20/39 [00:01<00:02,  8.32condition/s]Fixed-threshold utility: validation:  59%|█████▉    | 23/39 [00:02<00:01,  9.25condition/s]Fixed-threshold utility: validation:  69%|██████▉   | 27/39 [00:02<00:01, 10.88condition/s]Fixed-threshold utility: validation:  79%|███████▉  | 31/39 [00:02<00:00, 12.08condition/s]Fixed-threshold utility: validation:  90%|████████▉ | 35/39 [00:02<00:00, 13.58condition/s]Fixed-threshold utility: validation: 100%|██████████| 39/39 [00:03<00:00, 14.69condition/s]Fixed-threshold utility: validation: 100%|██████████| 39/39 [00:03<00:00, 12.69condition/s]
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s]Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 17.02budget/s]Profile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 11.52budget/s]
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s]
+utility.csv:   0%|          | 0/39 [00:00<?, ?row/s][Autility.csv: 100%|██████████| 39/39 [00:00<?, ?row/s]
+
+predictions.csv:   0%|          | 0/78 [00:00<?, ?row/s][Apredictions.csv: 100%|██████████| 78/78 [00:00<?, ?row/s]
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+solver_reference.csv:   0%|          | 0/3 [00:00<?, ?row/s][Asolver_reference.csv: 100%|██████████| 3/3 [00:00<00:00, 3002.37row/s]
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 18.61file/s]
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 23.85file/s]
+Compute test metrics/reports:   0%|          | 0/5 [00:00<?, ?split/s]2026-11-29 23:02:34,998 | INFO | Loading and validating test1_nyt_mj manifest
+2026-11-29 23:02:35,022 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 56.00row/s]
+2026-11-29 23:02:35,059 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 379.80row/s]
+
+Capture fixed representations: test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test1_nyt_mj: 100%|██████████| 1/1 [00:00<00:00, 32.26batch/s]
+
+Fixed-threshold utility: test1_nyt_mj:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  11%|█▏        | 4/35 [00:00<00:01, 15.72condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  23%|██▎       | 8/35 [00:00<00:01, 16.36condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  34%|███▍      | 12/35 [00:00<00:01, 16.27condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  46%|████▌     | 16/35 [00:01<00:01, 15.81condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  57%|█████▋    | 20/35 [00:01<00:01,  7.85condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  69%|██████▊   | 24/35 [00:02<00:01,  9.71condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  80%|████████  | 28/35 [00:02<00:00, 11.36condition/s][A
+Fixed-threshold utility: test1_nyt_mj:  91%|█████████▏| 32/35 [00:02<00:00, 12.78condition/s][AFixed-threshold utility: test1_nyt_mj: 100%|██████████| 35/35 [00:02<00:00, 12.41condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 15.90budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 11.28budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<00:00, 399081.21row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 17.14file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 21.59file/s]
+2026-11-29 23:02:39,012 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-11-29 23:02:39,136 | INFO | TEST test1_nyt_mj | samples=2 | loss=3.721019 | macro F1=0.333333
+Compute test metrics/reports:  20%|██        | 1/5 [00:04<00:16,  4.15s/split]2026-11-29 23:02:39,153 | INFO | Loading and validating test2_bbc_dalle manifest
+2026-11-29 23:02:39,181 | INFO | Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 53.22row/s]
+2026-11-29 23:02:39,220 | INFO | DataLoader test2_bbc_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 408.26row/s]
+
+Capture fixed representations: test2_bbc_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test2_bbc_dalle: 100%|██████████| 1/1 [00:00<00:00, 54.18batch/s]
+
+Fixed-threshold utility: test2_bbc_dalle:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:   9%|▊         | 3/35 [00:00<00:02, 13.31condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  20%|██        | 7/35 [00:00<00:01, 16.58condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  31%|███▏      | 11/35 [00:00<00:01, 17.15condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  43%|████▎     | 15/35 [00:00<00:01, 17.05condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  54%|█████▍    | 19/35 [00:01<00:01, 12.03condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  63%|██████▎   | 22/35 [00:01<00:01,  8.87condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  74%|███████▍  | 26/35 [00:02<00:00, 10.25condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  86%|████████▌ | 30/35 [00:02<00:00, 11.78condition/s][A
+Fixed-threshold utility: test2_bbc_dalle:  97%|█████████▋| 34/35 [00:02<00:00, 12.78condition/s][AFixed-threshold utility: test2_bbc_dalle: 100%|██████████| 35/35 [00:02<00:00, 12.48condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  67%|██████▋   | 4/6 [00:00<00:00, 17.95budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00,  9.91budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 18.69file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 23.31file/s]
+2026-11-29 23:02:43,245 | INFO | TEST test2_bbc_dalle | samples=2 | loss=3.789274 | macro F1=0.333333
+Compute test metrics/reports:  40%|████      | 2/5 [00:08<00:12,  4.13s/split]2026-11-29 23:02:43,255 | INFO | Loading and validating test3_cnn_dalle manifest
+2026-11-29 23:02:43,274 | INFO | Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 35.06row/s]
+2026-11-29 23:02:43,332 | INFO | DataLoader test3_cnn_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 282.50row/s]
+
+Capture fixed representations: test3_cnn_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test3_cnn_dalle: 100%|██████████| 1/1 [00:00<00:00, 57.12batch/s]
+
+Fixed-threshold utility: test3_cnn_dalle:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:   9%|▊         | 3/35 [00:00<00:02, 13.45condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  20%|██        | 7/35 [00:00<00:01, 15.06condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  31%|███▏      | 11/35 [00:00<00:01, 15.50condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  43%|████▎     | 15/35 [00:01<00:01, 14.80condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  51%|█████▏    | 18/35 [00:01<00:01, 11.39condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  60%|██████    | 21/35 [00:02<00:01,  7.74condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  71%|███████▏  | 25/35 [00:02<00:01,  9.64condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  80%|████████  | 28/35 [00:02<00:00, 10.46condition/s][A
+Fixed-threshold utility: test3_cnn_dalle:  91%|█████████▏| 32/35 [00:02<00:00, 12.53condition/s][AFixed-threshold utility: test3_cnn_dalle: 100%|██████████| 35/35 [00:02<00:00, 12.03condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 16.51budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 11.73budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<00:00, 408904.15row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 17.31file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 21.65file/s]
+2026-11-29 23:02:47,415 | INFO | TEST test3_cnn_dalle | samples=2 | loss=3.349836 | macro F1=0.333333
+Compute test metrics/reports:  60%|██████    | 3/5 [00:12<00:08,  4.15s/split]2026-11-29 23:02:47,433 | INFO | Loading and validating test4_bbc_sdxl manifest
+2026-11-29 23:02:47,455 | INFO | Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 48.72row/s]
+2026-11-29 23:02:47,497 | INFO | DataLoader test4_bbc_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 279.85row/s]
+
+Capture fixed representations: test4_bbc_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test4_bbc_sdxl: 100%|██████████| 1/1 [00:00<00:00, 26.89batch/s]
+
+Fixed-threshold utility: test4_bbc_sdxl:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  14%|█▍        | 5/35 [00:00<00:01, 23.34condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  29%|██▊       | 10/35 [00:00<00:01, 18.64condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  40%|████      | 14/35 [00:00<00:01, 16.96condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  51%|█████▏    | 18/35 [00:01<00:01, 14.74condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  63%|██████▎   | 22/35 [00:01<00:01,  9.09condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  74%|███████▍  | 26/35 [00:02<00:00, 10.60condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  86%|████████▌ | 30/35 [00:02<00:00, 12.02condition/s][A
+Fixed-threshold utility: test4_bbc_sdxl:  97%|█████████▋| 34/35 [00:02<00:00, 13.24condition/s][AFixed-threshold utility: test4_bbc_sdxl: 100%|██████████| 35/35 [00:02<00:00, 13.15condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 15.17budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 10.85budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 19.76file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 23.98file/s]
+2026-11-29 23:02:51,362 | INFO | TEST test4_bbc_sdxl | samples=2 | loss=3.687668 | macro F1=0.333333
+Compute test metrics/reports:  80%|████████  | 4/5 [00:16<00:04,  4.07s/split]2026-11-29 23:02:51,385 | INFO | Loading and validating test5_cnn_sdxl manifest
+2026-11-29 23:02:51,413 | INFO | Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 46.10row/s]
+2026-11-29 23:02:51,458 | INFO | DataLoader test5_cnn_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 498.43row/s]
+
+Capture fixed representations: test5_cnn_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test5_cnn_sdxl: 100%|██████████| 1/1 [00:00<00:00, 24.94batch/s]
+
+Fixed-threshold utility: test5_cnn_sdxl:   0%|          | 0/35 [00:00<?, ?condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:   9%|▊         | 3/35 [00:00<00:02, 14.46condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  23%|██▎       | 8/35 [00:00<00:01, 17.46condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  34%|███▍      | 12/35 [00:00<00:01, 16.30condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  46%|████▌     | 16/35 [00:01<00:01, 15.64condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  57%|█████▋    | 20/35 [00:01<00:01,  8.18condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  69%|██████▊   | 24/35 [00:02<00:01, 10.14condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  80%|████████  | 28/35 [00:02<00:00, 11.52condition/s][A
+Fixed-threshold utility: test5_cnn_sdxl:  91%|█████████▏| 32/35 [00:02<00:00, 12.54condition/s][AFixed-threshold utility: test5_cnn_sdxl: 100%|██████████| 35/35 [00:02<00:00, 12.47condition/s]
+
+Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
+Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 16.31budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 11.71budget/s]
+
+Serialize discriminative evidence:   0%|          | 0/9 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/35 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 35/35 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/70 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 70/70 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+
+Serialize discriminative evidence:  67%|██████▋   | 6/9 [00:00<00:00, 16.96file/s][A
+
+correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
+
+
+correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 9/9 [00:00<00:00, 21.27file/s]
+2026-11-29 23:02:55,477 | INFO | TEST test5_cnn_sdxl | samples=2 | loss=3.758846 | macro F1=0.333333
+Compute test metrics/reports: 100%|██████████| 5/5 [00:20<00:00,  4.09s/split]Compute test metrics/reports: 100%|██████████| 5/5 [00:20<00:00,  4.10s/split]
+Serialize test predictions/confusion:   0%|          | 0/10 [00:00<?, ?file/s]
+Write predictions_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<00:00, 1962.25row/s]
+
+Write confusion_matrix_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<00:00, 1823.61row/s]
+
+Write confusion_matrix_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+Serialize test predictions/confusion: 100%|██████████| 10/10 [00:00<00:00, 239.56file/s]
+Serialize summary.csv:   0%|          | 0/5 [00:00<?, ?split/s]Serialize summary.csv: 100%|██████████| 5/5 [00:00<?, ?split/s]
+2026-11-29 23:02:55,644 | INFO | Completed exclusive evaluation artifacts: D:\task-November\BMRGA-Net\outputs\.diverge-integration-iufg_g49\runs\full__seed_42\evaluation
+2026-11-29 23:02:56,553 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-11-29 23:02:56,579 | INFO | Loading and validating test1_nyt_mj manifest
+2026-11-29 23:02:56,586 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 152.55row/s]
+2026-11-29 23:02:56,600 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+ok
+test_twelve_pending_schemas_and_immutable_export (test_diverge_integration.DivergeIntegrationTests) ... INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mirage_news scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 8527.28run/s]
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mm_health scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 7217.06run/s]
+Export DIVERGE 12-table suite:   0%|          | 0/12 [00:00<?, ?table/s]Export DIVERGE 12-table suite: 100%|██████████| 12/12 [00:00<00:00, 161.15table/s]
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mirage_news scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 6904.71run/s]
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+Verify mm_health scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 7631.94run/s]
+ok
+test_artifact_hash_tampering_fails_closed (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_car_model_only_handoff_keeps_optimizer_checkpoint_separate (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_complete_registry_and_capacity (test_diverge_protocol.DivergeProtocolTests) ... INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
+ok
+test_correctness_metrics_independent_bin_edges (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_dependency_cycle_and_sensitivity_deduplication (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_explicit_alternative_encoders_without_downloads (test_diverge_protocol.DivergeProtocolTests) ... INFO:root:text encoder trainable=False
+INFO:root:vision encoder trainable=False
+INFO:root:Encoder dimensions text=8 vision=8 shared=8 | fusion=bmrga
+ok
+test_grouped_estimator_partition_and_no_fake_fallback (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_metric_counts_and_undefined_transition_denominators (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_paired_variance_signflip_power_and_missing_family (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_comparison_id_pairs_modes_but_detects_changed_budget_and_seed (test_evaluation.EvaluationTests) ... ok
+test_inference_mismatches_fail_before_loading_encoders_or_writing_results (test_evaluation.EvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+ok
+test_mm_health_single_test_split_and_same_metric_columns (test_evaluation.EvaluationTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Parsing MM-Health JSON metadata: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-nhuvsdmm\raw\fixture.json
+INFO:root:MM-Health pairing=single_variant, text=original, image=original, image_index=0; this is a restricted protocol
+INFO:root:Validating train: 2 records, labels, identities and full image decode
+INFO:root:Prepared MM-Health train: 2 samples
+INFO:root:Validating validation: 2 records, labels, identities and full image decode
+INFO:root:Prepared MM-Health validation: 2 samples
+INFO:root:Validating test: 2 records, labels, identities and full image decode
+INFO:root:Prepared MM-Health test: 2 samples
+INFO:root:Auditing ALL MM inputs before clean exclusions | priority=['test', 'validation', 'train']
+INFO:root:CLEAN protocol complete | input={'train': 2, 'validation': 2, 'test': 2} | retained={'train': 2, 'validation': 2, 'test': 2} | excluded={'train': 0, 'validation': 0, 'test': 0}; test unchanged
+INFO:root:Saving clean input inventory, exclusion IDs/reasons and class counts: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-nhuvsdmm\prepared\cleaning_report.yaml
+INFO:root:Validating train: 2 records, labels, identities and full image decode
+INFO:root:Clean MM-Health train retained: 2 samples
+INFO:root:Validating validation: 2 records, labels, identities and full image decode
+INFO:root:Clean MM-Health validation retained: 2 samples
+INFO:root:Validating test: 2 records, labels, identities and full image decode
+INFO:root:Clean MM-Health test retained: 2 samples
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-nhuvsdmm\prepared\integrity_report.yaml
+INFO:root:Clean report finalized after strict retained-split audit: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-nhuvsdmm\prepared\cleaning_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\mm_health\.evaluation-audit-nhuvsdmm\prepared\preparation_config.yaml
+INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_official_five_splits_reports_threshold_and_exclusive_results (test_evaluation.EvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_threshold_and_best_selection_metadata_cannot_be_reassigned (test_evaluation.EvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_raw_preparation_training_resume_and_single_evaluation_are_connected (test_pipeline_integration.PipelineIntegrationTests) ... ok
+test_adaptive_settings_require_explicit_positive_limits (test_reliability_config.ReliabilityConfigTests) ... ok
+test_archived_alignment_settings_share_the_revised_protocol_and_symmetric_archive_is_explicit (test_reliability_config.ReliabilityConfigTests) ... ok
+test_auxiliary_schema_rejects_missing_branches_and_invalid_coefficients (test_reliability_config.ReliabilityConfigTests) ... ok
+test_nested_scientific_controls_are_sealed_without_permitting_training_budget_changes (test_reliability_config.ReliabilityConfigTests) ...  p=2 max objective gap after 100 PGD=3.14285218e-07; reference residual=3.24e-10
+ p=4 max objective gap after 100 PGD=0.102994741; reference residual=4.12e-09
+Evaluation smoke: five official MiRAGeNews splits x2; actual sklearn reports before summary; saved validation threshold .73; no test tuning/overwrites
+Connected pipeline PASS: raw Parquet -> preparation -> real loader/DualEncoders/BMRGANet/geometry -> one epoch/one update -> validation threshold/checkpoint -> no-op resume -> one five-split evaluation -> summary.csv; two examples per split; test-only backbones, no pretrained/benchmark validation
+Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.reliability-plan-thndn5d0\suite
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.reliability-plan-thndn5d0\suite\plan.json | 2 registered runs; no training executed
+ok
+test_reliability_ranges_and_boolean_switches_are_strict (test_reliability_config.ReliabilityConfigTests) ... ok
+test_revised_strong_convexity_and_safe_step_policy_are_required (test_reliability_config.ReliabilityConfigTests) ... ok
+test_development_reference_is_a_separate_non_runtime_document (test_reporting_loading.ReportingLoadingTests) ... ok
+test_registered_head_semantics_are_verified_without_constructing_models (test_reporting_loading.ReportingLoadingTests) ... ok
+test_verified_probabilities_and_original_counts_are_not_invented (test_reporting_loading.ReportingLoadingTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_new_settings_reject_invalid_controls_before_loading_models (test_research_evaluation.ResearchEvaluationTests) ... ok
+test_parameter_budget_keeps_the_checkpoint_training_freeze_policy (test_research_evaluation.ResearchEvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_profile_uses_forwards_and_restores_module_flags_rng (test_research_evaluation.ResearchEvaluationTests) ... ok
+test_real_evaluation_exports_solver_calibration_and_profile_artifacts (test_research_evaluation.ResearchEvaluationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_wilson_and_calibration_known_examples (test_research_evaluation.ResearchEvaluationTests) ... ok
+test_real_geometry_research_reports_then_safe_retirement (test_research_integration.ResearchIntegrationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj:  50%|█████     | 1/2 [00:00<00:00, 243.56row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 178.00row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 185.49row/s]
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test1_nyt_mj records/images:  50%|█████     | 1/2 [00:00<00:00, 315.60row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 421.76row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 360.17row/s]
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test2_bbc_dalle:  50%|█████     | 1/2 [00:00<00:00, 169.62row/s]Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 169.26row/s]Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 169.31row/s]
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test2_bbc_dalle records/images:  50%|█████     | 1/2 [00:00<00:00, 581.73row/s]Fingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 469.72row/s]Fingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 483.69row/s]
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test3_cnn_dalle:  50%|█████     | 1/2 [00:00<00:00, 163.55row/s]Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 182.53row/s]Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 169.25row/s]
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test3_cnn_dalle records/images:  50%|█████     | 1/2 [00:00<00:00, 390.20row/s]Fingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 443.70row/s]Fingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 434.76row/s]
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test4_bbc_sdxl:  50%|█████     | 1/2 [00:00<00:00, 192.21row/s]Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 167.55row/s]Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 170.84row/s]
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test4_bbc_sdxl records/images:  50%|█████     | 1/2 [00:00<00:00, 347.53row/s]Fingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 359.77row/s]Fingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 357.88row/s]
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test5_cnn_sdxl:  50%|█████     | 1/2 [00:00<00:00, 225.94row/s]Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 198.42row/s]Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 202.11row/s]
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test5_cnn_sdxl records/images:  50%|█████     | 1/2 [00:00<00:00, 407.13row/s]Fingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 315.83row/s]Fingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 297.36row/s]
+Validate exported predictions and metrics:   0%|          | 0/5 [00:00<?, ?split/s]Validate exported predictions and metrics:  20%|██        | 1/5 [00:00<00:00, 18.16split/s]Validate exported predictions and metrics:  40%|████      | 2/5 [00:00<00:00, 15.43split/s]Validate exported predictions and metrics:  60%|██████    | 3/5 [00:00<00:00, 14.50split/s]Validate exported predictions and metrics:  80%|████████  | 4/5 [00:00<00:00, 15.71split/s]Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 17.01split/s]Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 16.32split/s]
+Verify checkpoint best.pt:   0%|          | 0.00/89.4k [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 89.4k/89.4k [00:00<00:00, 89.4MB/s]Verify checkpoint best.pt: 100%|██████████| 89.4k/89.4k [00:00<00:00, 89.4MB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/39.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 39.0kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/89.4k [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 89.4k/89.4k [00:00<00:00, 89.5MB/s]Verify checkpoint best.pt: 100%|██████████| 89.4k/89.4k [00:00<00:00, 44.4MB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/39.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 39.1kB/s]Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 17.1kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/89.4k [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 89.4k/89.4k [00:00<00:00, 89.5MB/s]Verify checkpoint best.pt: 100%|██████████| 89.4k/89.4k [00:00<00:00, 44.8MB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/39.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 39.0kB/s]Verify checkpoint last.pt: 100%|██████████| 39.0/39.0 [00:00<00:00, 19.5kB/s]
+Checkpoint cleanup complete: fixture | reclaimed 89,483 bytes | keep best=False; result CSVs preserved
+ok
+test_all_required_sensitivity_factors_map_to_active_settings (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_all_ten_families_and_twenty_five_independent_architectures_registered (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_canonical_budgets_and_single_seed_reporting (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_confirmatory_appends_registered_seeds_and_retains_checkpoints (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_context_uses_actual_capacity_not_stale_yaml_width (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_family_failures_are_recorded_without_hiding_the_exception (test_scientific_orchestration.ScientificOrchestrationTests) ... SCIENTIFIC mirage_news | main | action=execute
+Scientific family main FAILED: measured failure
+ok
+test_family_progress_records_explicit_missingness_and_detects_tampering (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_immutable_base_refuses_changed_definition (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_legacy_run_bytes_are_not_stamped (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_pilot_selects_only_seed42_without_claiming_matched_completion (test_scientific_orchestration.ScientificOrchestrationTests) ... Scientific execution budget: main | selected=25 | active policy=41 | available catalog=125
+Scientific execution budget: main | selected=41 | active policy=41 | available catalog=125
+ok
+test_pilot_to_matched_preserves_registered_design_and_base_bytes (test_scientific_orchestration.ScientificOrchestrationTests) ... Registered scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-c5oa9t1j\locks\fine_tuned\registration_file.yaml | registered_unbound_data; no results inferred
+Verify immutable scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-c5oa9t1j\locks\fine_tuned\registration_file.yaml
+ok
+test_post_family_cannot_train_when_plan_or_checkpoint_missing (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_post_plan_routes_only_its_own_stage_without_mutating_training_config (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_real_catalog_appends_only_registered_contrasts_and_preserves_base_bytes (test_scientific_orchestration.ScientificOrchestrationTests) ... Registered scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\locks\fine_tuned\registration_file.yaml | registered_unbound_data; no results inferred
+Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\fine_tuned\main
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\fine_tuned\main\plan.json | 125 registered runs; no training executed
+INFO:root:Applied execution policy: 41/125 active runs; checkpoint cleanup=False
+Experiment policy: 41 active runs / 125 available runs; multiseed=['full', 'static', 'independent', 'conditional_gating']; checkpoint cleanup=False
+Collect measured research tables:   0%|          | 0/41 [00:00<?, ?run/s]Collect measured research tables: 100%|██████████| 41/41 [00:00<00:00, 50742.54run/s]
+Write scientific T1: partial_or_unexecuted; rows=41
+Write scientific T2: partial_or_unexecuted; rows=41
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=41
+Write scientific T5: partial_or_unexecuted; rows=41
+Write scientific T6: partial_or_unexecuted; rows=41
+Write scientific T7: partial_or_unexecuted; rows=41
+Write scientific T8: partial_or_unexecuted; rows=41
+Write scientific S1: partial_or_unexecuted; rows=41
+Write scientific S2: partial_or_unexecuted; rows=41
+Write scientific S3: partial_or_unexecuted; rows=41
+Write scientific S4: partial_or_unexecuted; rows=41
+Verify immutable scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\locks\fine_tuned\registration_file.yaml
+Appending 45 seed configurations; original plan/results remain unchanged
+INFO:root:Applied execution policy: 86/170 active runs; checkpoint cleanup=False
+Experiment policy: 86 active runs / 170 available runs; multiseed=['full', 'concat_mlp', 'cross_attention', 'capacity_matched_mlp', 'static', 'displacement_matched_gating', 'independent', 'reliability_one_way', 'no_relation']; checkpoint cleanup=False
+Collect measured research tables:   0%|          | 0/86 [00:00<?, ?run/s]Collect measured research tables: 100%|██████████| 86/86 [00:00<?, ?run/s]
+Write scientific T1: partial_or_unexecuted; rows=86
+Write scientific T2: partial_or_unexecuted; rows=86
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=86
+Write scientific T5: partial_or_unexecuted; rows=86
+Write scientific T6: partial_or_unexecuted; rows=86
+Write scientific T7: partial_or_unexecuted; rows=86
+Write scientific T8: partial_or_unexecuted; rows=86
+Write scientific S1: partial_or_unexecuted; rows=86
+Write scientific S2: partial_or_unexecuted; rows=86
+Write scientific S3: partial_or_unexecuted; rows=86
+Write scientific S4: partial_or_unexecuted; rows=86
+Verify immutable scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\locks\fine_tuned\registration_file.yaml
+INFO:root:Applied execution policy: 41/170 active runs; checkpoint cleanup=False
+Experiment policy: 41 active runs / 170 available runs; multiseed=['full', 'static', 'independent', 'conditional_gating']; checkpoint cleanup=False
+Collect measured research tables:   0%|          | 0/41 [00:00<?, ?run/s]Collect measured research tables: 100%|██████████| 41/41 [00:00<?, ?run/s]
+Write scientific T1: partial_or_unexecuted; rows=41
+Write scientific T2: partial_or_unexecuted; rows=41
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=41
+Write scientific T5: partial_or_unexecuted; rows=41
+Write scientific T6: partial_or_unexecuted; rows=41
+Write scientific T7: partial_or_unexecuted; rows=41
+Write scientific T8: partial_or_unexecuted; rows=41
+Write scientific S1: partial_or_unexecuted; rows=41
+Write scientific S2: partial_or_unexecuted; rows=41
+Write scientific S3: partial_or_unexecuted; rows=41
+Write scientific S4: partial_or_unexecuted; rows=41
+Registered scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\locks\frozen\registration_file.yaml | registered_unbound_data; no results inferred
+Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\frozen\main
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\frozen\main\plan.json | 125 registered runs; no training executed
+INFO:root:Applied execution policy: 41/125 active runs; checkpoint cleanup=False
+Experiment policy: 41 active runs / 125 available runs; multiseed=['full', 'static', 'independent', 'conditional_gating']; checkpoint cleanup=False
+Collect measured research tables:   0%|          | 0/41 [00:00<?, ?run/s]Collect measured research tables: 100%|██████████| 41/41 [00:00<00:00, 37359.65run/s]
+Write scientific T1: partial_or_unexecuted; rows=41
+Write scientific T2: partial_or_unexecuted; rows=41
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=41
+Write scientific T5: partial_or_unexecuted; rows=41
+Write scientific T6: partial_or_unexecuted; rows=41
+Write scientific T7: partial_or_unexecuted; rows=41
+Write scientific T8: partial_or_unexecuted; rows=41
+Write scientific S1: partial_or_unexecuted; rows=41
+Write scientific S2: partial_or_unexecuted; rows=41
+Write scientific S3: partial_or_unexecuted; rows=41
+Write scientific S4: partial_or_unexecuted; rows=41
+Registered scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\locks\alternative\registration_file.yaml | registered_unbound_data; no results inferred
+Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\alternative\main
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\alternative\main\plan.json | 125 registered runs; no training executed
+INFO:root:Applied execution policy: 41/125 active runs; checkpoint cleanup=False
+Experiment policy: 41 active runs / 125 available runs; multiseed=['full', 'static', 'independent', 'conditional_gating']; checkpoint cleanup=False
+Collect measured research tables:   0%|          | 0/41 [00:00<?, ?run/s]Collect measured research tables: 100%|██████████| 41/41 [00:00<00:00, 40539.01run/s]
+Write scientific T1: partial_or_unexecuted; rows=41
+Write scientific T2: partial_or_unexecuted; rows=41
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=41
+Write scientific T5: partial_or_unexecuted; rows=41
+Write scientific T6: partial_or_unexecuted; rows=41
+Write scientific T7: partial_or_unexecuted; rows=41
+Write scientific T8: partial_or_unexecuted; rows=41
+Write scientific S1: partial_or_unexecuted; rows=41
+Write scientific S2: partial_or_unexecuted; rows=41
+Write scientific S3: partial_or_unexecuted; rows=41
+Write scientific S4: partial_or_unexecuted; rows=41
+Verify immutable scientific protocol: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\locks\fine_tuned\registration_file.yaml
+Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\fine_tuned\sensitivity
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.scientific-orchestration-or4n1zrn\fine_tuned\sensitivity\plan.json | 27 registered runs; no training executed
+Collect measured research tables:   0%|          | 0/27 [00:00<?, ?run/s]Collect measured research tables: 100%|██████████| 27/27 [00:00<?, ?run/s]
+Write scientific T1: partial_or_unexecuted; rows=27
+Write scientific T2: partial_or_unexecuted; rows=27
+Write scientific T3: not_applicable; rows=1
+Write scientific T4: partial_or_unexecuted; rows=27
+Write scientific T5: partial_or_unexecuted; rows=27
+Write scientific T6: partial_or_unexecuted; rows=27
+Write scientific T7: partial_or_unexecuted; rows=27
+Write scientific T8: partial_or_unexecuted; rows=27
+Write scientific S1: partial_or_unexecuted; rows=27
+Write scientific S2: partial_or_unexecuted; rows=27
+Write scientific S3: partial_or_unexecuted; rows=27
+Write scientific S4: partial_or_unexecuted; rows=27
+ok
+test_reusing_post_results_checks_live_inputs_before_reporting_complete (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_same_seed_gating_reference_and_cohort_are_stamped (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_statistics_planning_does_not_read_measurements_or_export_tables (test_scientific_orchestration.ScientificOrchestrationTests) ... SCIENTIFIC mirage_news | statistics | action=plan
+SCIENTIFIC mirage_news | statistics | action=dry_run
+ok
+test_statistics_retains_the_archived_table_backend_for_legacy_configs (test_scientific_orchestration.ScientificOrchestrationTests) ... SCIENTIFIC mirage_news | statistics | action=summarize
+ok
+test_statistics_uses_the_same_normalized_export_as_the_public_command (test_scientific_orchestration.ScientificOrchestrationTests) ... SCIENTIFIC mirage_news | statistics | action=execute
+ok
+test_three_regimes_have_separate_protocols_and_frozen_verification (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
+test_validation_is_data_free_and_does_not_write_progress (test_scientific_orchestration.ScientificOrchestrationTests) ... SCIENTIFIC mirage_news | main | action=validate
+ok
+test_all_canonical_interventions_and_solver_evidence_share_one_checkpoint (test_scientific_research.ScientificResearchTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+ok
+test_threshold_uses_serialized_probability_without_float32_threshold_rounding (test_scientific_research.ScientificResearchTests) ... ok
+test_base_changes_or_live_suite_lock_prevent_cleanup (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.selective-retention-brcaoyeg\suite
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.selective-retention-brcaoyeg\suite\plan.json | 39 registered runs; no training executed
+ok
+test_changed_source_partial_is_preserved_and_fresh_restart_is_explicit (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... INFO:root:Applied execution policy: 21/21 active runs; checkpoint cleanup=True
+Preserved interrupted old-source attempt at D:\task-November\BMRGA-Net\outputs\.selective-retention-lvplt6co\suite\interrupted_runs\full__seed_42__20261129T160908868178Z; restarting full__seed_42 from initialization
+Validate exported predictions and metrics:   0%|          | 0/5 [00:00<?, ?split/s]Validate exported predictions and metrics:  60%|██████    | 3/5 [00:00<00:00, 12.99split/s]Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 14.86split/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 19.0kB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 44.8kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 38.6kB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 40.6kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 19.0kB/s]
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-lvplt6co\suite\runs\full__seed_42\best.pt | bytes=38
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 22.0kB/s]
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-lvplt6co\suite\runs\full__seed_42\last.pt | bytes=43
+Checkpoint cleanup complete: full__seed_42 | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_execute_yaml_connects_policy_execution_results_and_cleanup (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... INFO:root:Applied execution policy: 21/21 active runs; checkpoint cleanup=True
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-_fr8rmyl\suite\runs\full__seed_42\best.pt | bytes=38
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-_fr8rmyl\suite\runs\full__seed_42\last.pt | bytes=43
+ok
+test_fresh_one_yaml_plan_is_21_and_single_seed_has_no_sd (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... INFO:root:Applied execution policy: 21/21 active runs; checkpoint cleanup=True
+ok
+test_missing_archived_manifest_never_restarts_training (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... INFO:root:Applied execution policy: 21/21 active runs; checkpoint cleanup=True
+Validate exported predictions and metrics:   0%|          | 0/5 [00:00<?, ?split/s]Validate exported predictions and metrics:  80%|████████  | 4/5 [00:00<00:00, 19.74split/s]Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 18.70split/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 37.9kB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 43.2kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 38.1kB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 42.8kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 15.5kB/s]
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-g39vnl28\suite\runs\full__seed_42\best.pt | bytes=38
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 19.0kB/s]
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-g39vnl28\suite\runs\full__seed_42\last.pt | bytes=43
+Checkpoint cleanup complete: full__seed_42 | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_new_selected_run_archives_after_complete_and_tamper_is_rejected (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... INFO:root:Applied execution policy: 21/21 active runs; checkpoint cleanup=True
+Validate exported predictions and metrics:   0%|          | 0/5 [00:00<?, ?split/s]Validate exported predictions and metrics:  80%|████████  | 4/5 [00:00<00:00, 17.40split/s]Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 17.39split/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 38.1kB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 43.0kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 19.0kB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 21.6kB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/38.0 [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 38.0/38.0 [00:00<00:00, 38.4kB/s]
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-szi7i2k9\suite\runs\static__seed_42\best.pt | bytes=38
+Verify checkpoint last.pt:   0%|          | 0.00/43.0 [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 43.0/43.0 [00:00<00:00, 21.5kB/s]
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-szi7i2k9\suite\runs\static__seed_42\last.pt | bytes=43
+Checkpoint cleanup complete: static__seed_42 | reclaimed 81 bytes | keep best=False; result CSVs preserved
+ok
+test_old_39_configs_unchanged_completed_inactive_weights_reclaimed_and_reuse_skips (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... Validating experiment configurations before publication: D:\task-November\BMRGA-Net\outputs\.selective-retention-dkqt9bmu\suite
+Experiment plan ready: D:\task-November\BMRGA-Net\outputs\.selective-retention-dkqt9bmu\suite\plan.json | 39 registered runs; no training executed
+INFO:root:Applied execution policy: 21/39 active runs; checkpoint cleanup=True
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-dkqt9bmu\suite\runs\full__seed_42\best.pt | bytes=38
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-dkqt9bmu\suite\runs\full__seed_42\last.pt | bytes=43
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-dkqt9bmu\suite\runs\text_only__seed_123\best.pt | bytes=38
+INFO:root:Retired completed-run checkpoint D:\task-November\BMRGA-Net\outputs\.selective-retention-dkqt9bmu\suite\runs\text_only__seed_123\last.pt | bytes=43
+ok
+test_one_yaml_cli_dispatches_without_extra_arguments (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... ok
+test_real_evaluation_csv_archival_and_live_reuse_without_weights (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=844 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+INFO:root:Optimizer backbone/main-head/CAR tensors=3/18/0
+INFO:root:Recording package/build/source identity for epoch-boundary resume
+INFO:root:Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj:  50%|█████     | 1/2 [00:00<00:00, 144.85row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 171.24row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 153.87row/s]
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test1_nyt_mj records/images:  50%|█████     | 1/2 [00:00<00:00, 500.10row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 386.74row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 400.35row/s]
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test2_bbc_dalle:  50%|█████     | 1/2 [00:00<00:00, 164.20row/s]Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 151.19row/s]Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 153.01row/s]
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test2_bbc_dalle records/images:  50%|█████     | 1/2 [00:00<00:00, 247.36row/s]Fingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 291.36row/s]Fingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 283.79row/s]
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test3_cnn_dalle:  50%|█████     | 1/2 [00:00<00:00, 164.69row/s]Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 127.88row/s]Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 132.31row/s]
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test3_cnn_dalle records/images:  50%|█████     | 1/2 [00:00<00:00, 343.82row/s]Fingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 411.75row/s]Fingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 333.54row/s]
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test4_bbc_sdxl:  50%|█████     | 1/2 [00:00<00:00, 142.94row/s]Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 131.79row/s]Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 125.02row/s]
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test4_bbc_sdxl records/images:  50%|█████     | 1/2 [00:00<00:00, 250.17row/s]Fingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 353.96row/s]Fingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 285.75row/s]
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test5_cnn_sdxl:  50%|█████     | 1/2 [00:00<00:00, 142.77row/s]Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 155.96row/s]Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 153.83row/s]
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test5_cnn_sdxl records/images:  50%|█████     | 1/2 [00:00<00:00, 331.54row/s]Fingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 333.34row/s]Fingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 285.67row/s]
+Validate exported predictions and metrics:   0%|          | 0/5 [00:00<?, ?split/s]Validate exported predictions and metrics:  20%|██        | 1/5 [00:00<00:00, 14.11split/s]Validate exported predictions and metrics:  40%|████      | 2/5 [00:00<00:00, 16.57split/s]Validate exported predictions and metrics:  60%|██████    | 3/5 [00:00<00:00, 16.89split/s]Validate exported predictions and metrics:  80%|████████  | 4/5 [00:00<00:00, 17.99split/s]Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 17.53split/s]Validate exported predictions and metrics: 100%|██████████| 5/5 [00:00<00:00, 17.10split/s]
+Verify checkpoint best.pt:   0%|          | 0.00/85.3k [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 77.1MB/s]Verify checkpoint best.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 40.5MB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/85.3k [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 42.7MB/s]Verify checkpoint last.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 29.0MB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/85.3k [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 85.5MB/s]Verify checkpoint best.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 42.6MB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/85.3k [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 88.8MB/s]Verify checkpoint last.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 41.6MB/s]
+Verify checkpoint best.pt:   0%|          | 0.00/85.3k [00:00<?, ?B/s]Verify checkpoint best.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 86.4MB/s]Verify checkpoint best.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 45.1MB/s]
+Verify checkpoint last.pt:   0%|          | 0.00/85.3k [00:00<?, ?B/s]Verify checkpoint last.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 94.8MB/s]Verify checkpoint last.pt: 100%|██████████| 85.3k/85.3k [00:00<00:00, 94.8MB/s]
+Checkpoint cleanup complete: fixture | reclaimed 170,696 bytes | keep best=False; result CSVs preserved
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj:  50%|█████     | 1/2 [00:00<00:00, 167.55row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 152.11row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 154.24row/s]
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test1_nyt_mj records/images:  50%|█████     | 1/2 [00:00<00:00, 501.65row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 266.13row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 286.29row/s]
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test2_bbc_dalle:  50%|█████     | 1/2 [00:00<00:00, 163.76row/s]Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 150.76row/s]Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 141.83row/s]
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test2_bbc_dalle records/images:  50%|█████     | 1/2 [00:00<00:00, 379.75row/s]Fingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 343.22row/s]Fingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 348.25row/s]
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test3_cnn_dalle:  50%|█████     | 1/2 [00:00<00:00, 142.25row/s]Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 142.56row/s]Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 142.51row/s]
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test3_cnn_dalle records/images:  50%|█████     | 1/2 [00:00<00:00, 328.40row/s]Fingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 411.79row/s]Fingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 396.68row/s]
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test4_bbc_sdxl:  50%|█████     | 1/2 [00:00<00:00, 166.28row/s]Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 166.77row/s]Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 166.70row/s]
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test4_bbc_sdxl records/images:  50%|█████     | 1/2 [00:00<00:00, 332.91row/s]Fingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 333.89row/s]Fingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 333.74row/s]
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test5_cnn_sdxl:  50%|█████     | 1/2 [00:00<00:00, 200.21row/s]Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 148.43row/s]Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 142.84row/s]
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test5_cnn_sdxl records/images:  50%|█████     | 1/2 [00:00<00:00, 334.74row/s]Fingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 414.65row/s]Fingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 400.32row/s]
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj:  50%|█████     | 1/2 [00:00<00:00, 38.53row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 67.60row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 60.73row/s]
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test1_nyt_mj records/images:  50%|█████     | 1/2 [00:00<00:00, 499.32row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 386.68row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 400.22row/s]
+ok
+test_same_source_attempt_stays_for_exact_resume (test_selective_retention_integration.SelectiveRetentionIntegrationTests) ... INFO:root:Applied execution policy: 21/21 active runs; checkpoint cleanup=True
+ok
+test_changed_provenance_or_source_format_is_rejected_on_loading (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-ewlf2p47\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-ewlf2p47\prepared\preparation_config.yaml
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+ok
+test_classlabel_metadata_is_mandatory_and_exact_named_class_set (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+ok
+test_cross_split_image_ids_and_identical_image_content_remain_forbidden (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+ok
+test_documented_image_alias_requires_exact_ids_splits_and_both_digests (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+ok
+test_duplicate_annotations_are_preserved_and_conflicts_audited (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+WARNING:root:Preserving explicitly retained source duplicate within train: parquet:train:train-00000-of-00001.parquet:0 / parquet:train:train-00000-of-00001.parquet:1; original IDs, labels and split retained
+WARNING:root:train: retained 1 duplicate source records under explicit YAML policy; no rows removed
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-meq4rfu3\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-meq4rfu3\prepared\preparation_config.yaml
+ok
+test_image_alias_never_exempts_paired_leakage_or_other_image_aliases (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+WARNING:root:Preserving declared SNLI-VE image-content overlap ['train', 'test']; image IDs {'train': '1000000', 'test': '1000002'}; source=ddec259f079d7321ec8ff3b966bb8ad4854b9a87d795f0dd21b29753f0b4b4f9 processed=719daa402f7b1b35d0b4dca0a1a24c91594262a03798d75ce218a5b01e554313; official annotations are retained
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+ok
+test_image_alias_rejects_changed_parquet_source_digest_on_later_annotation (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+WARNING:root:Preserving declared SNLI-VE image-content overlap ['train', 'test']; image IDs {'train': '1000000', 'test': '1000002'}; source=ddec259f079d7321ec8ff3b966bb8ad4854b9a87d795f0dd21b29753f0b4b4f9 processed=719daa402f7b1b35d0b4dca0a1a24c91594262a03798d75ce218a5b01e554313; official annotations are retained
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-hk6rkua2\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-hk6rkua2\prepared\preparation_config.yaml
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+WARNING:root:Preserving declared SNLI-VE image-content overlap ['train', 'test']; image IDs {'train': '1000000', 'test': '1000002'}; source=ddec259f079d7321ec8ff3b966bb8ad4854b9a87d795f0dd21b29753f0b4b4f9 processed=719daa402f7b1b35d0b4dca0a1a24c91594262a03798d75ce218a5b01e554313; official annotations are retained
+ok
+test_invalid_hypothesis_label_filename_or_embedded_reference_is_rejected (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+ok
+test_missing_shard_and_unexpected_footer_counts_fail_before_writing_images (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+ok
+test_one_declared_image_alias_preserves_all_rows_and_counts_annotations_once (test_snli_parquet.SNLIParquetTests) ... ok
+test_parquet_three_class_training_evaluation_and_completed_resume (test_snli_parquet.SNLIParquetTests) ... ok
+test_permuted_classlabel_metadata_is_mapped_by_name (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-kfwb_r2u\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-kfwb_r2u\prepared\preparation_config.yaml
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+ok
+test_preparation_has_real_image_hypothesis_and_source_row_provenance (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 3 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-f9clqy0j\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-f9clqy0j\prepared\preparation_config.yaml
+ok
+test_repeated_filename_with_changed_image_bytes_is_rejected (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+ok
+test_smoke_limits_batch_parsing_but_declares_all_footer_rows (test_snli_parquet.SNLIParquetTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 1 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet train: 1 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating validation: 1 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet validation: 1 pairs / 1 unique images / 1 source shards read
+INFO:root:Validating test: 1 records, labels, identities and full image decode
+INFO:root:SNLI-VE Parquet test: 1 pairs / 1 unique images / 1 source shards read
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-ifn27m1w\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-parquet-ifn27m1w\prepared\preparation_config.yaml
+ok
+test_author_image_id_spellings_are_supported_and_must_agree (test_snli_ve.SNLIVEDataTests) ... ok
+test_duplicate_json_field_and_missing_image_fail (test_snli_ve.SNLIVEDataTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+ok
+test_invalid_annotations_fail_without_published_manifests (test_snli_ve.SNLIVEDataTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Checking preparation destinations before writing images or manifests
+ok
+test_loaded_manifest_rejects_changed_provenance_and_cross_split_image_id (test_snli_ve.SNLIVEDataTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE train: 3 pairs, 1 unique image premises
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE validation: 3 pairs, 1 unique image premises
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE test: 3 pairs, 1 unique image premises
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-rzsyrosl\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-rzsyrosl\prepared\preparation_config.yaml
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+ok
+test_official_annotation_duplicates_and_conflicting_labels_are_audited_without_cleaning (test_snli_ve.SNLIVEDataTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+WARNING:root:Preserving explicitly retained source duplicate within train: 1000000.jpg#0r0n / 1000000.jpg#0r1n; original IDs, labels and split retained
+WARNING:root:train: retained 1 duplicate source records under explicit YAML policy; no rows removed
+INFO:root:SNLI-VE train: 3 pairs, 1 unique image premises
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE validation: 3 pairs, 1 unique image premises
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE test: 3 pairs, 1 unique image premises
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-i4hexmmf\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-i4hexmmf\prepared\preparation_config.yaml
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Validating train: 2 records, labels, identities and full image decode
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+ok
+test_preparation_preserves_image_hypothesis_pairs_and_three_class_loader (test_snli_ve.SNLIVEDataTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE train: 3 pairs, 1 unique image premises
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE validation: 3 pairs, 1 unique image premises
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE test: 3 pairs, 1 unique image premises
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-6olsh9k1\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-6olsh9k1\prepared\preparation_config.yaml
+INFO:root:Loading and validating validation manifest
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:DataLoader validation | samples=3 | workers=0 | pin=False | prefetch=None | persistent=False
+INFO:root:Checking preparation destinations before writing images or manifests
+ok
+test_repeated_image_id_and_same_content_across_splits_are_rejected (test_snli_ve.SNLIVEDataTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE train: 3 pairs, 1 unique image premises
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE validation: 3 pairs, 1 unique image premises
+INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE train: 3 pairs, 1 unique image premises
+INFO:root:Validating validation: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE validation: 3 pairs, 1 unique image premises
+INFO:root:Validating test: 3 records, labels, identities and full image decode
+INFO:root:SNLI-VE test: 3 pairs, 1 unique image premises
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+ok
+test_smoke_streaming_never_parses_tail_and_reports_prefix_hash (test_snli_ve.SNLIVEDataTests) ... INFO:root:Checking preparation destinations before writing images or manifests
+INFO:root:Validating train: 1 records, labels, identities and full image decode
+INFO:root:SNLI-VE train: 1 pairs, 1 unique image premises
+INFO:root:Validating validation: 1 records, labels, identities and full image decode
+INFO:root:SNLI-VE validation: 1 pairs, 1 unique image premises
+INFO:root:Validating test: 1 records, labels, identities and full image decode
+INFO:root:SNLI-VE test: 1 pairs, 1 unique image premises
+INFO:root:Auditing cross-split paired-content hashes and source article IDs
+INFO:root:Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+INFO:root:All configured split validations and leakage checks passed; publishing manifests
+INFO:root:Saved paired-content integrity audit: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-7s1yg1ax\prepared\integrity_report.yaml
+INFO:root:Saved preparation configuration for safe reuse: D:\task-November\BMRGA-Net\data\snli_ve\.snli-audit-7s1yg1ax\prepared\preparation_config.yaml
+ok
+test_three_class_prepare_train_evaluate_and_completed_resume (test_snli_ve.SNLIVEDataTests) ... ok
+test_config_rejects_misspelled_or_missing_geometry_fields (test_solver.SolverContractTests) ... ok
+test_dataset_regime_and_training_budget_validation_are_centralized (test_solver.SolverContractTests) ... ok
+test_forward_rejects_ignored_options_before_encoding (test_solver.SolverContractTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=304 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+ok
+test_intermediate_nonfinite_states_cannot_be_hidden_by_a_finite_endpoint (test_solver.SolverContractTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=130 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+ok
+test_model_contract_fails_before_pretrained_loading (test_solver.SolverContractTests) ... ok
+test_normal_forward_avoids_spectral_decompositions_and_full_traces (test_solver.SolverContractTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=304 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+ok
+test_optional_paper_reporting_contract_fails_before_artifact_reads (test_solver.SolverContractTests) ... ok
+test_registered_ablation_cannot_change_encoder_or_projection_protocol (test_solver.SolverContractTests) ... ok
+test_reliability_one_way_uses_the_already_declared_base_proxy_once (test_solver.SolverContractTests) ... INFO:root:BMRGA geometry | mode=reliability_one_way | steps=10 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=304 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+ok
+test_safe_yaml_parser_backends_preserve_published_and_archived_configuration_values (test_solver.SolverContractTests) ... ok
+test_yaml_loader_rejects_python_object_tags (test_solver.SolverContractTests) ... ok
+test_zero_budget_cannot_silently_enable_adaptive_iterations (test_solver.SolverContractTests) ... ok
+test_zero_configured_steps_require_explicit_inference_intent_and_no_gradients (test_solver.SolverContractTests) ... INFO:root:BMRGA geometry | mode=bmrga | steps=0 | policy=lipschitz | max step=1 | safety=0.9
+INFO:root:Geometry trainable parameters=304 | conditional gate budget matches full BMRGA exactly
+INFO:root:Geometry preservation=anchor_drift | confidence conditioning=True | relation=learned | adaptive inference=False
+ok
+test_complete_evaluation_is_reused_only_with_current_test_fingerprints (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-qfg51vg2\prepared
+INFO:root:Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+INFO:root:Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+INFO:root:Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+INFO:root:Complete evaluation for the same checkpoint already exists: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-qfg51vg2\outputs\orchestration\evaluation\summary.csv
+ok
+test_complete_matching_preparation_is_reused (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-6q2d3ht0\prepared
+ok
+test_completed_evaluation_cannot_silently_skip_new_profile_settings (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-iumemdj8\prepared
+INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-iumemdj8\prepared
+INFO:root:Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+INFO:root:Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+INFO:root:Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+INFO:root:Complete evaluation for the same checkpoint already exists: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-iumemdj8\outputs\orchestration\evaluation\summary.csv
+INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-iumemdj8\prepared
+ok
+test_evaluation_from_another_data_protocol_cannot_be_reused (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-m6lree44\prepared
+ok
+test_existing_last_requests_verified_resume_without_mutating_input (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-x0syd69k\prepared
+INFO:root:Existing last.pt detected; requesting verified epoch-boundary resume
+ok
+test_fresh_workflow_orders_preflight_preparation_training_evaluation (test_workflow.WorkflowTests) ... INFO:root:Preparing data protocol=official from YAML paths
+INFO:root:Preprocessing COMPLETE: {'train': 2, 'validation': 2, 'test1_nyt_mj': 2, 'test2_bbc_dalle': 2, 'test3_cnn_dalle': 2, 'test4_bbc_sdxl': 2, 'test5_cnn_sdxl': 2}
+ok
+test_incomplete_or_foreign_evaluation_destination_is_not_reused (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-emyb922k\prepared
+INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-emyb922k\prepared
+INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-emyb922k\prepared
+INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-emyb922k\prepared
+ok
+test_missing_or_corrupt_evaluation_attribution_is_rejected (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-mkq2j3oy\prepared
+INFO:root:Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-mkq2j3oy\prepared
+INFO:root:Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+INFO:root:Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+INFO:root:Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+ok
+test_missing_partial_or_unattributed_preparation_is_rejected (test_workflow.WorkflowTests) ... ok
+test_modified_test_image_cannot_reuse_a_completed_summary (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-ry_ptgm2\prepared
+INFO:root:Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+ok
+test_preflight_failure_stops_before_preparation_or_models (test_workflow.WorkflowTests) ... ok
+test_preparation_configuration_mismatch_cannot_be_silently_reused (test_workflow.WorkflowTests) ... ok
+test_summary_from_another_data_protocol_cannot_be_reused (test_workflow.WorkflowTests) ... INFO:root:Reusing complete preparation with matching data protocol: D:\task-November\BMRGA-Net\data\mirage_news\.workflow-audit-r0c6n4cr\prepared
+INFO:root:Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+INFO:root:Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+INFO:root:Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+INFO:root:Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+ok
+
+======================================================================
+ERROR: test_all_conventional_controls_clean_and_corrupted_capture_missing_heads (test_conventional_research_capture.ConventionalResearchCaptureTests) (variant='image_only')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\task-November\BMRGA-Net\tests\test_conventional_research_capture.py", line 60, in test_all_conventional_controls_clean_and_corrupted_capture_missing_heads
+    result=runner.evaluate(cfg)
+  File "D:\task-November\BMRGA-Net\src\bmrga\engine\runner.py", line 668, in evaluate
+    return evaluate_selected(cfg,batches=_batches,load_checkpoint=_safe_load)
+  File "D:\task-November\BMRGA-Net\src\bmrga\engine\evaluation.py", line 256, in evaluate
+    true,proba,ids,loss=research.clean(loader,effective,split,stats)
+  File "D:\task-November\BMRGA-Net\src\bmrga\engine\research.py", line 368, in clean
+    self._corruptions(loader,effective,split,true,score,prob,source)
+  File "D:\task-November\BMRGA-Net\src\bmrga\engine\research.py", line 471, in _corruptions
+    for original in progress(degraded,self.cfg,desc=f'{split} {name}',unit='batch',leave=False):
+  File "C:\Users\ACER\AppData\Roaming\Python\Python310\site-packages\tqdm\std.py", line 1181, in __iter__
+    for obj in iterable:
+  File "C:\Users\ACER\AppData\Roaming\Python\Python310\site-packages\torch\utils\data\dataloader.py", line 734, in __next__
+    data = self._next_data()
+  File "C:\Users\ACER\AppData\Roaming\Python\Python310\site-packages\torch\utils\data\dataloader.py", line 790, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "C:\Users\ACER\AppData\Roaming\Python\Python310\site-packages\torch\utils\data\_utils\fetch.py", line 52, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "C:\Users\ACER\AppData\Roaming\Python\Python310\site-packages\torch\utils\data\_utils\fetch.py", line 52, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "D:\task-November\BMRGA-Net\src\bmrga\data\degradation.py", line 145, in __getitem__
+    item['input_ids'], item['attention_mask'] = degrade_tokens(
+  File "D:\task-November\BMRGA-Net\src\bmrga\data\degradation.py", line 91, in degrade_tokens
+    raise ValueError('Token corruption requires aligned nonempty integer IDs and binary attention')
+ValueError: Token corruption requires aligned nonempty integer IDs and binary attention
+
+======================================================================
+FAIL: test_public_run_materializes_protocol_without_recursive_experiment_configs (test_benchmark_pipeline.BenchmarkPipelineTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\task-November\BMRGA-Net\tests\test_benchmark_pipeline.py", line 77, in test_public_run_materializes_protocol_without_recursive_experiment_configs
+    self.assertEqual(len(plan['runs']),125)
+AssertionError: 41 != 125
+
+----------------------------------------------------------------------
+Ran 174 tests in 593.058s
+
+FAILED (failures=1, errors=1, skipped=1)

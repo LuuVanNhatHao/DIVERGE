@@ -62,7 +62,7 @@ class CleanTrainingIntegrationTests(unittest.TestCase):
         torch.set_num_threads(self.threads)
 
     def fixture(self):
-        cfg = read_config(str(ROOT / 'config' / 'mm_health.yaml'))
+        cfg = read_config(str(ROOT / 'config' / 'archive' / 'mm_health_alignment.yaml'))
         raw = self.root / 'raw'
         prepared = self.root / 'prepared_clean_original_v1'
         cfg['project'].update(output_dir=str(self.root / 'outputs'), run_name='clean-connected',

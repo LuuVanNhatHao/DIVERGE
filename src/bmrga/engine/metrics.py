@@ -10,6 +10,37 @@ from sklearn.metrics import (classification_report, confusion_matrix, accuracy_s
                              balanced_accuracy_score, f1_score, roc_auc_score)
 
 
+def correctness_calibration_metrics(targets,probabilities,bins=15):
+    """Binary probability-of-correctness ECE; distinct from class confidence ECE.
+
+    Values remain in [0,1]. AP is sklearn average precision, not trapezoidal
+    PR-AUC. One-class AUROC and zero-positive AP are explicitly unavailable.
+    """
+    from sklearn.metrics import average_precision_score,brier_score_loss
+    y=np.asarray(targets);p=np.asarray(probabilities,dtype=np.float64)
+    if y.ndim!=1 or not len(y) or p.shape!=y.shape or not np.isin(y,[0,1]).all():
+        raise ValueError('Correctness metrics require paired nonempty binary targets and probabilities')
+    if not np.isfinite(p).all() or (p<0).any() or (p>1).any() or type(bins) is not int or bins<1:
+        raise ValueError('Correctness probabilities must be finite in [0,1], with positive bins')
+    indices=np.minimum((p*bins).astype(int),bins-1)
+    calibration=[];ece=0.
+    for index in range(bins):
+        members=indices==index;n=int(members.sum())
+        confidence=float(p[members].mean()) if n else None
+        frequency=float(y[members].mean()) if n else None
+        if n:ece+=n/len(y)*abs(confidence-frequency)
+        calibration.append({'bin':index,'lower':index/bins,'upper':(index+1)/bins,
+                            'samples':n,'mean_probability':confidence,'correctness_frequency':frequency})
+    both=len(np.unique(y))==2
+    return {'samples':len(y),'correct':int(y.sum()),'prevalence':float(y.mean()),
+            'auroc':float(roc_auc_score(y,p)) if both else None,
+            'average_precision':float(average_precision_score(y,p)) if y.any() else None,
+            'brier':float(brier_score_loss(y,p)),'ece':float(ece),
+            'auroc_status':'defined' if both else 'undefined_single_correctness_class',
+            'ap_status':'defined' if y.any() else 'undefined_no_positive_correctness',
+            'bins':calibration}
+
+
 def _class_count(classes):
     if isinstance(classes, bool) or not isinstance(classes, Integral) or classes < 2:
         raise ValueError('Classification requires an integer class count >=2')

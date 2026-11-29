@@ -1,0 +1,9 @@
+test_all_twelve_builders_on_nonempty_in_memory_cases (test_diverge_reporting.DivergeReportingTests) ... ok
+test_logit_budget_preserves_saturated_raw_scores (test_diverge_reporting.DivergeReportingTests) ... ok
+test_profile_peak_resets_do_not_erase_evaluation_high_watermark (test_diverge_reporting.DivergeReportingTests) ... ok
+test_t1_real_clean_schema_and_prediction_membership (test_diverge_reporting.DivergeReportingTests) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 10.432s
+
+OK
