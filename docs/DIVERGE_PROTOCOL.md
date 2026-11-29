@@ -146,9 +146,14 @@ The complete registry has 29 training settings per benchmark, five pilot seeds
 `pilot`: Full/static/independent/gating/JDE-only/matched gating/direct logits at
 seed 42, seven runs. `execute` selects the entire registered cohort; `plan` writes
 only protocol/config/plan artifacts; `summarize` imports verified evidence only.
-No execution time is predicted before actual hardware profiling. Checkpoints
-are retained for future inference diagnostics; full cohorts require appropriate
-storage. Do not launch them on a nearly full 150 GB disk.
+No execution time is predicted before actual hardware profiling. Checkpoint
+cleanup uses a YAML-declared dependency policy. After complete test/diagnostic
+evidence and consumed stage handoffs are verified, `last.pt` and intermediate
+weights are retired. Only the selected best for configured future diagnostics
+or pending registered dependents remains. Default retained variants are Full
+and the three extra backbone settings. CSV-only baselines retain their evidence
+and provenance, not weights; unfinished runs keep resume state. Sealed deletion
+intent supports interruption recovery without retraining.
 
 MiRAGeNews primary OOD score is equal mean over its four official OOD splits.
 Pooled OOD and generator-pooled metrics are exported separately. Test1 remains

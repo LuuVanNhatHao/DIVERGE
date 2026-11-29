@@ -18,9 +18,11 @@
 5. Thresholds and model selection use official validation only. Same-checkpoint
    interventions keep its selected threshold. Evidence temperature defaults to
    one and is an inference diagnostic. No test-dependent default changes.
-6. New completion suites retain best/last and stage handoff checkpoints. Historical cleanup remains
-   unchanged. Disk requirements are explicit; new inference diagnostics cannot
-   be manufactured from retired weights. No deletion of research results.
+6. The initial completion release retained all checkpoints. The user's
+   2026-11-30 update authorizes dependency-aware retirement after verified test
+   and diagnostic evidence: keep only required best checkpoints, preserve
+   unfinished resume state and all scientific outputs. Historical cleanup remains
+   unchanged. New diagnostics cannot be manufactured from retired weights.
 7. Existing hard performance gates are archived unchanged. New exploratory
    completion policy records their PASS/FAIL/undefined outcomes and proceeds
    through prespecified comparisons; invalid data, numerical failures and

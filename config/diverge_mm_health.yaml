@@ -531,7 +531,14 @@ experiments:
         depends_on: []
     gate_policy: report_only
     continue_on_error: false
-    cleanup_checkpoints: false
+    cleanup_checkpoints: true
+    retention:
+      mode: dependency_aware
+      keep_best_variants:
+      - full
+      - original_frozen
+      - alternative_ft
+      - alternative_frozen
     primary_estimand: test
     reporting:
       output_dir: outputs/experiments/diverge_reports

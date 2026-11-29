@@ -1,4 +1,29 @@
-# DIVERGE migration - active status (2026-11-29)
+# DIVERGE migration - active status (2026-11-30)
+
+## Dependency-aware checkpoint cleanup, 2026-11-30
+
+Both DIVERGE YAMLs now enable managed cleanup. After complete test CSVs,
+enabled diagnostics and consumed stage handoffs are verified, each finished
+run deletes `last.pt`, intermediate base/evidence weights and the consumed CAR
+handoff. Only `best.pt` for Full/the three extra backbone settings, or a pending
+registered dependent, is retained. Incomplete runs keep their resume checkpoints.
+
+`experiments/diverge_retention.py` supplies confined file-only deletion, hash
+verification, sealed intent, interrupted-cleanup recovery and dependency receipts.
+The controller commits outputs before cleanup and reuses retired results without
+retraining. Action `cleanup` verifies the original sealed plan and can clean old
+completed artifacts without loading a model or weakening source guards. See
+[DIVERGE_RUNBOOK.md](DIVERGE_RUNBOOK.md) for old-source/incomplete-run handling.
+
+Verification: **49 passed, 1 Windows symlink-privilege skip, 0 failures/errors**
+across 50 focused checks, 129.107 seconds. No training epoch, pretrained download
+or real-dataset processing was executed. Numerical/model sources, training
+functions and both YAML data/model/geometry/training sections are unchanged.
+Current executable SHA256:
+`f2fea3c646e4a58d5e822673d18e93e4d9eab159ad0f8ba15cdb3d99440057c8`.
+Evidence: `verification/diverge_retention_final.json` and its `.txt` log.
+
+The complete integration regression below belongs to the preceding release.
 
 The authority is `DIVERGE_IMPLEMENTATION_GUIDE.md`. The new entry configs are
 `config/diverge_mirage_news.yaml` and `config/diverge_mm_health.yaml`. Original
@@ -45,7 +70,8 @@ and correctness-shift risks remain scientific limitations.
 
 Exact GPU commands and action/run accounting are in `docs/DIVERGE_RUNBOOK.md`.
 The default pilot selects seven runs per benchmark; the complete registered plan
-has 145 per benchmark. Checkpoints are retained. No full benchmark was trained or
+has 145 per benchmark. Selected best checkpoints follow the dependency policy.
+No full benchmark was trained or
 evaluated locally. Research readiness is not certified.
 
 The sections below are the preserved predecessor integration/status history.

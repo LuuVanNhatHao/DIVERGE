@@ -54,12 +54,40 @@ The rank and utility arms are genuine retrainings. Three extra backbone/regime
 settings are also genuine retrainings. No elapsed-time guarantee is inferred from
 old GPU logs or another model's epoch speed.
 
-**Storage:** this completion protocol deliberately retains best and last plus
-stage handoff checkpoints. Reserve sufficient disk before a full cohort. The
-former CSV-only cleanup policy cannot support new inference diagnostics once
-weights are retired. Keep actual data, pretrained cache and historical results;
-do not delete them to satisfy a smoke test. A failed or partial run is never
-counted as completed merely because a directory exists.
+**Storage:** both DIVERGE YAMLs enable `cleanup_checkpoints: true` and
+`retention.mode: dependency_aware`. After test CSVs, enabled diagnostics and
+stage handoffs are verified, the controller deletes `last.pt`, intermediate
+base/evidence checkpoints and the consumed model-only CAR handoff. It preserves
+only `best.pt` for `retention.keep_best_variants` (Full, original frozen,
+alternative FT and alternative frozen by default), or a run with an unfinished
+registered dependent. The complete registered plan, including runs outside the
+current pilot, determines dependencies. An ordinary completed baseline retains
+its CSVs/provenance and no weights. An incomplete/failed run keeps checkpoints
+for resume. Unknown files, datasets, pretrained caches and result tables are not
+deleted. Checkpoint removal is file-by-file, never recursive.
+
+Each run has a sealed `checkpoint_retention.json`. Deletion intent is committed
+before unlinking, interrupted cleanup is repeatable, and the controller prints
+actual reclaimed bytes. Changing retention settings does not change numerical
+hyperparameters or authorize loading checkpoints under a different source.
+`result_completion.yaml` remains the immutable evidence committed before cleanup;
+the separate retirement receipt records current checkpoint presence/retirement.
+`training.checkpoint.retain_for_science` continues to protect unmanaged/manual
+cleanup; the explicit suite dependency policy authorizes these verified deletions.
+
+To reclaim completed runs without model loading, training or evaluation,
+set `experiments.diverge.action: cleanup` in the same YAML, then run:
+
+```bash
+python scripts/run.py config/diverge_mirage_news.yaml
+```
+
+This reads the original sealed protocol, plan and effective run configurations.
+It can verify/clean completed artifacts from an earlier source revision while
+preserving their original provenance. It does not migrate their model or resume
+unfinished old-source training. An unfinished run still requires its original
+code revision; do not update a running process. Set action back to `pilot` or
+`execute` for training under a compatible registered source/new namespace.
 
 Generate all twelve tables jointly from both configured benchmark sources:
 

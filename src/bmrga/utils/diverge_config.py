@@ -10,10 +10,19 @@ def validate_suite(cfg):
     suite=cfg['experiments']['diverge']
     required={'action','output_dir','seeds','pilot_seed','pilot_variants','variants',
               'gate_policy','continue_on_error','cleanup_checkpoints','reporting','primary_estimand'}
-    if not isinstance(suite,dict) or set(suite)!=required:raise ValueError('Incomplete DIVERGE suite declaration')
-    if suite['action'] not in ('plan','pilot','execute','summarize'):raise ValueError('Unknown DIVERGE action')
+    if not isinstance(suite,dict) or set(suite) not in (required,required|{'retention'}):raise ValueError('Incomplete DIVERGE suite declaration')
+    if suite['action'] not in ('plan','pilot','execute','summarize','cleanup'):raise ValueError('Unknown DIVERGE action')
     if suite['gate_policy']!='report_only':raise ValueError('Completion protocol records original quality gates without outcome-dependent omission')
-    if suite['cleanup_checkpoints'] is not False:raise ValueError('DIVERGE diagnostic suites must retain checkpoints')
+    if type(suite['cleanup_checkpoints']) is not bool:raise ValueError('cleanup_checkpoints must be boolean')
+    retention=suite.get('retention')
+    if retention is not None:
+        if (not isinstance(retention,dict) or set(retention)!={'mode','keep_best_variants'} or
+                retention['mode']!='dependency_aware' or not isinstance(retention['keep_best_variants'],list) or
+                any(not isinstance(name,str) for name in retention['keep_best_variants']) or
+                len(set(retention['keep_best_variants']))!=len(retention['keep_best_variants']) or
+                not set(retention['keep_best_variants']).issubset(suite['variants'])):
+            raise ValueError('DIVERGE retention requires dependency_aware mode and registered unique keep_best_variants')
+    if suite['cleanup_checkpoints'] and retention is None:raise ValueError('Checkpoint cleanup requires an explicit dependency-aware retention policy')
     if type(suite['continue_on_error']) is not bool:raise ValueError('continue_on_error must be boolean')
     seeds=suite['seeds']
     if not isinstance(seeds,list) or not seeds or len(set(seeds))!=len(seeds) or any(type(s) is not int or not 0<=s<2**32 for s in seeds):

@@ -54,8 +54,12 @@ prespecified comparisons. Data, numerical and provenance failures still stop.
 
 ## Artifacts and evidence
 
-New runs live in `outputs/experiments/<dataset>/diverge/`. Checkpoints are retained
-for further diagnostics; reserve sufficient storage before the complete cohort.
+New runs live in `outputs/experiments/<dataset>/diverge/`. Completed runs use
+dependency-aware checkpoint cleanup after verified test CSVs and diagnostics.
+The default retains only `best.pt` for Full and the three additional backbone
+settings, plus any best still needed by an unfinished registered dependent run.
+Other best weights, `last.pt`, intermediate stage weights and consumed CAR handoffs
+are retired with a sealed receipt. Incomplete runs retain their resume state.
 Model-only CAR handoffs retain independent selection provenance and never replace
 resumable optimizer state with a different epoch's weights.
 

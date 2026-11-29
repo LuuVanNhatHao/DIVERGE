@@ -63,8 +63,7 @@ def load_run(root,definition,cfg,inputs):
     marker=evaluation/'evaluation_manifest.yaml'
     manifest=yaml.safe_load(marker.read_text(encoding='utf8'))
     identity=manifest['identity']
-    if identity.get('evidence_status')!='measured':
-        return {'excluded':True,'reason':'non_measured_evidence_status','identity':identity}
+    excluded=identity.get('evidence_status')!='measured'
     if (manifest['status']!='complete' or identity['checkpoint_sha256']!=receipt['checkpoint_sha256'] or
         identity['variant']!=definition['training_variant'] or int(identity['seed'])!=definition['seed'] or
         identity['dataset']!=cfg['data']['dataset'] or identity['mechanism_version']!=cfg['project']['mechanism_version'] or
@@ -124,8 +123,10 @@ def load_run(root,definition,cfg,inputs):
             raise ValueError('S4 fitting/test identity leakage')
         if estimator['train_roles_sha256']!=manifest['train_validation_fingerprints']['train_roles']['sha256']:
             raise ValueError('S4 fitting role differs from the classifier role lock')
-    return {'definition':definition,'root':root,'identity':identity,'manifest':manifest,'summary':summary,
+    result={'definition':definition,'root':root,'identity':identity,'manifest':manifest,'summary':summary,
             'predictions':predictions,'diagnostics':diagnostics,'validation':validation}
+    if excluded:result.update(excluded=True,reason='non_measured_evidence_status')
+    return result
 
 
 def load_sources(configurations):

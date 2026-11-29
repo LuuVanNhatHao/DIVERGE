@@ -147,9 +147,18 @@ def _evaluate_or_resume(cfg,trained):
 
 def run_suite(cfg):
     suite=cfg['experiments']['diverge'];root=path_of(suite['output_dir'])
+    if suite['action']=='cleanup':
+        if not suite['cleanup_checkpoints']:raise ValueError('Enable cleanup_checkpoints and declare retention before cleanup')
+        from .diverge_retention import registered_cleanup
+        print('Verify and retire completed checkpoints only; no model loading, training or evaluation',flush=True)
+        return registered_cleanup(cfg)
+    if suite['action']=='summarize':
+        from ..reporting.diverge import export_tables
+        return export_tables(cfg)
     root.mkdir(parents=True,exist_ok=True)
     protocol=copy.deepcopy(cfg)
-    for name in ('action','reporting','continue_on_error'):protocol['experiments']['diverge'].pop(name)
+    for name in ('action','reporting','continue_on_error','cleanup_checkpoints','retention'):
+        protocol['experiments']['diverge'].pop(name,None)
     source=source_identity()
     protocol_sha=lock_fingerprints(root/'protocol.yaml',{'configuration':protocol,'source_sha256':source},'diverge_completion_protocol')['sha256']
     plan=build_plan(cfg,protocol_sha)
@@ -159,15 +168,18 @@ def run_suite(cfg):
         dump_yaml(root/'configs'/(item['run_id']+'.yaml'),run_configuration(cfg,item['training_variant'],item['seed'],protocol_sha))
     selected=([item for item in plan if item['seed']==suite['pilot_seed'] and item['training_variant'] in suite['pilot_variants']]
               if suite['action']=='pilot' else plan)
-    print(f'DIVERGE {cfg["data"]["dataset"]}: {len(plan)} registered training runs; action={suite["action"]}; active={len(selected)}; checkpoints retained',flush=True)
+    print(f'DIVERGE {cfg["data"]["dataset"]}: {len(plan)} registered training runs; action={suite["action"]}; active={len(selected)}; '
+          f'checkpoint policy={"dependency_aware" if suite["cleanup_checkpoints"] else "retain_all"}',flush=True)
     if suite['action']=='plan':return {'status':'planned','training_runs':len(plan),'plan':str(root/'plan.yaml')}
-    if suite['action']=='summarize':
-        from ..reporting.diverge import export_tables
-        return export_tables(cfg)
     from ..engine.workflow import ensure_prepared
     from ..engine.curriculum import verified_completed_result
     from .roadmap import _commit_results,_validation_diagnostic,_gates
     init_runtime(cfg,'DIVERGE COMPLETION SUITE');ensure_prepared(cfg)
+    retirement=None
+    if suite['cleanup_checkpoints']:
+        from .diverge_retention import CheckpointRetirement
+        retirement=CheckpointRetirement(cfg,plan,source)
+        retirement.sweep()
     failed=set();completed=[]
     for item in progress(selected,cfg,desc='DIVERGE registered comparisons',unit='run'):
         if set(item['dependencies'])&failed:
@@ -187,10 +199,12 @@ def run_suite(cfg):
                     print(f'Original validation heuristic {phase}: {"PASS" if gate["passed"] else "FAIL"}; recorded, completion comparisons continue',flush=True)
             trained=train_curriculum(effective)
             _evaluate_or_resume(effective,trained)
-            _commit_results(effective,trained['selected'],False)
+            # Commit immutable test/diagnostic evidence before managed cleanup.
+            _commit_results(effective,trained['selected'],cleanup=False)
             completed.append(item['run_id'])
             _event(root,{**item,'status':'complete','checkpoint_sha256':trained['selected']['checkpoint_sha256'],
                 'data_role_hash':trained['selected']['data_fingerprints']['train_roles']['sha256']})
+            if retirement is not None:retirement.after_run(item)
             del trained
         except (ValueError,RuntimeError,OSError,KeyError,TypeError) as error:
             failed.add(item['run_id']);_event(root,{**item,'status':'failed','exception':type(error).__name__,'reason':str(error)})

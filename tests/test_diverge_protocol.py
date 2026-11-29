@@ -46,7 +46,9 @@ class DivergeProtocolTests(unittest.TestCase):
             self.assertEqual(match['reference_head_parameters'],100708)
             self.assertEqual(match['control_head_parameters'],100712)
             self.assertEqual(direct['geometry']['discriminative']['evidence_hidden_dim'],64)
-            self.assertFalse(cfg['experiments']['diverge']['cleanup_checkpoints'])
+            self.assertTrue(cfg['experiments']['diverge']['cleanup_checkpoints'])
+            self.assertEqual(set(cfg['experiments']['diverge']['retention']['keep_best_variants']),
+                {'full','original_frozen','alternative_ft','alternative_frozen'})
             for variant in ('no_joint_base','no_unimodal','utility_0_10','utility_0_25','rank_8','rank_32'):
                 effective=run_configuration(cfg,variant,42,'protocol')
                 self.assertEqual(effective['data'],cfg['data'])

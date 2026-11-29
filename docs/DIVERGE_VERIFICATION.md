@@ -1,5 +1,38 @@
 # DIVERGE implementation and verification record
 
+## Retention update, 2026-11-30
+
+Changed files: `experiments/diverge_retention.py` implements output/stage/hash
+verification, dependency protection, sealed deletion intent and recovery;
+`experiments/diverge.py` commits before automatic cleanup and routes cleanup-only
+actions; `engine/curriculum.py` recognizes verified retired results;
+`utils/diverge_config.py` validates the explicit policy; both DIVERGE YAMLs enable
+it; `reporting/diverge_loading.py` fully verifies unmeasured fixtures before
+excluding them. Model objectives, encoders, training numerics and budgets are
+unchanged. README, protocol, runbook and status describe the new behavior.
+
+Executed command (Windows PYTHONPATH included src and tests):
+
+```text
+python -X utf8 -B -m unittest -v test_diverge_retention test_diverge_protocol test_checkpoint_retention test_diverge_reporting test_diverge_integration.DivergeIntegrationTests.test_twelve_pending_schemas_and_immutable_export
+```
+
+Actual outcome: 50 tests, 49 passed, one Windows symlink-privilege skip, zero
+failures/errors; 129.107 seconds. Ten dedicated retention cases cover completed
+and incomplete runs, last/stage/CAR cleanup, dependency release, immutable CSVs,
+corrupt/missing diagnostics and receipts, escaped paths, interrupted unlink,
+no-retraining reuse, old-source cleanup without weight loading, early schema
+rejection and commit-before-cleanup controller ordering. Other focused cases
+cover old retention safety, protocol/loss/adapter contracts and report reuse.
+All use private tiny fixtures; no training epochs or real benchmark execution.
+
+`verification/diverge_retention_final.json` records actual source/log hashes and
+the unchanged numerical files/training-function ASTs. Platform verification was
+local Windows, not a measured Linux/Vast disk-throughput experiment. Old-source
+model resume remains strict; cleanup-only does not constitute model migration.
+
+The following record preserves the original integration release and its hashes.
+
 Date: 2026-11-29 (Asia/Saigon). This is software verification and provenance,
 not benchmark performance. The authoritative guide is unchanged. Historical
 checkpoints, configurations and measured CSVs are not migrated by changing

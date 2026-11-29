@@ -252,7 +252,12 @@ def verified_completed_result(cfg):
         file=(run/name).resolve()
         if not file.is_relative_to(run.resolve()) or not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest()!=checksum:
             raise ValueError('Committed scientific result files changed or are missing')
-    logging.info('Verified completed test CSVs; checkpoint retired=%s; no training/evaluation repeated',result['checkpoint_retired'])
-    return {'status':'complete','checkpoint_retired':result['checkpoint_retired'],
+    retired=result['checkpoint_retired']
+    if 'diverge' in cfg:
+        from ..experiments.diverge_retention import verify_retirement
+        retirement=verify_retirement(run,cfg)
+        if retirement is not None:retired='best.pt' in retirement['delete_targets'] and not (run/'best.pt').exists()
+    logging.info('Verified completed test CSVs; checkpoint retired=%s; no training/evaluation repeated',retired)
+    return {'status':'complete','checkpoint_retired':retired,
             'checkpoint_sha256':result['checkpoint_sha256'],'selected_threshold':stage['threshold'],
             'evaluation_dir':str(run/cfg['evaluation']['output_subdir'])}
