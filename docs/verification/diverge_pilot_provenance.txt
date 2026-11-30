@@ -1,0 +1,13 @@
+Pilot provenance verification: two validation examples; no training or pretrained downloads.
+Executable source SHA256: bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb
+test_actual_pilot_diagnostics_preserve_stage_source_and_cache (test_evidence_controls.EvidenceControlTests) ... ok
+test_closed_form_magnitude_and_label_permutation (test_evidence_controls.EvidenceControlTests) ... ok
+test_missing_provenance_fails_before_model_or_filesystem_work (test_evidence_controls.EvidenceControlTests) ... ok
+test_numpy_reconstruction_and_modified_output_rejected (test_evidence_controls.EvidenceControlTests) ... ok
+test_test_scores_reuse_validation_scale_and_source_binding (test_evidence_controls.EvidenceControlTests) ... ok
+test_zero_direction_and_historical_disabled_protocol (test_evidence_controls.EvidenceControlTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.982s
+
+OK

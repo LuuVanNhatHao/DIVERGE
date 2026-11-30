@@ -53,13 +53,16 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
     """Use official validation for roadmap gates and ordinary tests for analysis."""
     split=loader.dataset.split
     if oracle and split!='validation':raise ValueError('Oracle diagnostics are validation-only')
+    settings=cfg['evaluation']['discriminative']['settings']
+    extended='diverge' in cfg and cfg['diverge']['diagnostics']['enabled']
+    if extended and settings.get('evidence_matching',{}).get('enabled',False):
+        from .diverge_diagnostics import evidence_binding
+        evidence_binding(identity)
     if split=='validation':
         from .evaluation import records_identity
         fingerprint=records_identity(loader.dataset.rows,cfg,split)
         if fingerprint['sha256']!=identity.get('validation_sha256') or fingerprint['samples']!=identity.get('validation_records'):
             raise ValueError('Validation diagnostic data differs from the selected checkpoint fingerprint')
-    settings=cfg['evaluation']['discriminative']['settings']
-    extended='diverge' in cfg and cfg['diverge']['diagnostics']['enabled']
     if extended:
         from .diverge_diagnostics import (diagnostic_roster,conditions as extra_conditions,conditional_parameters,
             centered_delta,logit_direction,logit_budget,trace_records,complete_trace_references,profile_solver)

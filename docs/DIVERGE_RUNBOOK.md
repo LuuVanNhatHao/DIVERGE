@@ -143,6 +143,39 @@ the separate retirement receipt records current checkpoint presence/retirement.
 `training.checkpoint.retain_for_science` continues to protect unmanaged/manual
 cleanup; the explicit suite dependency policy authorizes these verified deletions.
 
+### Recover the pilot diagnostic `KeyError: source_sha256`
+
+The Full pilot's roadmap diagnostic omitted the selected-stage source and used
+a historical mechanism name. The corrected caller passes checkpoint-bound
+source/configured identity, and diagnostics validate required provenance before
+expensive work. All three pilot diagnostic paths were exercised with two local
+validation fixtures and no training.
+
+This specific failure occurs after base training. Its selected base weights
+remain valid artifacts of the original source; a new-source run cannot resume
+them under the repository's strict source guards. In `/workspace/BMRGA`, update:
+
+```bash
+git pull --ff-only
+```
+
+Preserve the entire failed suite, including its checkpoints, once:
+
+```bash
+mv -T --no-clobber outputs/experiments/mirage_news/diverge_controlled "outputs/experiments/mirage_news/diverge_controlled_diagnostic_failed_$(date +%Y%m%d_%H%M%S)"
+```
+
+Then run the corrected six-run pilot from its beginning:
+
+```bash
+python scripts/run.py config/diverge_mirage_news.yaml
+```
+
+The rename preserves all contents without copying/deleting weights; it does not
+alter prepared data, pretrained caches or historical benchmark results. Keep
+the old source checkout if investigating or resuming that archived partial run.
+Do not remove just the protocol lock or rewrite checkpoint source fields.
+
 ### Recover the mixed-seed startup failure at commit 7ee6082
 
 The error `Retention plan must include every registered variant/seed` occurred

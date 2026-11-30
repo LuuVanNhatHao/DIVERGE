@@ -55,11 +55,13 @@ def _load_selected(cfg,record):
     from ..models.encoders import load_processors
     from ..engine.runner import _safe_load
     device=resolve_device(cfg)
-    tokenizer,processor=load_processors(cfg)
-    model=BMRGANet(cfg).to(device)
     saved=_safe_load(Path(record['checkpoint']))
     if saved['versions']['source_sha256']!=environment_identity(device)['source_sha256']:
         raise ValueError('Diagnostic checkpoint source differs from current objective implementation')
+    if saved['versions']['source_sha256']!=record['source_sha256']:
+        raise ValueError('Diagnostic checkpoint source differs from the selected stage provenance')
+    tokenizer,processor=load_processors(cfg)
+    model=BMRGANet(cfg).to(device)
     model.load_state_dict(saved['model'],strict=True)
     if record.get('car_handoff'):
         from ..engine.correctness_selection import load_handoff
@@ -72,12 +74,15 @@ def _load_selected(cfg,record):
 def _validation_diagnostic(cfg,record,name,*,oracle=False,locked_threshold=None):
     from ..engine.curriculum import validation_diagnostic_loader
     from ..engine.discriminative_diagnostics import capture_diagnostics
+    if not record.get('source_sha256'):
+        raise ValueError('Validation diagnostic selected-stage provenance requires source_sha256')
     root=output_dir(cfg)/'roadmap_diagnostics'/name
     threshold=record['threshold'] if locked_threshold is None else locked_threshold
-    identity={'checkpoint_sha256':record['checkpoint_sha256'],'threshold':threshold,
+    identity={'checkpoint_sha256':record['checkpoint_sha256'],'source_sha256':record['source_sha256'],'threshold':threshold,
         'threshold_source':'selected_checkpoint_validation' if locked_threshold is None else 'base_checkpoint_validation',
         'seed':cfg['project']['seed'],'dataset':cfg['data']['dataset'],
-        'protocol_sha256':cfg['project']['protocol_sha256'],'mechanism_version':'discriminative_utility',
+        'protocol_sha256':cfg['project']['protocol_sha256'],'mechanism_version':cfg['project']['mechanism_version'],
+        'evidence_status':cfg['project'].get('evidence_status','pending'),
         'variant':cfg['project']['variant'],'stage':record['stage']}
     identity.update(validation_sha256=record['data_fingerprints']['validation']['sha256'],
                     validation_records=record['data_fingerprints']['validation']['records'])

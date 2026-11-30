@@ -1,3 +1,30 @@
+# DIVERGE pilot diagnostic provenance correction
+
+The supplied Vast trace fails after the base-stage pilot validation diagnostic,
+inside `budget_matched_evidence`, because the shared roadmap caller omitted
+`source_sha256`. It also hardcoded the historical mechanism name. The caller now
+uses the selected stage's source and the configured mechanism, retains evidence
+status, and checks checkpoint/stage source agreement before loading pretrained
+components. Required evidence-budget provenance is checked before fingerprinting,
+encoding, optimization or creating a diagnostic directory. No fallback source or
+identity is invented. Mathematical objectives and training settings are unchanged.
+
+Focused result: **6/6 tests passed**, zero failures/errors/skips, 5.982 seconds.
+The actual roadmap oracle, reliability and utility entrypoints loaded tiny
+checkpoints and ran image decode/tokenization, forward, solver diagnostics,
+evidence-budget fitting/serialization and cache reuse on two temporary validation
+examples. Missing provenance and checkpoint/stage source disagreement were
+rejected. Existing independent magnitude, label-invariance and held-out binding
+checks passed. Zero training epochs or pretrained downloads; all 100 production
+Python files parse. Details and hashes are in
+`verification/diverge_pilot_provenance.{json,txt}`. Native Vast execution and
+scientific performance remain unverified for this patch.
+
+This failure occurred after base training, unlike the earlier retirement startup
+failure. Preserve its whole interrupted suite, including checkpoints, before a
+new-source run. Source guards remain strict; no cross-source resume or rewriting
+of historical metadata is introduced. Recovery commands are in DIVERGE_RUNBOOK.md.
+
 # DIVERGE startup retention correction (2026-11-30)
 
 The Vast startup failure at commit `7ee6082` was a software integration error:

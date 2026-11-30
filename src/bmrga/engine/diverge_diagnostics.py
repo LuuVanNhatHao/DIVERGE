@@ -85,6 +85,14 @@ def logit_budget(base,evidence,final,cfg):
         'solver_per_instance_displacement_used_at_test':False}
 
 
+def evidence_binding(identity):
+    """Require selected-checkpoint provenance before expensive diagnostics."""
+    fields=('checkpoint_sha256','source_sha256','dataset','seed','validation_sha256')
+    missing=[key for key in fields if identity.get(key) is None or identity.get(key)=='']
+    if missing:raise ValueError('Evidence budget provenance is missing required fields: '+', '.join(missing))
+    return {key:identity[key] for key in fields}
+
+
 def budget_matched_evidence(records,cfg,identity,split,reference=None):
     """Validation-fit logit-magnitude controls on frozen geometric outputs.
 
@@ -98,8 +106,7 @@ def budget_matched_evidence(records,cfg,identity,split,reference=None):
     options=cfg['evaluation']['discriminative']['settings']
     policy=options.get('evidence_matching',{})
     if not policy.get('enabled',False):return [],[],reference
-    fields=('checkpoint_sha256','source_sha256','dataset','seed','validation_sha256')
-    binding={key:identity[key] for key in fields}
+    binding=evidence_binding(identity)
     groups={name:[row for row in records if row['condition']==name] for name in ['full',*policy['conditions']]}
     full=groups['full']
     if not full:raise ValueError('Evidence budget controls need the actual Full prediction store')

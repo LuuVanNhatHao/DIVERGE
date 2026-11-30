@@ -1,5 +1,37 @@
 # DIVERGE implementation and verification record
 
+## Pilot diagnostic source/identity repair
+
+The supplied traceback reaches `roadmap._validation_diagnostic` through the Full
+pilot gate, then fails in the new evidence-budget binding because its identity
+lacks `source_sha256`. Ordinary evaluation used a complete identity and passed
+the previous tests; the actual pilot boundary had not been exercised directly.
+
+Production changes: `experiments/roadmap.py` propagates the selected-stage
+source, configured mechanism and evidence status; compares checkpoint and stage
+sources before constructing encoders; and rejects a missing selected-stage source.
+`engine/diverge_diagnostics.py` centralizes the required evidence binding;
+`engine/discriminative_diagnostics.py` invokes it before any data/model work.
+No generated source, invented default, provenance bypass, objective or training
+budget change is used.
+
+`tests/test_evidence_controls.py` now executes all three real pilot diagnostics
+(oracle/base, reliability/evidence, utility/evidence), with tiny saved model
+states and two decoded/tokenized validation examples, real geometry and output
+serialization. Only encoders/processors are injected. It verifies configured
+identity/source, all three evidence references, cached reuse without model load,
+source mismatch rejection and missing identity rejection before any artifacts.
+The four existing independent evidence-control checks also ran.
+
+Actual outcome: **6/6 passed**, no failures/errors/skips, 5.982 seconds;
+zero training epochs, real-data processing or pretrained downloads. All 100
+production Python files parse. Commands, actual source/log hashes, local package
+versions and limits are in `verification/diverge_pilot_provenance.json`; the
+successful unittest output is in its `.txt`. Pretrained GPU behavior and empirical
+utility remain unverified. Preserve the interrupted real base checkpoint under
+its original source as described in the runbook; it is not relabeled as a new
+source's checkpoint.
+
 ## Mixed-seed retention startup fix, 2026-11-30
 
 The user-supplied Vast trace fails in `CheckpointRetirement.__init__` before
