@@ -298,7 +298,7 @@ workflow:
 experiments:
   enabled: true
   diverge:
-    action: pilot
+    action: execute
     output_dir: outputs/experiments/mirage_news/diverge_controlled
     seeds:
     - 7
