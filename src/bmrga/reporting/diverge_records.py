@@ -45,7 +45,7 @@ def curriculum_records(runs,inputs):
                     if int(selected['epoch'])!=int(record['best_epoch']):raise ValueError('Stage selection epoch differs from validation record')
                     row.update({key:value for key,value in selected.items() if key in
                         ('epoch','macro_f1','accuracy','train_loss','loss','val_loss','optimizer_steps','scheduler_updates',
-                         'car_optimizer_steps_total','learning_rate') or key.startswith(('train_geom_','val_geom_','validation_car_'))})
+                         'car_optimizer_steps_total','learning_rate') or key.startswith(('train_geom_','val_geom_','validation_car_','matching_'))})
                     row.update(status='available_stage_validation_selection',completed_epochs=record['completed_epochs'],
                         selected_epoch=record['best_epoch'],threshold=record['threshold'],
                         checkpoint_sha256=record['checkpoint_sha256'],initialization_sha256=record.get('initialization_sha256'),
@@ -61,6 +61,14 @@ def curriculum_records(runs,inputs):
 def _geometry(rows):
     """Optional continuous diagnostics; historical missing fields stay NA."""
     result={}
+    postprocessed=bool(rows) and any(row.get('postprocessing_kind') for row in rows)
+    geometric=bool(rows) and all(str(row.get('geometry_weights_explain_final_logits',
+        row.get('condition') not in ('jde_only','matched_logit','base_threshold_control'))).lower()=='true' for row in rows)
+    origins=sorted({row['score_origin'] for row in rows if row.get('score_origin')})
+    result.update(postprocessing_kind='validation_fit_post_geometry_logit_scaling' if postprocessed else
+            origins[0] if len(origins)==1 else 'historical_or_mixed_score_definition',
+        geometry_weights_explain_final_logits=geometric if rows else None,
+        evidence_matching_statuses=sorted({row['evidence_matching_status'] for row in rows if row.get('evidence_matching_status')}))
     for modality in ('text','vision'):
         names=('weights_'+modality,'base_weights_'+modality)
         available=bool(rows) and all(all(row.get(name) for name in names) for row in rows)

@@ -10,7 +10,8 @@ def validate_suite(cfg):
     suite=cfg['experiments']['diverge']
     required={'action','output_dir','seeds','pilot_seed','pilot_variants','variants',
               'gate_policy','continue_on_error','cleanup_checkpoints','reporting','primary_estimand'}
-    if not isinstance(suite,dict) or set(suite) not in (required,required|{'retention'}):raise ValueError('Incomplete DIVERGE suite declaration')
+    if not isinstance(suite,dict) or not required.issubset(suite) or set(suite)-required-{'retention','multiseed_variants'}:
+        raise ValueError('Incomplete DIVERGE suite declaration')
     if suite['action'] not in ('plan','pilot','execute','summarize','cleanup'):raise ValueError('Unknown DIVERGE action')
     if suite['gate_policy']!='report_only':raise ValueError('Completion protocol records original quality gates without outcome-dependent omission')
     if type(suite['cleanup_checkpoints']) is not bool:raise ValueError('cleanup_checkpoints must be boolean')
@@ -39,6 +40,10 @@ def validate_suite(cfg):
     variants=suite['variants']
     if not isinstance(variants,dict) or variants.get('full',{}).get('overrides')!={}:
         raise ValueError('Full must be an unchanged, explicitly registered configuration')
+    multiseed=suite.get('multiseed_variants')
+    if multiseed is not None and (not isinstance(multiseed,list) or not multiseed or 'full' not in multiseed or
+            len(set(multiseed))!=len(multiseed) or not set(multiseed).issubset(variants)):
+        raise ValueError('multiseed_variants must uniquely declare Full and registered controls')
     for name,item in variants.items():
         if not re.fullmatch('[a-z][a-z0-9_]*',name) or set(item)!={'overrides','tables','depends_on'}:
             raise ValueError('Variants require safe names, overrides, tables and dependencies')
@@ -60,6 +65,13 @@ def validate_suite(cfg):
     destination=path_of(reporting['output_dir'])
     if not destination.is_relative_to(ROOT/'outputs') or destination==ROOT/'outputs':raise ValueError('DIVERGE reports require a dedicated outputs subdirectory')
     validate_options(cfg)
+
+
+def seeds_for_variant(cfg,variant):
+    """Missing policy preserves the historical all-variants/all-seeds plan."""
+    suite=cfg['experiments']['diverge']
+    multiseed=suite.get('multiseed_variants')
+    return list(suite['seeds']) if multiseed is None or variant in multiseed else [suite['pilot_seed']]
 
 
 def validate_options(cfg):

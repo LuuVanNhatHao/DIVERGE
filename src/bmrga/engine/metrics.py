@@ -13,7 +13,8 @@ from sklearn.metrics import (classification_report, confusion_matrix, accuracy_s
 def correctness_calibration_metrics(targets,probabilities,bins=15):
     """Binary probability-of-correctness ECE; distinct from class confidence ECE.
 
-    Values remain in [0,1]. AP is sklearn average precision, not trapezoidal
+    Scores remain in [0,1]; signed_calibration_bias is in [-1,1].
+    AP is sklearn average precision, not trapezoidal
     PR-AUC. One-class AUROC and zero-positive AP are explicitly unavailable.
     """
     from sklearn.metrics import average_precision_score,brier_score_loss
@@ -32,12 +33,15 @@ def correctness_calibration_metrics(targets,probabilities,bins=15):
         calibration.append({'bin':index,'lower':index/bins,'upper':(index+1)/bins,
                             'samples':n,'mean_probability':confidence,'correctness_frequency':frequency})
     both=len(np.unique(y))==2
-    return {'samples':len(y),'correct':int(y.sum()),'prevalence':float(y.mean()),
+    return {'samples':len(y),'correct':int(y.sum()),'incorrect':int((1-y).sum()),'prevalence':float(y.mean()),
+            'mean_probability':float(p.mean()),'signed_calibration_bias':float(p.mean()-y.mean()),
             'auroc':float(roc_auc_score(y,p)) if both else None,
             'average_precision':float(average_precision_score(y,p)) if y.any() else None,
+            'error_average_precision':float(average_precision_score(1-y,1-p)) if (1-y).any() else None,
             'brier':float(brier_score_loss(y,p)),'ece':float(ece),
             'auroc_status':'defined' if both else 'undefined_single_correctness_class',
             'ap_status':'defined' if y.any() else 'undefined_no_positive_correctness',
+            'error_ap_status':'defined' if (1-y).any() else 'undefined_no_errors',
             'bins':calibration}
 
 

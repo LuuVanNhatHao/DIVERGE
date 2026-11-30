@@ -38,12 +38,14 @@ environment is required. Runtime verifies packages; it never installs them.
 
 ## Execution policy
 
-The current YAML defaults to a **three-run matching-repair pilot**, seed 42:
-Full, displacement-matched gating and independently trained direct logits.
-It does not launch the full ablation/seed registry. Historical seven-run pilots
-remain accessible through their archived YAMLs.
-`plan` materializes effective configurations without training. `execute` selects
-all 29 settings on seeds `[7,13,42,44,46]`, 145 training runs per benchmark.
+The current YAML defaults to a **six-run controlled pilot**, seed 42: Full,
+static, conditional gating, independent, displacement-matched gating and direct
+logits. Each run has base/evidence/joint stages. `plan` materializes effective
+configurations without training. `execute` selects **45 runs per benchmark**:
+Full/static/independent/conditional gating on `[7,13,42,44,46]` (20 runs), and
+the other 25 settings on seed 42. Historical protocols remain archived with
+their original seed policies. Single-seed comparisons remain exploratory;
+the six primary S1 contrasts require additional matched seed coverage.
 Completed compatible pilot runs are reused. Fixed-checkpoint interventions and
 inference sweeps reuse their weights; rank and utility changes are retrained.
 
@@ -56,8 +58,8 @@ prespecified comparisons. Data, numerical and provenance failures still stop.
 
 ## Artifacts and evidence
 
-New runs live in `outputs/experiments/<dataset>/diverge_matching/`; previous
-`diverge_backtracking/` and `diverge/` runs retain their original identities. The
+New runs live in `outputs/experiments/<dataset>/diverge_controlled/`; previous
+`diverge_matching/`, `diverge_backtracking/` and `diverge/` results retain their identities. The
 objective is unchanged; the new explicit solver policy uses per-sample
 sufficient-decrease checks. Completed runs use
 dependency-aware checkpoint cleanup after verified test CSVs and diagnostics.
@@ -82,10 +84,21 @@ values cannot populate current measured DIVERGE rows.
 
 Validation matching now searches positive scales down to the YAML lower bound,
 using worst-component relative-plus-absolute error and a final native-head check.
+Matched controls fit their initial scale before the first joint optimizer update,
+preserve global/validation-loader RNG, then recalibrate at epoch boundaries.
+Checkpoints/resume retain the initial fit and the actual scale used in each epoch.
 Failed or missing matching remains visible in `validation_matching_audit.csv`,
 seed metrics, comparative tables and the consistency report. Scores are retained;
 they cannot substantiate a successful matched-control comparison. See
 [DIVERGE_PROTOCOL.md](docs/DIVERGE_PROTOCOL.md) for the numerical contract.
+
+Fixed-checkpoint evidence diagnostics additionally compare uniform, validation-mean
+and shuffled evidence under validation-fit centered-logit magnitude budgets.
+They are labeled post-geometry score interventions, never retrained models or
+new geometric solutions. `evidence_budget_seed_metrics.csv` reports the actual
+test displacement without test refitting. Run metadata records the training
+environment, resolved batching and selection; correctness exports also include
+mean probability, signed calibration bias and error-detection AP.
 
 No current benchmark improvement, SOTA ranking or geometry-specific utility is
 claimed by this migration. Small software tests do not establish those claims.

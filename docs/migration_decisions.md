@@ -1,5 +1,15 @@
 # DIVERGE migration decisions
 
+2026-11-30 controlled training: initial validation fitting precedes the first
+joint update of matched controls, with RNG-preserving epoch-boundary refits and
+resume lineage. New YAMLs use `diverge_controlled`; `diverge_matching` YAMLs and
+results are archived unchanged. Objective/CAR/JDE/solver hyperparameters remain
+fixed. Evidence-magnitude comparisons are explicitly post-geometry diagnostics.
+The user's mixed seed budget is now executable: four main settings times five
+seeds, 25 auxiliary settings once; default pilot selects six seed-42 curricula.
+Single-seed evidence cannot complete five-seed primary contrasts. Correctness
+diagnostics expand without silently replacing CAR by the better measured probe.
+
 2026-11-30 matching repair: preserve both earlier namespaces and YAML snapshots;
 new `diverge_matching` runs keep the current CAR/JDE/DGO objective and solver.
 An optional YAML-bounded minimax scalar search fixes the zero/coarse-grid defect

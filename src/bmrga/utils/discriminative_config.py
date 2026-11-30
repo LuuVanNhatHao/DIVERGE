@@ -98,8 +98,8 @@ def validate_curriculum(cfg):
     path,checksum=settings['initialization_checkpoint'],settings['initialization_sha256']
     if (path is None)!=(checksum is None) or path is not None and (not isinstance(path,str) or not isinstance(checksum,str) or len(checksum)!=64):
         raise ValueError('Stage initialization requires a paired path and SHA256')
-    if cfg['model']['geometry_mode']=='displacement_matched_gating' and not settings['displacement_reference_run']:
-        raise ValueError('Matched gating requires a Full reference run configured in YAML')
+    if cfg['model']['geometry_mode'] in ('displacement_matched_gating','direct_logit') and not settings['displacement_reference_run']:
+        raise ValueError('Matched correction controls require a Full reference run configured in YAML')
 
 
 def validate_roadmap(cfg):
@@ -159,9 +159,23 @@ def validate_discriminative_evaluation(cfg):
     options=settings['settings']
     required={'output_subdir','oracle_radius_scale','reference_max_iterations','reference_tolerance',
               'reference_sample_limit','solver_steps','match_scales','match_relative_tolerance','threshold_control'}
-    if not isinstance(options,dict) or not required.issubset(options) or set(options)-required-{'match_search'}:
+    if not isinstance(options,dict) or not required.issubset(options) or set(options)-required-{'match_search','match_training','evidence_matching'}:
         raise ValueError('Incomplete discriminative diagnostic settings')
     if 'match_search' in options:validate_match_search(options['match_search'])
+    training=options.get('match_training')
+    if training is not None:
+        if (not isinstance(training,dict) or set(training)!={'timing','preserve_rng'} or
+                training['timing']!='before_joint_and_epoch_boundary' or training['preserve_rng'] is not True or
+                'match_search' not in options):
+            raise ValueError('match_training requires before_joint_and_epoch_boundary, preserve_rng=true and match_search')
+        if cfg['training'].get('displacement_matching',{}).get('enabled',False):
+            raise ValueError('Do not combine discriminative lifecycle matching with the historical calibration protocol')
+    evidence=options.get('evidence_matching')
+    if evidence is not None:
+        if (not isinstance(evidence,dict) or set(evidence)!={'enabled','conditions','statistic'} or
+                type(evidence['enabled']) is not bool or evidence['statistic']!='centered_logit_l2' or
+                evidence['conditions']!=['uniform_evidence','mean_evidence','shuffled_evidence'] or 'match_search' not in options):
+            raise ValueError('evidence_matching requires the three declared evidence controls, centered_logit_l2 and match_search')
     for name in (settings['validation_output_subdir'],options['output_subdir']):
         if not isinstance(name,str) or not name or name in ('.','..') or any(char in name for char in '/\\:'):
             raise ValueError('Diagnostic output paths must be confined directory names')

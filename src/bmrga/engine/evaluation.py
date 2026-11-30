@@ -185,6 +185,13 @@ def evaluate(cfg, *, batches, load_checkpoint):
               'train_validation_fingerprints':checkpoint['data_fingerprints'],
               'test_fingerprints':{}}
     if calibration is not None:manifest['validation_calibration']=copy.deepcopy(calibration)
+    if checkpoint.get('training_matching') is not None:manifest['training_matching']=copy.deepcopy(checkpoint['training_matching'])
+    manifest['resolved_training_batching']=copy.deepcopy(checkpoint.get('resolved_batching'))
+    manifest['training_reproducibility']={'seed':saved['project']['seed'],
+        'deterministic_algorithms':saved['project']['deterministic'],
+        'loader_seed_policy':checkpoint.get('loader_seed_policy'),
+        'optimizer_steps':checkpoint.get('optimizer_steps'),'scheduler_updates':checkpoint.get('scheduler_updates'),
+        'car_optimizer_steps':checkpoint.get('car_optimizer_steps')}
     dump_yaml(dest/'evaluation_config.yaml',cfg)
     dump_yaml(dest/'evaluation_manifest.yaml',manifest)
     logging.info('Loading exactly %s with its validation threshold %.8g; no test tuning',path,threshold)

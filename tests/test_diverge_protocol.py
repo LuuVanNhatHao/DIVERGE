@@ -38,11 +38,16 @@ class DivergeProtocolTests(unittest.TestCase):
         for name,value in full.state_dict().items():torch.testing.assert_close(value,direct.state_dict()[name],atol=0,rtol=0)
         for dataset in ('mirage_news','mm_health'):
             cfg=read_config(ROOT/'config'/f'diverge_{dataset}.yaml');plan=build_plan(cfg)
-            self.assertEqual(len(plan),145)
-            self.assertEqual(len({(r['training_variant'],r['seed']) for r in plan}),145)
+            self.assertEqual(len(plan),45)
+            self.assertEqual(len({(r['training_variant'],r['seed']) for r in plan}),45)
             selected=[r for r in plan if r['seed']==cfg['experiments']['diverge']['pilot_seed'] and
                       r['training_variant'] in cfg['experiments']['diverge']['pilot_variants']]
-            self.assertEqual([r['training_variant'] for r in selected],['full','displacement_matched_gating','direct_logit'])
+            self.assertEqual(selected[0]['training_variant'],'full')
+            self.assertEqual({r['training_variant'] for r in selected},{'full','static','independent','conditional_gating','displacement_matched_gating','direct_logit'})
+            counts={name:sum(r['training_variant']==name for r in plan) for name in cfg['experiments']['diverge']['variants']}
+            self.assertEqual({name for name,count in counts.items() if count==5},{'full','static','independent','conditional_gating'})
+            historical=read_config(ROOT/'config/archive'/f'diverge_{dataset}_matching.yaml')
+            self.assertEqual(len(build_plan(historical)),145)
             self.assertTrue(all(r['compute_estimate_seconds'] is None for r in plan))
             direct=run_configuration(cfg,'direct_logit',42,'protocol')
             match=direct['project']['capacity_matching']
@@ -93,8 +98,15 @@ class DivergeProtocolTests(unittest.TestCase):
         self.assertAlmostEqual(actual['ece'],0.)
         self.assertEqual(actual['bins'][-1]['samples'],1)
         self.assertEqual(sum(row['samples'] for row in actual['bins']),4)
+        self.assertEqual(actual['incorrect'],2)
+        self.assertEqual(actual['mean_probability'],.5)
+        self.assertEqual(actual['signed_calibration_bias'],0.)
+        self.assertAlmostEqual(actual['error_average_precision'],5/6)
         absent=correctness_calibration_metrics(np.zeros(2,dtype=int),np.array([0.,1.]))
         self.assertIsNone(absent['auroc']);self.assertIsNone(absent['average_precision'])
+        no_errors=correctness_calibration_metrics([1,1],[.9,.9])
+        self.assertIsNone(no_errors['error_average_precision'])
+        self.assertEqual(no_errors['error_ap_status'],'undefined_no_errors')
         with self.assertRaises(ValueError):correctness_calibration_metrics([0,1],[0.,float('nan')])
 
     def test_grouped_estimator_partition_and_no_fake_fallback(self):

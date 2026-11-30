@@ -8,6 +8,7 @@ import numpy as np
 import yaml
 
 from ..utils.config import path_of
+from ..utils.diverge_config import seeds_for_variant
 from .diverge_loading import file_hash,read_csv,assert_matched,matching_cohort
 from .diverge_metrics import OOD,GENERATORS,binary_scores,scope_scores,cohort,transitions,keyed
 from .diverge_statistics import paired_analysis,holm_family,required_pairs
@@ -32,8 +33,9 @@ def run_metric(runs,dataset,variant,seed,scope,metric):
 
 def metric_cohort(runs,cfg,variant,metric='macro_f1',scope=None):
     suite=cfg['experiments']['diverge'];dataset=cfg['data']['dataset'];scope=scope or suite['primary_estimand']
-    values={seed:value for seed in suite['seeds'] if (value:=run_metric(runs,dataset,variant,seed,scope,metric)) is not None}
-    return cohort(values,suite['seeds'])
+    seeds=seeds_for_variant(cfg,variant)
+    values={seed:value for seed in seeds if (value:=run_metric(runs,dataset,variant,seed,scope,metric)) is not None}
+    return cohort(values,seeds)
 
 
 def _metric_fields(row,name,values):
@@ -147,7 +149,9 @@ def comparisons(runs,cfg,variants):
             _metric_fields(row,metric,metric_cohort(runs,cfg,variant,metric))
         row['evidence_status']='measured' if row['status']=='measured' else 'pending'
         row.update(matching_cohort(runs,cfg,variant))
-        row['comparable']=row['matching_claim_eligible']
+        expected=seeds_for_variant(cfg,variant)
+        row.update(expected_seeds=expected,uncertainty_unit='single_seed_exploratory' if len(expected)==1 else 'training_seed_cohort')
+        row['comparable']=row['matching_claim_eligible'] and expected==seeds_for_variant(cfg,'full')
         if cfg['data']['dataset']=='mm_health':row.update(published_reliable_group_mf1=None,published_unreliable_group_mf1=None)
         rows.append(row)
     rows.sort(key=lambda row:(row['accuracy_mean_pct'] is None,row['accuracy_mean_pct'] if row['accuracy_mean_pct'] is not None else 0,row['method']))
@@ -183,11 +187,13 @@ def backbone_table(runs,configurations):
     rows=[]
     for cfg in configurations:
         for variant in ('full','original_frozen','alternative_ft','alternative_frozen'):
-            seeds=cfg['experiments']['diverge']['seeds'];row={'benchmark':cfg['data']['dataset'],'configuration':variant,'paired_delta_direction':'adapted_minus_comparator'}
+            seeds=seeds_for_variant(cfg,variant);row={'benchmark':cfg['data']['dataset'],'configuration':variant,'paired_delta_direction':'adapted_minus_comparator',
+                'expected_seeds':seeds,'uncertainty_unit':'single_seed_exploratory' if len(seeds)==1 else 'training_seed_cohort'}
             declared=cfg['experiments']['diverge']['variants'][variant]['overrides']
             row.update(text_encoder=declared.get('model.text_id',cfg['model']['text_id']),
                 vision_encoder=declared.get('model.vision_id',cfg['model']['vision_id']),
                 regime='Frozen' if declared.get('model.freeze_text',False) else 'FT')
+            if len(seeds)==1:row['regime']+=f' (seed {seeds[0]})'
             measured=next((runs[cfg['data']['dataset'],variant,s] for s in seeds if (cfg['data']['dataset'],variant,s) in runs),None)
             if measured is not None:
                 row.update({name:measured['summary'][0].get(name) for name in ('parameters_total','parameters_trainable','parameters_head')})
@@ -211,7 +217,9 @@ def ablation_table(runs,configurations):
         row={'variant':variant,'delta_direction':'variant_minus_full','status':'pending'}
         complete=True
         for cfg in configurations:
-            dataset=cfg['data']['dataset'];seeds=cfg['experiments']['diverge']['seeds'];values={};differences={}
+            dataset=cfg['data']['dataset'];seeds=seeds_for_variant(cfg,variant);values={};differences={}
+            row[dataset+'_expected_seeds']=seeds
+            row[dataset+'_uncertainty_unit']='single_seed_exploratory' if len(seeds)==1 else 'training_seed_cohort'
             qualification=matching_cohort(runs,cfg,variant)
             row.update({dataset+'_'+key:value for key,value in qualification.items()})
             for seed in seeds:
@@ -229,6 +237,9 @@ def ablation_table(runs,configurations):
             complete=complete and scores['status']=='measured' and delta['status']=='measured'
         row.update(matching_required=variant in ('direct_logit','displacement_matched_gating'),
             matching_claim_eligible=all(row[cfg['data']['dataset']+'_matching_claim_eligible'] for cfg in configurations))
+        counts=[len(row[cfg['data']['dataset']+'_expected_seeds']) for cfg in configurations]
+        row['uncertainty_unit']=('single_seed_exploratory' if all(count==1 for count in counts) else
+                                 'training_seed_cohort' if all(count>1 for count in counts) else 'mixed_seed_coverage')
         row['status']='measured' if complete else 'pending_incomplete_cohort';rows.append(row)
     return rows
 
@@ -275,9 +286,13 @@ def intervention_table(runs,cfg,*,validation=False):
     ordinary=['base','uniform_evidence','shuffled_evidence','text_evidence','vision_evidence','uniform_reliability',
         'entropy_reliability','disable_preservation','text_side_only','vision_side_only','independent','jde_only','matched_logit','full']
     names=['full','base','oracle_reliability','oracle_evidence','oracle_evidence_and_reliability','oracle_expanded'] if validation else ordinary
+    if not validation and cfg['evaluation']['discriminative']['settings'].get('evidence_matching',{}).get('enabled',False):
+        names=ordinary+[name+'_budget_matched' for name in cfg['evaluation']['discriminative']['settings']['evidence_matching']['conditions']]
     seeds=cfg['experiments']['diverge']['seeds'];full=_diagnostic_vector(runs,cfg,'full',validation=validation);rows=[]
     for condition in names:
         vector=_diagnostic_vector(runs,cfg,condition,validation=validation);stats=cohort(vector,seeds)
+        # Budget controls are separately labeled post-geometry score diagnostics.
+        # Their validation status is independent of their observed test score.
         delta=cohort({s:vector[s]-full[s] for s in set(vector)&set(full)},seeds)
         values=[]
         for seed in seeds:
@@ -288,6 +303,12 @@ def intervention_table(runs,cfg,*,validation=False):
         row={'benchmark':cfg['data']['dataset'],'intervention':condition,'scope':'validation_oracle_diagnostic' if validation else cfg['experiments']['diverge']['primary_estimand'],
             'diagnostic_only':validation,'delta_vs_full_pp':None if delta['mean'] is None else delta['mean']*100,
             'delta_sd_pp':None if delta['sample_sd'] is None else delta['sample_sd']*100,**transitions(values)}
+        if condition.endswith('_budget_matched'):
+            statuses=sorted({value['evidence_matching_status'] for value in values if value.get('evidence_matching_status')})
+            row.update(diagnostic_only=True,matching_required=True,matching_statuses=statuses,
+                matching_claim_eligible=bool(values) and statuses==['matched'] and all(
+                    str(value.get('evidence_matching_informative')).lower()=='true' for value in values),
+                score_definition='post-geometry logit interpolation; fixed validation magnitude budget')
         for original,renamed in (('ECR','ECR_pct'),('PPR','PPR_pct'),('net_accuracy_or_recall_gain','net_gain_pp')):
             value=row.pop(original);row[renamed]=None if value is None else value*100
         _metric_fields(row,'macro_f1',stats);rows.append(row)
@@ -298,6 +319,8 @@ def robustness_table(runs,cfg):
     variants=['static','conditional_gating','concat_mlp','cross_attention','displacement_matched_gating','direct_logit','full'];rows=[]
     for variant in variants:
         row={'method':variant,'worst_generator_definition':'minimum_of_generator_seed_means'}
+        expected=seeds_for_variant(cfg,variant)
+        row.update(expected_seeds=expected,uncertainty_unit='single_seed_exploratory' if len(expected)==1 else 'training_seed_cohort')
         row.update(matching_cohort(runs,cfg,variant))
         for generator in GENERATORS:_metric_fields(row,generator,metric_cohort(runs,cfg,variant,scope=generator))
         left,right=row['DALL_E_mean_pct'],row['SDXL_mean_pct']
@@ -322,6 +345,7 @@ def statistics_table(runs,configurations):
             result=paired_analysis(left,right,suite['seeds'],settings)
             row={'benchmark':dataset,'reference':'full','control':control,'scope':suite['primary_estimand'],
                 'delta_direction':'full_minus_control',**result,**matching_cohort(runs,cfg,control),
+                'registered_control_seeds':seeds_for_variant(cfg,control),
                 'interpretation':'Numerical paired differences retained; matched-control claims additionally require successful validation matching'};rows.append(row)
             sd=result['sample_sd_difference']
             design=required_pairs(settings['planning_effect_pp']/100,sd,settings['alpha']/6,settings['power'],settings['maximum_pairs'])
@@ -484,6 +508,10 @@ def build_tables(runs,configurations,inputs):
         'S3':[row for cfg in configurations for row in sensitivity_table(runs,cfg)],'S4':calibration}
     supporting={'transition_seed_metrics.csv':transition_seed,'power_planning.csv':power,
         'intervention_seed_metrics.csv':intervention_seed,'solver_seed_metrics.csv':solver_seed,
+        'evidence_budget_seed_metrics.csv':[{**row,'benchmark':dataset,'variant':variant,'seed':seed,
+            'checkpoint_sha256':run['identity']['checkpoint_sha256']}
+            for (dataset,variant,seed),run in runs.items() for diagnostic in run['diagnostics'].values()
+            for row in diagnostic.get('evidence_matching.csv',[])],
         'calibration_seed_metrics.csv':calibration_seed,'validation_oracle_diagnostics.csv':
             [row for cfg in configurations for row in intervention_table(runs,cfg,validation=True)]}
     return tables,supporting

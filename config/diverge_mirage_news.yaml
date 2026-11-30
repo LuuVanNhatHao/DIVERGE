@@ -3,10 +3,10 @@ project:
   name: DIVERGE
   seed: 42
   deterministic: false
-  output_dir: outputs/experiments/mirage_news/diverge_matching/manual
+  output_dir: outputs/experiments/mirage_news/diverge_controlled/manual
   run_name: full__seed_42
-  mechanism_version: diverge_matching
-  data_lock_file: outputs/experiments/mirage_news/diverge_matching/all_splits_lock.yaml
+  mechanism_version: diverge_controlled
+  data_lock_file: outputs/experiments/mirage_news/diverge_controlled/all_splits_lock.yaml
   variant: full
   method_display_name: DIVERGE
   evidence_status: measured
@@ -178,7 +178,7 @@ training:
     stage: joint
     calibration_fraction: 0.2
     partition_seed: 7
-    partition_file: outputs/experiments/mirage_news/diverge_matching/train_partition.yaml
+    partition_file: outputs/experiments/mirage_news/diverge_controlled/train_partition.yaml
     initialization_checkpoint: null
     initialization_sha256: null
     displacement_reference_run: null
@@ -200,7 +200,7 @@ training:
       eta_correctness: 1.0
       eta_utility: 0.0
     correctness_schedule: constant
-  data_lock_file: outputs/experiments/mirage_news/diverge_matching/train_validation_lock.yaml
+  data_lock_file: outputs/experiments/mirage_news/diverge_controlled/train_validation_lock.yaml
 environment:
   requirements_file: requirements.txt
   log_file: environment.log
@@ -259,6 +259,16 @@ evaluation:
         max_iterations: 40
         relative_scale_tolerance: 1.0e-6
         absolute_displacement_tolerance: 1.0e-8
+      match_training:
+        timing: before_joint_and_epoch_boundary
+        preserve_rng: true
+      evidence_matching:
+        enabled: true
+        conditions:
+        - uniform_evidence
+        - mean_evidence
+        - shuffled_evidence
+        statistic: centered_logit_l2
       threshold_control: 0.5
     robustness:
       enabled: false
@@ -274,7 +284,7 @@ evaluation:
         severity: 1.0
       - kind: image_blur
         severity: 2.0
-  data_lock_file: outputs/experiments/mirage_news/diverge_matching/test_lock.yaml
+  data_lock_file: outputs/experiments/mirage_news/diverge_controlled/test_lock.yaml
 logging:
   tqdm: true
   tqdm_mininterval: 0.2
@@ -289,7 +299,7 @@ experiments:
   enabled: true
   diverge:
     action: pilot
-    output_dir: outputs/experiments/mirage_news/diverge_matching
+    output_dir: outputs/experiments/mirage_news/diverge_controlled
     seeds:
     - 7
     - 13
@@ -297,8 +307,16 @@ experiments:
     - 44
     - 46
     pilot_seed: 42
+    multiseed_variants:
+    - full
+    - static
+    - independent
+    - conditional_gating
     pilot_variants:
     - full
+    - static
+    - independent
+    - conditional_gating
     - displacement_matched_gating
     - direct_logit
     variants:
@@ -570,7 +588,7 @@ prediction_comparison:
 diverge:
   identity:
     method_display_name: DIVERGE
-    mechanism_version: diverge_matching
+    mechanism_version: diverge_controlled
   capacity_relative_tolerance: 0.01
   correctness:
     enabled: true

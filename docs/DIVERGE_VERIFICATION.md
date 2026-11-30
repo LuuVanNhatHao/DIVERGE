@@ -1,5 +1,54 @@
 # DIVERGE implementation and verification record
 
+## Controlled protocol update, 2026-11-30
+
+Final focused result: **33/33 checks passed**, no failures/errors/skips,
+176.387 seconds. One separate final integration test passed in 20.346 seconds:
+one CPU epoch, four train/two validation/two per named test split, injected
+encoders/processors only. Resume performs no additional epoch. Exact engine
+and model hashes are preserved in the machine-readable record. Report fields
+changed afterwards and are covered by the 33-check run. Final cleanup changed
+only inserted runner line endings, with identical compiled Python code objects;
+current imports/syntax were checked again. Engine/model logic is unchanged.
+No broad historical regression suite was
+rerun, no packages were installed and no pretrained checkpoints were downloaded.
+
+Final source: `e11c2037f4f22fccbb38cc60d8614f2de61f94c11db66f501871b4292a277590`.
+Focused-check source: `81d554363dd9f993bf8baefa3e78afa3c6c51aee57b94f0c8f034b5c27ec5a49`.
+Commands, actual outcomes, module hashes, limits and unverified dependencies:
+`verification/diverge_controlled_protocol.json`,
+`verification/diverge_controlled_protocol.txt`, and
+`verification/diverge_controlled_integration.{json,txt}`.
+
+Production changes and verification:
+
+| Files | Purpose | Evidence |
+|---|---|---|
+| engine/displacement.py, runner.py, checkpoint.py | Pre-joint scalar fit; RNG/mode restoration; epoch scale/receipt lifecycle; committed resume | Actual tiny geometry forward/backward, RNG equality, checkpoint payload and resume/tamper tests |
+| engine/curriculum.py, evaluation.py | Persist/reuse validation budget references; retain training lifecycle/runtime metadata after weight retirement | Tiny end-to-end evaluation on all five named test splits; cached reference binding |
+| engine/diverge_diagnostics.py, discriminative_diagnostics.py | Three labeled post-geometry evidence magnitude controls, validation fitting and actual test displacement audits | Independent linear closed forms, label permutation invariance, source/seed/test-refit guards, pipeline |
+| reporting/diverge_validation.py | Reconstruct score transforms/validation magnitudes using NumPy; reject oracle conditions in test | Numerical checks, modified-output rejection and forged-oracle rejection |
+| engine/metrics.py | Mean correctness probability, signed bias, incorrect support, error AP | Independent bin/hand-calculated AP/one-class cases |
+| experiments/diverge.py, utils/diverge_config.py | Explicit mixed seed plan and same-seed dependency closure | 45 runs/benchmark, six pilot runs, only four five-seed variants; archived 145-run behavior |
+| reporting modules | Scope-aware metadata, budget audit, exploratory single-seed labels, no cross-cohort ranking emphasis | Twelve builders, missing-cohort checks, immutable export, per-seed and retention tests |
+| config/diverge_*.yaml, config/archive/diverge_*_matching.yaml | New controlled namespace and preserved historical matching protocol | Strict config import/plan checks; production data/geometry/loss settings retained |
+
+The integration test originally caught a missing budget reference in the
+validation cache. A later check exposed the historical blanket interpretation of
+all diagnostic flags as oracles. The corrected code preserves the budget
+reference and admits only registered, verified label-free score diagnostics;
+actual oracle names are rejected before other test-store processing. Local
+development iterations each used at most one tiny CPU epoch; no real-data/GPU
+training was performed. Failed iterations are described in the JSON record;
+only final successful verification logs are retained.
+
+Scientific limitations: validation-only matching does not certify equal OOD
+displacement; a scalar cannot necessarily match two modality means. Initial
+failures and zero budgets are not hidden. Native GPU behavior, pretrained
+compatibility in the deployment environment, stable model selection and all
+scientific advantages require actual experiments. CAR/JDE/objective/solver
+coefficients are unchanged. Software success is not empirical acceptance.
+
 ## Numerical/observability update, 2026-11-30
 
 Source SHA256: `7297c2d9bbf18e0da6580dde1dd0aa525f5d71d2e7e5953f3f3b048b86c3964d`.

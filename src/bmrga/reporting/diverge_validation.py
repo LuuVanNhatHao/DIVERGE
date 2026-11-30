@@ -148,13 +148,92 @@ def verify_numerical_store(arrays,roster,diagnostic,cfg):
          'residual_step':1.,'convergence_tolerance':cfg['evaluation']['discriminative']['settings']['reference_tolerance']}]
 
 
+def verify_evidence_controls(run,cfg,split,diagnostic):
+    """NumPy reconstruction of the declared post-geometry score intervention."""
+    import hashlib
+    import yaml
+    path=run['root']/cfg['evaluation']['output_subdir']/cfg['evaluation']['discriminative']['settings']['output_subdir']/split/'conditional_inference.yaml'
+    audit=diagnostic.get('evidence_matching.csv')
+    if not audit or not path.is_file():return [{'check':'validation_fit_evidence_magnitude','status':'pending_missing_evidence_budget_store'}]
+    reference=yaml.safe_load(path.read_text(encoding='utf8')).get('evidence_reference')
+    expected={key:run['identity'][key] for key in ('checkpoint_sha256','source_sha256','dataset','seed','validation_sha256')}
+    if not reference or reference['binding']!=expected:raise ValueError('Evidence budget belongs to another checkpoint/validation/source')
+    validation=(run.get('validation') or {}).get('predictions.csv')
+    if validation is None:
+        from .diverge_loading import read_csv
+        validation_path=run['root']/cfg['evaluation']['discriminative']['validation_output_subdir']/'predictions.csv'
+        if not validation_path.is_file():return [{'check':'validation_fit_evidence_magnitude','status':'pending_missing_validation_reference_predictions'}]
+        validation=read_csv(validation_path)
+    val_full=[row for row in validation if row['condition']=='full']
+    if not val_full or any(row['split']!='validation' for row in val_full):raise ValueError('Evidence budget reference must contain actual validation Full predictions')
+    val_base=np.asarray([json.loads(row['logits_base']) for row in val_full],dtype=np.float32)
+    val_scores=np.asarray([json.loads(row['logits_final']) for row in val_full],dtype=np.float32)
+    delta=val_scores-val_base;delta-=delta.mean(-1,keepdims=True)
+    target_mean=np.linalg.norm(delta,axis=-1).mean(dtype=np.float64)
+    if not np.allclose(reference['target'],target_mean,rtol=2e-6,atol=1e-12):
+        raise ValueError('Evidence budget target differs from actual Full validation displacement')
+    seal=hashlib.sha256(json.dumps(reference,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    records=diagnostic['predictions.csv'];checks=[]
+    for item in audit:
+        condition=item['condition']
+        if item.get('status')=='unavailable_raw_condition_or_validation_reference':
+            checks.append({'check':'validation_fit_evidence_magnitude','condition':condition,'status':'pending_missing_raw_evidence'});continue
+        source=keyed(records,condition=item['raw_condition']);scaled=keyed(records,condition=condition)
+        if not source or source.keys()!=scaled.keys():raise ValueError('Evidence budget changes paired sample membership')
+        receipt=reference['conditions'][item['raw_condition']]
+        scale=np.float32(item['scale'])
+        if float(scale)!=receipt['scale'] or item['validation_reference_sha256']!=seal or item['selection_split']!='validation':
+            raise ValueError('Evidence budget scale/reference was changed after validation')
+        if item['test_refitting'] not in (False,'False','false','0'):raise ValueError('Evidence budget cannot refit on test')
+        val_raw=[row for row in validation if row['condition']==item['raw_condition']]
+        if [row['id'] for row in val_raw]!=[row['id'] for row in val_full]:raise ValueError('Validation evidence budget membership differs')
+        raw_scores=np.asarray([json.loads(row['logits_final']) for row in val_raw],dtype=np.float32)
+        val_delta=(val_base+scale*(raw_scores-val_base))-val_base;val_delta-=val_delta.mean(-1,keepdims=True)
+        val_achieved=np.linalg.norm(val_delta,axis=-1).mean(dtype=np.float64)
+        if not np.allclose(receipt['achieved'],val_achieved,rtol=2e-6,atol=1e-12):raise ValueError('Validation evidence achieved budget differs from saved logits')
+        observed=[];maximum=0.
+        for key,row in scaled.items():
+            original=source[key]
+            base=np.asarray(json.loads(original['logits_base']),dtype=np.float32)
+            native=np.asarray(json.loads(original['logits_final']),dtype=np.float32)
+            scores=np.asarray(json.loads(row['logits_final']),dtype=np.float32)
+            expected_scores=base+scale*(native-base)
+            error=float(np.max(np.abs(scores-expected_scores)));maximum=max(maximum,error)
+            if error>1e-6:raise ValueError('Evidence budget output is not the declared raw-score interpolation')
+            if row['postprocessing_kind']!='validation_fit_post_geometry_logit_scaling' or str(row['geometry_weights_explain_final_logits']).lower()!='false':
+                raise ValueError('Postprocessed evidence cannot be presented as a new geometric solution')
+            for field in ('weights_text','weights_vision','class_evidence','evidence_donor_id'):
+                if row.get(field)!=original.get(field):raise ValueError('Evidence budget altered the declared raw intervention state')
+            delta=scores-base;delta-=delta.mean()
+            observed.append(float(np.linalg.norm(delta)))
+        achieved=np.asarray(json.loads(item['achieved_on_this_split']))
+        if not np.allclose(achieved,np.mean(observed),rtol=2e-6,atol=1e-12):raise ValueError('Evidence budget achieved displacement differs from raw scores')
+        allowance=np.asarray(receipt['component_absolute_tolerances']);target=np.asarray(reference['target'])
+        if receipt['status']=='matched' and np.any(np.abs(np.asarray(receipt['achieved'])-target)>allowance):
+            raise ValueError('Successful validation evidence matching violates its tolerance')
+        checks.append({'check':'validation_fit_evidence_magnitude','condition':condition,
+            'status':('pending_uninformative_zero_reference' if receipt['zero_target'] else
+                      'pass' if receipt['status']=='matched' else 'pending_outside_evidence_matching_tolerance'),
+            'comparisons':len(scaled),'maximum_score_discrepancy':maximum,'matching_status':receipt['status'],
+            'scope':'validation-fit score magnitude diagnostic, not a retrained control'})
+    return checks
+
+
 def verify_diagnostics(runs,configurations):
     configurations={cfg['data']['dataset']:cfg for cfg in configurations};checks=[]
     for (dataset,variant,seed),run in runs.items():
         cfg=configurations[dataset]
         for split,diagnostic in run['diagnostics'].items():
-            records=diagnostic.get('predictions.csv',[]);full=keyed(records,condition='full')
+            records=diagnostic.get('predictions.csv',[])
+            if any(row['condition'].startswith('oracle') for row in records):
+                raise ValueError('Oracle condition present in test store')
+            if diagnostic.get('evidence_matching.csv'):
+                for check in verify_evidence_controls(run,cfg,split,diagnostic):
+                    checks.append({**check,'run_id':run['definition']['run_id'],'split':split})
+            full=keyed(records,condition='full')
             conditions=sorted({row['condition'] for row in records})
+            budget_conditions={name+'_budget_matched' for name in
+                cfg['evaluation']['discriminative']['settings'].get('evidence_matching',{}).get('conditions',[])}
             for condition in conditions:
                 rows=keyed(records,condition=condition)
                 if rows.keys()!=full.keys():raise ValueError('Intervention changes sample membership')
@@ -162,7 +241,10 @@ def verify_diagnostics(runs,configurations):
                     baseline=full[key]
                     if (row['checkpoint_sha256'],row['target'],row['base_prediction'])!=(baseline['checkpoint_sha256'],baseline['target'],baseline['base_prediction']):
                         raise ValueError('Intervention changes checkpoint, labels or initial predictions')
-                    if row['diagnostic_only'] not in ('False','false','0'):raise ValueError('Oracle condition present in test store')
+                    declared_budget=(condition in budget_conditions and diagnostic.get('evidence_matching.csv') and
+                        row.get('postprocessing_kind')=='validation_fit_post_geometry_logit_scaling')
+                    if row['diagnostic_only'] not in ('False','false','0') and not declared_budget:
+                        raise ValueError('Unregistered diagnostic present in test store')
                     if not condition.endswith('_threshold_control') and float(row['threshold'])!=float(run['identity']['threshold']):
                         raise ValueError('Intervention has a separately fitted test threshold')
                     if row.get('logits_final'):

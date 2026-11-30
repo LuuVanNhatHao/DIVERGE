@@ -1,5 +1,53 @@
 # DIVERGE research evidence report
 
+## Complete supplied e87 pilot records, inspected 2026-11-30
+
+`outputs/results` supplies nine result files plus provenance for revision
+`e87e403bdde0cd74c91eb5ac3e085ebaa686faeb86f95dd1c8e251779af1ea11`.
+All supplied result hashes and the revision digest match. Three MiRAGeNews
+seed-42 runs are measured: Full OOD split-mean MF1 86.1177%, direct-logit
+84.2573%, matched gating 83.3499%. Both controls pass final validation matching;
+their reference checkpoint is the selected Full. Conditional pair-group CIs
+are positive but do not estimate training-seed uncertainty.
+
+The added curriculum records expose a remaining training protocol confound:
+controls trained their first joint epoch at the initial scalar 1, then fit the
+very small evaluation scale. Gating mean training displacements were .325696
+and .341946, versus validation .000124745/.000128614 after fitting. These are
+different datasets/times, but the source independently confirms post-epoch
+calibration ordering. A positive final receipt does not establish budget-matched
+training from the first update. The new controlled protocol addresses ordering;
+its empirical performance is not supplied yet.
+
+All three runs select base epoch 4 and evidence epoch 1. Full selects joint
+epoch 5 of 6 (1,255 main/315 CAR updates); controls select epoch 1 of 4
+(251 main/63 CAR updates), consistent with patience 3. Full validation MF1
+99.68% trails gating 99.76%/direct 99.72% despite its higher OOD score. Relative
+to the previous Full, base-stage metrics match and evidence-stage metrics are
+almost identical; selected joint epoch changes 3 to 5 and threshold .17 to .23.
+Of the 3.8046 pp OOD MF1 decrease, 3.2220 pp is already present in the base of
+the joint checkpoint. This is an arithmetic decomposition, not causal proof.
+
+CAR OOD AUROC text/vision is 85.5530%/74.9583%, ahead of calibrated confidence
+74.3291%/67.4095%, behind the linear probe 89.0415%/91.0262%. CAR Brier is
+.120829/.291982 vs validation .032395/.009988. Correctness prevalence changes
+with domain, so Brier ratios alone do not isolate calibration quality. These
+observations motivate better diagnostics, not silently substituting a probe
+for CAR or claiming proven preservation utility.
+
+At 10 solver steps, mean normalized qualified-reference gap is .393507,
+projected residual .093898 and convergence fraction 28.125% on 64 diagnostic
+samples (61 qualified OOD references). At 100, those become .023308, .002734
+and 67.1875%; MF1 changes only 86.1177% to 86.3640%. Hard/soft endpoint
+violations are zero in the sampled summaries. Increasing solver budget is not
+established as the main classification remedy. Uniform/mean evidence improves
+MF1 substantially but changes correction magnitude; the new budget diagnostics
+are needed before attributing those changes to evidence semantics.
+
+New release scope is controlled training and observability. There are no new
+real-data results, multi-seed claims, CAR improvements or novelty guarantees.
+All earlier results and source protocols below remain historical records.
+
 ## Backtracking pilot and failed control matching, inspected 2026-11-30
 
 Current downloaded provenance revision is

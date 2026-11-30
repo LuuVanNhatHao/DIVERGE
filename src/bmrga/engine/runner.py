@@ -564,6 +564,9 @@ def train(cfg:dict):
         from .parameter_audit import FrozenEncoderAudit
         parameter_audit=FrozenEncoderAudit(model,cfg,dest/'parameter_audit.yaml')
         parameter_audit.verify(start)
+    from .displacement import TrainingDisplacement
+    matching=TrainingDisplacement(model,val_loader,cfg,device)
+    matching.initialize(checkpoint)
     if start>=cfg['training']['epochs'] or state['early_stopped']:
         logging.info('Checkpoint already completed or early-stopped; loaded state without executing another epoch')
         return {'completed_epochs':start,'resumed':resume,**state,'history':history}
@@ -572,7 +575,9 @@ def train(cfg:dict):
         _seed_loader_epoch(val_loader,cfg['project']['seed'],epoch)
         if device.type=='cuda':
             torch.cuda.reset_peak_memory_stats(device)
+        matching_start=matching.before_epoch(epoch+1)
         training=_train_epoch(model,train_loader,runtime_cfg,device,optimizer,scheduler,scaler,weights,epoch+1)
+        training.update(matching_start)
         main_updates=training['optimizer_steps']
         if car_loader is not None:
             saved_stage=cfg['training']['curriculum']['stage']
@@ -593,7 +598,9 @@ def train(cfg:dict):
             state['car_optimizer_steps']+=training.get('car_optimizer_steps',0)
         val_stats={}
         lr=next(group['lr'] for group in optimizer.param_groups if group['params'])
-        if (getattr(model,'discriminative',False) and model.geometry.mode in ('displacement_matched_gating','direct_logit')
+        if matching.enabled:
+            training.update(matching.after_epoch(epoch+1))
+        elif (getattr(model,'discriminative',False) and model.geometry.mode in ('displacement_matched_gating','direct_logit')
                 and cfg['training']['curriculum']['stage']=='joint'):
             from .displacement import calibrate_discriminative_gate
             model.geometry.validation_calibration=calibrate_discriminative_gate(model,val_loader,cfg,device,epoch+1)

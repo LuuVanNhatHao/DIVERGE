@@ -93,7 +93,10 @@ def presentations(tables,precision):
         'no_joint_base':'w/o Joint Base Supervision','no_unimodal':'w/o Unimodal Supervision','no_car':'w/o CAR',
         'entropy_reliability':'Entropy Reliability','text_evidence':'Text Evidence Only','image_evidence':'Image Evidence Only',
         'fixed_evidence':'Fixed Evidence','alignment':'Alignment Objective','independent':'Independent DGO',
-        'no_preservation':'w/o Margin Preservation','utility_0_10':'Utility Loss (0.10)','base':'Disable Adaptation'}
+        'no_preservation':'w/o Margin Preservation','utility_0_10':'Utility Loss (0.10)','base':'Disable Adaptation',
+        'uniform_evidence_budget_matched':'Uniform Evidence (validation logit budget)',
+        'mean_evidence_budget_matched':'Mean Evidence (validation logit budget)',
+        'shuffled_evidence_budget_matched':'Shuffled Evidence (validation logit budget)'}
     columns={
       'T1':['benchmark','partition','negative_support','positive_support','entries','status'],
       'T2':['method','regime','accuracy','positive_f1','macro_f1'],
@@ -129,6 +132,7 @@ def presentations(tables,precision):
                     if name in ('method','variant','intervention','control') and isinstance(value,str):
                         value=labels.get(value,value)
                         if row.get('matching_required') and row.get('matching_claim_eligible') is False:value+=' [matching unqualified]'
+                        if row.get('uncertainty_unit')=='single_seed_exploratory':value+=' [single seed]'
                     if name=='WC_CW_ratio' and row.get('ratio_status')=='infinite':text='∞'
                     elif value is None or value=='':text='—'
                     elif isinstance(value,float):text=f'{value:.{precision}g}'
@@ -183,7 +187,12 @@ def export_tables(cfg):
         row['effect_units']='percentage_points; dz and p dimensionless'
     support['seed_metrics.csv']=_seed_records(runs,configurations)
     support['measured_run_metadata.csv']=[{**run['definition'],**run['identity'],**run['summary'][0],**run['matching'],
-        'validation_calibration':run['manifest'].get('validation_calibration')} for run in runs.values()]
+        'summary_metrics_scope':run['summary'][0]['split'],
+        'validation_calibration':run['manifest'].get('validation_calibration'),
+        'training_matching':run['manifest'].get('training_matching'),
+        'training_environment':run['manifest'].get('training_versions'),
+        'resolved_training_batching':run['manifest'].get('resolved_training_batching'),
+        'training_reproducibility':run['manifest'].get('training_reproducibility')} for run in runs.values()]
     support['validation_matching_audit.csv']=[{'benchmark':dataset,'variant':variant,'seed':seed,
         'checkpoint_sha256':run['identity']['checkpoint_sha256'],**run['matching']} for (dataset,variant,seed),run in runs.items()]
     from .diverge_records import curriculum_records
@@ -240,7 +249,8 @@ def export_tables(cfg):
             markdown.append('')
         (stage/'tables.md').write_text('\n'.join(markdown),encoding='utf8')
         _json(stage/'report_index.json',{'method':'DIVERGE','revision':revision,
-            'read_first':['consistency_report.json','validation_matching_audit.csv','intervention_seed_metrics.csv','solver_seed_metrics.csv',
+            'read_first':['consistency_report.json','seed_metrics.csv','validation_matching_audit.csv','measured_run_metadata.csv',
+                          'evidence_budget_seed_metrics.csv','intervention_seed_metrics.csv','solver_seed_metrics.csv',
                           'curriculum_stage_metrics.csv','calibration_seed_metrics.csv'],
             'cohort_tables':FILENAMES,'supporting_files':sorted(support),
             'single_seed_diagnostics_are_not_cohort_means':True,

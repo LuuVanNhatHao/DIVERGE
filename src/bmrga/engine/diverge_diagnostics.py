@@ -85,6 +85,99 @@ def logit_budget(base,evidence,final,cfg):
         'solver_per_instance_displacement_used_at_test':False}
 
 
+def budget_matched_evidence(records,cfg,identity,split,reference=None):
+    """Validation-fit logit-magnitude controls on frozen geometric outputs.
+
+    This is explicit post-geometry score interpolation, not another geometric
+    solution or a retrained baseline. No labels enter magnitude fitting; test
+    conditions reuse the saved validation scalar without per-example Full input.
+    """
+    import copy
+    from .displacement import match_scale
+    from ..utils.runtime import progress
+    options=cfg['evaluation']['discriminative']['settings']
+    policy=options.get('evidence_matching',{})
+    if not policy.get('enabled',False):return [],[],reference
+    fields=('checkpoint_sha256','source_sha256','dataset','seed','validation_sha256')
+    binding={key:identity[key] for key in fields}
+    groups={name:[row for row in records if row['condition']==name] for name in ['full',*policy['conditions']]}
+    full=groups['full']
+    if not full:raise ValueError('Evidence budget controls need the actual Full prediction store')
+    ids=[row['id'] for row in full]
+    if len(ids)!=len(set(ids)):raise ValueError('Evidence controls repeat a sample identity')
+    def arrays(rows):
+        if [row['id'] for row in rows]!=ids:raise ValueError('Evidence controls must preserve paired sample order')
+        base=torch.tensor([json.loads(row['logits_base']) for row in rows],dtype=torch.float32)
+        final=torch.tensor([json.loads(row['logits_final']) for row in rows],dtype=torch.float32)
+        if base.shape!=final.shape or not torch.isfinite(base).all() or not torch.isfinite(final).all():
+            raise ValueError('Evidence controls require finite paired raw logits')
+        return base,final
+    def displacement(final,base):
+        delta=final-base;delta=delta-delta.mean(-1,keepdim=True)
+        return delta.norm(dim=-1)[:,None].numpy().astype(np.float64)
+    base,final=arrays(full)
+    data={name:arrays(rows) for name,rows in groups.items() if name!='full' and rows}
+    if split=='validation':
+        if reference is not None:raise ValueError('Validation evidence budget must be fit once for the selected checkpoint')
+        target=displacement(final,base).mean(0)
+        fitted={}
+        for name,pair in progress(data.items(),cfg,desc='Fit evidence magnitude on validation only',unit='condition'):
+            baseline,raw=pair
+            result=match_scale(lambda scale:displacement(baseline+scale*(raw-baseline),baseline),target,
+                cfg['diverge']['diagnostics']['logit_match_tolerance'],options['match_search'])
+            scale=float(torch.tensor(result['scale'],dtype=torch.float32))
+            achieved=displacement(baseline+scale*(raw-baseline),baseline).mean(0)
+            normalized=float((np.abs(achieved-target)/np.asarray(result['component_absolute_tolerances'])).max())
+            fitted[name]={**result,'scale':scale,'achieved':achieved.tolist(),
+                'status':'matched' if normalized<=1 else 'outside_tolerance','selection_split':'validation',
+                'sample_ids_sha256':hashlib.sha256(json.dumps(ids).encode()).hexdigest()}
+        reference={'format_version':1,'binding':binding,'statistic':'centered_logit_l2',
+                   'target':target.tolist(),'conditions':fitted}
+    elif reference is None or reference.get('binding')!=binding or reference.get('statistic')!='centered_logit_l2':
+        raise ValueError('Test evidence controls require the same checkpoint/source/seed/validation-bound budget')
+    seal=hashlib.sha256(json.dumps(reference,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    derived=[];audit=[]
+    for name in progress(policy['conditions'],cfg,desc=f'Apply fixed evidence magnitude: {split}',unit='condition'):
+        receipt=reference['conditions'].get(name)
+        if name not in data or receipt is None:
+            audit.append({**identity,'split':split,'condition':name+'_budget_matched',
+                'status':'unavailable_raw_condition_or_validation_reference','validation_reference_sha256':seal})
+            continue
+        baseline,raw=data[name];scale=receipt['scale'];scores=baseline+scale*(raw-baseline)
+        probabilities=scores.softmax(-1).numpy();values=displacement(scores,baseline)
+        condition=name+'_budget_matched'
+        for index,row in enumerate(groups[name]):
+            derived.append({**copy.deepcopy(row),'condition':condition,'diagnostic_only':True,
+                'raw_condition':name,'postprocessing_kind':'validation_fit_post_geometry_logit_scaling',
+                'score_origin':'validation_fit_post_geometry_logit_scaling',
+                'geometry_weights_explain_final_logits':False,'native_geometry_logits':row['logits_final'],
+                'post_geometry_logit_scale':scale,'evidence_matching_status':receipt['status'],
+                'evidence_matching_informative':not receipt['zero_target'],
+                'validation_reference_sha256':seal,'logits_final':json.dumps(scores[index].tolist(),separators=(',',':')),
+                'prediction':int(probabilities[index,1]>=threshold_of(row)) if probabilities.shape[1]==2 else int(probabilities[index].argmax()),
+                **{f'prob_{c}':float(value) for c,value in enumerate(probabilities[index])}})
+        target=np.asarray(reference['target']);achieved=values.mean(0)
+        audit.append({**identity,'split':split,'condition':condition,'raw_condition':name,
+            'statistic':'centered_logit_l2','selection_split':'validation','scale':scale,
+            'validation_status':receipt['status'],'target':json.dumps(target.tolist()),
+            'zero_reference_target':receipt['zero_target'],
+            'achieved_on_this_split':json.dumps(achieved.tolist()),
+            'relative_error_on_this_split':json.dumps((np.abs(achieved-target)/np.maximum(target,cfg['geometry']['qp_lipschitz_floor'])).tolist()),
+            'full_mean_displacement_on_this_split':float(displacement(final,base).mean()),
+            'raw_mean_displacement_on_this_split':float(displacement(raw,baseline).mean()),
+            'scaled_mean_displacement_on_this_split':float(achieved[0]),
+            'displacement_quantiles':json.dumps(np.quantile(values,[0.,.25,.5,.75,1.],axis=0).tolist()),
+            'validation_reference_sha256':seal,'test_refitting':False,
+            'interpretation':'same-checkpoint score diagnostic; metric weights retain the raw intervention, not a retrained model'})
+    return derived,audit,reference
+
+
+def threshold_of(row):
+    value=float(row['threshold'])
+    if not 0<=value<=1 or not np.isfinite(value):raise ValueError('Evidence control threshold must be the fixed validation threshold')
+    return value
+
+
 def trace_records(head,state,ids,identity,split,condition,roster):
     selected=[index for index,sample in enumerate(ids) if sample in roster]
     if not selected:return []

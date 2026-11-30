@@ -22,17 +22,18 @@ Prepare or safely reuse the same official datasets:
 python scripts/prepare_data.py config/diverge_mirage_news.yaml
 ```
 
-The default action is a three-run, seed-42 repair pilot: Full, matched gating,
-and direct-logit correction. Original quality-gate failures
+The default action is a six-run, seed-42 controlled pilot: Full, static,
+conditional gating, independent, matched gating and direct-logit correction.
+Original quality-gate failures
 are recorded and do not suppress prespecified comparisons. Data/provenance/
 numeric failures still stop execution. Failed runs retain artifacts for diagnosis.
 
 New YAMLs select `geometry.qp_step_policy: backtracking`, identity
-`diverge_matching`, and fresh roots
-`outputs/experiments/<dataset>/diverge_matching/`. Data, pretrained caches,
+`diverge_controlled`, and fresh roots
+`outputs/experiments/<dataset>/diverge_controlled/`. Data, pretrained caches,
 4/2/6 stage caps, patience 3, losses, thresholds and seeds are unchanged. Previously
-completed `diverge/` and `diverge_backtracking/` runs remain preserved. The latter
-are measurements of the same solver but historical matching logic. Do not update
+completed `diverge/`, `diverge_backtracking/` and `diverge_matching/` runs remain
+preserved. Their YAMLs remain in `config/archive/`. Do not update
 an active run, delete protocol locks, or resume old weights under a new source.
 
 ```bash
@@ -56,26 +57,54 @@ python scripts/run.py config/diverge_mm_health.yaml
 In the selected YAML, `experiments.diverge.action: plan` materializes immutable
 protocol, dependencies and effective configurations without training. Changing
 only action to `pilot`, `execute` or `summarize` preserves scientific identity.
-`execute` selects 145 training runs per benchmark: all 29 settings on five seeds.
+`execute` selects 45 training runs per benchmark: four main settings on five
+seeds, and the other 25 settings once at seed 42. The explicit
+`multiseed_variants` list contains Full/static/independent/conditional gating.
+Missing this optional list preserves archived all-variants/all-seeds plans.
 Completed pilot runs are reused only when source/data/config hashes match.
 S2/T7 and inference S3 reuse those weights; they are not additional training runs.
 The rank and utility arms are genuine retrainings. Three extra backbone/regime
 settings are also genuine retrainings. No elapsed-time guarantee is inferred from
 old GPU logs or another model's epoch speed.
 
-The repair pilot is **3 independent curricula**, each with base/evidence/joint
-caps 4/2/6 and patience 3; it is not 145 runs or five seeds. Full runs first to
+The controlled pilot is **6 curricula / 18 training stages**, each curriculum
+with base/evidence/joint caps 4/2/6 and patience 3: at most 72 total epochs before
+early stopping. It selects seed 42 only. Full runs first to
 provide same-source, same-seed validation displacement evidence. Existing source
 guards deliberately require a fresh Full reference; old measured CSVs remain
 historical. No new dataset extraction or dependency install is needed if the
 existing prepared files/environment pass their normal reuse checks.
 
-After running, inspect `validation_matching_audit.csv` in the report revision
+After running, inspect `seed_metrics.csv` and `validation_matching_audit.csv` in the report revision
 named by `outputs/experiments/diverge_reports/latest.yaml`. For both controls,
-check status, scale, target, achieved values and reference checkpoint. A failed
+check initial fit/status, scale used for training, final status, target, achieved
+values and reference checkpoint. A failed
 match is retained as measured but does not establish geometry-specific utility.
 The receipt remains inside `evaluation/evaluation_manifest.yaml` even after the
 control checkpoint is retired.
+
+Both matched arms calibrate before their first joint update, and preserve the
+global and validation-loader generator RNG. Resume restores the committed scale
+and lifecycle without refitting startup. Epoch history remains JSON and records
+scale before/after calibration; checkpoint and evaluation manifests retain the
+complete initial/selected receipts. A failed initial match or zero reference
+budget cannot substantiate a strict controlled-training claim, even if final
+calibration reports `matched`. Failures remain visible and are not score filters.
+
+For mechanism analysis download the entire report revision. In particular:
+`evidence_budget_seed_metrics.csv`, `intervention_seed_metrics.csv`,
+`curriculum_stage_metrics.csv`, `calibration_seed_metrics.csv`,
+`measured_run_metadata.csv`, `consistency_report.json` and `provenance.json`.
+The evidence budget controls interpolate frozen geometric output logits under a
+validation-fit magnitude; metric weights retain the raw intervention. Test
+achieved displacements may differ from Full and are reported without refitting.
+Metadata's `summary_metrics_scope` identifies its first-split score fields;
+use `seed_metrics.csv` for the OOD split-mean estimand.
+
+The mixed seed policy does not complete five-seed S1 comparisons against
+JDE-only/direct-logit/matched gating. These remain exploratory until those
+controls are explicitly included in a newly locked multi-seed plan. A complete
+45-run inventory is not a guarantee of a complete confirmatory twelve-table suite.
 
 To re-export the historical backtracking pilot with the new matching audit,
 without loading weights, training, evaluating or altering old receipts:
@@ -86,6 +115,12 @@ python scripts/generate_paper_tables.py config/archive/diverge_mirage_news_backt
 
 It writes a new immutable report revision. Keep the entire revision directory;
 copying individual CSVs from different revisions prevents a valid joint analysis.
+
+For the previous three-run matching pilot, the corresponding read-only command is:
+
+```bash
+python scripts/generate_paper_tables.py config/archive/diverge_mirage_news_matching.yaml
+```
 
 **Storage:** both DIVERGE YAMLs enable `cleanup_checkpoints: true` and
 `retention.mode: dependency_aware`. After test CSVs, enabled diagnostics and

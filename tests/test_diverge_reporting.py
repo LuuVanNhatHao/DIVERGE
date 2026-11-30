@@ -30,12 +30,34 @@ class DivergeReportingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):torch.set_num_threads(1)
 
+    def test_mixed_seed_policy_keeps_single_seed_results_explicit(self):
+        from bmrga.reporting.diverge_tables import comparisons
+        from bmrga.reporting.diverge import presentations
+        cfg=read_config(ROOT/'config/diverge_mirage_news.yaml')
+        predictions={split:[{'id':split+'_0','target':0,'prediction':0,'prob_1':.1},
+                            {'id':split+'_1','target':1,'prediction':1,'prob_1':.9}] for split in cfg['data']['test_splits']}
+        run={'identity':{},'manifest':{},'predictions':predictions}
+        runs={('mirage_news',variant,42):run for variant in ('static','direct_logit')}
+        rows=comparisons(runs,cfg,['static','direct_logit'])
+        direct=next(row for row in rows if row['method']=='direct_logit')
+        static=next(row for row in rows if row['method']=='static')
+        self.assertEqual(direct['uncertainty_unit'],'single_seed_exploratory')
+        self.assertEqual(direct['expected_seeds'],[42])
+        self.assertEqual(direct['macro_f1_mean_pct'],100.)
+        self.assertIsNone(direct['macro_f1_sd_pct'])
+        self.assertFalse(direct['comparable'])
+        self.assertIsNone(static['macro_f1_mean_pct'])
+        self.assertEqual(static['seed_count'],1)
+        table=next(iter(presentations({'T2':rows},2).values()))[1]
+        self.assertTrue(any('[single seed]' in str(row[0]) for row in table))
+
     def test_all_twelve_builders_on_nonempty_in_memory_cases(self):
         configurations=[read_config(ROOT/'config'/f'diverge_{dataset}.yaml') for dataset in ('mirage_news','mm_health')]
         temporary=tempfile.TemporaryDirectory(prefix='.diverge-reporting-',dir=ROOT/'outputs');self.addCleanup(temporary.cleanup)
         runs={}
         for cfg in configurations:
             cfg['experiments']['diverge']['seeds']=[7,13]
+            cfg['experiments']['diverge'].pop('multiseed_variants',None)
             dataset=cfg['data']['dataset'];extra,_=conditions(cfg)
             cfg['data']['prepared_dir']=str(Path(temporary.name)/dataset/'no_prepared_manifests')
             cfg['training']['curriculum']['partition_file']=str(Path(temporary.name)/dataset/'no_partition.yaml')

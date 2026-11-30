@@ -14,6 +14,7 @@ import yaml
 from ..utils.config import path_of,output_dir,validate_config
 from ..utils.io import dump_yaml,lock_fingerprints
 from ..utils.runtime import progress,init_runtime
+from ..utils.diverge_config import seeds_for_variant
 from ..engine.checkpoint import source_identity
 from ..engine.curriculum import train_curriculum,config_digest
 
@@ -51,7 +52,8 @@ def run_configuration(cfg,variant,seed,protocol_sha256):
     result['experiments']={'enabled':False}
     result['project'].update(output_dir=str(root/'runs'),run_name=f'{variant}__seed_{seed}',
         seed=seed,variant=variant,protocol_sha256=protocol_sha256,method_display_name='DIVERGE' if variant=='full' else variant,
-        encoder_regime='frozen' if result['model']['freeze_text'] and result['model']['freeze_vision'] else 'fine_tuned',seed_cohort='five_seed_pilot')
+        encoder_regime='frozen' if result['model']['freeze_text'] and result['model']['freeze_vision'] else 'fine_tuned',
+        seed_cohort='five_seed_pilot' if len(seeds_for_variant(cfg,variant))>1 else 'single_seed_exploratory')
     result['project']['data_lock_file']=str(root/'all_splits_lock.yaml')
     result['training']['data_lock_file']=str(root/'train_validation_lock.yaml')
     result['evaluation']['data_lock_file']=str(root/'test_lock.yaml')
@@ -98,7 +100,7 @@ def build_plan(cfg,protocol_sha256='unlocked_plan'):
     suite=cfg['experiments']['diverge'];plan=[];seen={}
     for variant in ordered_variants(suite['variants']):
         definition=suite['variants'][variant]
-        for seed in suite['seeds']:
+        for seed in seeds_for_variant(cfg,variant):
             effective=run_configuration(cfg,variant,seed,protocol_sha256)
             semantic=copy.deepcopy(effective)
             for name in ('variant','method_display_name','run_name'):semantic['project'].pop(name,None)
@@ -114,6 +116,9 @@ def build_plan(cfg,protocol_sha256='unlocked_plan'):
                 'tables':definition['tables'],'dependencies':[f'{dep}__seed_{seed}' for dep in definition['depends_on']],
                 'metric_estimand':suite['primary_estimand'],'status':'pending','config_sha256':config_digest(effective),
                 'data_role_hash':None,'checkpoint_ref':None,'compute_estimate_seconds':None})
+    registered={item['run_id'] for item in plan}
+    if any(dependency not in registered for item in plan for dependency in item['dependencies']):
+        raise ValueError('Seed policy omits a same-seed dependency; include the parent in multiseed_variants')
     return plan
 
 

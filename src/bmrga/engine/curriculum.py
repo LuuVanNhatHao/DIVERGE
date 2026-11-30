@@ -207,7 +207,9 @@ def selected_diagnostics(model,cfg,identity,device,tokenizer,processor,*,estimat
         estimator_bundle=estimator_bundle,oracle='diverge' in cfg)
     record={'binding':binding,'mean_evidence':result['mean_evidence'],'utility':result['utility'],
             'correctness':result['correctness']}
-    if 'diverge' in cfg:record['logit_reference']=result['logit_reference']
+    if 'diverge' in cfg:
+        record['logit_reference']=result['logit_reference']
+        record['evidence_reference']=result.get('evidence_reference')
     dump_yaml(marker,record)
     if 'diverge' in cfg:
         # Runtime peaks belong to this capture/process. Do not replay cached

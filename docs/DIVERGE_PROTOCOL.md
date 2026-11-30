@@ -4,8 +4,8 @@ The authority is [DIVERGE_IMPLEMENTATION_GUIDE.md](../DIVERGE_IMPLEMENTATION_GUI
 The preserved baseline is commit `cc84716`; its original canonical YAMLs and
 historical alignment configurations remain available. New experiments use
 `config/diverge_mirage_news.yaml` or `config/diverge_mm_health.yaml` and a separate
-`outputs/experiments/<dataset>/diverge_matching/` root for new runs.
-Prior `diverge_backtracking/` and `diverge/` roots remain historical protocols.
+`outputs/experiments/<dataset>/diverge_controlled/` root for new runs.
+Prior `diverge_matching/`, `diverge_backtracking/` and `diverge/` roots remain historical protocols.
 Their YAMLs are preserved under `config/archive/`. The Python package remains `bmrga`;
 `models.network.DIVERGE` is a compatibility alias of `BMRGANet`. There is no
 checkpoint source-hash exemption or relabeling of historical measurements.
@@ -97,6 +97,23 @@ are fixed before any test intervention. Missing auxiliary heads remain pending.
 
 ## Validation matching and inference diagnostics
 
+The current `settings.match_training` timing is
+`before_joint_and_epoch_boundary`, with mandatory RNG preservation. A matched
+control fits its positive scalar on validation before any joint optimizer update;
+the scalar stays fixed through that epoch's fit/CAR passes, then is recalibrated
+before validation/threshold selection. Original post-epoch timing remains the
+behavior of archived YAMLs without this optional setting.
+
+Calibration snapshots/restores Python, NumPy, Torch/CUDA RNG, the validation
+loader generator, and model training mode. Deterministic validation transforms
+remain required; this does not promise restoring arbitrary random state inside
+custom persistent workers. The initial and last receipts, epoch, reference/ID
+lineage and actual training scalar are serialized in `training_matching` in
+checkpoints and evaluation manifests. Resume restores and validates this state,
+never repeats startup fitting. Per-epoch `matching_*` fields enter JSON history
+and selected-stage audits. Missing lifecycle, failed initial matching and a
+numerically zero reference remain explicit claim-qualification limitations.
+
 Matched gating uses per-modality mean absolute metric-weight displacement.
 Independent direct logits use centered logit L2 displacement, a different unit.
 Both fit against same-seed Full on validation before threshold selection. The
@@ -150,6 +167,38 @@ is normalized centered `log(clipped q)-base_logits`, with explicit zero-directio
 handling; its scalar displacement budget comes from validation. It never copies
 the per-example test solver displacement or exact DIVERGE logits. Surrogate-vs-
 exact logits are a third, separately named numerical diagnostic.
+
+The new optional `settings.evidence_matching` adds three more T7 diagnostics:
+uniform, validation-mean and shuffled q. For a raw evidence intervention, let
+`delta = raw_geometry_logits - base_logits`. On validation only, fit a scalar
+`a` to match mean `||center(a*delta)||_2` to Full's mean centered displacement,
+with the same bounded search/tolerance definitions. At test use the unchanged
+validation scalar and predict from `base_logits + a*delta`, with the selected
+Full threshold. No test labels, test magnitude fitting or per-instance Full
+displacement enter this rule. The independent NumPy verifier reconstructs the
+score transform and its validation target/achieved magnitude from stored logits.
+
+This operation is **post-geometry score interpolation**, not a newly solved
+metric, a retrained method or exact preservation of the raw metric's logits.
+Stores explicitly retain raw/native logits, weights, evidence, scale and score
+origin; `geometry_weights_explain_final_logits` is false for these rows.
+`evidence_matching.csv` per split and the joint
+`evidence_budget_seed_metrics.csv` retain validation status plus actual Full/raw/
+scaled test displacements. A matched validation mean does not imply matched OOD
+displacement distributions. Failed/zero-budget cases remain visible. Oracle
+conditions are rejected from test stores even if their diagnostic flag is forged.
+
+Correctness exports additionally record incorrect support, mean probability of
+correctness, signed bias `mean(p_correct)-mean(is_correct)` and average precision
+for error detection (`1-is_correct`, `1-p_correct`). Undefined one-class cases
+retain explicit statuses. The CAR network, BCE objective and fitting roles are
+unchanged; these diagnostics do not assert improved CAR calibration.
+
+The mixed seed plan registers five seeds for Full/static/independent/conditional
+gating and seed 42 for the other 25 settings, totaling 45 runs per benchmark.
+Exploratory single-seed means have no SD and are labeled in tables; they do not
+receive ranking emphasis against five-seed cohorts. S1 keeps the full declared
+paired-seed requirement and cannot invent uncertainty from a single pair.
 
 S2 uses budgets 0/5/10/20/50/100, an outcome-independent class-stratified ID-hash
 roster, unit-step projected residuals and an independent FP64 L-BFGS-B reference.

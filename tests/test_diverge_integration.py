@@ -107,11 +107,14 @@ class DivergeIntegrationTests(unittest.TestCase):
                     self.assertEqual(len(result['summary']),5)
                     self.assertEqual(result['manifest']['identity']['evidence_status'],'synthetic_test')
                     self.assertEqual(result['manifest']['identity']['threshold'],best['threshold'])
+                    self.assertEqual(result['manifest']['resolved_training_batching'],best['resolved_batching'])
+                    self.assertEqual(result['manifest']['training_reproducibility']['optimizer_steps'],2)
                     self.assertIn('VALIDATION classification_report',stream.getvalue())
                     self.assertEqual(stream.getvalue().count('=== TEST classification_report | split '),5)
                     diagnostic=run/'evaluation/discriminative_diagnostics/test1_nyt_mj'
                     self.assertTrue((diagnostic/'solver_traces.csv').is_file())
                     self.assertTrue((diagnostic/'correctness_probabilities.csv').is_file())
+                    self.assertTrue((diagnostic/'evidence_matching.csv').is_file())
                     self.assertTrue((run/'validation_diagnostics/solver_reconstruction.npz').is_file())
                     import csv
                     with (run/'validation_diagnostics/predictions.csv').open(encoding='utf8',newline='') as handle:
@@ -120,18 +123,29 @@ class DivergeIntegrationTests(unittest.TestCase):
                     expected_budget=float(np.linalg.norm(delta-delta.mean(-1,keepdims=True),axis=-1).mean())
                     saved_budget=yaml.safe_load((run/'validation_diagnostics/conditional_inference.yaml').read_text(encoding='utf8'))['logit_reference']['target_mean']
                     self.assertAlmostEqual(saved_budget,expected_budget,places=6)
+                    references=yaml.safe_load((run/'validation_diagnostics/conditional_inference.yaml').read_text(encoding='utf8'))['evidence_reference']
+                    self.assertEqual(references['binding']['checkpoint_sha256'],result['manifest']['identity']['checkpoint_sha256'])
                     from bmrga.reporting.diverge_loading import _diagnostics
                     from bmrga.reporting.diverge_validation import verify_diagnostics
                     evidence={'definition':{'run_id':'full__seed_42'},'root':run,'identity':result['manifest']['identity'],
                         'diagnostics':{split:_diagnostics(run/'evaluation/discriminative_diagnostics'/split,{}) for split in cfg['data']['test_splits']}}
                     independent=verify_diagnostics({('mirage_news','full',42):evidence},[cfg])
                     coverage=[check for check in independent if check['check']=='independent_FP64_reference_coverage']
-                    self.assertTrue(all(check['status']=='pass' for check in independent if check not in coverage),independent)
+                    budgets=[check for check in independent if check['check']=='validation_fit_evidence_magnitude']
+                    self.assertEqual(len(budgets),15)
+                    self.assertTrue(all(check['status'] in ('pass','pending_outside_evidence_matching_tolerance',
+                        'pending_uninformative_zero_reference') for check in budgets),budgets)
+                    self.assertTrue(all(check['status']=='pass' for check in independent if check not in coverage and check not in budgets),independent)
                     self.assertTrue(all(check['reference_samples']==check['requested_samples'] for check in coverage))
                     self.assertTrue(all(check['status']=='pass' if check['qualified_samples']==check['requested_samples'] else
                                         check['status']=='pending_unqualified_or_missing_reference' for check in coverage))
                     print('Synthetic reference coverage (unconverged cases remain pending): '+json.dumps(coverage),file=sys.stderr)
                     self.assertTrue(any(check['check']=='independent_PGD_trajectory_objective_residual_feasibility' and check['trace_iterates']>100 for check in independent))
+                    contaminated=copy.deepcopy(evidence)
+                    for row in contaminated['diagnostics']['test1_nyt_mj']['predictions.csv']:
+                        if row['condition']=='mean_evidence':row['condition']='oracle_evidence';row['diagnostic_only']='False'
+                    with self.assertRaisesRegex(ValueError,'Oracle condition present'):
+                        verify_diagnostics({('mirage_news','full',42):contaminated},[cfg])
                     from bmrga.reporting.diverge_validation import verify_numerical_store
                     altered=copy.deepcopy(evidence['diagnostics']['test1_nyt_mj'])
                     altered['solver_traces.csv'][0]['objective']=str(float(altered['solver_traces.csv'][0]['objective'])+1.)

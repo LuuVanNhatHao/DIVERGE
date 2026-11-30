@@ -213,6 +213,11 @@ def checkpoint_payload(model,optimizer,scheduler,scaler,epoch,state,cfg,history,
     if calibration is not None:
         if not isinstance(calibration,dict):raise ValueError('Validation calibration evidence must be a mapping')
         payload['validation_calibration']=copy.deepcopy(calibration)
+    matching=getattr(getattr(model,'geometry',None),'training_matching',None)
+    if matching is not None:
+        from .displacement import validate_training_matching
+        validate_training_matching(matching,model,epoch)
+        payload['training_matching']=copy.deepcopy(matching)
     if resolved_batching is not None:
         validate_resolved_batching(cfg,resolved_batching)
         payload['resolved_batching']=copy.deepcopy(resolved_batching)

@@ -34,6 +34,8 @@ class DivergeRetentionTests(unittest.TestCase):
         self.cfg=read_config(ROOT/'config/diverge_mirage_news.yaml');suite=self.cfg['experiments']['diverge']
         suite.update(output_dir=str(self.root),seeds=[42],pilot_seed=42)
         suite['variants']={key:suite['variants'][key] for key in ('full','static','direct_logit')}
+        suite['multiseed_variants']=['full','static']
+        suite['pilot_variants']=['full','static','direct_logit']
         suite['retention']['keep_best_variants']=['full'];self.cfg['logging']['tqdm']=False
         self.items=[];self.configs={}
         for variant in suite['variants']:

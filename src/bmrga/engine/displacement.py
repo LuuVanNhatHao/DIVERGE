@@ -5,11 +5,11 @@ two-component target may be unattainable; that outcome remains explicit.
 """
 from __future__ import annotations
 import csv
+import copy
 import hashlib
 import json
 import logging
 import math
-from pathlib import Path
 import numpy as np
 import torch
 import yaml
@@ -211,3 +211,94 @@ def _receipt(epoch,scale,status,binding,manifest,reference,rows,target,achieved,
         'achieved_quantiles':np.quantile(distribution,[0.,.25,.5,.75,1.],axis=0).tolist(),
         'zero_target_handling':'absolute error divided by max(target,configured_lipschitz_floor)',
         'threshold_fitting':'performed_after_this_calibration_on_validation_only'}
+
+
+class TrainingDisplacement:
+    """Epoch-boundary calibration with an explicit, resumable initial scale.
+
+    Missing match_training selects the historical post-epoch behavior. Full
+    geometry never uses this scalar; only the two matched correction arms do.
+    """
+    def __init__(self,model,loader,cfg,device):
+        self.model,self.loader,self.cfg,self.device=model,loader,cfg,device
+        options=cfg.get('evaluation',{}).get('discriminative',{}).get('settings',{})
+        self.enabled=bool(options.get('match_training') and
+            cfg.get('training',{}).get('curriculum',{}).get('stage')=='joint' and
+            getattr(getattr(model,'geometry',None),'mode',None) in ('direct_logit','displacement_matched_gating'))
+        self.active_epoch=None
+
+    def _fit(self,epoch,phase):
+        from .checkpoint import capture_rng,restore_rng
+        rng=capture_rng();was_training=self.model.training
+        generator=getattr(self.loader,'generator',None)
+        loader_rng=generator.get_state() if generator is not None else None
+        incoming=float(self.model.geometry._displacement_scale.item())
+        try:
+            record=calibrate_discriminative_gate(self.model,self.loader,self.cfg,self.device,epoch)
+        finally:
+            restore_rng(rng)
+            if loader_rng is not None:generator.set_state(loader_rng)
+            self.model.train(was_training)
+        record.update(fit_phase=phase,scale_before_fit=incoming,
+            timing='before_joint_and_epoch_boundary',training_rng_preserved=True,loader_rng_preserved=True)
+        return record
+
+    def initialize(self,checkpoint=None):
+        if not self.enabled:return
+        if checkpoint is not None:
+            state=checkpoint.get('training_matching')
+            validate_training_matching(state,self.model,checkpoint['epoch'])
+            self.model.geometry.training_matching=copy.deepcopy(state)
+            logging.info('Restored matching lifecycle at epoch %d | scale=%.9g; no startup refit',
+                checkpoint['epoch'],float(self.model.geometry._displacement_scale.item()))
+            return
+        logging.info('Calibrate correction BEFORE the first joint optimizer update; validation only, RNG preserved')
+        initial=self._fit(0,'before_joint')
+        self.model.geometry.training_matching={'format_version':1,'timing':'before_joint_and_epoch_boundary',
+            'initial':initial,'last':copy.deepcopy(initial),'last_training_epoch':0,'scale_during_epoch':None}
+
+    def before_epoch(self,epoch):
+        if not self.enabled:return {}
+        state=self.model.geometry.training_matching
+        validate_training_matching(state,self.model,epoch-1)
+        self.active_epoch=epoch
+        self.scale=float(self.model.geometry._displacement_scale.item())
+        logging.info('Joint epoch %d matching scale used for training=%.9g | previous fit=%s',
+            epoch,self.scale,state['last']['status'])
+        return {'matching_timing':state['timing'],'matching_scale_start':self.scale,
+                'matching_start_status':state['last']['status'],'matching_initial_scale':state['initial']['scale'],
+                'matching_initial_status':state['initial']['status']}
+
+    def after_epoch(self,epoch):
+        if not self.enabled:return {}
+        if self.active_epoch!=epoch:raise ValueError('Matching lifecycle must start before the epoch optimizer updates')
+        if float(self.model.geometry._displacement_scale.item())!=self.scale:
+            raise ValueError('Correction scale changed during the joint training epoch')
+        record=self._fit(epoch,'after_epoch')
+        record['scale_used_for_training']=self.scale
+        state=self.model.geometry.training_matching
+        state.update(last=copy.deepcopy(record),last_training_epoch=epoch,scale_during_epoch=self.scale)
+        self.model.geometry.validation_calibration=record
+        self.active_epoch=None
+        return {'matching_scale_end':record['scale'],'matching_end_status':record['status'],
+                'matching_scale_absolute_change':abs(record['scale']-self.scale)}
+
+
+def validate_training_matching(state,model,epoch):
+    """Reject incomplete/tampered lifecycle state instead of silently refitting."""
+    if (not isinstance(state,dict) or state.get('format_version')!=1 or
+            state.get('timing')!='before_joint_and_epoch_boundary' or state.get('last_training_epoch')!=epoch):
+        raise ValueError('Checkpoint matching lifecycle is missing or has another epoch/timing')
+    initial,last=state.get('initial',{}),state.get('last',{})
+    if initial.get('epoch')!=0 or initial.get('fit_phase')!='before_joint' or last.get('epoch')!=epoch:
+        raise ValueError('Checkpoint matching initialization/last fit epoch is inconsistent')
+    if epoch and (last.get('fit_phase')!='after_epoch' or state.get('scale_during_epoch')!=last.get('scale_used_for_training')):
+        raise ValueError('Checkpoint matching scale used during training is inconsistent')
+    for field in ('reference_checkpoint_sha256','reference_evidence_sha256','sample_ids_sha256'):
+        if not initial.get(field) or initial[field]!=last.get(field):
+            raise ValueError('Checkpoint matching reference or validation sample lineage changed')
+    if any(record.get('training_rng_preserved') is not True or record.get('loader_rng_preserved') is not True
+           for record in (initial,last)):
+        raise ValueError('Checkpoint matching must preserve training/loader RNG')
+    if not math.isfinite(last.get('scale',float('nan'))) or last['scale']!=float(model.geometry._displacement_scale.item()):
+        raise ValueError('Checkpoint model scale differs from its matching lifecycle')

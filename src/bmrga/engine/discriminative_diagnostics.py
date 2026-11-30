@@ -49,7 +49,7 @@ def _quality(output,labels):
 
 
 def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*,oracle=False,mean_evidence=None,
-                        estimator_bundle=None,logit_reference=None):
+                        estimator_bundle=None,logit_reference=None,evidence_reference=None):
     """Use official validation for roadmap gates and ordinary tests for analysis."""
     split=loader.dataset.split
     if oracle and split!='validation':raise ValueError('Oracle diagnostics are validation-only')
@@ -128,7 +128,7 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
     permutation=(permutation_identity(ids,order,cfg['project']['seed'],split) if order is not None else None)
     conditions=[('full',{}),('base',{'intervention':'base'})]
     if cfg['model']['num_classes']==2:
-        conditions.extend([('full_threshold_control',{}),('base_threshold_control',{})])
+        conditions.extend([('full_threshold_control',{}),('base_threshold_control',{'intervention':'base'})])
     if model.geometry.heads is not None and model.geometry.mode!='direct_logit':
         conditions.append(('jde_only',{'intervention':'base'}))
     solver_mode=model.geometry.mode in ('bmrga','no_car','no_preservation','independent','entropy_reliability','text_evidence','image_evidence','fixed_evidence','alignment')
@@ -193,6 +193,12 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                 probabilities.extend(_array(scores.softmax(-1)))
                 state=output['solver_state']
                 if extended:
+                    direct_scores=(condition=='jde_only' or output['training_stage']=='evidence' and output['evidence_logits'] is not None and
+                        condition not in ('base','base_threshold_control'))
+                    score_origin=('validation_budget_logit_direction' if condition=='matched_logit' else
+                        'evidence_head_logits' if direct_scores else
+                        'independent_direct_logit' if model.geometry.mode=='direct_logit' and output['training_stage']=='joint' and
+                            condition not in ('base','base_threshold_control') else 'native_geometry')
                     export_values={key:_array(value) for key,value in (
                         ('logits_text_base',output['base_text_logits']),('logits_vision_base',output['base_vision_logits']),
                         ('logits_text_final',output['text_logits']),('logits_vision_final',output['vision_logits']),
@@ -204,6 +210,7 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                     for i in range(count):
                         logits_store.append({key:json.dumps(value[i].tolist(),separators=(',',':')) for key,value in export_values.items()}|
                             {'solver_steps':state['iterations'],'optimization_ran':state['optimization_ran'],
+                             'score_origin':score_origin,'geometry_weights_explain_final_logits':score_origin=='native_geometry',
                              'applied_trust_radius':(overrides['radius'] if overrides else model.geometry.radius)*kwargs.get('radius_scale',1.)})
                     if condition=='full' or condition.startswith('pgd_'):
                         traces.extend(trace_records(model.geometry,state,ids[offset:offset+count],identity,split,condition,trace_roster))
@@ -291,10 +298,28 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                     auxiliary_estimator_checkpoint_hash=estimator_bundle['estimator_checkpoint_sha256']
                         if estimator_bundle is not None and condition in ('text_evidence','vision_evidence') else None,
                     **logits_store[index])
+    evidence_audit=[]
+    if extended and solver_mode and settings.get('evidence_matching',{}).get('enabled',False):
+        from .diverge_diagnostics import budget_matched_evidence
+        derived,evidence_audit,evidence_reference=budget_matched_evidence(samples,cfg,identity,split,evidence_reference)
+        names=list(dict.fromkeys(row['condition'] for row in derived))
+        for condition in names:
+            records=[row for row in derived if row['condition']==condition]
+            probabilities=np.asarray([[row[f'prob_{c}'] for c in range(cfg['model']['num_classes'])] for row in records])
+            pred=decisions(probabilities,threshold);bp=decisions(base,threshold)
+            _,_,metrics,_=report_and_metrics(y,probabilities,cfg['data']['labels'],threshold,cfg['evaluation']['classification_digits'])
+            summaries.append({**identity,'split':split,'condition':condition,'diagnostic_only':True,'samples':len(y),
+                'macro_f1':metrics['macro_f1'],'accuracy':metrics['accuracy'],
+                'wrong_to_correct':int(((bp!=y)&(pred==y)).sum()),'correct_to_wrong':int(((bp==y)&(pred!=y)).sum()),
+                'decision_changes':int((bp!=pred).sum()),'threshold':threshold,'threshold_source':'validation',
+                'postprocessing_kind':'validation_fit_post_geometry_logit_scaling',
+                'interpretation':'logit-magnitude diagnostic; not a retrained control or a new geometric solution'})
+        samples.extend(derived)
     quality=([{**identity,'split':split,**row} for row in correctness_metrics(car_targets,car_values,entropy_values)]
              if car_targets else [])
     tables={'utility.csv':summaries,'predictions.csv':samples,'geometry.csv':geometry,'solver_reference.csv':solver,'correctness.csv':quality}
     if extended:
+        if evidence_audit:tables['evidence_matching.csv']=evidence_audit
         if traces:tables['solver_traces.csv']=complete_trace_references(traces,solver,settings['reference_tolerance'])
         if reconstruction:
             np.savez_compressed(root/'solver_reconstruction.npz',**reconstruction)
@@ -318,6 +343,7 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                 profiles.append({**identity,'split':split,**profile_solver(model,batch,cfg,device,steps)})
             tables['solver_profile.csv']=profiles
         dump_yaml(root/'conditional_inference.yaml',{'sensitivity':sensitivity_inventory,'logit_reference':logit_reference,
+            'evidence_reference':evidence_reference,
             'auxiliary_evidence':auxiliary_status,'same_checkpoint_threshold':threshold})
     files={}
     for name,rows in progress(tables.items(),cfg,desc='Serialize discriminative evidence',unit='file'):
@@ -340,6 +366,7 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
             memory[name]=max([current]+[value for profile in profiles for value in
                 (profile[name],profile['pre_reset_'+name]) if value is not None])
     return {'utility':summaries,'correctness':quality,'manifest':manifest,'mean_evidence':evidence.mean(0).tolist(),'logit_reference':logit_reference,
+            'evidence_reference':evidence_reference,
             'memory':memory,
             'geometry_summary':_diagnostic_summary(diagnostics,len(y),'val_geom_'),
             'true':y,'probabilities':full_probabilities,'ids':ids,'loss':loss_sum/len(y)}
@@ -368,6 +395,7 @@ class DiscriminativeEvaluator:
             estimator_bundle=self.estimator_bundle)
         self.mean_evidence=result['mean_evidence']
         self.logit_reference=result.get('logit_reference')
+        self.evidence_reference=result.get('evidence_reference')
         self._memory(result)
 
     def _memory(self,result):
@@ -377,7 +405,7 @@ class DiscriminativeEvaluator:
     def clean(self,loader,effective,split,stats):
         result=capture_diagnostics(self.model,loader,effective,self.device,self.identity['threshold'],
             self.root/split,self.identity,mean_evidence=self.mean_evidence,
-            estimator_bundle=self.estimator_bundle,logit_reference=self.logit_reference)
+            estimator_bundle=self.estimator_bundle,logit_reference=self.logit_reference,evidence_reference=self.evidence_reference)
         self.manifests[split]=result['manifest']
         self._memory(result)
         stats.update(result['geometry_summary'])

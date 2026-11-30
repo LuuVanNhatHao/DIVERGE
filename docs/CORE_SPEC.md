@@ -1,7 +1,18 @@
-# DIVERGE numerical protocol (2026-11-30)
+# DIVERGE controlled training and numerical protocol (2026-11-30)
 
-The two `config/diverge_*.yaml` files now explicitly select `qp_step_policy:
-backtracking` in a new `diverge_backtracking` output namespace. The original
+Current executable YAMLs use `diverge_controlled` roots. This release leaves the
+conditional objective, PSD/prototype parameterization, analytic gradients,
+backtracking solver, hard box, soft preservation and outer loss coefficients
+unchanged. It corrects the matched-control scalar lifecycle and adds explicitly
+post-geometry score diagnostics. Those score interventions are not new solutions
+to the constrained geometric objective. Their raw metric weights and native
+logits remain separately attributed; see DIVERGE_PROTOCOL.md.
+
+The numerical derivation below records the earlier backtracking change.
+
+The earlier numerical update explicitly selected `qp_step_policy: backtracking`
+in the `diverge_backtracking` namespace. Current controlled runs reuse that
+solver policy. The original
 Lipschitz protocols are preserved in `config/archive/diverge_*_lipschitz.yaml`.
 The objective, analytic gradient, metric/prototypes, CAR/JDE, trust box, quartic
 penalty, ten unrolled iterations and outer losses are unchanged. This changes

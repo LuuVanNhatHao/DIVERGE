@@ -104,15 +104,44 @@ def matching_qualification(run,variant,cfg=None):
         matching_relative_errors=relative.tolist(),matching_reference_checkpoint_sha256=record['reference_checkpoint_sha256'],
         matching_method=search['method'] if search is not None else 'historical_grid',
         matching_reason='Validation tolerance satisfied' if eligible else 'Measured control is not a successful displacement-matched control')
+    lifecycle=manifest.get('training_matching')
+    required_lifecycle=bool(cfg is not None and cfg['evaluation']['discriminative']['settings'].get('match_training'))
+    if lifecycle is None:
+        result.update(matching_training_status='missing' if required_lifecycle else 'historical_post_epoch_only',
+                      matching_training_claim_eligible=not required_lifecycle)
+        if required_lifecycle:result.update(matching_claim_eligible=False,matching_reason='Initial training-scale provenance is missing')
+    else:
+        initial,last=lifecycle['initial'],lifecycle['last']
+        if (lifecycle.get('format_version')!=1 or lifecycle.get('timing')!='before_joint_and_epoch_boundary' or
+                initial.get('epoch')!=0 or initial.get('fit_phase')!='before_joint' or
+                last.get('epoch')!=record['epoch'] or lifecycle['last_training_epoch']!=record['epoch'] or
+                last.get('fit_phase')!='after_epoch' or last!=record or
+                lifecycle['scale_during_epoch']!=record.get('scale_used_for_training')):
+            raise ValueError('Saved matching lifecycle/selected calibration is inconsistent')
+        if identity.get('checkpoint_epoch') is not None and int(identity['checkpoint_epoch'])!=record['epoch']:
+            raise ValueError('Matching lifecycle belongs to another selected checkpoint epoch')
+        for key in ('reference_checkpoint_sha256','reference_evidence_sha256','sample_ids_sha256'):
+            if initial[key]!=record[key] or last[key]!=record[key]:raise ValueError('Training matching reference/sample lineage differs')
+        if any(item.get('training_rng_preserved') is not True or item.get('loader_rng_preserved') is not True for item in (initial,last)):
+            raise ValueError('Training matching did not preserve global and loader RNG')
+        initial_qualified=initial['status']=='matched'
+        result.update(matching_training_status='initialized_before_joint',matching_initial_scale=initial['scale'],
+            matching_initial_status=initial['status'],matching_scale_used_for_training=lifecycle['scale_during_epoch'],
+            matching_training_claim_eligible=initial_qualified,matching_rng_preserved=True)
+        if not initial_qualified:result.update(matching_claim_eligible=False,matching_reason='Initial scalar budget was outside tolerance; result retained')
+        if record.get('search',{}).get('zero_target'):
+            result.update(matching_claim_eligible=False,matching_reason='Numerically zero reference budget is not an informative matched-control test')
     return result
 
 
 def matching_cohort(runs,cfg,variant):
+    from ..utils.diverge_config import seeds_for_variant
     required=variant in ('direct_logit','displacement_matched_gating')
     if not required:return {'matching_required':False,'matching_status':'not_required','matching_claim_eligible':True}
+    seeds=seeds_for_variant(cfg,variant)
     records={seed:matching_qualification(runs[cfg['data']['dataset'],variant,seed],variant,cfg)
-        for seed in cfg['experiments']['diverge']['seeds'] if (cfg['data']['dataset'],variant,seed) in runs}
-    eligible=len(records)==len(cfg['experiments']['diverge']['seeds']) and all(item['matching_claim_eligible'] for item in records.values())
+        for seed in seeds if (cfg['data']['dataset'],variant,seed) in runs}
+    eligible=len(records)==len(seeds) and all(item['matching_claim_eligible'] for item in records.values())
     return {'matching_required':True,'matching_status':'matched' if eligible else 'incomplete_or_unqualified',
         'matching_claim_eligible':eligible,'matching_seed_statuses':{seed:item['matching_status'] for seed,item in records.items()}}
 

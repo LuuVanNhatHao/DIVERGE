@@ -1,4 +1,55 @@
-# DIVERGE validation-matching repair (2026-11-30)
+# DIVERGE controlled training and mechanism audit (2026-11-30)
+
+Current main YAMLs use `diverge_controlled` roots and a six-run seed-42 pilot:
+Full, static, conditional gating, independent, matched gating and direct logits.
+Full provides the same-source validation reference first. The executable full
+plan has 45 runs/benchmark: Full/static/independent/conditional gating use seeds
+[7,13,42,44,46], the other 25 settings use seed 42. Archived YAMLs preserve older
+145-run registrations. Default execution does not launch the 45-run plan.
+
+Implemented and verified:
+
+- Initial matched-control calibration before the first joint update, RNG/model
+  mode preservation, per-epoch scale provenance, checkpoint persistence and
+  resume without startup refitting. Failed initial matching/zero budgets remain
+  explicit claim limitations.
+- Frozen uniform/mean/shuffled-evidence controls with validation-fit centered
+  logit magnitude. They are labeled post-geometry score diagnostics; raw metric
+  weights/native logits are retained. Test never fits their scale. NumPy checks
+  independently reconstruct validation budgets and test score transforms.
+- Runtime/environment/resolved-batch/selection metadata and explicit score scope;
+  CAR mean probability, signed calibration bias and error-detection AP.
+- Mixed seed planning, single-seed table labels/qualification, immutable reports
+  and existing dependency-aware checkpoint retirement after verified results.
+
+Final focused checks: **33/33 passed**, zero failures/errors/skips, 176.387 s;
+100 production Python files parse. A separate successful integration check ran
+one tiny CPU epoch (4 train, 2 validation, 2 per five test splits), resume/load,
+classification reports, evaluation, budget diagnostics and independent checks:
+**1/1 passed**, 20.346 s. Engine/model implementation stayed unchanged. The
+subsequent reporting fields/labels are covered by the 33-check run. Final
+Windows line-ending cleanup of inserted runner lines produced identical compiled
+Python code objects; current imports and all 100 syntax checks passed afterwards.
+See `verification/diverge_controlled_protocol.json` and both logs.
+Final executable source: `e11c2037f4f22fccbb38cc60d8614f2de61f94c11db66f501871b4292a277590`.
+
+No pretrained model download or real dataset training/evaluation ran locally.
+Local Transformers 4.48.3 is below the SigLIP2 floor 4.49 and gdown is absent;
+requirements were unchanged and nothing was installed. Real GPU/calibration
+feasibility, full-data stability and research claims remain unverified for this
+protocol. Development failures found reference-cache propagation and diagnostic
+flag handling; these were corrected before final checks. Oracle test conditions
+remain prohibited, including forged diagnostic flags.
+
+Current empirical evidence is the historical e87 matching pilot, not measurements
+of this new training protocol. CAR/probe quality, evidence utility, coupling
+necessity and finite-solver classification utility remain research questions.
+The six primary five-seed S1 contrasts remain incomplete under the user's mixed
+seed budget; single-seed controls cannot supply their seed uncertainty.
+Exact deployment commands, run counts and required inspection are in
+DIVERGE_RUNBOOK.md. Scientific readiness is not certified by these software tests.
+
+# Historical validation-matching repair (2026-11-30)
 
 Current main YAMLs use fresh `diverge_matching` roots. The default repair pilot
 is **3 seed-42 curricula**: Full, displacement-matched gating and direct-logit

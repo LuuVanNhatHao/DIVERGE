@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import csv
 import hashlib
+import random
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,7 +17,7 @@ import torch
 import yaml
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from bmrga.engine.displacement import match_scale,calibrate_discriminative_gate,_observed
+from bmrga.engine.displacement import match_scale,calibrate_discriminative_gate,_observed,TrainingDisplacement,validate_training_matching
 from bmrga.models.discriminative import DiscriminativeGeometry
 from bmrga.reporting.diverge_loading import matching_qualification,matching_cohort,matching_checks
 from bmrga.utils.config import read_config
@@ -41,6 +42,7 @@ class TinyValidation:
     def __init__(self,batch):
         self.batch=batch
         self.dataset=SimpleNamespace(split='validation',rows=[{'id':sample} for sample in batch['id']])
+        self.generator=torch.Generator().manual_seed(357)
     def __iter__(self):return iter([self.batch])
     def __len__(self):return 1
 
@@ -105,6 +107,7 @@ class DiscriminativeMatchingTests(unittest.TestCase):
 
     def reference(self,directory,model,batch):
         cfg=copy.deepcopy(self.cfg);cfg['project']['protocol_sha256']='a'*64
+        cfg['project']['evidence_status']='synthetic_test'
         cfg['training']['curriculum']['displacement_reference_run']=str(directory)
         root=directory/cfg['evaluation']['discriminative']['validation_output_subdir'];root.mkdir()
         with torch.inference_mode():
@@ -138,7 +141,9 @@ class DiscriminativeMatchingTests(unittest.TestCase):
                     self.assertEqual(result['search']['cached_native_maximum_absolute_discrepancy'],0.)
                     self.assertEqual(result['scale'],float(model.geometry._displacement_scale))
                     run={'identity':{},'definition':{'run_id':mode+'__seed_42'},'manifest':{'validation_calibration':result}}
-                    run['matching']=matching_qualification(run,mode,cfg)
+                    scalar_only=copy.deepcopy(cfg)
+                    scalar_only['evaluation']['discriminative']['settings'].pop('match_training')
+                    run['matching']=matching_qualification(run,mode,scalar_only)
                     self.assertTrue(run['matching']['matching_claim_eligible'])
                     geometry_path=Path(temporary)/cfg['evaluation']['discriminative']['validation_output_subdir']/'geometry.csv'
                     with geometry_path.open(encoding='utf8',newline='') as handle:geometry=list(csv.DictReader(handle))
@@ -199,6 +204,91 @@ class DiscriminativeMatchingTests(unittest.TestCase):
             old=before(text,vision,return_research_state=True);new=after(text,vision,return_research_state=True)
             for key in ('logits','base_logits','weights_t','weights_v','reliability_t','reliability_v'):
                 torch.testing.assert_close(old[key],new[key],atol=0,rtol=0)
+
+    def test_initial_matching_precedes_update_and_resume_restores_scale(self):
+        torch.manual_seed(73)
+        batch={'id':['a','b'],'input_ids':torch.randn(2,8),'attention_mask':torch.ones(2,8),
+               'pixel_values':torch.randn(2,8),'labels':torch.tensor([0,1])}
+        for mode in ('direct_logit','displacement_matched_gating'):
+            model=TinyControl(self.cfg,mode);loader=TinyValidation(batch)
+            with tempfile.TemporaryDirectory(prefix='.matching-unit-',dir=ROOT/'outputs') as temporary:
+                cfg=self.reference(Path(temporary),model,batch)
+                lifecycle=TrainingDisplacement(model,loader,cfg,torch.device('cpu'))
+                with patch('bmrga.engine.displacement.environment_identity',return_value={'source_sha256':'fixture_source'}):
+                    lifecycle.initialize()
+                    self.assertTrue(model.training)
+                    initial=float(model.geometry._displacement_scale)
+                    self.assertTrue(0<initial<.25)
+                    self.assertEqual(model.geometry.training_matching['initial']['fit_phase'],'before_joint')
+                    start=lifecycle.before_epoch(1)
+                    optimizer=torch.optim.SGD((p for p in model.parameters() if p.requires_grad),lr=.01)
+                    scheduler=torch.optim.lr_scheduler.LambdaLR(optimizer,lambda step:1.)
+                    optimizer.zero_grad()
+                    output=model.classify_embeddings({'text':batch['input_ids'],'vision':batch['pixel_values']})
+                    torch.nn.functional.cross_entropy(output['logits'],batch['labels']).backward();optimizer.step();scheduler.step()
+                    end=lifecycle.after_epoch(1)
+                self.assertEqual(start['matching_scale_start'],initial)
+                self.assertEqual(model.geometry.validation_calibration['scale_used_for_training'],initial)
+                self.assertEqual(end['matching_scale_end'],float(model.geometry._displacement_scale))
+                run={'identity':{},'manifest':{'validation_calibration':model.geometry.validation_calibration,
+                    'training_matching':model.geometry.training_matching}}
+                audit=matching_qualification(run,mode,cfg)
+                self.assertEqual(audit['matching_training_status'],'initialized_before_joint')
+                self.assertEqual(audit['matching_scale_used_for_training'],initial)
+                from bmrga.engine.checkpoint import checkpoint_payload
+                scaler=torch.amp.GradScaler('cpu',enabled=False)
+                with torch.no_grad():
+                    from sklearn.metrics import f1_score
+                    validation=model.classify_embeddings({'text':batch['input_ids'],'vision':batch['pixel_values']})
+                    prediction=(validation['logits'].softmax(-1)[:,1]>=.5).cpu().numpy()
+                    score=float(f1_score(batch['labels'].cpu().numpy(),prediction,labels=[0,1],average='macro',zero_division=0))
+                state={'threshold':.5,'best_threshold':.5,'best_epoch':1,'best_score':score,
+                    'bad_epochs':0,'early_stopped':False,'optimizer_steps':1,'scheduler_updates':1,'car_optimizer_steps':0}
+                checkpoint=checkpoint_payload(model,optimizer,scheduler,scaler,1,state,cfg,
+                    [{'epoch':1,'macro_f1':score,**start,**end}],1,{'fixture':'two mathematical samples'},
+                    {'source_sha256':'fixture_source'})
+                self.assertEqual(checkpoint['training_matching'],model.geometry.training_matching)
+                self.assertEqual(checkpoint['validation_calibration'],model.geometry.validation_calibration)
+                resumed=TrainingDisplacement(model,loader,cfg,torch.device('cpu'))
+                with patch('bmrga.engine.displacement.calibrate_discriminative_gate',side_effect=AssertionError('resume must not refit')):
+                    resumed.initialize(checkpoint)
+                    restored=resumed.before_epoch(2)
+                self.assertEqual(restored['matching_scale_start'],end['matching_scale_end'])
+                with self.assertRaisesRegex(ValueError,'lifecycle is missing'):resumed.initialize({'epoch':1})
+                corrupt=copy.deepcopy(checkpoint['training_matching']);corrupt['last']['scale']*=2
+                with self.assertRaisesRegex(ValueError,'model scale differs'):validate_training_matching(corrupt,model,1)
+
+    def test_matching_preserves_global_loader_rng_and_training_mode(self):
+        from bmrga.engine.checkpoint import capture_rng
+        torch.manual_seed(73)
+        batch={'id':['a','b'],'input_ids':torch.randn(2,8),'attention_mask':torch.ones(2,8),'pixel_values':torch.randn(2,8)}
+        model=TinyControl(self.cfg,'direct_logit');loader=TinyValidation(batch)
+        def consuming_iterator(current):
+            random.random();np.random.rand();torch.rand(2);torch.rand(2,generator=current.generator)
+            return iter([current.batch])
+        with tempfile.TemporaryDirectory(prefix='.matching-unit-',dir=ROOT/'outputs') as temporary:
+            cfg=self.reference(Path(temporary),model,batch);before=capture_rng();loader_before=loader.generator.get_state()
+            with patch.object(TinyValidation,'__iter__',consuming_iterator),\
+                 patch('bmrga.engine.displacement.environment_identity',return_value={'source_sha256':'fixture_source'}):
+                TrainingDisplacement(model,loader,cfg,torch.device('cpu')).initialize()
+            after=capture_rng()
+            self.assertEqual(before['rng_python'],after['rng_python'])
+            np.testing.assert_equal(before['rng_numpy'],after['rng_numpy'])
+            torch.testing.assert_close(before['rng_torch'],after['rng_torch'],atol=0,rtol=0)
+            torch.testing.assert_close(loader_before,loader.generator.get_state(),atol=0,rtol=0)
+            self.assertTrue(model.training)
+
+    def test_full_and_historical_protocol_have_no_startup_calibration(self):
+        loader=TinyValidation({'id':['a','b']})
+        full=TinyControl(self.cfg,'bmrga')
+        with patch('bmrga.engine.displacement.calibrate_discriminative_gate',side_effect=AssertionError('Full must be unchanged')):
+            control=TrainingDisplacement(full,loader,self.cfg,torch.device('cpu'));control.initialize()
+            self.assertFalse(control.enabled)
+            self.assertEqual(control.before_epoch(1),{})
+            historical=copy.deepcopy(self.cfg)
+            historical['evaluation']['discriminative']['settings'].pop('match_training')
+            control=TrainingDisplacement(TinyControl(historical,'direct_logit'),loader,historical,torch.device('cpu'))
+            control.initialize();self.assertFalse(control.enabled)
 
     def test_failed_receipts_remain_measured_but_not_matched_claims(self):
         for variant,target in (('direct_logit',[.003908062992365376]),
