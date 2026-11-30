@@ -39,6 +39,7 @@ def metric_cohort(runs,cfg,variant,metric='macro_f1',scope=None):
 def _metric_fields(row,name,values):
     row[name+'_mean_pct']=None if values['mean'] is None else values['mean']*100
     row[name+'_sd_pct']=None if values['sample_sd'] is None else values['sample_sd']*100
+    row[name+'_seed_values']=values['seed_values']
     row.update(seed_count=values['n'],missing_seeds=values['missing_seeds'],status=values['status'])
 
 
@@ -196,6 +197,7 @@ def backbone_table(runs,configurations):
                 differences={s:vectors['diverge'][s]-vectors[name][s] for s in set(vectors['diverge'])&set(vectors[name])}
                 stats=cohort(differences,seeds);row['delta_vs_'+name+'_pp']=None if stats['mean'] is None else stats['mean']*100
                 row['delta_vs_'+name+'_sd_pp']=None if stats['sample_sd'] is None else stats['sample_sd']*100
+                row['delta_vs_'+name+'_seed_values']=stats['seed_values']
             rows.append(row)
     return rows
 
@@ -439,6 +441,7 @@ def calibration_table(runs,configurations):
                     stats=cohort(vector,seeds);scale=1 if metric=='brier' else 100
                     row[metric+'_mean']=None if stats['mean'] is None else stats['mean']*scale
                     row[metric+'_sd']=None if stats['sample_sd'] is None else stats['sample_sd']*scale
+                    row[metric+'_seed_values']=stats['seed_values']
                     row[metric+'_missing_seeds']=stats['missing_seeds']
                 row['status']='measured' if all((modality,estimator,seed) in values for seed in seeds) else 'pending_incomplete_estimator_cohort';rows.append(row)
         for modality in ('text','vision'):
@@ -462,12 +465,15 @@ def build_tables(runs,configurations,inputs):
     health_controls=main[:-1]+['capacity_matched_mlp','conditional_gating','jde_only','displacement_matched_gating','direct_logit','full']
     utility,transition_seed=utility_table(runs,configurations);statistics,power=statistics_table(runs,configurations)
     calibration,calibration_seed=calibration_table(runs,configurations)
+    from .diverge_records import diagnostic_seed_records
+    intervention_seed,solver_seed=diagnostic_seed_records(runs,configurations)
     tables={'T1':dataset_table(configurations,inputs,runs),'T2':comparisons(runs,mirage,main),'T3':comparisons(runs,health,health_controls),
         'T4':backbone_table(runs,configurations),'T5':ablation_table(runs,configurations),'T6':utility,
         'T7':intervention_table(runs,mirage),'T8':robustness_table(runs,mirage),'S1':statistics,
         'S2':[row for cfg in configurations for row in numerical_table(runs,cfg)],
         'S3':[row for cfg in configurations for row in sensitivity_table(runs,cfg)],'S4':calibration}
     supporting={'transition_seed_metrics.csv':transition_seed,'power_planning.csv':power,
+        'intervention_seed_metrics.csv':intervention_seed,'solver_seed_metrics.csv':solver_seed,
         'calibration_seed_metrics.csv':calibration_seed,'validation_oracle_diagnostics.csv':
             [row for cfg in configurations for row in intervention_table(runs,cfg,validation=True)]}
     return tables,supporting

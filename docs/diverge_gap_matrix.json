@@ -142,8 +142,17 @@
       "remaining_dependency": "Official-protocol PCGR/ReVR and other feasible external reproductions not implemented/executed in this checkout"
     }
   ],
-  "current_measurements": "No current DIVERGE benchmark measurements claimed; software/fixture verification is not empirical evidence.",
+  "current_measurements": "Recovered original Lipschitz pilot: seven MiRAGeNews runs, seed 42; weak same-checkpoint utility, incomplete reference coverage. New backtracking protocol has no benchmark measurements.",
   "verification_record": "docs/DIVERGE_VERIFICATION.md",
   "release_source": "docs/verification/diverge_final_regressions.json",
-  "retention_verification": "docs/verification/diverge_retention_final.json"
+  "retention_verification": "docs/verification/diverge_retention_final.json",
+  "numerical_observability_update": {
+    "date": "2026-11-30",
+    "status": "25_focused_software_checks_passed_benchmark_utility_pending",
+    "source_sha256": "7297c2d9bbf18e0da6580dde1dd0aa525f5d71d2e7e5953f3f3b048b86c3964d",
+    "evidence": "docs/verification/diverge_numerical_update.json",
+    "changes": ["per-sample backtracking", "independent accepted-step verification", "per-seed intervention/solver metrics", "stage validation selections", "raw cohort seed vectors", "archived original protocol and fresh output roots"],
+    "unchanged": ["conditional objective and gradient", "CAR/JDE", "data/model", "losses", "stage budgets", "threshold selection", "checkpoint guards and retention"],
+    "remaining": ["real pretrained CUDA execution", "new real-data utility", "CAR calibration quality", "complete reference qualification", "registered cohorts and confirmation"]
+  }
 }

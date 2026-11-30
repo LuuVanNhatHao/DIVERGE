@@ -99,10 +99,19 @@ def trace_records(head,state,ids,identity,split,condition,roster):
         exact=(head._class_logits(torch.einsum('bar,br->ba',problem['anchor_q_t'],wt)+problem['anchor_offset_t'])+
                head._class_logits(torch.einsum('bar,br->ba',problem['anchor_q_v'],wv)+problem['anchor_offset_v']))
         affine=problem['baseline']+torch.einsum('bcr,br->bc',problem['jacobian'],weights-problem['base'])
+        steps=state.get('step_trace',[])
+        reductions=state.get('backtrack_trace',[])
+        bounds=state.get('local_bound_trace',[])
         for i,sample in enumerate(ids):
             records.append({**identity,'split':split,'sample_id':sample,'condition':condition,'iteration':iteration,
                 'objective':float(objective[i]),'projected_residual':float(projected[i].norm()),'residual_step':1.,
-                'step_size':float(state['step_size'][selected[i]]),'weight_l2_displacement':float((weights[i]-problem['base'][i]).norm()),
+                'step_size':float((steps[iteration] if steps else state['step_size'])[selected[i]]),
+                'step_policy':state.get('step_policy','lipschitz'),
+                'backtracks':int(reductions[iteration][selected[i]]) if reductions else 0,
+                'gradient_norm':float(gradient[i].norm()),
+                'local_lipschitz_bound':float(bounds[iteration][selected[i]]) if bounds else None,
+                'global_lipschitz_bound':float(problem['lipschitz_bound'][i]),
+                'weight_l2_displacement':float((weights[i]-problem['base'][i]).norm()),
                 'centered_logit_l2_displacement':float(centered_delta(exact[i:i+1],problem['baseline'][i:i+1]).norm()),
                 'exact_affine_mae':float((exact[i]-affine[i]).abs().mean()),
                 'soft_anchor_drift_violation':float(torch.relu(problem['rhs'][i]-problem['constraints'][i]@weights[i]).max()),

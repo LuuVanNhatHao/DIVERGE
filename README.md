@@ -54,7 +54,10 @@ prespecified comparisons. Data, numerical and provenance failures still stop.
 
 ## Artifacts and evidence
 
-New runs live in `outputs/experiments/<dataset>/diverge/`. Completed runs use
+New runs live in `outputs/experiments/<dataset>/diverge_backtracking/`; earlier
+Lipschitz runs remain preserved under their original `diverge/` roots. The
+objective is unchanged; the new explicit solver policy uses per-sample
+sufficient-decrease checks. Completed runs use
 dependency-aware checkpoint cleanup after verified test CSVs and diagnostics.
 The default retains only `best.pt` for Full and the three additional backbone
 settings, plus any best still needed by an unfinished registered dependent run.

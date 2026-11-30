@@ -44,3 +44,17 @@
     in the new protocol. JDE retains Macro-F1. Composition is a non-resumable,
     hash-bound model-only handoff; complete epoch optimizer checkpoints remain
     internally consistent. No joint-stage head is mixed across changing bases.
+12. On 2026-11-30 the user authorized the numerical/observability update after
+    inspecting the original real pilot. Main DIVERGE YAMLs now declare per-sample
+    backtracking under fresh `diverge_backtracking` roots/identity. Original
+    resolved Lipschitz protocols are archived (only operational report-source
+    paths differ). Objective/gradient, coefficients, constraints, roles, losses,
+    epochs, seeds and thresholds are unchanged. A new finite solver changes
+    outputs/derivatives and requires new training provenance; old source guards
+    are not waived. No benchmark gain is presumed from synthetic convergence.
+13. Missing-seed manuscript means remain NA. Additional per-seed intervention,
+    solver, calibration and stage-selection records support early diagnosis;
+    they do not substitute for matched cohorts or seed-level uncertainty.
+    Old-source reports can be regenerated from verified raw stores without
+    loading weights. No new benchmark metrics are reconstructed from insufficient
+    aggregate/transition counts.

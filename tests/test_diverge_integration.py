@@ -136,6 +136,8 @@ class DivergeIntegrationTests(unittest.TestCase):
                     altered=copy.deepcopy(evidence['diagnostics']['test1_nyt_mj'])
                     altered['solver_traces.csv'][0]['objective']=str(float(altered['solver_traces.csv'][0]['objective'])+1.)
                     roster=yaml.safe_load((diagnostic/'solver_roster.yaml').read_text(encoding='utf8'))
+                    self.assertEqual(roster['numerical_store_version'],2)
+                    self.assertEqual(roster['solver_policy']['policy'],'backtracking')
                     with np.load(diagnostic/'solver_reconstruction.npz',allow_pickle=False) as arrays:
                         with self.assertRaisesRegex(ValueError,'Independent numerical trace mismatch'):
                             verify_numerical_store(arrays,roster,altered,cfg)
@@ -164,6 +166,10 @@ class DivergeIntegrationTests(unittest.TestCase):
             self.assertEqual(len(list(root.glob('Table_*.csv'))),12)
             report=json.loads((root/'consistency_report.json').read_text(encoding='utf8'))
             self.assertEqual(report['status'],'incomplete')
+            index=json.loads((root/'report_index.json').read_text(encoding='utf8'))
+            self.assertTrue(index['single_seed_diagnostics_are_not_cohort_means'])
+            for name in ('intervention_seed_metrics.csv','solver_seed_metrics.csv','curriculum_stage_metrics.csv'):
+                self.assertIn(name,index['read_first']);self.assertTrue((root/name).is_file())
             import zipfile
             self.assertIn('word/document.xml',zipfile.ZipFile(root/'tables.docx').namelist())
             self.assertIn('N/A',(root/'tables.tex').read_text(encoding='utf8'))

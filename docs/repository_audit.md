@@ -1,5 +1,23 @@
 # DIVERGE repository reconciliation
 
+## Numerical/observability follow-up, 2026-11-30
+
+The update starts from commit `c3c681d943f0ae4d04f6973994175ab5e3f98bb2` and
+executable identity `f2fea3c646e4a58d5e822673d18e93e4d9eab159ad0f8ba15cdb3d99440057c8`.
+The recovered original pilot report has seven measured MiRAGeNews runs at seed
+42 and no Health run. Nine local report files match its provenance; the raw
+prediction/numerical stores remain on Vast. Their absence does not authorize
+inventing current-source metrics. The old aggregate remains historical.
+
+Inspection links very small observed correction utility to slow finite-solver
+progress; it does not prove an objective/gradient defect or justify changing
+penalty/threshold defaults using test outcomes. The objective/gradient ASTs,
+CAR/JDE, loss engine, stage trainer and data/model configuration are preserved.
+New solver policy/diagnostics and per-seed reporting are verified separately;
+source/log identities are in `verification/diverge_numerical_update.json`.
+Historical result files and the user's pre-existing `.gitkeep` deletion remain
+untouched. The preceding archive reconciliation is retained below.
+
 Audit date: 2026-11-29. Specification: `DIVERGE_IMPLEMENTATION_GUIDE.md`, SHA-256
 `6acc29abe20b7effbee34a69028a9e76be18037006b5cbe5609bf3c1604f8ccc`.
 Checkout: `cc84716fc6f48b7ae2989794bcdb1f5b350de88b`. Executable source identity:

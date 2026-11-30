@@ -4,7 +4,8 @@ The authority is [DIVERGE_IMPLEMENTATION_GUIDE.md](../DIVERGE_IMPLEMENTATION_GUI
 The preserved baseline is commit `cc84716`; its original canonical YAMLs and
 historical alignment configurations remain available. New experiments use
 `config/diverge_mirage_news.yaml` or `config/diverge_mm_health.yaml` and a separate
-`outputs/experiments/<dataset>/diverge/` root. The Python package remains `bmrga`;
+`outputs/experiments/<dataset>/diverge_backtracking/` root for new runs.
+Prior `diverge/` roots remain historical protocols. The Python package remains `bmrga`;
 `models.network.DIVERGE` is a compatibility alias of `BMRGANet`. There is no
 checkpoint source-hash exemption or relabeling of historical measurements.
 
@@ -12,12 +13,18 @@ checkpoint source-hash exemption or relabeling of historical measurements.
 
 Full retains the canonical positive low-rank metric, exact prototype softmin,
 constant proximal coefficient 1, radius .45, preservation strength .3, quartic
-hinges and ten conservative Lipschitz PGD steps. The frozen conditional objective
+hinges and ten unrolled projected steps. The new backtracking policy checks
+per-sample sufficient decrease; archived YAMLs preserve global-bound Lipschitz
+steps. The frozen conditional objective
 is CE on affine class logits plus proximal and soft drift penalties. Final Full
 decisions use the exact adapted prototype logits. This is not a QP and finite
 PGD has no promised accuracy or residual at ten steps. Positive weights and the
 box are hard constraints; preservation is a soft penalty. Binary CE coupling can
 have rank one and can degenerate to score modulation.
+
+Solver parameters and derivative limitations are derived in CORE_SPEC.md.
+No new penalty, radius, loss or threshold was selected using test-label gains.
+Existing real pilot results retain their original source/config identity.
 
 CAR/JDE are the existing MLPs. CAR receives detached features and held-out train
 correctness targets. JDE is supervised on the fit role. Text/image-evidence
@@ -171,6 +178,14 @@ conditional grouped-sample uncertainty. Missing cohorts produce NA with missing
 seed IDs; their partial means are not silently substituted. Immutable report
 revisions have input hashes and a report-source identity. Read-only import under
 new report code does not permit loading old weights under new training code.
+
+Supporting `intervention_seed_metrics.csv` and `solver_seed_metrics.csv` expose
+single-seed MF1/Accuracy, transitions and continuous/numerical diagnostics.
+They are not cohort estimates. T4/T7/S2/S4 retain raw seed vectors while means
+remain NA if any declared seed is missing. `curriculum_stage_metrics.csv` reads
+existing validation selections and update counters without loading weights or
+running epochs. The existing `calibration_seed_metrics.csv` exposes per-seed CAR
+quality. A report index identifies the files for complete download.
 
 Published observations retain their own metric and protocol definitions. Generic
 F1 is not assigned to Fake-F1/Macro-F1, and Health group-level MF1 is not class F1.

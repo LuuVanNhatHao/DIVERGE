@@ -302,7 +302,10 @@ def capture_diagnostics(model,loader,cfg,device,threshold,destination,identity,*
                 'array_prefix_to_id':{'sample_'+hashlib.sha256(sample.encode('utf8')).hexdigest():sample for sample in sorted(trace_roster|set(roster))},
                 'roster_policy':'class-stratified ID hash independent of outcomes','initial_problem_lam':model.geometry.lam,
                 'preservation_power':model.geometry.options['preservation_power'],
-                'independent_objective':model.geometry.mode=='independent','numerical_store_version':1})
+                'independent_objective':model.geometry.mode=='independent','numerical_store_version':2,
+                'solver_policy':{'policy':model.geometry.step_policy,'step_cap':model.geometry.step,
+                    'safety':model.geometry.step_safety,'lipschitz_floor':model.geometry.lipschitz_floor,
+                    'backtracking':model.geometry.backtracking},'arithmetic_dtype':'float32'})
         if estimator_bundle is not None and car_targets:
             from .correctness import correctness_records
             correctness_rows,estimator_metrics,availability=correctness_records(estimator_bundle,np.asarray(frozen_features),

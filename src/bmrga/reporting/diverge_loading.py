@@ -151,7 +151,11 @@ def load_sources(configurations):
             if key in runs:raise ValueError('Duplicate canonical run key')
             if dataset in references:assert_matched(run,references[dataset],cfg['data']['test_splits'])
             else:references[dataset]=run
-            runs[key]=run;inventory.append({**item,'status':'measured','checkpoint_sha256':run['identity']['checkpoint_sha256']})
+            runs[key]=run;inventory.append({**item,'status':'measured','checkpoint_sha256':run['identity']['checkpoint_sha256'],
+                'data_role_hash':run['manifest']['train_validation_fingerprints']['train_roles']['sha256'],
+                'checkpoint_ref':str(run['root']/'best.pt'),
+                'checkpoint_presence':'present' if (run['root']/'best.pt').is_file() else 'retired_or_unavailable',
+                'training_source_sha256':run['identity']['source_sha256']})
             checks.append({'check':'run_predictions_confusions_probabilities_provenance','run_id':item['run_id'],
                 'benchmark':dataset,'status':'pass','samples':sum(len(rows) for rows in run['predictions'].values())})
     return runs,inventory,inputs,checks

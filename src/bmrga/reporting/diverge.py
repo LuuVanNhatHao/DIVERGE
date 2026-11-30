@@ -1,6 +1,7 @@
 """Deterministic 12-table DIVERGE export, with fail-closed evidence import."""
 from __future__ import annotations
 import copy
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -178,13 +179,20 @@ def export_tables(cfg):
         row['effect_units']='percentage_points; dz and p dimensionless'
     support['seed_metrics.csv']=_seed_records(runs,configurations)
     support['measured_run_metadata.csv']=[{**run['definition'],**run['identity'],**run['summary'][0]} for run in runs.values()]
+    from .diverge_records import curriculum_records
+    support['curriculum_stage_metrics.csv']=curriculum_records(runs,inputs)
     complete=all(item['status']=='measured' for item in inventory)
     local_tables_complete=all(row.get('status','').startswith('measured') for rows in tables.values() for row in rows
         if row.get('evidence_status') not in ('published_verified','published_unverified'))
     consistency={'status':'complete' if complete and local_tables_complete and all(check['status']=='pass' for check in checks) else 'incomplete',
         'measured_runs':len(runs),'required_runs':len(inventory),'checks':checks,
         'table_status':{table:{'rows':len(rows),'pending_rows':sum(not row.get('status','').startswith('measured') for row in rows)} for table,rows in tables.items()},
-        'unverified':['current pretrained CUDA execution and real-data protocols need actual server artifacts'] if not complete else [],
+        'check_status_counts':dict(Counter(check['status'] for check in checks)),
+        'unqualified_reference_samples':sum(check['requested_samples']-check['qualified_samples'] for check in checks
+            if check['check']=='independent_FP64_reference_coverage' and 'requested_samples' in check),
+        'unverified':(['complete registered cohorts'] if not complete else [])+
+            (['reference coverage: inspect per-split qualification counts'] if any(check['status']=='pending_unqualified_or_missing_reference' for check in checks) else [])+
+            (['dataset/source isolation: inspect partition audits'] if any(check['status']=='pending_dataset_or_role_audit' for check in checks) else []),
         'research_readiness':'not_certified_by_software_or_pilot_scores'}
     evidence={'method':'DIVERGE','report_source_sha256':source_identity(),'inputs':inputs,'settings':settings,
         'run_inventory':inventory,'published_references':published,'primary_estimand':'MiRAGeNews ood_split_mean; Health test',
@@ -220,6 +228,12 @@ def export_tables(cfg):
                 markdown.append('| '+' | '.join(('**'+cell['text']+'**' if cell.get('bold') else '<u>'+cell['text']+'</u>' if cell.get('underline') else cell['text']) if isinstance(cell,dict) else str(cell) for cell in row)+' |')
             markdown.append('')
         (stage/'tables.md').write_text('\n'.join(markdown),encoding='utf8')
+        _json(stage/'report_index.json',{'method':'DIVERGE','revision':revision,
+            'read_first':['consistency_report.json','intervention_seed_metrics.csv','solver_seed_metrics.csv',
+                          'curriculum_stage_metrics.csv','calibration_seed_metrics.csv'],
+            'cohort_tables':FILENAMES,'supporting_files':sorted(support),
+            'single_seed_diagnostics_are_not_cohort_means':True,
+            'download':'Preserve this entire immutable report directory, including provenance.json.'})
         files={path.name:file_hash(path) for path in stage.iterdir()}
         _json(stage/'provenance.json',{'evidence':evidence,'files':files,'revision':revision})
         stage.rename(target)

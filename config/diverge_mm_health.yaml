@@ -3,10 +3,10 @@ project:
   name: DIVERGE
   seed: 42
   deterministic: false
-  output_dir: outputs/experiments/mm_health/diverge/manual
+  output_dir: outputs/experiments/mm_health/diverge_backtracking/manual
   run_name: full__seed_42
-  mechanism_version: diverge_1
-  data_lock_file: outputs/experiments/mm_health/diverge/all_splits_lock.yaml
+  mechanism_version: diverge_backtracking
+  data_lock_file: outputs/experiments/mm_health/diverge_backtracking/all_splits_lock.yaml
   variant: full
   method_display_name: DIVERGE
   evidence_status: measured
@@ -83,8 +83,13 @@ model:
   trust_remote_code: false
 geometry:
   qp_steps: 10
-  qp_step_policy: lipschitz
+  qp_step_policy: backtracking
   qp_step_size: 1.0
+  backtracking:
+    contraction: 0.5
+    max_trials: 24
+    armijo: 0.1
+    roundoff_factor: 4.0
   qp_step_safety: 0.9
   qp_lipschitz_floor: 1.0e-08
   qp_stationarity_tolerance: 0.0001
@@ -181,7 +186,7 @@ training:
     stage: joint
     calibration_fraction: 0.2
     partition_seed: 7
-    partition_file: outputs/experiments/mm_health/diverge/train_partition.yaml
+    partition_file: outputs/experiments/mm_health/diverge_backtracking/train_partition.yaml
     initialization_checkpoint: null
     initialization_sha256: null
     displacement_reference_run: null
@@ -203,7 +208,7 @@ training:
       eta_correctness: 1.0
       eta_utility: 0.0
     correctness_schedule: constant
-  data_lock_file: outputs/experiments/mm_health/diverge/train_validation_lock.yaml
+  data_lock_file: outputs/experiments/mm_health/diverge_backtracking/train_validation_lock.yaml
 environment:
   requirements_file: requirements.txt
   log_file: environment.log
@@ -270,7 +275,7 @@ evaluation:
         severity: 1.0
       - kind: image_blur
         severity: 2.0
-  data_lock_file: outputs/experiments/mm_health/diverge/test_lock.yaml
+  data_lock_file: outputs/experiments/mm_health/diverge_backtracking/test_lock.yaml
 logging:
   tqdm: true
   tqdm_mininterval: 0.2
@@ -285,7 +290,7 @@ experiments:
   enabled: true
   diverge:
     action: pilot
-    output_dir: outputs/experiments/mm_health/diverge
+    output_dir: outputs/experiments/mm_health/diverge_backtracking
     seeds:
     - 7
     - 13
@@ -562,7 +567,7 @@ prediction_comparison:
 diverge:
   identity:
     method_display_name: DIVERGE
-    mechanism_version: diverge_1
+    mechanism_version: diverge_backtracking
   capacity_relative_tolerance: 0.01
   correctness:
     enabled: true

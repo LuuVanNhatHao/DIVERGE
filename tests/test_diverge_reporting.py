@@ -75,6 +75,17 @@ class DivergeReportingTests(unittest.TestCase):
         tables,support=build_tables(runs,configurations,{})
         self.assertEqual(set(tables),{'T1','T2','T3','T4','T5','T6','T7','T8','S1','S2','S3','S4'})
         self.assertTrue(all(tables.values()))
+        per_seed=next(row for row in support['intervention_seed_metrics.csv'] if row['benchmark']=='mirage_news'
+            and row['variant']=='full' and row['seed']==7 and row['condition']=='full' and row['scope']=='ood_split_mean')
+        self.assertEqual(per_seed['N'],16)
+        self.assertEqual((per_seed['WC'],per_seed['CW']),(8,0))
+        self.assertEqual(per_seed['macro_f1'],1.)
+        self.assertEqual(per_seed['delta_vs_base_pp'],50.)
+        self.assertEqual(per_seed['evidence_status'],'synthetic_test')
+        solver=next(row for row in support['solver_seed_metrics.csv'] if row['benchmark']=='mirage_news'
+            and row['variant']=='full' and row['seed']==7 and row['solver_steps']==0)
+        self.assertEqual(solver['macro_f1'],.5)
+        self.assertIsNone(solver['projected_residual_mean'])
         self.assertTrue(all(row['status']=='pass' for row in verify_paired_table_identity(tables)))
         direct=next(row for row in tables['T5'] if row['variant']=='direct_logit')
         self.assertLess(direct['mirage_news_paired_delta_pp'],0.)
@@ -103,6 +114,15 @@ class DivergeReportingTests(unittest.TestCase):
         runs.pop(('mm_health','direct_logit',13))
         repeated,_=build_tables(runs,configurations,{})
         self.assertIsNone(next(row for row in repeated['T5'] if row['variant']=='direct_logit')['mm_health_mf1_mean_pct'])
+        runs.pop(('mirage_news','full',13))
+        partial,partial_support=build_tables(runs,configurations,{})
+        t4=next(row for row in partial['T4'] if row['benchmark']=='mirage_news' and row['configuration']=='full')
+        self.assertIsNone(t4['diverge_mean_pct'])
+        self.assertEqual(json.loads(t4['diverge_seed_values']),{'7':1.})
+        self.assertTrue(any(row['seed']==7 and row['benchmark']=='mirage_news' for row in partial_support['intervention_seed_metrics.csv']))
+        car=next(row for row in partial['S4'] if row['benchmark']=='mirage_news' and row['modality']=='text' and row['estimator']=='actual_car')
+        self.assertIsNone(car['brier_mean'])
+        self.assertAlmostEqual(json.loads(car['brier_seed_values'])['7'],.01)
 
     def test_t1_real_clean_schema_and_prediction_membership(self):
         from test_clean_protocol import CleanProtocolTests

@@ -26,6 +26,13 @@ The default action is a seven-run, seed-42 pilot. Original quality-gate failures
 are recorded and do not suppress prespecified comparisons. Data/provenance/
 numeric failures still stop execution. Failed runs retain artifacts for diagnosis.
 
+New YAMLs select `geometry.qp_step_policy: backtracking`, identity
+`diverge_backtracking`, and fresh roots
+`outputs/experiments/<dataset>/diverge_backtracking/`. Data, pretrained caches,
+4/2/6 stage caps, patience 3, losses, thresholds and seeds are unchanged. Previously
+completed `diverge/` runs are preserved and are not measurements of the new
+finite solver. Do not update an active run.
+
 ```bash
 python scripts/run.py config/diverge_mirage_news.yaml
 ```
@@ -101,6 +108,27 @@ hash-named revisions under `outputs/experiments/diverge_reports/`, with a
 `consistency=incomplete`. They are not benchmark results. The exporter can read
 byte-verified historical-source DIVERGE artifacts without loading their models;
 training/resume/evaluation keep strict source guards.
+
+Re-export the original Lipschitz pilot from existing raw artifacts, without
+training, downloading models or loading weights:
+
+```bash
+python scripts/generate_paper_tables.py config/archive/diverge_mirage_news_lipschitz.yaml
+```
+
+Its source list points to both archived YAMLs and original roots. New code cannot
+resume old optimizer checkpoints. To clean those completed old runs, set
+`action: cleanup` in the archived YAML, then invoke
+`python scripts/run.py config/archive/diverge_mirage_news_lipschitz.yaml`.
+
+Download the entire hash-named report directory; `report_index.json` lists the
+files. Start with `intervention_seed_metrics.csv`, `solver_seed_metrics.csv`,
+`curriculum_stage_metrics.csv`, `calibration_seed_metrics.csv` and
+`consistency_report.json`. They expose a pilot before five-seed means exist.
+Supporting raw scores use proportions; named `_pp` differences use percentage
+points. Missing-cohort means remain NA. Reference failures, missing runs and
+dataset-audit gaps have separate counts. Export cannot reconstruct absent raw
+predictions or new solver results from summary CSVs alone.
 
 Every public benchmark script takes exactly one YAML argument. Do not append
 mode/seed/epoch flags. Edit the corresponding YAML before registration; changes

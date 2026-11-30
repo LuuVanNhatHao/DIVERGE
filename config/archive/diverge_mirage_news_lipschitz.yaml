@@ -1,0 +1,633 @@
+# DIVERGE completion protocol; archived compatibility YAML is unchanged.
+project:
+  name: DIVERGE
+  seed: 42
+  deterministic: false
+  output_dir: outputs/experiments/mirage_news/diverge/manual
+  run_name: full__seed_42
+  mechanism_version: diverge_1
+  data_lock_file: outputs/experiments/mirage_news/diverge/all_splits_lock.yaml
+  variant: full
+  method_display_name: DIVERGE
+  evidence_status: measured
+data:
+  dataset: mirage_news
+  storage_root: data
+  root: data/Mirage-news
+  raw_dir: data/Mirage-news
+  parquet_dir: data/Mirage-news
+  prepared_dir: data/Mirage-news/prepared
+  image_dir: data/Mirage-news/prepared/images
+  prepare_log: data/Mirage-news/prepared/preparation.log
+  labels:
+  - real
+  - fake
+  positive_label: 1
+  required_splits:
+  - train
+  - validation
+  - test1_nyt_mj
+  - test2_bbc_dalle
+  - test3_cnn_dalle
+  - test4_bbc_sdxl
+  - test5_cnn_sdxl
+  test_splits:
+  - test1_nyt_mj
+  - test2_bbc_dalle
+  - test3_cnn_dalle
+  - test4_bbc_sdxl
+  - test5_cnn_sdxl
+  max_samples_per_split: null
+  allowed_test_pair_overlaps:
+  - - test2_bbc_dalle
+    - test4_bbc_sdxl
+  - - test3_cnn_dalle
+    - test5_cnn_sdxl
+  reject_cross_split_duplicates: true
+  reject_cross_split_source_ids: false
+  parquet_batch_size: 32
+  image_format: JPEG
+  image_quality: 92
+model:
+  fusion_mode: bmrga
+  fusion_dropout: 0.1
+  cross_attention_heads: 4
+  text_id: microsoft/deberta-v3-base
+  vision_id: google/siglip2-base-patch16-224
+  text_revision: 8ccc9b6f36199bec6961081d44eb72fb3f7353f3
+  vision_revision: 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2
+  cache_dir: outputs/pretrained_cache
+  local_files_only: false
+  text_tokenizer_use_fast: true
+  image_processor_backend: auto
+  image_processor_use_fast: false
+  text_max_length: 256
+  image_size: 224
+  embed_dim: 256
+  num_classes: 2
+  subprototypes_per_class: 3
+  metric_rank: 16
+  geometry_mode: bmrga
+  freeze_text: false
+  freeze_vision: false
+  gradient_checkpointing: true
+  checkpoint_use_reentrant: false
+  trust_remote_code: false
+geometry:
+  qp_steps: 10
+  qp_step_policy: lipschitz
+  qp_step_size: 1.0
+  qp_step_safety: 0.9
+  qp_lipschitz_floor: 1.0e-08
+  qp_stationarity_tolerance: 0.0001
+  base_weight_init: 0.55
+  base_weight_offset: 0.05
+  prototype_init_std: 0.05
+  proximal_strength: 1.0
+  preservation_strength: 0.3
+  margin_stability_threshold: 0.0
+  trust_radius: 0.45
+  prototype_softmin_temperature: 0.15
+  metric_epsilon: 0.001
+  preservation_mode: anchor_drift
+  drift_budget_fraction: 0.45
+  objective: discriminative_utility
+  discriminative:
+    evidence_hidden_dim: 64
+    correctness_hidden_dim: 32
+    displacement_scale: 1.0
+    preservation_power: 4
+    evidence_temperature: 1.0
+    fixed_evidence:
+    - 0.5
+    - 0.5
+training:
+  device: auto
+  non_blocking_transfer: true
+  cublas_workspace_config: :4096:8
+  epochs: 6
+  batch_size: auto
+  eval_batch_size: auto
+  accumulation_steps: auto
+  effective_batch_size: 32
+  batch_size_candidates:
+  - 2
+  - 4
+  - 8
+  - 16
+  - 32
+  eval_batch_size_candidates:
+  - 2
+  - 4
+  - 8
+  - 16
+  - 32
+  - 64
+  - 128
+  auto_batch_memory_fraction: 0.9
+  auto_batch_reserve_gb: 2.0
+  cpu_batch_size: 2
+  num_workers: auto
+  max_workers: 16
+  worker_pool_budget: 3
+  cpu_threads: auto
+  max_cpu_threads: 8
+  prefetch_factor: 2
+  persistent_workers: true
+  pin_memory: true
+  learning_rate: 2.0e-05
+  head_learning_rate: 0.0003
+  weight_decay: 0.01
+  warmup_ratio: 0.06
+  max_grad_norm: 1.0
+  precision: auto
+  tf32: false
+  use_fused_adamw: true
+  class_weights: auto
+  early_stopping:
+    enabled: true
+    selection_rule: strict_best
+    metric: macro_f1
+    mode: max
+    patience: 3
+    min_delta: 0.0005
+  threshold:
+    enabled: true
+    objective: macro_f1
+    min: 0.05
+    max: 0.95
+    num_steps: 91
+    tie_break: closest_to_0.5
+  checkpoint:
+    retain_for_science: true
+    save_best: true
+    save_last: true
+    resume: false
+  auxiliary_losses:
+    eta_base: 0.5
+    eta_modality: 0.25
+  history_file: history.json
+  validation_predictions_file: validation_predictions.csv
+  verify_frozen_encoders: true
+  curriculum:
+    stage: joint
+    calibration_fraction: 0.2
+    partition_seed: 7
+    partition_file: outputs/experiments/mirage_news/diverge/train_partition.yaml
+    initialization_checkpoint: null
+    initialization_sha256: null
+    displacement_reference_run: null
+    stages:
+      base:
+        epochs: 4
+        learning_rate: 2.0e-05
+        head_learning_rate: 0.0003
+      evidence:
+        epochs: 2
+        learning_rate: 2.0e-05
+        head_learning_rate: 0.0003
+      joint:
+        epochs: 6
+        learning_rate: 1.0e-05
+        head_learning_rate: 0.0001
+    losses:
+      eta_evidence: 1.0
+      eta_correctness: 1.0
+      eta_utility: 0.0
+    correctness_schedule: constant
+  data_lock_file: outputs/experiments/mirage_news/diverge/train_validation_lock.yaml
+environment:
+  requirements_file: requirements.txt
+  log_file: environment.log
+  check_imports: true
+  check_on_start: true
+  probe_on_start: true
+  require_cuda: true
+  cuda_probe_size: 16
+  driver_query_timeout_seconds: 5
+evaluation:
+  profile:
+    enabled: true
+    batch_size: 8
+    warmup_batches: 5
+    measured_batches: 20
+  output_subdir: evaluation
+  log_file: evaluation.log
+  hash_chunk_bytes: 1048576
+  classification_digits: 4
+  save_predictions: true
+  save_confusion_matrix: true
+  test_only_best_checkpoint: true
+  research:
+    enabled: false
+  discriminative:
+    enabled: true
+    validation_output_subdir: validation_diagnostics
+    settings:
+      output_subdir: discriminative_diagnostics
+      oracle_radius_scale: 4.0
+      reference_max_iterations: 200
+      reference_tolerance: 1.0e-06
+      reference_sample_limit: 4
+      solver_steps:
+      - 0
+      - 5
+      - 10
+      - 20
+      - 50
+      - 100
+      match_scales:
+      - 0.0
+      - 0.25
+      - 0.5
+      - 0.75
+      - 1.0
+      - 1.5
+      - 2.0
+      - 3.0
+      - 4.0
+      match_relative_tolerance: 0.1
+      threshold_control: 0.5
+    robustness:
+      enabled: false
+      seeds:
+      - 42
+      seed: 42
+      conditions:
+      - kind: text_truncate
+        severity: 0.25
+      - kind: text_truncate
+        severity: 0.5
+      - kind: image_blur
+        severity: 1.0
+      - kind: image_blur
+        severity: 2.0
+  data_lock_file: outputs/experiments/mirage_news/diverge/test_lock.yaml
+logging:
+  tqdm: true
+  tqdm_mininterval: 0.2
+  log_every_steps: 10
+  save_history_csv: false
+  log_file: training.log
+workflow:
+  prepare_if_missing: true
+  resume_existing: true
+  evaluate_after_training: true
+experiments:
+  enabled: true
+  diverge:
+    action: pilot
+    output_dir: outputs/experiments/mirage_news/diverge
+    seeds:
+    - 7
+    - 13
+    - 42
+    - 44
+    - 46
+    pilot_seed: 42
+    pilot_variants:
+    - full
+    - static
+    - independent
+    - conditional_gating
+    - jde_only
+    - displacement_matched_gating
+    - direct_logit
+    variants:
+      full:
+        overrides: {}
+        tables:
+        - T2
+        - T3
+        - T4
+        - T5
+        - T6
+        - T7
+        - T8
+        - S1
+        - S2
+        - S3
+        - S4
+        depends_on: []
+      text_only:
+        overrides:
+          model.fusion_mode: text_only
+        tables:
+        - T2
+        - T3
+        - T8
+        depends_on: []
+      image_only:
+        overrides:
+          model.fusion_mode: image_only
+        tables:
+        - T2
+        - T3
+        - T8
+        depends_on: []
+      late_fusion:
+        overrides:
+          model.fusion_mode: late_fusion
+        tables:
+        - T2
+        - T3
+        - T8
+        depends_on: []
+      concat_mlp:
+        overrides:
+          model.fusion_mode: concat_mlp
+        tables:
+        - T2
+        - T3
+        - T8
+        depends_on: []
+      capacity_matched_mlp:
+        overrides:
+          model.fusion_mode: concat_mlp
+        tables:
+        - T2
+        - T3
+        - T8
+        depends_on: []
+      cross_attention:
+        overrides:
+          model.fusion_mode: cross_attention
+        tables:
+        - T2
+        - T3
+        - T8
+        depends_on: []
+      static:
+        overrides:
+          model.geometry_mode: static
+        tables:
+        - T2
+        - T3
+        - T8
+        depends_on: []
+      conditional_gating:
+        overrides:
+          model.geometry_mode: conditional_gating
+        tables:
+        - T3
+        - T8
+        depends_on: []
+      jde_only:
+        overrides:
+          model.geometry_mode: jde_only
+        tables:
+        - T3
+        - T5
+        - T8
+        - S1
+        depends_on: []
+      no_car:
+        overrides:
+          model.geometry_mode: no_car
+        tables:
+        - T5
+        depends_on: []
+      entropy_reliability:
+        overrides:
+          model.geometry_mode: entropy_reliability
+        tables:
+        - T5
+        depends_on: []
+      text_evidence:
+        overrides:
+          model.geometry_mode: text_evidence
+        tables:
+        - T5
+        depends_on: []
+      image_evidence:
+        overrides:
+          model.geometry_mode: image_evidence
+        tables:
+        - T5
+        depends_on: []
+      fixed_evidence:
+        overrides:
+          model.geometry_mode: fixed_evidence
+        tables:
+        - T5
+        depends_on: []
+      alignment:
+        overrides:
+          model.geometry_mode: alignment
+        tables:
+        - T5
+        depends_on: []
+      independent:
+        overrides:
+          model.geometry_mode: independent
+        tables:
+        - T5
+        depends_on: []
+      no_preservation:
+        overrides:
+          model.geometry_mode: no_preservation
+        tables:
+        - T5
+        depends_on: []
+      displacement_matched_gating:
+        overrides:
+          model.geometry_mode: displacement_matched_gating
+        tables:
+        - T3
+        - T5
+        - T8
+        - S1
+        depends_on:
+        - full
+      direct_logit:
+        overrides:
+          model.geometry_mode: direct_logit
+        tables:
+        - T3
+        - T5
+        - T8
+        - S1
+        depends_on:
+        - full
+      no_joint_base:
+        overrides:
+          training.auxiliary_losses.eta_base: 0.0
+        tables:
+        - T5
+        depends_on: []
+      no_unimodal:
+        overrides:
+          training.auxiliary_losses.eta_modality: 0.0
+        tables:
+        - T5
+        depends_on: []
+      utility_0_10:
+        overrides:
+          training.curriculum.losses.eta_utility: 0.1
+        tables:
+        - T5
+        - S3
+        depends_on: []
+      rank_8:
+        overrides:
+          model.metric_rank: 8
+        tables:
+        - S3
+        depends_on: []
+      rank_32:
+        overrides:
+          model.metric_rank: 32
+        tables:
+        - S3
+        depends_on: []
+      utility_0_25:
+        overrides:
+          training.curriculum.losses.eta_utility: 0.25
+        tables:
+        - S3
+        depends_on: []
+      original_frozen:
+        overrides:
+          model.freeze_text: true
+          model.freeze_vision: true
+        tables:
+        - T4
+        depends_on: []
+      alternative_ft:
+        overrides:
+          model.text_id: FacebookAI/roberta-base
+          model.text_revision: e2da8e2f811d1448a5b465c236feacd80ffbac7b
+          model.vision_id: google/vit-base-patch16-224-in21k
+          model.vision_revision: b4569560a39a0f1af58e3ddaf17facf20ab919b0
+          model.text_family: roberta
+          model.vision_family: vit
+          model.text_pooling: masked_mean
+          model.vision_pooling: cls
+        tables:
+        - T4
+        depends_on: []
+      alternative_frozen:
+        overrides:
+          model.text_id: FacebookAI/roberta-base
+          model.text_revision: e2da8e2f811d1448a5b465c236feacd80ffbac7b
+          model.vision_id: google/vit-base-patch16-224-in21k
+          model.vision_revision: b4569560a39a0f1af58e3ddaf17facf20ab919b0
+          model.text_family: roberta
+          model.vision_family: vit
+          model.text_pooling: masked_mean
+          model.vision_pooling: cls
+          model.freeze_text: true
+          model.freeze_vision: true
+        tables:
+        - T4
+        depends_on: []
+    gate_policy: report_only
+    continue_on_error: false
+    cleanup_checkpoints: true
+    retention:
+      mode: dependency_aware
+      keep_best_variants:
+      - full
+      - original_frozen
+      - alternative_ft
+      - alternative_frozen
+    primary_estimand: ood_split_mean
+    reporting:
+      output_dir: outputs/experiments/diverge_reports
+      source_configs:
+      - config/archive/diverge_mirage_news_lipschitz.yaml
+      - config/archive/diverge_mm_health_lipschitz.yaml
+      published_manifest: config/diverge_published_references.yaml
+      require_complete: false
+      precision: 2
+prediction_comparison:
+  left:
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/full__seed_42/evaluation/predictions_test1_nyt_mj.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/full__seed_42/evaluation/predictions_test2_bbc_dalle.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/full__seed_42/evaluation/predictions_test3_cnn_dalle.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/full__seed_42/evaluation/predictions_test4_bbc_sdxl.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/full__seed_42/evaluation/predictions_test5_cnn_sdxl.csv
+  right:
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/static__seed_42/evaluation/predictions_test1_nyt_mj.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/static__seed_42/evaluation/predictions_test2_bbc_dalle.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/static__seed_42/evaluation/predictions_test3_cnn_dalle.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/static__seed_42/evaluation/predictions_test4_bbc_sdxl.csv
+  - outputs/experiments/mirage_news/scientific/fine_tuned/main/runs/static__seed_42/evaluation/predictions_test5_cnn_sdxl.csv
+  output_dir: outputs/experiments/mirage_news/scientific/prediction_comparisons/full_static_seed42
+  group_map: null
+  group_column: group_pair_sha256
+  iterations: 2000
+  rng_seed: 2026
+  independent_groups: false
+diverge:
+  identity:
+    method_display_name: DIVERGE
+    mechanism_version: diverge_1
+  capacity_relative_tolerance: 0.01
+  correctness:
+    enabled: true
+    output_subdir: correctness_estimators
+    calibration_fraction: 0.25
+    partition_seed: 7
+    regularization_c: 1.0
+    max_iterations: 1000
+    tolerance: 1.0e-07
+  diagnostics:
+    enabled: true
+    solver_steps:
+    - 0
+    - 5
+    - 10
+    - 20
+    - 50
+    - 100
+    trace_sample_limit: 16
+    reference_sample_limit: 16
+    profile_solver: true
+    logit_scales:
+    - 0.0
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1.0
+    - 1.5
+    - 2.0
+    - 3.0
+    - 4.0
+    logit_match_tolerance: 0.1
+  sensitivity:
+    enabled: true
+    radius:
+    - 0.3
+    - 0.45
+    - 0.6
+    proximal:
+    - 0.5
+    - 1.0
+    - 2.0
+    preservation:
+    - 0.15
+    - 0.3
+    - 0.6
+    evidence_temperature:
+    - 0.75
+    - 1.0
+    - 1.5
+  statistics:
+    test: paired_t
+    confidence: 0.95
+    alpha: 0.05
+    planning_effect_pp: 0.5
+    power: 0.8
+    maximum_pairs: 2000
+    bootstrap_iterations: 2000
+    bootstrap_seed: 2026
+    assumptions: Pilot paired t intervals assume independent approximately normal
+      training-seed differences; exact sign-flip sensitivity assumes symmetry/exchangeability.
+      Group bootstrap is conditional on fitted checkpoints.
+  pilot_gates:
+    oracle_corrected_fraction: 0.1
+    correctness_min_auroc_gain: 0.0
+    correctness_min_brier_gain: 0.0
+    utility_min_gain: 0.0
+    beneficial_harmful_ratio: 1.0

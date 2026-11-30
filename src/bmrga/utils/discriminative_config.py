@@ -17,11 +17,20 @@ def validate_discriminative_geometry(params):
         'qp_lipschitz_floor','qp_stationarity_tolerance','base_weight_init','base_weight_offset',
         'prototype_init_std','proximal_strength','preservation_strength','margin_stability_threshold',
         'trust_radius','prototype_softmin_temperature','metric_epsilon','preservation_mode','drift_budget_fraction'}
-    if not isinstance(params,dict) or not required.issubset(params) or set(params)-required-{'inference_only'}:
+    if not isinstance(params,dict) or not required.issubset(params) or set(params)-required-{'inference_only','backtracking'}:
         raise ValueError(f'Discriminative geometry requires exactly {sorted(required)} and optional inference_only')
     if params['objective']!='discriminative_utility':raise ValueError('Unknown geometry objective')
-    if params['qp_step_policy']!='lipschitz' or params['preservation_mode']!='anchor_drift':
-        raise ValueError('DGO requires a Lipschitz step bound and anchor_drift preservation')
+    if params['qp_step_policy'] not in ('lipschitz','backtracking') or params['preservation_mode']!='anchor_drift':
+        raise ValueError('DGO requires lipschitz/backtracking steps and anchor_drift preservation')
+    search=params.get('backtracking')
+    if params['qp_step_policy']=='backtracking' or search is not None:
+        if not isinstance(search,dict) or set(search)!={'contraction','max_trials','armijo','roundoff_factor'}:
+            raise ValueError('Backtracking requires contraction, max_trials, armijo and roundoff_factor')
+        for key in ('contraction','armijo','roundoff_factor'):_number(search[key],'backtracking.'+key,strict=True)
+        if search['contraction']>=1 or search['armijo']>=.5:
+            raise ValueError('Backtracking requires contraction <1 and armijo <0.5')
+        if type(search['max_trials']) is not int or search['max_trials']<1:
+            raise ValueError('Backtracking max_trials must be a positive integer')
     inference=params.get('inference_only',False)
     if type(inference) is not bool:raise ValueError('inference_only must be boolean')
     if type(params['qp_steps']) is not int or params['qp_steps']<0 or params['qp_steps']==0 and not inference:

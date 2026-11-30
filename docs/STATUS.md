@@ -1,4 +1,26 @@
-# DIVERGE migration - active status (2026-11-30)
+# DIVERGE active numerical update (2026-11-30)
+
+Main DIVERGE YAMLs select per-sample sufficient-decrease backtracking under a
+fresh `diverge_backtracking` identity/root. Original Lipschitz protocols remain
+in `config/archive/diverge_*_lipschitz.yaml`. Objective, constraints, CAR/JDE,
+outer losses, splits, 4/2/6 epoch caps, patience 3, threshold selection, checkpoint
+guards and managed retention are preserved.
+
+Reporting adds per-seed intervention/solver records, raw seed vectors and stage
+validation/update audits. Cohort means stay NA with missing seeds. Report index,
+filled run metadata and separate pending/reference counts improve traceability.
+Exporting archived protocols is read-only and does not load old models.
+
+Focused verification: **25/25 passed, no skips/failures/errors**, 237.361 seconds;
+one tiny CPU epoch only. Source SHA256:
+`7297c2d9bbf18e0da6580dde1dd0aa525f5d71d2e7e5953f3f3b048b86c3964d`.
+Evidence is in `verification/diverge_numerical_update.json` and its log. No new
+real-data result or pretrained/GPU performance is claimed. The recovered original
+pilot has weak adaptation utility and incomplete reference coverage; see
+`research_evidence_report.md`. Full real-data/CUDA validation and confirmation
+remain required. Exact commands are in DIVERGE_RUNBOOK.md.
+
+# Prior migration/retention release record (2026-11-30)
 
 ## Dependency-aware checkpoint cleanup, 2026-11-30
 

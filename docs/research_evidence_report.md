@@ -1,5 +1,40 @@
 # DIVERGE research evidence report
 
+## Recovered original Lipschitz pilot, inspected 2026-11-30
+
+`outputs/DIVERGE_Output/provenance.json` identifies revision
+`f9c6fdacff387c0b432fdb4c97200e86cb561297f46240d0b65eececccd8d2da` and report
+source `f2fea3c646e4a58d5e822673d18e93e4d9eab159ad0f8ba15cdb3d99440057c8`.
+Nine supplied report files match the manifest hashes and the revision digest
+recomputes correctly. Raw predictions, solver arrays and fitting stores remain
+on the server; their verification is reported by the original exporter, not
+independently rerun locally. `aggregate.csv` is byte-identical to the older
+top-level aggregate and must not supply current DIVERGE means/SDs.
+
+Seven MiRAGeNews runs are measured, all seed 42; Health has none in this report.
+Primary OOD split-mean MF1: Full 86.3659%, static 90.7200%, independent 87.3782%,
+direct-logit 85.9267%. Same-checkpoint T6 corrects 1 of 272 initial errors,
+corrupts none, and increases pooled Accuracy from 86.40% to 86.45%. T7 disabling
+preservation corrects 19/corrupts 8; direct JDE within Full corrects 49/corrupts
+8. These are inference interventions, not independently trained controls.
+
+S2 has 62/64 qualified OOD references (76/80 across five tests). The original
+export reports independently checked trajectories/exact logits; three splits
+have incomplete reference qualification. Mean normalized gap remaining is
+99.58% at 10 steps and 95.97% at 100. This supports auditing conservative steps,
+not changing penalties using test scores. The sample-group conditional 95% MF1
+CI for Full minus independently trained direct logits is [-1.04,1.87] pp;
+training-seed uncertainty is unmeasured. Geometry superiority, coupling necessity
+and CAR utility remain unsupported. Test scores selected no new losses, penalty
+coefficients, thresholds, seeds or dataset memberships.
+
+Backtracking has no benchmark measurements yet. Component checks concern
+numerical progress/gradients only. Per-seed exports expose existing records
+without imputing cohort means. New-source experiments have fresh roots and
+identity; original observations/checkpoints/receipts retain their provenance.
+
+The following sections preserve migration-time evidence and limitations.
+
 Revision date: 2026-11-29. This document separates executable capability,
 synthetic verification and benchmark evidence. The migration does not establish
 research readiness or empirical superiority.

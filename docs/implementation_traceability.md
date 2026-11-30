@@ -15,6 +15,7 @@ utility and GPU execution remain separate, pending measurements.
 | Conditional CE + proximal + hinge^p | objective_and_grad | lambda, beta, preservation_power | Analytic/outer gradients p=2/4; cross-Hessian |
 | Hard positive trust box | build_problem, _project | trust_radius | Feasibility, zero radius, single-sample independence |
 | Conservative finite PGD | solve | qp_* | Unit projected residual, FP64 reference, traces |
+| Per-sample sufficient-decrease PGD | _local_curvature, _backtracking_step, solve | qp_step_policy, geometry.backtracking | Step-grid/Armijo checks, iterate gradients, reference and legacy equality |
 | Exact final geometry | DiscriminativeGeometry.forward | geometry_mode | Final logits reconstructed, no additive JDE in Full |
 | Staged main/CAR supervision | runner.train, curriculum.train_curriculum | curriculum.stages/losses | Active parameters, update counters, resume |
 | Validation threshold | metrics.tune_binary_threshold | training.threshold | Ties, test isolation, restored checkpoint threshold |
@@ -22,6 +23,7 @@ utility and GPU execution remain separate, pending measurements.
 | S4 probability calibration | correctness.prepare_estimators/correctness_records; metrics.correctness_calibration_metrics | diverge.correctness | Group separation, AP/Brier/ECE independent computation |
 | S1 six contrasts | reporting.diverge_statistics.paired_analysis/holm_family/required_pairs | diverge.statistics | Covariance identity, Holm, exact sign flips, noncentral-t power |
 | Twelve table exports | reporting.diverge_tables/build_tables; diverge_validation; diverge.export_tables | experiments.diverge.reporting | T2–S4 key/hash consistency, missing evidence isolation |
+| Single-seed utility and stage selections | reporting.diverge_records | Registered estimands and stage receipts | Key/label/initial-decision identity; no cohort imputation or new fitting |
 
 | Verification | Permanent test | Actual scope |
 |---|---|---|

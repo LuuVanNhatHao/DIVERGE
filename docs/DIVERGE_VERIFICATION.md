@@ -1,5 +1,66 @@
 # DIVERGE implementation and verification record
 
+## Numerical/observability update, 2026-11-30
+
+Source SHA256: `7297c2d9bbf18e0da6580dde1dd0aa525f5d71d2e7e5953f3f3b048b86c3964d`.
+The source stayed unchanged throughout the final focused run. Actual outcome:
+**25 tests passed, zero failures/errors/skips**, 237.361 seconds (249.583 seconds
+including startup). Only one training epoch was executed: four fixture train
+samples, two validation and two per named test split. Tiny injected encoders are
+test-only; no pretrained model/download or real-dataset training/evaluation ran.
+
+Changed production files and purposes:
+
+- `models/discriminative.py` and `utils/discriminative_config.py`: explicit
+  per-sample sufficient-decrease steps and strict YAML policy validation. The
+  conditional objective/analytic-gradient ASTs are identical to the parent.
+- `engine/diverge_diagnostics.py`, `engine/discriminative_diagnostics.py` and
+  `reporting/diverge_validation.py`: actual per-iteration step/reduction/curvature
+  stores, version-2 roster, independent NumPy policy/update/Armijo verification;
+  version-1 historical stores remain readable.
+- `reporting/diverge_records.py`, `diverge_tables.py`, `diverge_loading.py` and
+  `diverge.py`: per-seed interventions/solver records, optional continuous metrics,
+  raw seed vectors, source/parent-bound stage validation selections and counters,
+  populated role/checkpoint metadata, distinct pending counts and report index.
+- Both main DIVERGE YAMLs: new policy, identity and fresh output namespaces.
+  Archived Lipschitz YAMLs preserve original resolved scientific settings; only
+  operational report-source paths change. Data/model, losses, budgets, seeds,
+  validation threshold and patience are unchanged. Relevant docs/tests updated.
+
+The exact executable command, package versions, source/log hashes, dependency
+audit and user-report checksums are in `verification/diverge_numerical_update.json`;
+full output is in its `.txt`. The command loads `test_diverge_solver`,
+`test_diverge_records`, `test_discriminative_core`, `test_diverge_compatibility`,
+the registry/capacity check, both integration checks, three retention checks
+and the nonempty twelve-builder check. It was executed with offline HF settings,
+bytecode disabled and PYTHONPATH including src/tests.
+
+All updated solver gradients, traces, constraints, batch independence, zero-step/
+zero-radius behavior and legacy bitwise outputs passed. Two development test
+fixtures were corrected (differentiable initial leaf; tamper an update instead
+of iteration zero); neither correction modified the objective. On the two-case
+synthetic stiff-axis problem, maximum ten-step gap was 0.1621522136 for global
+Lipschitz steps versus 1.11e-16 for backtracking; maximum residual was about .450
+versus 9.57e-9. This illustrates a numerical failure mode, not benchmark utility.
+
+The one-epoch check passed optimizer/scheduler/CAR updates, terminal resume,
+validation threshold restore, direct sklearn reports for validation/five test
+splits, diagnostic serialization, independent trajectory verification and oracle
+test rejection. Required numerical references remain residual-qualified per case;
+no tolerance was relaxed to force coverage. Seven of ten synthetic pipeline
+references qualified; three remain explicitly pending. This is separate from
+the original real pilot's 76/80 coverage. Retention still preserves pending
+dependencies, retires only verified weights and cleans old-source completions
+without loading models. Temporary fixture trees were removed by their owners.
+
+No production dependency was added or installed. Local metadata satisfies 15 of
+17 requirement ranges; Transformers 4.48.3 is below 4.49 and gdown is unavailable.
+This environment validates CPU numerics and injected encoders, not the configured
+pretrained encoders. Actual Vast backtracking latency/VRAM, real utility, CAR
+calibration and full cohorts remain unverified. Old pilot negative results and
+unqualified references remain in `research_evidence_report.md`. Neither passing
+tests nor synthetic convergence establishes research readiness.
+
 ## Retention update, 2026-11-30
 
 Changed files: `experiments/diverge_retention.py` implements output/stage/hash

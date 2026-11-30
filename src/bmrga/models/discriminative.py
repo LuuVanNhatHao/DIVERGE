@@ -29,6 +29,8 @@ class DiscriminativeGeometry(PrototypeMetric):
         self.step_safety=float(params['qp_step_safety'])
         self.lipschitz_floor=float(params['qp_lipschitz_floor'])
         self.stationarity_tolerance=float(params['qp_stationarity_tolerance'])
+        self.step_policy=params['qp_step_policy']
+        self.backtracking=params.get('backtracking')
         self.lam=float(params['proximal_strength'])
         self.radius=float(params['trust_radius'])
         self.beta = 0. if mode == 'no_preservation' else float(params['preservation_strength'])
@@ -139,7 +141,44 @@ class DiscriminativeGeometry(PrototypeMetric):
         gradient = gradient+self.lam*delta-torch.einsum('bar,ba->br', problem['constraints'], weighted)
         return value, gradient
 
+    def _local_curvature(self,problem,weights):
+        """Pointwise estimate, not a bound along the entire proposed step.
+
+        Backtracking checks the actual objective. Inactive quartic hinges need
+        not impose their worst curvature anywhere else in the trust box.
+        """
+        violation=F.relu(problem['rhs']-torch.einsum('bar,br->ba',problem['constraints'],weights))
+        power=problem['preservation_power']
+        curvature=(power*(power-1)/2)*problem['penalty']*violation.pow(power-2)
+        if power==2:curvature=curvature*(violation>0)
+        primary=(problem['alignment_matrix'].square().sum((1,2)) if 'alignment_matrix' in problem else
+                 .5*problem['target'].sum(-1)*problem['jacobian'].square().sum((1,2)))
+        return self.lam+primary+(curvature[...,None]*problem['constraints'].square()).sum((1,2))
+
+    def _backtracking_step(self,problem,weights,value,gradient):
+        settings=self.backtracking
+        local=self._local_curvature(problem,weights)
+        step=torch.minimum(torch.full_like(local,self.step),self.step_safety/local.clamp_min(self.lipschitz_floor))
+        reductions=torch.zeros_like(local,dtype=torch.long)
+        # Acceptance is discrete. Keep the selected step/iterate attached for
+        # differentiation of the finite algorithm on a fixed branch. Rejected
+        # trial objectives do not build a second-order autograd graph.
+        for trial in range(settings['max_trials']):
+            with torch.no_grad():
+                candidate=self._project(weights-step[:,None]*gradient,problem)
+                proposed,_=self.objective_and_grad(problem,candidate)
+                tolerance=settings['roundoff_factor']*torch.finfo(weights.dtype).eps*(1+value.abs())
+                limit=value+settings['armijo']*(gradient*(candidate-weights)).sum(-1)+tolerance
+                accepted=torch.isfinite(proposed)&torch.isfinite(candidate).all(-1)&(proposed<=limit)
+            if bool(accepted.all()):
+                return self._project(weights-step[:,None]*gradient,problem),step,reductions,local
+            if trial+1<settings['max_trials']:
+                reductions=reductions+(~accepted).to(torch.long)
+                step=torch.where(accepted,step,step*settings['contraction'])
+        raise RuntimeError('DGO backtracking exhausted max_trials without sufficient decrease; retain diagnostics and inspect the frozen problem')
+
     def solve(self, problem, steps, *, trace=False):
+        if type(steps) is not int or steps<0:raise ValueError('DGO steps must be a nonnegative integer')
         step = torch.minimum(torch.full_like(problem['lipschitz_bound'], self.step),
                              self.step_safety/problem['lipschitz_bound'].clamp_min(self.lipschitz_floor))
         weights = problem['base']
@@ -147,23 +186,36 @@ class DiscriminativeGeometry(PrototypeMetric):
         history = [initial] if trace else []
         weight_trace = [weights] if trace else []
         previous=weights
+        step_trace=[step] if trace else []
+        backtracks=torch.zeros_like(step,dtype=torch.long)
+        backtrack_trace=[backtracks] if trace else []
+        local=problem['lipschitz_bound']
+        local_trace=[local] if trace else []
         for _ in range(steps):
             value, gradient = self.objective_and_grad(problem, weights)
             previous=weights
-            weights = self._project(weights-step[:, None]*gradient, problem)
+            if self.step_policy=='backtracking':
+                weights,step,reductions,local=self._backtracking_step(problem,weights,value,gradient)
+                backtracks=backtracks+reductions
+            else:
+                reductions=torch.zeros_like(backtracks)
+                weights = self._project(weights-step[:, None]*gradient, problem)
             if trace:
                 history.append(self.objective_and_grad(problem, weights)[0])
                 weight_trace.append(weights)
+                step_trace.append(step);backtrack_trace.append(reductions);local_trace.append(local)
         value, gradient = self.objective_and_grad(problem, weights)
         # A unit-step projected mapping avoids false zero residuals when the
         # conservative solver step rounds an FP32 update back to the same w.
         residual = weights-self._project(weights-gradient, problem)
         stalled=((weights==previous).all(-1)&(residual.norm(dim=-1)>self.stationarity_tolerance)
                  if steps else torch.zeros(weights.shape[0],device=weights.device,dtype=torch.bool))
-        self._finite('DGO solve', weights, value, gradient, residual)
+        self._finite('DGO solve', weights, value, gradient, residual, step, local)
         return weights, {'initial_objective': initial, 'objective': value, 'gradient': gradient,
                          'projected_residual': residual.norm(dim=-1), 'step_size': step,
-                         'precision_stalled':stalled,'trace': history, 'weight_trace': weight_trace, 'iterations': steps}
+                         'precision_stalled':stalled,'trace': history, 'weight_trace': weight_trace, 'iterations': steps,
+                         'step_policy':self.step_policy,'backtracks':backtracks,'local_lipschitz_bound':local,
+                         'step_trace':step_trace,'backtrack_trace':backtrack_trace,'local_bound_trace':local_trace}
 
     def forward(self, text, vision, *, return_solver_state=False, return_research_state=False,
                 intervention='full', solver_steps=None, relation_override=None, reference_options=None,
@@ -272,7 +324,11 @@ class DiscriminativeGeometry(PrototypeMetric):
                     'max_projected_residual': state['projected_residual'].max(),
                     'inner_objective': state['objective'].mean(), 'min_metric_weight': weights.min(),
                     'precision_stalled_fraction':state['precision_stalled'].float().mean(),
-                    'min_step_size':state['step_size'].min(),'max_lipschitz_bound':problem['lipschitz_bound'].max()}}
+                    'min_step_size':state['step_size'].min(),'max_lipschitz_bound':problem['lipschitz_bound'].max(),
+                    'mean_backtracks':state['backtracks'].float().mean(),
+                    'mean_gradient_norm':state['gradient'].norm(dim=-1).mean(),
+                    'converged_fraction':(state['projected_residual']<=self.stationarity_tolerance).float().mean(),
+                    'max_local_curvature':state['local_lipschitz_bound'].max()}}
         if return_research_state:
             output['observable_features']=evidence_features(text,vision,lt,lv,dt,dv)
         if return_solver_state:

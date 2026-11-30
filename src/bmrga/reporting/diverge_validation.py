@@ -34,13 +34,45 @@ def _frozen_evaluator(arrays,prefix,lam,power,independent):
     return evaluate,base,lower,upper
 
 
+def _verify_step_policy(arrays,prefix,roster,row,prior,gradient,previous_value,value):
+    """Independent accepted-step check; branch-boundary derivatives are not claimed."""
+    settings=roster['solver_policy'];policy=settings['policy']
+    if row.get('step_policy')!=policy:raise ValueError('Numerical trace step policy differs from its roster')
+    get=lambda name:np.asarray(arrays[prefix+'__'+name],dtype=np.float64)
+    if policy=='backtracking':
+        a,penalty=get('constraints'),get('penalty')
+        violation=np.maximum(get('rhs')-a@prior,0.)
+        power=roster['preservation_power']
+        curvature=power*(power-1)/2*penalty*violation**(power-2)
+        if power==2:curvature*=violation>0
+        primary=(np.sum(get('alignment_matrix')**2) if prefix+'__alignment_matrix' in arrays else
+                 .5*get('target').sum()*np.sum(get('jacobian')**2))
+        local=roster['initial_problem_lam']+primary+np.sum(curvature*np.sum(a*a,axis=-1))
+        if abs(float(row['local_lipschitz_bound'])-local)/(1+abs(local))>2e-5:
+            raise ValueError('Independent local-curvature estimate differs')
+        search=settings['backtracking'];count=int(row['backtracks'])
+        if str(count)!=str(row['backtracks']) or not 0<=count<search['max_trials']:
+            raise ValueError('Invalid backtracking reduction count')
+        expected=min(settings['step_cap'],settings['safety']/max(local,settings['lipschitz_floor']))*search['contraction']**count
+        after=np.clip(prior-float(row['step_size'])*gradient,get('lower'),get('upper'))
+        roundoff=search['roundoff_factor']*np.finfo(np.float32).eps*(1+abs(previous_value))
+        limit=previous_value+search['armijo']*float(gradient@(after-prior))+roundoff
+        if value>limit+2e-5*(1+abs(previous_value)):
+            raise ValueError('Backtracking update fails independent sufficient-decrease check')
+    elif policy=='lipschitz':
+        expected=min(settings['step_cap'],settings['safety']/max(float(get('lipschitz_bound')),settings['lipschitz_floor']))
+    else:raise ValueError('Unknown numerical-store solver policy')
+    if not np.isclose(float(row['step_size']),expected,rtol=2e-5,atol=16*np.finfo(float).eps):
+        raise ValueError('Accepted step differs from declared policy/contraction grid')
+
+
 def verify_numerical_store(arrays,roster,diagnostic,cfg):
     """Check every saved PGD iterate and reference with an independent formula.
 
     The scaled FP32 tolerance covers arithmetic ordering, not unconverged
     numerical references. A failed reference remains a failed coverage item.
     """
-    if roster.get('numerical_store_version')!=1:
+    if roster.get('numerical_store_version') not in (1,2):
         return [{'check':'independent_PGD_trajectory_objective_residual_feasibility',
                  'status':'pending_historical_store_without_weight_trajectories'},
                 {'check':'independent_FP64_reference_coverage','status':'pending_historical_numerical_schema'}]
@@ -80,6 +112,8 @@ def verify_numerical_store(arrays,roster,diagnostic,cfg):
                 if float(row['residual_step'])!=1.:raise ValueError('Numerical residual must use the registered unit step')
                 if prior is not None:
                     previous_value,previous_gradient,_=evaluate(prior)
+                    if roster.get('numerical_store_version')==2:
+                        _verify_step_policy(arrays,prefix,roster,row,prior,previous_gradient,previous_value,value)
                     expected_weights=np.clip(prior-float(row['step_size'])*previous_gradient,lower,upper)
                     error=float(np.max(np.abs(weights-expected_weights)/(1+np.abs(expected_weights))))
                     maximum=max(maximum,error)

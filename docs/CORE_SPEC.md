@@ -1,3 +1,45 @@
+# DIVERGE numerical protocol (2026-11-30)
+
+The two `config/diverge_*.yaml` files now explicitly select `qp_step_policy:
+backtracking` in a new `diverge_backtracking` output namespace. The original
+Lipschitz protocols are preserved in `config/archive/diverge_*_lipschitz.yaml`.
+The objective, analytic gradient, metric/prototypes, CAR/JDE, trust box, quartic
+penalty, ten unrolled iterations and outer losses are unchanged. This changes
+the finite algorithm and its derivative; old optimizer resumes remain guarded.
+
+At iterate w, compute a pointwise curvature estimate using the current hinge
+violations instead of their maxima anywhere in the box. The CE contribution
+is `0.5*sum(q)*||J||_F^2` (alignment uses `||A_align||_F^2`). Add lambda and
+`sum_i a_i*p*(p-1)/2*v_i(w)^(p-2)*||A_i||^2`; inactive squared hinges contribute
+zero to this estimate. This is not asserted to bound curvature along a proposed
+step. Actual sufficient decrease is checked separately for each sample:
+
+```text
+alpha_0 = min(qp_step_size, qp_step_safety/max(local_curvature, floor))
+alpha_j = alpha_0 * contraction^j
+candidate = project_box(w - alpha_j * gradient E(w))
+E(candidate) <= E(w) + armijo * <gradient E(w), candidate-w> + roundoff
+roundoff = roundoff_factor * dtype_epsilon * (1 + abs(E(w)))
+```
+
+YAML sets contraction=.5, max_trials=24, armijo=.1 and roundoff_factor=4.
+Exhausting the trial budget raises an explicit error. Roundoff is arithmetic
+tolerance, not a convergence test or strict-decrease guarantee below machine
+precision. Unit-step residual and FP32-stall definitions remain unchanged. The
+finite solve remains approximate and does not guarantee classification gains.
+
+Acceptance decisions have no derivative. The chosen step estimate and every
+accepted iterate stay attached to autograd; rejected objective evaluations do
+not retain extra graphs. Derivatives are of the finite, piecewise algorithm;
+ordinary derivatives at branch/projection/hinge boundaries are not promised.
+Numerical store version 2 saves actual iteration steps, reductions and policy.
+NumPy independently verifies the local estimate, contraction grid, sufficient
+decrease, projected update, objective, residual and bounds. Version 1 stores
+remain readable under their original fixed-step contract.
+
+The earlier canonical formulation and verification history follow. Their
+Lipschitz descriptions apply to the preserved policy, not the new YAML default.
+
 # DIVERGE completion protocol (2026-11-29)
 
 The authoritative migration contract is `DIVERGE_IMPLEMENTATION_GUIDE.md`; executable details and new controls are documented in `docs/DIVERGE_PROTOCOL.md`. Full retains the existing CE/proximal/quartic-drift conditional objective and exact final geometry. The independent direct-logit control has its own trained checkpoint and retains CAR/JDE supervision. It is distinct from affine-vs-exact and same-checkpoint matched-logit diagnostics. Original historical formulations below remain attributable to their mechanism versions.
