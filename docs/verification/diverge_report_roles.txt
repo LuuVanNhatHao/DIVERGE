@@ -1,0 +1,16 @@
+Reporting role regression: at most four synthetic records per split; zero training or checkpoint loading.
+Executable source SHA256: dc44949a187a7ca7ccad966f9fdababed9aa023c833ceebeaf423e9e432aa1d3
+test_curriculum_selection_chain_and_missing_receipts (test_diverge_records.RecordTests) ... ok
+test_declared_label_free_budget_rows_keep_diagnostic_role (test_diverge_records.RecordTests) ... ok
+test_membership_and_oracle_guards (test_diverge_records.RecordTests) ... ok
+test_oracle_rejected_even_with_false_flag_or_only_one_split (test_diverge_records.RecordTests) ... ok
+test_single_seed_metrics_without_cohort_imputation (test_diverge_records.RecordTests) ... ok
+test_all_twelve_builders_on_nonempty_in_memory_cases (test_diverge_reporting.DivergeReportingTests) ... ok
+test_mixed_seed_policy_keeps_single_seed_results_explicit (test_diverge_reporting.DivergeReportingTests) ... ok
+test_numpy_reconstruction_and_modified_output_rejected (test_evidence_controls.EvidenceControlTests) ... ok
+test_twelve_pending_schemas_and_immutable_export (test_diverge_integration.DivergeIntegrationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 120.229s
+
+OK

@@ -1,3 +1,34 @@
+# Completed-pilot report role correction (2026-12-01)
+
+The supplied Vast log confirms all six pilot comparisons completed, result
+serialization/retirement ran, and direct-logit cleanup reclaimed
+15,531,614,041 bytes while Full retained its best checkpoint. The subsequent
+failure is in per-seed table construction: it still treated every
+`diagnostic_only=True` row as an oracle, including the three registered,
+validation-fit evidence-budget conditions.
+
+`reporting/diverge_validation.py` now supplies one test-role contract shared
+with `reporting/diverge_records.py`. A budget row requires its declared
+condition/raw source, explicit diagnostic flag, postprocessing definition,
+validation-selected audit, no test refitting and the same nonempty reference
+seal. Native metrics are unchanged. Post-geometry rows remain labeled
+diagnostic-only and retain their score definition. Actual oracle names are
+rejected even with false flags or when present in only one test split.
+Independent NumPy validation of budgets/logits remains mandatory in the exporter.
+
+Focused result: **9/9 checks passed**, zero failures/errors/skips, 120.229 s;
+all 100 production Python files parse. Exact command/source/log hashes and limitations are recorded in
+`verification/diverge_report_roles.{json,txt}`. No training, checkpoint loading,
+pretrained downloads, real-data processing or original result editing is needed.
+Only the two reporting modules change production code; all numerical/training,
+configuration and checkpoint-retirement implementations remain unchanged.
+
+Repair this completed pilot using the read-only table entrypoint in the runbook.
+Do not rename its suite or retrain it to fix reporting. The original artifacts
+remain bound to their original numerical source; a newer reporter is recorded
+separately and does not migrate the locked remaining training plan. A remote
+replay of the completed pilot remains pending until its raw stores are available.
+
 # DIVERGE pilot diagnostic provenance correction
 
 The supplied Vast trace fails after the base-stage pilot validation diagnostic,

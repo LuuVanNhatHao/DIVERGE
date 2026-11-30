@@ -219,21 +219,52 @@ def verify_evidence_controls(run,cfg,split,diagnostic):
     return checks
 
 
+def validate_test_prediction_roles(diagnostic,cfg,split):
+    """Separate label-free score diagnostics from validation-only oracles.
+
+    This checks declared roles only. verify_evidence_controls independently
+    reconstructs the validation budget, frozen logits and held-out scores.
+    """
+    records=diagnostic.get('predictions.csv',[])
+    if any(row['condition'].startswith('oracle') for row in records):
+        raise ValueError('Oracle condition present in test store')
+    if split=='validation' or any(row.get('split')!=split for row in records):
+        raise ValueError('Validation-only rows cannot enter ordinary per-seed test diagnostics')
+    policy=cfg['evaluation']['discriminative']['settings'].get('evidence_matching',{})
+    registered={name+'_budget_matched':name for name in policy.get('conditions',[]) if policy.get('enabled',False)}
+    audits={row['condition']:row for row in diagnostic.get('evidence_matching.csv',[])}
+    accepted=set()
+    for row in records:
+        condition=row['condition'];flag=str(row.get('diagnostic_only',False)).lower()
+        if flag not in ('true','false','0','1'):raise ValueError('Invalid diagnostic_only flag in test store')
+        flagged=flag in ('true','1')
+        if condition.endswith('_budget_matched'):
+            audit=audits.get(condition,{})
+            if (condition not in registered or not flagged or row.get('raw_condition')!=registered[condition] or
+                    row.get('postprocessing_kind')!='validation_fit_post_geometry_logit_scaling' or
+                    audit.get('raw_condition')!=registered[condition] or audit.get('selection_split')!='validation' or
+                    str(audit.get('test_refitting')).lower() not in ('false','0') or
+                    not row.get('validation_reference_sha256') or
+                    row['validation_reference_sha256']!=audit.get('validation_reference_sha256')):
+                raise ValueError('Unregistered or inconsistent validation-fit evidence diagnostic in test store')
+            accepted.add(condition)
+        elif flagged:
+            raise ValueError('Validation-only/oracle or unregistered diagnostic rows cannot enter test results')
+    return accepted
+
+
 def verify_diagnostics(runs,configurations):
     configurations={cfg['data']['dataset']:cfg for cfg in configurations};checks=[]
     for (dataset,variant,seed),run in runs.items():
         cfg=configurations[dataset]
         for split,diagnostic in run['diagnostics'].items():
             records=diagnostic.get('predictions.csv',[])
-            if any(row['condition'].startswith('oracle') for row in records):
-                raise ValueError('Oracle condition present in test store')
+            validate_test_prediction_roles(diagnostic,cfg,split)
             if diagnostic.get('evidence_matching.csv'):
                 for check in verify_evidence_controls(run,cfg,split,diagnostic):
                     checks.append({**check,'run_id':run['definition']['run_id'],'split':split})
             full=keyed(records,condition='full')
             conditions=sorted({row['condition'] for row in records})
-            budget_conditions={name+'_budget_matched' for name in
-                cfg['evaluation']['discriminative']['settings'].get('evidence_matching',{}).get('conditions',[])}
             for condition in conditions:
                 rows=keyed(records,condition=condition)
                 if rows.keys()!=full.keys():raise ValueError('Intervention changes sample membership')
@@ -241,10 +272,6 @@ def verify_diagnostics(runs,configurations):
                     baseline=full[key]
                     if (row['checkpoint_sha256'],row['target'],row['base_prediction'])!=(baseline['checkpoint_sha256'],baseline['target'],baseline['base_prediction']):
                         raise ValueError('Intervention changes checkpoint, labels or initial predictions')
-                    declared_budget=(condition in budget_conditions and diagnostic.get('evidence_matching.csv') and
-                        row.get('postprocessing_kind')=='validation_fit_post_geometry_logit_scaling')
-                    if row['diagnostic_only'] not in ('False','false','0') and not declared_budget:
-                        raise ValueError('Unregistered diagnostic present in test store')
                     if not condition.endswith('_threshold_control') and float(row['threshold'])!=float(run['identity']['threshold']):
                         raise ValueError('Intervention has a separately fitted test threshold')
                     if row.get('logits_final'):

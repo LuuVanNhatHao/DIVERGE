@@ -1,0 +1,64 @@
+{
+  "verification_date": "2026-12-01",
+  "base_commit": "636fe17",
+  "source_sha256": "dc44949a187a7ca7ccad966f9fdababed9aa023c833ceebeaf423e9e432aa1d3",
+  "source_unchanged_during_verification": true,
+  "executed_command": "python -X utf8 -B -",
+  "unittest_loader_names": [
+    "test_diverge_records",
+    "test_diverge_reporting.DivergeReportingTests.test_all_twelve_builders_on_nonempty_in_memory_cases",
+    "test_diverge_reporting.DivergeReportingTests.test_mixed_seed_policy_keeps_single_seed_results_explicit",
+    "test_evidence_controls.EvidenceControlTests.test_numpy_reconstruction_and_modified_output_rejected",
+    "test_diverge_integration.DivergeIntegrationTests.test_twelve_pending_schemas_and_immutable_export"
+  ],
+  "reproduction_command": "python -X utf8 -B -m unittest test_diverge_records test_diverge_reporting.DivergeReportingTests.test_all_twelve_builders_on_nonempty_in_memory_cases test_diverge_reporting.DivergeReportingTests.test_mixed_seed_policy_keeps_single_seed_results_explicit test_evidence_controls.EvidenceControlTests.test_numpy_reconstruction_and_modified_output_rejected test_diverge_integration.DivergeIntegrationTests.test_twelve_pending_schemas_and_immutable_export -v",
+  "environment": {
+    "working_directory": "repository root",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "sys_path": [
+      "src",
+      "tests"
+    ]
+  },
+  "tests_run": 9,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 120.229,
+  "production_python_syntax_files": 100,
+  "training_epochs": 0,
+  "checkpoint_loads": 0,
+  "pretrained_downloads": 0,
+  "maximum_fixture_records_per_split": 4,
+  "real_dataset_samples_processed": 0,
+  "changed_production_files": [
+    "src/bmrga/reporting/diverge_records.py",
+    "src/bmrga/reporting/diverge_validation.py"
+  ],
+  "all_nonreporting_executable_source_unchanged": true,
+  "verified": [
+    "Declared validation-fit label-free budget diagnostics admitted with explicit diagnostic role",
+    "Missing audit, changed reference/raw source or removed diagnostic role rejected",
+    "Actual oracle conditions rejected even with forged false flags and only one split",
+    "Native Full metrics and input stores unchanged",
+    "All twelve table builders and renderer accept budget rows without matched-success fabrication",
+    "Independent NumPy reconstruction of actual two-row budget output",
+    "Read-only pending report export and immutable revision reuse"
+  ],
+  "limitations": [
+    "No raw artifacts from the completed remote six-run pilot are available locally for full replay",
+    "Source guards remain unchanged: use reporting entrypoint for historical-source CSVs, not training/resume under the new source",
+    "Local package limitations unchanged; no installation",
+    "No scientific utility claim follows from software tests"
+  ],
+  "packages": {
+    "torch": "2.8.0",
+    "transformers": "4.48.3",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "scikit-learn": "1.6.1"
+  },
+  "log_sha256": "0aa6b6cdd314fc44a217dd7d6dc52c039648eecd8e7f64b23be17452f6824836"
+}

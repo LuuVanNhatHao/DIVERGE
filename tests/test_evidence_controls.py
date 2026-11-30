@@ -74,6 +74,7 @@ class EvidenceControlTests(unittest.TestCase):
             budget_matched_evidence(changed,self.cfg,self.identity,'test2_bbc_dalle')
 
     def test_numpy_reconstruction_and_modified_output_rejected(self):
+        from bmrga.reporting.diverge_validation import validate_test_prediction_roles
         derived,audit,reference=budget_matched_evidence(self.records,self.cfg,self.identity,'validation')
         validation=copy.deepcopy(self.records)
         for row in self.records+derived:row['split']='test2_bbc_dalle'
@@ -84,6 +85,8 @@ class EvidenceControlTests(unittest.TestCase):
             path.mkdir(parents=True)
             (path/'conditional_inference.yaml').write_text(yaml.safe_dump({'evidence_reference':reference}),encoding='utf8')
             diagnostic={'predictions.csv':self.records+derived,'evidence_matching.csv':audit}
+            self.assertEqual(validate_test_prediction_roles(diagnostic,self.cfg,'test2_bbc_dalle'),
+                {'uniform_evidence_budget_matched','mean_evidence_budget_matched','shuffled_evidence_budget_matched'})
             imported={'root':run,'identity':self.identity,'validation':{'predictions.csv':validation}}
             checks=verify_evidence_controls(imported,self.cfg,'test2_bbc_dalle',diagnostic)
             self.assertTrue(all(item['status']=='pass' for item in checks))

@@ -1,5 +1,39 @@
 # DIVERGE implementation and verification record
 
+## Completed-pilot report role repair, 2026-12-01
+
+The supplied real log reaches six completed comparisons and checkpoint
+retirement before failing inside `diagnostic_seed_records`. The ordinary
+cross-store validator already recognized declared label-free budget diagnostics;
+the per-seed builder still had a blanket diagnostic flag prohibition. Both now
+use `validate_test_prediction_roles` in `reporting/diverge_validation.py`.
+It distinguishes registered validation-fit post-geometry score controls from
+oracles, binds raw condition/role/audit/reference, and rejects actual oracle
+conditions regardless of their flag or presence in other splits. Independent
+NumPy budget/score reconstruction remains separate and still runs first in the
+exporter. `reporting/diverge_records.py` preserves explicit diagnostic roles in
+supporting CSV rows instead of promoting them to ordinary model predictions.
+
+Tests: `test_diverge_records.py` checks accepted declarations, input/native-metric
+preservation, missing audit, changed role/raw source/reference and one-split
+false-flag oracle rejection. `test_diverge_reporting.py` includes all three
+budget conditions in the nonempty twelve-builder/renderer matrix, retaining
+outside-tolerance cases without a matching-success claim. The independent
+two-row reconstruction check in `test_evidence_controls.py` also exercises the
+shared role classifier on actual budget-function output. The pending immutable
+export check verifies the real serializer without loading models or training.
+Actual result: **9/9 passed**, zero failures/errors/skips, 120.229 seconds;
+all 100 production Python files parse. Exact command and source/log hashes are in
+`verification/diverge_report_roles.{json,txt}`. All cases are explicitly synthetic
+test fixtures, at most four records per split, and are removed after verification.
+
+The remote six-run stores are not available locally for complete replay. No
+production numerical code, data, YAML, training output or checkpoint is edited.
+This patch changes the reporter's executable hash: original training provenance
+remains intact, and historical stores can be re-exported without checkpoints.
+The strict numerical source guards remain unchanged; report repair does not
+authorize appending new-source training to an old-source registration.
+
 ## Pilot diagnostic source/identity repair
 
 The supplied traceback reaches `roadmap._validation_diagnostic` through the Full

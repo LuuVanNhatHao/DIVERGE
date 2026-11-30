@@ -22,8 +22,11 @@ Prepare or safely reuse the same official datasets:
 python scripts/prepare_data.py config/diverge_mirage_news.yaml
 ```
 
-The default action is a six-run, seed-42 controlled pilot: Full, static,
+The pilot action selects six seed-42 runs: Full, static,
 conditional gating, independent, matched gating and direct-logit correction.
+The current MiRAGeNews YAML selects `execute` after the user's pilot; Health
+still selects `pilot`. Check the selected YAML's action before launching a new
+registration. Both actions use the same scientific plan and source guards.
 Original quality-gate failures
 are recorded and do not suppress prespecified comparisons. Data/provenance/
 numeric failures still stop execution. Failed runs retain artifacts for diagnosis.
@@ -142,6 +145,44 @@ hyperparameters or authorize loading checkpoints under a different source.
 the separate retirement receipt records current checkpoint presence/retirement.
 `training.checkpoint.retain_for_science` continues to protect unmanaged/manual
 cleanup; the explicit suite dependency policy authorizes these verified deletions.
+
+### Re-export the completed pilot after the per-seed oracle/role error
+
+The log `DIVERGE registered comparisons: 6/6` followed by
+`Validation-only/oracle rows cannot enter ordinary per-seed OOD diagnostics`
+indicates a report-construction bug after training, evaluation, CSV commitment
+and checkpoint cleanup. Registered `*_budget_matched` score diagnostics were
+being confused with validation-only oracle rows. The corrected reporter retains
+their explicit diagnostic role and all validation/reference/numerical checks;
+actual test oracles remain prohibited.
+
+In `/workspace/BMRGA`, update the reporter:
+
+```bash
+git pull --ff-only
+```
+
+Then read the existing stores and export the tables, without loading weights,
+training, evaluating or fitting another threshold:
+
+```bash
+python scripts/generate_paper_tables.py config/diverge_mirage_news.yaml
+```
+
+Keep the existing `diverge_controlled` suite and all its receipts. This repair
+does not require moving/deleting it or rerunning any of its six comparisons.
+Download the complete hash-named report revision printed by the exporter;
+`latest.yaml` identifies it. `consistency=incomplete` is expected when only six
+of the joint 90 registered benchmark runs exist and other required evidence is
+pending; it is not a reason to invent or suppress results.
+
+The reporter's new source hash is recorded separately from every original
+training source. Numerical source guards are unchanged: this command can read
+historical-source results, but updating the reporter does not migrate the old
+locked 45-run training registration. Its remaining numerical runs require their
+original training checkout (`636fe17`, with the same executable source as
+`8edb82d`) or a separately registered new-source plan. Do not use a new-source
+`run.py` against the old registration to repair a report or bypass its locks.
 
 ### Recover the pilot diagnostic `KeyError: source_sha256`
 

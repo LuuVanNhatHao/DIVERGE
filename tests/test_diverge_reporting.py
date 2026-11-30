@@ -64,12 +64,15 @@ class DivergeReportingTests(unittest.TestCase):
             names={'base','full','matched_logit','uniform_evidence','shuffled_evidence','text_evidence','vision_evidence',
                 'uniform_reliability','entropy_reliability','disable_preservation','text_side_only','vision_side_only',
                 'independent','jde_only',*(f'pgd_{steps}' for steps in cfg['diverge']['diagnostics']['solver_steps']),*(name for name,_ in extra)}
+            budget_names={raw+'_budget_matched':raw for raw in cfg['evaluation']['discriminative']['settings']['evidence_matching']['conditions']}
+            names.update(budget_names)
             for variant in cfg['experiments']['diverge']['variants']:
                 for seed in (7,13):
                     predicted=[0,0,1,1] if variant=='full' and seed==7 else [0,1,1,1] if variant=='full' else [0,0,0,1] if seed==7 else [0,1,0,1]
                     predictions={};diagnostics={}
                     for split in cfg['data']['test_splits']:
                         ordinary=[];records=[];correctness=[]
+                        seal=hashlib.sha256(f'synthetic_role_fixture:{dataset}:{variant}:{seed}:{split}'.encode()).hexdigest()
                         for index,target in enumerate((0,0,1,1)):
                             sample=f'{split}_{index}';base_pred=(0,1,0,1)[index];pair=hashlib.sha256(sample.encode()).hexdigest()
                             row={'id':sample,'split':split,'target':target,'prediction':predicted[index],
@@ -80,6 +83,11 @@ class DivergeReportingTests(unittest.TestCase):
                                 records.append({**row,'sample_id':sample,'condition':condition,'prediction':decision,
                                     'prob_1':.8 if decision else .2,'base_prediction':base_pred,
                                     'pred_text_base':base_pred,'pred_vision_base':base_pred})
+                                if condition in budget_names:
+                                    records[-1].update(diagnostic_only=True,raw_condition=budget_names[condition],
+                                        postprocessing_kind='validation_fit_post_geometry_logit_scaling',
+                                        geometry_weights_explain_final_logits=False,validation_reference_sha256=seal,
+                                        evidence_matching_status='outside_tolerance',evidence_matching_informative=False)
                             for modality in ('text','vision'):
                                 correct=int(base_pred==target)
                                 for estimator,quality in (('actual_car',.9),('calibrated_confidence',.7),('linear_correctness_probe',.8)):
@@ -87,7 +95,9 @@ class DivergeReportingTests(unittest.TestCase):
                                         'base_pred':base_pred,'correctness_label':correct,
                                         'calibrated_probability':quality if correct else 1-quality})
                         predictions[split]=ordinary
-                        diagnostics[split]={'predictions.csv':records,'correctness_probabilities.csv':correctness}
+                        diagnostics[split]={'predictions.csv':records,'correctness_probabilities.csv':correctness,
+                            'evidence_matching.csv':[{'condition':name,'raw_condition':raw,'selection_split':'validation',
+                                'test_refitting':False,'validation_reference_sha256':seal} for name,raw in budget_names.items()]}
                     runs[dataset,variant,seed]={'definition':{'run_id':f'{variant}_{seed}'},'root':ROOT/'outputs/nonexistent_test_only',
                         'identity':{'dataset':dataset,'data_protocol':cfg['data'].get('split_protocol','official'),
                             'label_mapping':'unit_fixture','source_sha256':'unit_fixture','comparison_id':'unit_fixture',
@@ -110,6 +120,13 @@ class DivergeReportingTests(unittest.TestCase):
         self.assertEqual(per_seed['macro_f1'],1.)
         self.assertEqual(per_seed['delta_vs_base_pp'],50.)
         self.assertEqual(per_seed['evidence_status'],'synthetic_test')
+        budget=next(row for row in support['intervention_seed_metrics.csv'] if row['benchmark']=='mirage_news'
+            and row['variant']=='full' and row['seed']==7 and row['condition']=='uniform_evidence_budget_matched'
+            and row['scope']=='ood_split_mean')
+        self.assertTrue(budget['diagnostic_only']);self.assertFalse(budget['geometry_weights_explain_final_logits'])
+        self.assertEqual(budget['evidence_matching_statuses'],['outside_tolerance'])
+        self.assertFalse(next(row for row in tables['T7'] if row['benchmark']=='mirage_news'
+            and row['intervention']=='uniform_evidence_budget_matched')['matching_claim_eligible'])
         solver=next(row for row in support['solver_seed_metrics.csv'] if row['benchmark']=='mirage_news'
             and row['variant']=='full' and row['seed']==7 and row['solver_steps']==0)
         self.assertEqual(solver['macro_f1'],.5)

@@ -11,6 +11,7 @@ import yaml
 
 from .diverge_metrics import OOD, scope_scores, transitions, keyed
 from .diverge_loading import bound_path,file_hash
+from .diverge_validation import validate_test_prediction_roles
 from ..utils.runtime import progress
 
 
@@ -101,6 +102,7 @@ def diagnostic_seed_records(runs,configurations):
         for (benchmark,variant,seed),run in progress(selected_runs,cfg,desc=f'Per-seed diagnostics: {dataset}',unit='run'):
             stores=run['diagnostics']
             if not set(splits).issubset(stores):continue
+            roles={split:validate_test_prediction_roles(store,cfg,split) for split,store in stores.items()}
             conditions=set.intersection(*[{row['condition'] for row in stores[split].get('predictions.csv',[])} for split in splits])
             if not {'base','full'}.issubset(conditions):continue
             identity={'benchmark':dataset,'variant':variant,'seed':seed,
@@ -121,8 +123,6 @@ def diagnostic_seed_records(runs,configurations):
                     if a.keys()!=b.keys() or any(int(a[k]['target'])!=int(b[k]['target']) or
                             int(a[k]['prediction'])!=int(b[k]['base_prediction']) for k in a):
                         raise ValueError('Per-seed intervention changes membership, targets or initial predictions')
-                    if any(str(row.get('diagnostic_only','False')).lower() not in ('false','0') for row in current[split]):
-                        raise ValueError('Validation-only/oracle rows cannot enter ordinary per-seed OOD diagnostics')
                 for scope in scopes:
                     selected=splits if scope in ('ood_mean','ood_split_mean') else (scope,)
                     values=[row for split in selected for row in current[split]]
@@ -130,6 +130,7 @@ def diagnostic_seed_records(runs,configurations):
                     scores=before if condition=='base' else full if condition=='full' else scope_scores(current,scope)
                     counts=transitions(values)
                     interventions.append({**identity,'condition':condition,'scope':scope,**scores,**counts,
+                        'diagnostic_only':condition in roles[selected[0]],
                         'initial_accuracy':before['accuracy'],'initial_macro_f1':before['macro_f1'],
                         'delta_vs_base_pp':100*(scores['macro_f1']-before['macro_f1']),
                         'delta_vs_full_pp':100*(scores['macro_f1']-full['macro_f1']),
