@@ -1,0 +1,70 @@
+Command: python -X utf8 -B -m unittest test_discriminative_matching test_diverge_reporting test_diverge_protocol.DivergeProtocolTests.test_complete_registry_and_capacity test_diverge_integration.DivergeIntegrationTests.test_twelve_pending_schemas_and_immutable_export test_diverge_retention -v
+Limits: max 4 fixture records per split, 0 training epochs, no pretrained downloads, no real dataset processing.
+test_actual_heads_matching_native_shapes_backward_and_validation_guards (test_discriminative_matching.DiscriminativeMatchingTests) ... Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 250.77batch/s]
+Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 333.09batch/s]
+Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 499.98batch/s]
+Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 499.50batch/s]
+Match gate displacement on validation only:   0%|          | 0/1 [00:00<?, ?batch/s]Match gate displacement on validation only: 100%|██████████| 1/1 [00:00<00:00, 50.00batch/s]
+Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 332.93batch/s]
+Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 334.18batch/s]
+Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 333.20batch/s]
+Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 499.98batch/s]
+Match gate displacement on validation only:   0%|          | 0/1 [00:00<?, ?batch/s]Match gate displacement on validation only: 100%|██████████| 1/1 [00:00<00:00, 32.26batch/s]
+ok
+test_failed_receipts_remain_measured_but_not_matched_claims (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
+test_full_and_controls_retain_pre_update_state_and_predictions (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
+test_tiny_positive_linear_target_against_closed_form (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
+test_two_component_minimax_against_analytic_infeasible_solution (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
+test_two_tiny_targets_feasible_box_profile (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
+test_zero_direction_remains_positive_and_unattainable (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
+test_zero_target_and_invalid_values_fail_explicitly (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
+test_all_twelve_builders_on_nonempty_in_memory_cases (test_diverge_reporting.DivergeReportingTests) ... Per-seed diagnostics: mirage_news:   0%|          | 0/8 [00:00<?, ?run/s]Per-seed diagnostics: mirage_news:  12%|█▎        | 1/8 [00:00<00:05,  1.23run/s]Per-seed diagnostics: mirage_news:  25%|██▌       | 2/8 [00:01<00:04,  1.22run/s]Per-seed diagnostics: mirage_news:  38%|███▊      | 3/8 [00:02<00:04,  1.23run/s]Per-seed diagnostics: mirage_news:  50%|█████     | 4/8 [00:03<00:03,  1.22run/s]Per-seed diagnostics: mirage_news:  62%|██████▎   | 5/8 [00:04<00:02,  1.21run/s]Per-seed diagnostics: mirage_news:  75%|███████▌  | 6/8 [00:05<00:01,  1.17run/s]Per-seed diagnostics: mirage_news:  88%|████████▊ | 7/8 [00:05<00:00,  1.15run/s]Per-seed diagnostics: mirage_news: 100%|██████████| 8/8 [00:06<00:00,  1.12run/s]Per-seed diagnostics: mirage_news: 100%|██████████| 8/8 [00:06<00:00,  1.16run/s]
+Per-seed diagnostics: mm_health:   0%|          | 0/8 [00:00<?, ?run/s]Per-seed diagnostics: mm_health:  25%|██▌       | 2/8 [00:00<00:00,  7.74run/s]Per-seed diagnostics: mm_health:  50%|█████     | 4/8 [00:00<00:00,  8.55run/s]Per-seed diagnostics: mm_health:  75%|███████▌  | 6/8 [00:00<00:00,  8.77run/s]Per-seed diagnostics: mm_health: 100%|██████████| 8/8 [00:00<00:00,  8.87run/s]Per-seed diagnostics: mm_health: 100%|██████████| 8/8 [00:00<00:00,  8.71run/s]
+Per-seed diagnostics: mirage_news:   0%|          | 0/8 [00:00<?, ?run/s]Per-seed diagnostics: mirage_news:  12%|█▎        | 1/8 [00:00<00:05,  1.22run/s]Per-seed diagnostics: mirage_news:  25%|██▌       | 2/8 [00:01<00:04,  1.23run/s]Per-seed diagnostics: mirage_news:  38%|███▊      | 3/8 [00:02<00:04,  1.22run/s]Per-seed diagnostics: mirage_news:  50%|█████     | 4/8 [00:03<00:03,  1.23run/s]Per-seed diagnostics: mirage_news:  62%|██████▎   | 5/8 [00:04<00:02,  1.22run/s]Per-seed diagnostics: mirage_news:  75%|███████▌  | 6/8 [00:04<00:01,  1.22run/s]Per-seed diagnostics: mirage_news:  88%|████████▊ | 7/8 [00:05<00:00,  1.21run/s]Per-seed diagnostics: mirage_news: 100%|██████████| 8/8 [00:06<00:00,  1.22run/s]Per-seed diagnostics: mirage_news: 100%|██████████| 8/8 [00:06<00:00,  1.22run/s]
+Per-seed diagnostics: mm_health:   0%|          | 0/8 [00:00<?, ?run/s]Per-seed diagnostics: mm_health:  25%|██▌       | 2/8 [00:00<00:00,  9.04run/s]Per-seed diagnostics: mm_health:  50%|█████     | 4/8 [00:00<00:00,  9.01run/s]Per-seed diagnostics: mm_health:  75%|███████▌  | 6/8 [00:00<00:00,  8.96run/s]Per-seed diagnostics: mm_health: 100%|██████████| 8/8 [00:00<00:00,  8.93run/s]Per-seed diagnostics: mm_health: 100%|██████████| 8/8 [00:00<00:00,  8.95run/s]
+Per-seed diagnostics: mirage_news:   0%|          | 0/7 [00:00<?, ?run/s]Per-seed diagnostics: mirage_news:  14%|█▍        | 1/7 [00:00<00:04,  1.22run/s]Per-seed diagnostics: mirage_news:  29%|██▊       | 2/7 [00:01<00:04,  1.21run/s]Per-seed diagnostics: mirage_news:  43%|████▎     | 3/7 [00:02<00:03,  1.21run/s]Per-seed diagnostics: mirage_news:  57%|█████▋    | 4/7 [00:03<00:02,  1.20run/s]Per-seed diagnostics: mirage_news:  71%|███████▏  | 5/7 [00:04<00:01,  1.20run/s]Per-seed diagnostics: mirage_news:  86%|████████▌ | 6/7 [00:04<00:00,  1.20run/s]Per-seed diagnostics: mirage_news: 100%|██████████| 7/7 [00:05<00:00,  1.20run/s]Per-seed diagnostics: mirage_news: 100%|██████████| 7/7 [00:05<00:00,  1.20run/s]
+Per-seed diagnostics: mm_health:   0%|          | 0/8 [00:00<?, ?run/s]Per-seed diagnostics: mm_health:  25%|██▌       | 2/8 [00:00<00:00,  8.48run/s]Per-seed diagnostics: mm_health:  50%|█████     | 4/8 [00:00<00:00,  8.52run/s]Per-seed diagnostics: mm_health:  75%|███████▌  | 6/8 [00:00<00:00,  8.58run/s]Per-seed diagnostics: mm_health: 100%|██████████| 8/8 [00:00<00:00,  8.55run/s]Per-seed diagnostics: mm_health: 100%|██████████| 8/8 [00:00<00:00,  8.54run/s]
+ok
+test_logit_budget_preserves_saturated_raw_scores (test_diverge_reporting.DivergeReportingTests) ... ok
+test_profile_peak_resets_do_not_erase_evaluation_high_watermark (test_diverge_reporting.DivergeReportingTests) ... ok
+test_t1_real_clean_schema_and_prediction_membership (test_diverge_reporting.DivergeReportingTests) ... WARNING:root:CLEAN exclusion: ["source-A","excluded-copy"] from train; exact pair retained in test at ['["source-A","test-0"]']
+ok
+test_complete_registry_and_capacity (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_twelve_pending_schemas_and_immutable_export (test_diverge_integration.DivergeIntegrationTests) ... Verify mirage_news scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 24141.56run/s]
+Verify mm_health scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 24602.51run/s]
+Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]
+Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]
+Export DIVERGE 12-table suite:   0%|          | 0/12 [00:00<?, ?table/s]Export DIVERGE 12-table suite: 100%|██████████| 12/12 [00:00<00:00, 381.93table/s]
+Verify mirage_news scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 24165.54run/s]
+Verify mm_health scientific evidence:   0%|          | 0/145 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 145/145 [00:00<00:00, 24161.70run/s]
+Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]
+Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]
+ok
+test_cleanup_action_verifies_old_source_without_loading_or_training (test_diverge_retention.DivergeRetentionTests) ... Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.diverge-retention-n41upzma\protocol.yaml
+Verify and retire completed checkpoints only; no model loading, training or evaluation
+Checkpoint cleanup: full__seed_42 | reclaimed 9,769 bytes | keep best=True; CSV/diagnostics/provenance preserved
+ok
+test_completed_cleanup_keeps_only_required_best_and_leaves_incomplete (test_diverge_retention.DivergeRetentionTests) ... Checkpoint cleanup: full__seed_42 | reclaimed 9,769 bytes | keep best=True; CSV/diagnostics/provenance preserved
+Checkpoint cleanup: static__seed_42 | reclaimed 11,453 bytes | keep best=False; CSV/diagnostics/provenance preserved
+ok
+test_controller_commits_before_cleanup_and_does_not_clean_failed_evaluation (test_diverge_retention.DivergeRetentionTests) ... Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.diverge-retention-x_2l9ueg\protocol.yaml
+DIVERGE mirage_news: 3 registered training runs; action=execute; active=3; checkpoint policy=dependency_aware
+DIVERGE mirage_news: 3 registered training runs; action=execute; active=3; checkpoint policy=dependency_aware
+ok
+test_disabled_cleanup_and_unknown_kept_variants_rejected_early (test_diverge_retention.DivergeRetentionTests) ... ok
+test_inconsistent_stage_and_unsafe_paths_refuse_cleanup (test_diverge_retention.DivergeRetentionTests) ... ok
+test_interrupted_unlink_recovers_from_sealed_intent (test_diverge_retention.DivergeRetentionTests) ... Checkpoint cleanup: full__seed_42 | reclaimed 8,085 bytes | keep best=True; CSV/diagnostics/provenance preserved
+ok
+test_missing_enabled_diagnostics_cannot_be_claimed_complete (test_diverge_retention.DivergeRetentionTests) ... ok
+test_modified_checkpoint_and_retirement_receipt_are_rejected (test_diverge_retention.DivergeRetentionTests) ... Checkpoint cleanup: full__seed_42 | reclaimed 9,769 bytes | keep best=True; CSV/diagnostics/provenance preserved
+ok
+test_pending_dependency_protects_best_until_child_completion (test_diverge_retention.DivergeRetentionTests) ... Checkpoint cleanup: full__seed_42 | reclaimed 9,769 bytes | keep best=True; CSV/diagnostics/provenance preserved
+Checkpoint cleanup: direct_logit__seed_42 | reclaimed 11,453 bytes | keep best=False; CSV/diagnostics/provenance preserved
+Checkpoint cleanup: full__seed_42 | reclaimed 1,684 bytes | keep best=False; CSV/diagnostics/provenance preserved
+ok
+test_tampered_or_missing_results_prevent_every_deletion (test_diverge_retention.DivergeRetentionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 56.113s
+
+OK

@@ -168,7 +168,7 @@ class DivergeIntegrationTests(unittest.TestCase):
             self.assertEqual(report['status'],'incomplete')
             index=json.loads((root/'report_index.json').read_text(encoding='utf8'))
             self.assertTrue(index['single_seed_diagnostics_are_not_cohort_means'])
-            for name in ('intervention_seed_metrics.csv','solver_seed_metrics.csv','curriculum_stage_metrics.csv'):
+            for name in ('validation_matching_audit.csv','intervention_seed_metrics.csv','solver_seed_metrics.csv','curriculum_stage_metrics.csv'):
                 self.assertIn(name,index['read_first']);self.assertTrue((root/name).is_file())
             import zipfile
             self.assertIn('word/document.xml',zipfile.ZipFile(root/'tables.docx').namelist())

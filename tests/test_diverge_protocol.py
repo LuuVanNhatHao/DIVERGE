@@ -40,6 +40,9 @@ class DivergeProtocolTests(unittest.TestCase):
             cfg=read_config(ROOT/'config'/f'diverge_{dataset}.yaml');plan=build_plan(cfg)
             self.assertEqual(len(plan),145)
             self.assertEqual(len({(r['training_variant'],r['seed']) for r in plan}),145)
+            selected=[r for r in plan if r['seed']==cfg['experiments']['diverge']['pilot_seed'] and
+                      r['training_variant'] in cfg['experiments']['diverge']['pilot_variants']]
+            self.assertEqual([r['training_variant'] for r in selected],['full','displacement_matched_gating','direct_logit'])
             self.assertTrue(all(r['compute_estimate_seconds'] is None for r in plan))
             direct=run_configuration(cfg,'direct_logit',42,'protocol')
             match=direct['project']['capacity_matching']

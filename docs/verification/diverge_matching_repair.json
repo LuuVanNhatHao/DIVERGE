@@ -1,0 +1,132 @@
+{
+  "verification_date": "2026-11-30",
+  "source_sha256": "228d593e9a82dcc533806c708b25c90cb286354ac420b3252aaabea7c7bcac8b",
+  "source_unchanged_during_verification": true,
+  "tests_run": 24,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 24,
+  "elapsed_seconds": 59.923,
+  "command": "python -X utf8 -B -m unittest test_discriminative_matching test_diverge_reporting test_diverge_protocol.DivergeProtocolTests.test_complete_registry_and_capacity test_diverge_integration.DivergeIntegrationTests.test_twelve_pending_schemas_and_immutable_export test_diverge_retention -v",
+  "log_sha256": "a7fa18ca6a6aff809426a9b41a2a2e7fed2b60a5e3da87eabd6f692e7b65ff20",
+  "training_epochs": 0,
+  "maximum_fixture_samples_per_split": 4,
+  "pretrained_downloads": 0,
+  "full_dataset_runs": 0,
+  "encoder_verification": "not performed; actual small geometry heads use test-only tensor adapters",
+  "verified": [
+    "positive tiny-scale fit against analytic references",
+    "minimax infeasibility retained",
+    "native-head cache equivalence and finite backward",
+    "validation-label permutation invariance",
+    "test/source/protocol/sample-ID guards",
+    "historical grid zero-scale regression",
+    "bitwise pre-update head state/prediction equivalence",
+    "failed-control scores retained with qualification",
+    "twelve-table schemas and immutable empty report export",
+    "145 registered / 3 active pilot configurations",
+    "dependency-aware retention, pending dependencies, interrupted cleanup and tamper guards"
+  ],
+  "unverified": [
+    "real-data matching feasibility and accuracy",
+    "CUDA/native-cache parity and peak VRAM",
+    "pretrained encoders",
+    "paired training-seed inference",
+    "source-level dataset independence",
+    "geometry superiority and CAR/coupling utility"
+  ],
+  "scope": "software verification only; no synthetic benchmark evidence",
+  "base_commit": "81fbe6172072c325a30350a8f1ab1b810e202e9b",
+  "production_python_syntax_files": 100,
+  "packages": {
+    "torch": "2.8.0",
+    "transformers": "4.48.3",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "scikit-learn": "1.6.1"
+  },
+  "dependency_limitations": [
+    "Transformers 4.48.3 below production SigLIP2 minimum 4.49",
+    "gdown absent; no packages installed",
+    "full production environment check remains required on deployment host"
+  ],
+  "preserved_inputs": {
+    "config/mirage_news.yaml": {
+      "sha256": "a1d75a33cc8ae247b837328f687dcf2e0ff3b4f46e853a91cfd5306802606895",
+      "unchanged_from_base_commit": true
+    },
+    "config/mm_health.yaml": {
+      "sha256": "0cf2ce6b6820581f83282151010a102ed92f23a03d1564b6cc4b6175bbc1f9a9",
+      "unchanged_from_base_commit": true
+    },
+    "requirements.txt": {
+      "sha256": "4b48a4f18cf156d3ab54c5b0a33711203bde386304ddd646a64cf77fe0681d7f",
+      "unchanged_from_base_commit": true
+    },
+    "DIVERGE_IMPLEMENTATION_GUIDE.md": {
+      "sha256": "6acc29abe20b7effbee34a69028a9e76be18037006b5cbe5609bf3c1604f8ccc",
+      "unchanged_from_base_commit": true
+    }
+  },
+  "historical_report_inspection": {
+    "revision": "11ca1f7fc5a1212056ab35e263f2995254c76560c075791d002404aeaa0c2318",
+    "revision_digest_valid": true,
+    "files": {
+      "seed_metrics.csv": {
+        "sha256": "2f9f1247519aaa6cc5b288e2fc59977702b4fad38e1f27887c18ef786c26257d",
+        "matches_report_inventory": true
+      },
+      "grouped_sample_effects.csv": {
+        "sha256": "6870b356ba9bb13fbbcac9c3d3f4582bb610c1b4febd4f01d7898032f9ed99e6",
+        "matches_report_inventory": true
+      },
+      "consistency_report.json": {
+        "sha256": "66cc78f658feba9ba766309cf37a5a36ae342aa4bfd2bb1b9f09ab43dc77d960",
+        "matches_report_inventory": true
+      }
+    },
+    "matching_receipts_origin": "user-supplied server stdout; evaluation-manifest bytes unavailable locally",
+    "matched_controls": {
+      "direct_logit__seed_42": {
+        "status": "outside_tolerance",
+        "scale": 0.0,
+        "target": [
+          0.003908062992365376
+        ],
+        "achieved": [
+          0.0
+        ],
+        "relative_errors": [
+          1.0
+        ]
+      },
+      "displacement_matched_gating__seed_42": {
+        "status": "outside_tolerance",
+        "scale": 0.0,
+        "target": [
+          0.00010769833326339722,
+          0.0001289779305458069
+        ],
+        "achieved": [
+          0.0,
+          0.0
+        ],
+        "relative_errors": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "verification_scope_by_file": {
+    "src/bmrga/engine/displacement.py": "bounded validation search, native heads/backward, isolation/reference checks, historical grid regression",
+    "src/bmrga/models/discriminative.py": "research-only direction metadata; bitwise state/logits/weights compared with base commit",
+    "src/bmrga/utils/discriminative_config.py": "strict optional search settings; historical YAML loading",
+    "src/bmrga/reporting/diverge_loading.py": "receipt tolerances/qualification and independent Full reference/target checks",
+    "src/bmrga/reporting/diverge_tables.py": "measured scores retained; failed matching explicitly qualified in twelve table builders",
+    "src/bmrga/reporting/diverge.py": "immutable twelve-table export and matching audit schema",
+    "config/diverge_mirage_news.yaml; config/diverge_mm_health.yaml": "145 registered / 3 active repair curricula each; cleanup retained",
+    "config/archive/diverge_*_backtracking.yaml": "historical identities and grid restored through separate archived declarations"
+  }
+}

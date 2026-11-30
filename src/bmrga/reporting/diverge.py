@@ -13,7 +13,7 @@ from ..utils.config import read_config,path_of
 from ..utils.io import write_csv,dump_yaml
 from ..utils.runtime import progress
 from ..engine.checkpoint import source_identity
-from .diverge_loading import load_sources,file_hash,verify_inventory
+from .diverge_loading import load_sources,file_hash,verify_inventory,matching_qualification
 from .diverge_tables import build_tables,TITLES,selected_splits
 from .diverge_validation import verify_diagnostics,verify_paired_table_identity
 from .diverge_metrics import scope_scores,cohort,GENERATORS
@@ -58,7 +58,7 @@ def _seed_records(runs,configurations):
                 scores=scope_scores(run['predictions'],selected)
                 if scores is not None:records.append({'benchmark':dataset,'variant':variant,'seed':seed,'scope':selected,
                     'checkpoint_sha256':run['identity']['checkpoint_sha256'],'threshold':run['identity']['threshold'],
-                    'evidence_status':'measured',**scores})
+                    'evidence_status':'measured',**matching_qualification(run,variant,cfg),**scores})
     return records
 
 
@@ -80,7 +80,8 @@ def _grouped(runs,configurations):
                 for metric in result['metrics']:
                     rows.append({'benchmark':dataset,'control':control,'seed':seed,'groups':result['groups'],
                         'uncertainty_unit':'exact_pair_group_conditional_on_fitted_models','source_level_grouping':'not_certified',
-                        'status':'measured_conditional_sample_uncertainty',**metric})
+                        'status':'measured_conditional_sample_uncertainty',**matching_qualification(right,control,cfg),
+                        'interpretation':'Numerical sample uncertainty; a failed matching receipt cannot establish a matched-control advantage',**metric})
     return rows
 
 
@@ -121,10 +122,13 @@ def presentations(tables,precision):
                     show_sd=sd is not None and (table!='T2' or row['method']=='full')
                     text=f'{mean:.{precision}f}'+(f' ± {sd:.{precision}f}' if show_sd else '')
                     ranks=ranking.get(name,[])
-                    cells.append({'text':text,'bold':bool(ranks and mean==ranks[0]),'underline':bool(len(ranks)>1 and mean==ranks[1])} if ranks else text)
+                    cells.append({'text':text,'bold':bool(row.get('comparable') and ranks and mean==ranks[0]),
+                        'underline':bool(row.get('comparable') and len(ranks)>1 and mean==ranks[1])} if ranks else text)
                 else:
                     value=row.get(name)
-                    if name in ('method','variant','intervention','control') and isinstance(value,str):value=labels.get(value,value)
+                    if name in ('method','variant','intervention','control') and isinstance(value,str):
+                        value=labels.get(value,value)
+                        if row.get('matching_required') and row.get('matching_claim_eligible') is False:value+=' [matching unqualified]'
                     if name=='WC_CW_ratio' and row.get('ratio_status')=='infinite':text='∞'
                     elif value is None or value=='':text='—'
                     elif isinstance(value,float):text=f'{value:.{precision}g}'
@@ -178,7 +182,10 @@ def export_tables(cfg):
             if row[key] is not None:row[key]*=100
         row['effect_units']='percentage_points; dz and p dimensionless'
     support['seed_metrics.csv']=_seed_records(runs,configurations)
-    support['measured_run_metadata.csv']=[{**run['definition'],**run['identity'],**run['summary'][0]} for run in runs.values()]
+    support['measured_run_metadata.csv']=[{**run['definition'],**run['identity'],**run['summary'][0],**run['matching'],
+        'validation_calibration':run['manifest'].get('validation_calibration')} for run in runs.values()]
+    support['validation_matching_audit.csv']=[{'benchmark':dataset,'variant':variant,'seed':seed,
+        'checkpoint_sha256':run['identity']['checkpoint_sha256'],**run['matching']} for (dataset,variant,seed),run in runs.items()]
     from .diverge_records import curriculum_records
     support['curriculum_stage_metrics.csv']=curriculum_records(runs,inputs)
     complete=all(item['status']=='measured' for item in inventory)
@@ -186,13 +193,17 @@ def export_tables(cfg):
         if row.get('evidence_status') not in ('published_verified','published_unverified'))
     consistency={'status':'complete' if complete and local_tables_complete and all(check['status']=='pass' for check in checks) else 'incomplete',
         'measured_runs':len(runs),'required_runs':len(inventory),'checks':checks,
+        'validation_matching_counts':dict(Counter(run['matching']['matching_status'] for run in runs.values()
+            if run['matching']['matching_required'])),
         'table_status':{table:{'rows':len(rows),'pending_rows':sum(not row.get('status','').startswith('measured') for row in rows)} for table,rows in tables.items()},
         'check_status_counts':dict(Counter(check['status'] for check in checks)),
         'unqualified_reference_samples':sum(check['requested_samples']-check['qualified_samples'] for check in checks
             if check['check']=='independent_FP64_reference_coverage' and 'requested_samples' in check),
         'unverified':(['complete registered cohorts'] if not complete else [])+
             (['reference coverage: inspect per-split qualification counts'] if any(check['status']=='pending_unqualified_or_missing_reference' for check in checks) else [])+
-            (['dataset/source isolation: inspect partition audits'] if any(check['status']=='pending_dataset_or_role_audit' for check in checks) else []),
+            (['dataset/source isolation: inspect partition audits'] if any(check['status']=='pending_dataset_or_role_audit' for check in checks) else [])+
+            (['matched-control claims: inspect validation_matching_audit.csv'] if any(check['status'] in
+                ('pending_failed_validation_matching','pending_missing_full_reference') for check in checks) else []),
         'research_readiness':'not_certified_by_software_or_pilot_scores'}
     evidence={'method':'DIVERGE','report_source_sha256':source_identity(),'inputs':inputs,'settings':settings,
         'run_inventory':inventory,'published_references':published,'primary_estimand':'MiRAGeNews ood_split_mean; Health test',
@@ -229,7 +240,7 @@ def export_tables(cfg):
             markdown.append('')
         (stage/'tables.md').write_text('\n'.join(markdown),encoding='utf8')
         _json(stage/'report_index.json',{'method':'DIVERGE','revision':revision,
-            'read_first':['consistency_report.json','intervention_seed_metrics.csv','solver_seed_metrics.csv',
+            'read_first':['consistency_report.json','validation_matching_audit.csv','intervention_seed_metrics.csv','solver_seed_metrics.csv',
                           'curriculum_stage_metrics.csv','calibration_seed_metrics.csv'],
             'cohort_tables':FILENAMES,'supporting_files':sorted(support),
             'single_seed_diagnostics_are_not_cohort_means':True,
@@ -239,5 +250,6 @@ def export_tables(cfg):
         stage.rename(target)
     dump_yaml(destination/'latest.yaml',{'revision':revision,'output_dir':str(target),'status':consistency['status']})
     print(f'DIVERGE twelve tables: {target}; {len(runs)}/{len(inventory)} measured runs; consistency={consistency["status"]}',flush=True)
+    print(f'Validation matching: {consistency["validation_matching_counts"]}; failed/missing matching cannot support matched-control claims',flush=True)
     if settings['require_complete'] and consistency['status']!='complete':raise RuntimeError('Required experimental cohort/consistency is incomplete; pending report retained')
     return {'output_dir':str(target),'status':consistency['status'],'measured_runs':len(runs)}

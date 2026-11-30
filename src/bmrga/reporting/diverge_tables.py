@@ -8,7 +8,7 @@ import numpy as np
 import yaml
 
 from ..utils.config import path_of
-from .diverge_loading import file_hash,read_csv,assert_matched
+from .diverge_loading import file_hash,read_csv,assert_matched,matching_cohort
 from .diverge_metrics import OOD,GENERATORS,binary_scores,scope_scores,cohort,transitions,keyed
 from .diverge_statistics import paired_analysis,holm_family,required_pairs
 
@@ -146,12 +146,14 @@ def comparisons(runs,cfg,variants):
         for metric in ('accuracy','positive_f1','negative_f1','macro_f1','positive_recall','average_precision'):
             _metric_fields(row,metric,metric_cohort(runs,cfg,variant,metric))
         row['evidence_status']='measured' if row['status']=='measured' else 'pending'
+        row.update(matching_cohort(runs,cfg,variant))
+        row['comparable']=row['matching_claim_eligible']
         if cfg['data']['dataset']=='mm_health':row.update(published_reliable_group_mf1=None,published_unreliable_group_mf1=None)
         rows.append(row)
     rows.sort(key=lambda row:(row['accuracy_mean_pct'] is None,row['accuracy_mean_pct'] if row['accuracy_mean_pct'] is not None else 0,row['method']))
-    distinct=sorted({row['accuracy_mean_pct'] for row in rows if row['status']=='measured'},reverse=True)
+    distinct=sorted({row['accuracy_mean_pct'] for row in rows if row['status']=='measured' and row['comparable']},reverse=True)
     for row in rows:
-        score=row['accuracy_mean_pct'];row['rank_style']='best' if distinct and score==distinct[0] else 'second' if len(distinct)>1 and score==distinct[1] else None
+        score=row['accuracy_mean_pct'];row['rank_style']=('best' if distinct and score==distinct[0] else 'second' if len(distinct)>1 and score==distinct[1] else None) if row['comparable'] else None
     return rows
 
 
@@ -210,6 +212,8 @@ def ablation_table(runs,configurations):
         complete=True
         for cfg in configurations:
             dataset=cfg['data']['dataset'];seeds=cfg['experiments']['diverge']['seeds'];values={};differences={}
+            qualification=matching_cohort(runs,cfg,variant)
+            row.update({dataset+'_'+key:value for key,value in qualification.items()})
             for seed in seeds:
                 value=run_metric(runs,dataset,variant,seed,cfg['experiments']['diverge']['primary_estimand'],'macro_f1')
                 reference=run_metric(runs,dataset,'full',seed,cfg['experiments']['diverge']['primary_estimand'],'macro_f1')
@@ -223,6 +227,8 @@ def ablation_table(runs,configurations):
                 dataset+'_paired_sd_pp':None if delta['sample_sd'] is None else delta['sample_sd']*100,
                 dataset+'_paired_seed_values':delta['seed_values'],dataset+'_missing_seeds':delta['missing_seeds']})
             complete=complete and scores['status']=='measured' and delta['status']=='measured'
+        row.update(matching_required=variant in ('direct_logit','displacement_matched_gating'),
+            matching_claim_eligible=all(row[cfg['data']['dataset']+'_matching_claim_eligible'] for cfg in configurations))
         row['status']='measured' if complete else 'pending_incomplete_cohort';rows.append(row)
     return rows
 
@@ -292,6 +298,7 @@ def robustness_table(runs,cfg):
     variants=['static','conditional_gating','concat_mlp','cross_attention','displacement_matched_gating','direct_logit','full'];rows=[]
     for variant in variants:
         row={'method':variant,'worst_generator_definition':'minimum_of_generator_seed_means'}
+        row.update(matching_cohort(runs,cfg,variant))
         for generator in GENERATORS:_metric_fields(row,generator,metric_cohort(runs,cfg,variant,scope=generator))
         left,right=row['DALL_E_mean_pct'],row['SDXL_mean_pct']
         row.update(worst_generator_mean_pct=min(left,right) if left is not None and right is not None else None,
@@ -314,13 +321,16 @@ def statistics_table(runs,configurations):
                 if a is not None and b is not None:assert_matched(runs[dataset,'full',seed],runs[dataset,control,seed],selected_splits(cfg))
             result=paired_analysis(left,right,suite['seeds'],settings)
             row={'benchmark':dataset,'reference':'full','control':control,'scope':suite['primary_estimand'],
-                'delta_direction':'full_minus_control',**result};rows.append(row)
+                'delta_direction':'full_minus_control',**result,**matching_cohort(runs,cfg,control),
+                'interpretation':'Numerical paired differences retained; matched-control claims additionally require successful validation matching'};rows.append(row)
             sd=result['sample_sd_difference']
             design=required_pairs(settings['planning_effect_pp']/100,sd,settings['alpha']/6,settings['power'],settings['maximum_pairs'])
             planning.append({'benchmark':dataset,'control':control,'effect_pp':settings['planning_effect_pp'],
                 'paired_sd_pp':sd*100 if sd is not None else None,'alpha':settings['alpha']/6,'target_power':settings['power'],
                 'test_null':'zero_mean_difference; not superiority_above_margin','seed_expansion':'requires_new_locked_confirmatory_plan',**design})
-    return holm_family(rows),planning
+    adjusted=holm_family(rows)
+    for row in adjusted:row['holm_matched_claim_family_eligible']=all(item['matching_claim_eligible'] for item in adjusted)
+    return adjusted,planning
 
 
 def numerical_table(runs,cfg):

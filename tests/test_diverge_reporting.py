@@ -72,6 +72,12 @@ class DivergeReportingTests(unittest.TestCase):
                             'checkpoint_sha256':f'unit_fixture_{variant}_{seed}','evidence_status':'synthetic_test'},
                         'manifest':{'train_validation_fingerprints':{'fixture':'same_authorized_membership'}},
                         'summary':[{}],'predictions':predictions,'diagnostics':diagnostics,'validation':None}
+                    if variant in ('direct_logit','displacement_matched_gating'):
+                        target=[.003908062992365376] if variant=='direct_logit' else [.00010769833326339722,.0001289779305458069]
+                        runs[dataset,variant,seed]['manifest']['validation_calibration']={
+                            'kind':'validation_displacement_match','status':'outside_tolerance','scale':0.,
+                            'reference_checkpoint_sha256':f'unit_fixture_full_{seed}',
+                            'target':target,'achieved':[0.]*len(target),'relative_errors':[1.]*len(target)}
         tables,support=build_tables(runs,configurations,{})
         self.assertEqual(set(tables),{'T1','T2','T3','T4','T5','T6','T7','T8','S1','S2','S3','S4'})
         self.assertTrue(all(tables.values()))
@@ -89,6 +95,16 @@ class DivergeReportingTests(unittest.TestCase):
         self.assertTrue(all(row['status']=='pass' for row in verify_paired_table_identity(tables)))
         direct=next(row for row in tables['T5'] if row['variant']=='direct_logit')
         self.assertLess(direct['mirage_news_paired_delta_pp'],0.)
+        self.assertFalse(direct['matching_claim_eligible'])
+        self.assertEqual(direct['mirage_news_matching_seed_statuses'],{7:'outside_tolerance',13:'outside_tolerance'})
+        # Scores and numerical paired statistics are preserved, with explicit qualification.
+        direct_stats=next(row for row in tables['S1'] if row['benchmark']=='mirage_news' and row['control']=='direct_logit')
+        self.assertFalse(direct_stats['matching_claim_eligible'])
+        self.assertEqual(direct_stats['n'],2)
+        direct_comparison=next(row for row in tables['T3'] if row['method']=='direct_logit')
+        self.assertIsNotNone(direct_comparison['macro_f1_mean_pct'])
+        self.assertFalse(direct_comparison['comparable'])
+        self.assertIsNone(direct_comparison['rank_style'])
         full=next(row for row in tables['T5'] if row['variant']=='full')
         self.assertEqual(full['mirage_news_paired_delta_pp'],0.)
         overall=next(row for row in tables['T6'] if row['benchmark']=='mirage_news' and row['class']=='overall')

@@ -1,5 +1,56 @@
 # DIVERGE research evidence report
 
+## Backtracking pilot and failed control matching, inspected 2026-11-30
+
+Current downloaded provenance revision is
+`11ca1f7fc5a1212056ab35e263f2995254c76560c075791d002404aeaa0c2318`.
+`seed_metrics.csv`, `grouped_sample_effects.csv` and `consistency_report.json`
+were rehashed locally against that manifest. They match; other downloaded
+tables/inventories from an older revision must not be mixed into this analysis.
+Seven MiRAGeNews runs, seed 42, are measured; there is no paired training-seed
+replication or Health result in this revision. Current training source is
+`7297c2d9bbf18e0da6580dde1dd0aa525f5d71d2e7e5953f3f3b048b86c3964d`.
+
+| Independently trained setting | OOD split-mean MF1 (%) | Matching interpretation |
+|---|---:|---|
+| Supervised static | 90.7200 | Ordinary static control |
+| Full | 89.9222 | Measured Full, below static by 0.7978 pp |
+| Independent | 88.0917 | Ordinary independent control |
+| Direct-logit correction | 85.9267 | Validation matching failed; correction scale zero |
+| Conditional gating | 84.5257 | Ordinary unmatched gating |
+| Displacement-matched gating | 83.7173 | Validation matching failed; correction scale zero |
+| JDE-only | 82.0523 | Independently trained evidence classifier |
+
+User-supplied server inspection of the two saved evaluation manifests reports:
+
+| Run, seed 42 | Target validation mean(s) | Scale | Achieved | Relative error |
+|---|---|---:|---|---|
+| direct_logit | 0.003908062992365376 (centered logit L2) | 0 | 0 | 1 |
+| displacement_matched_gating | 0.00010769833326339722, 0.0001289779305458069 (mean absolute metric weights) | 0 | 0, 0 | 1, 1 |
+
+Both receipts explicitly say `outside_tolerance`. These receipt values were
+provided as server stdout; the underlying evaluation-manifest bytes are not
+present in the downloaded report and were not independently rehashed locally.
+The source audit independently confirms the coarse grid and the zero-scale
+gradient defect. Without raw validation directions, the precise attainable
+scale/error on those historical checkpoints cannot be reconstructed locally.
+
+Full minus direct/matched-gating numerical differences and conditional sample
+bootstrap CIs remain measurements of those fitted systems. They **do not
+establish superiority over successfully matched correction controls**. This
+qualification does not alter Full's measured scores, its same-checkpoint
+43 corrected/8 corrupted OOD observations, or its deficit to static. A matching
+repair is not evidence that geometry, coupling or CAR will improve.
+
+New matching development uses a separate `diverge_matching` protocol. No old
+weights, receipts or scores are relabeled. Default repair pilot retrains Full
+and the two affected controls on seed 42 with the unchanged objectives/budgets;
+their real matching feasibility, classification results, CUDA behavior and
+training-seed uncertainty remain unverified. All exposed benchmark results are
+development evidence, not an untouched confirmatory evaluation.
+
+The sections below are retained historical evidence, not the latest result.
+
 ## Recovered original Lipschitz pilot, inspected 2026-11-30
 
 `outputs/DIVERGE_Output/provenance.json` identifies revision

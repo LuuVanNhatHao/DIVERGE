@@ -38,8 +38,10 @@ environment is required. Runtime verifies packages; it never installs them.
 
 ## Execution policy
 
-The new YAML defaults to `experiments.diverge.action: pilot`: seven seed-42 runs
-(Full, static, independent, gating, JDE-only, matched gating, direct logits).
+The current YAML defaults to a **three-run matching-repair pilot**, seed 42:
+Full, displacement-matched gating and independently trained direct logits.
+It does not launch the full ablation/seed registry. Historical seven-run pilots
+remain accessible through their archived YAMLs.
 `plan` materializes effective configurations without training. `execute` selects
 all 29 settings on seeds `[7,13,42,44,46]`, 145 training runs per benchmark.
 Completed compatible pilot runs are reused. Fixed-checkpoint interventions and
@@ -54,8 +56,8 @@ prespecified comparisons. Data, numerical and provenance failures still stop.
 
 ## Artifacts and evidence
 
-New runs live in `outputs/experiments/<dataset>/diverge_backtracking/`; earlier
-Lipschitz runs remain preserved under their original `diverge/` roots. The
+New runs live in `outputs/experiments/<dataset>/diverge_matching/`; previous
+`diverge_backtracking/` and `diverge/` runs retain their original identities. The
 objective is unchanged; the new explicit solver policy uses per-sample
 sufficient-decrease checks. Completed runs use
 dependency-aware checkpoint cleanup after verified test CSVs and diagnostics.
@@ -77,6 +79,13 @@ remain JSON; calibration, validation and numerical diagnostic stores have their
 own scopes. Missing measurements stay NA/pending, including missing seeds and
 unavailable correctness estimators. Historical, synthetic and engineering-budget
 values cannot populate current measured DIVERGE rows.
+
+Validation matching now searches positive scales down to the YAML lower bound,
+using worst-component relative-plus-absolute error and a final native-head check.
+Failed or missing matching remains visible in `validation_matching_audit.csv`,
+seed metrics, comparative tables and the consistency report. Scores are retained;
+they cannot substantiate a successful matched-control comparison. See
+[DIVERGE_PROTOCOL.md](docs/DIVERGE_PROTOCOL.md) for the numerical contract.
 
 No current benchmark improvement, SOTA ranking or geometry-specific utility is
 claimed by this migration. Small software tests do not establish those claims.

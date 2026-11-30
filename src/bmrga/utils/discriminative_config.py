@@ -159,7 +159,9 @@ def validate_discriminative_evaluation(cfg):
     options=settings['settings']
     required={'output_subdir','oracle_radius_scale','reference_max_iterations','reference_tolerance',
               'reference_sample_limit','solver_steps','match_scales','match_relative_tolerance','threshold_control'}
-    if not isinstance(options,dict) or set(options)!=required:raise ValueError('Incomplete discriminative diagnostic settings')
+    if not isinstance(options,dict) or not required.issubset(options) or set(options)-required-{'match_search'}:
+        raise ValueError('Incomplete discriminative diagnostic settings')
+    if 'match_search' in options:validate_match_search(options['match_search'])
     for name in (settings['validation_output_subdir'],options['output_subdir']):
         if not isinstance(name,str) or not name or name in ('.','..') or any(char in name for char in '/\\:'):
             raise ValueError('Diagnostic output paths must be confined directory names')
@@ -189,3 +191,21 @@ def validate_discriminative_evaluation(cfg):
             if condition['kind']!='image_blur' and condition['severity']>1:raise ValueError('Normalized corruption severity must be <=1')
             if condition['kind']=='image_jpeg' and condition['severity']>0 and (type(condition.get('jpeg_quality')) is not int or not 1<=condition['jpeg_quality']<=100):
                 raise ValueError('JPEG corruption requires explicit quality 1..100')
+
+
+def validate_match_search(settings):
+    """Optional new protocol; absence preserves the historical scalar grid."""
+    required={'method','minimum_scale','maximum_scale','max_iterations',
+              'relative_scale_tolerance','absolute_displacement_tolerance'}
+    if not isinstance(settings,dict) or set(settings)!=required or settings['method']!='minimax_bisection':
+        raise ValueError('match_search requires the declared bounded minimax_bisection settings')
+    for key in ('minimum_scale','maximum_scale','relative_scale_tolerance','absolute_displacement_tolerance'):
+        _number(settings[key],'match_search.'+key,strict=True)
+    if not settings['minimum_scale']<=1.<=settings['maximum_scale'] or settings['minimum_scale']==settings['maximum_scale']:
+        raise ValueError('match_search scale interval must be nondegenerate and contain one')
+    if settings['minimum_scale']<2.**-126 or settings['maximum_scale']>(2.-2.**-23)*2.**127:
+        raise ValueError('match_search scales must be representable as finite nonzero normal FP32 values')
+    if settings['relative_scale_tolerance']>=1.:
+        raise ValueError('match_search relative_scale_tolerance must be below one')
+    if type(settings['max_iterations']) is not int or settings['max_iterations']<1:
+        raise ValueError('match_search max_iterations must be a positive integer')

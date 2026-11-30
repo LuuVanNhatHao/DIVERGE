@@ -22,16 +22,18 @@ Prepare or safely reuse the same official datasets:
 python scripts/prepare_data.py config/diverge_mirage_news.yaml
 ```
 
-The default action is a seven-run, seed-42 pilot. Original quality-gate failures
+The default action is a three-run, seed-42 repair pilot: Full, matched gating,
+and direct-logit correction. Original quality-gate failures
 are recorded and do not suppress prespecified comparisons. Data/provenance/
 numeric failures still stop execution. Failed runs retain artifacts for diagnosis.
 
 New YAMLs select `geometry.qp_step_policy: backtracking`, identity
-`diverge_backtracking`, and fresh roots
-`outputs/experiments/<dataset>/diverge_backtracking/`. Data, pretrained caches,
+`diverge_matching`, and fresh roots
+`outputs/experiments/<dataset>/diverge_matching/`. Data, pretrained caches,
 4/2/6 stage caps, patience 3, losses, thresholds and seeds are unchanged. Previously
-completed `diverge/` runs are preserved and are not measurements of the new
-finite solver. Do not update an active run.
+completed `diverge/` and `diverge_backtracking/` runs remain preserved. The latter
+are measurements of the same solver but historical matching logic. Do not update
+an active run, delete protocol locks, or resume old weights under a new source.
 
 ```bash
 python scripts/run.py config/diverge_mirage_news.yaml
@@ -55,11 +57,35 @@ In the selected YAML, `experiments.diverge.action: plan` materializes immutable
 protocol, dependencies and effective configurations without training. Changing
 only action to `pilot`, `execute` or `summarize` preserves scientific identity.
 `execute` selects 145 training runs per benchmark: all 29 settings on five seeds.
-The seven completed pilot runs are reused when source/data/config hashes match.
+Completed pilot runs are reused only when source/data/config hashes match.
 S2/T7 and inference S3 reuse those weights; they are not additional training runs.
 The rank and utility arms are genuine retrainings. Three extra backbone/regime
 settings are also genuine retrainings. No elapsed-time guarantee is inferred from
 old GPU logs or another model's epoch speed.
+
+The repair pilot is **3 independent curricula**, each with base/evidence/joint
+caps 4/2/6 and patience 3; it is not 145 runs or five seeds. Full runs first to
+provide same-source, same-seed validation displacement evidence. Existing source
+guards deliberately require a fresh Full reference; old measured CSVs remain
+historical. No new dataset extraction or dependency install is needed if the
+existing prepared files/environment pass their normal reuse checks.
+
+After running, inspect `validation_matching_audit.csv` in the report revision
+named by `outputs/experiments/diverge_reports/latest.yaml`. For both controls,
+check status, scale, target, achieved values and reference checkpoint. A failed
+match is retained as measured but does not establish geometry-specific utility.
+The receipt remains inside `evaluation/evaluation_manifest.yaml` even after the
+control checkpoint is retired.
+
+To re-export the historical backtracking pilot with the new matching audit,
+without loading weights, training, evaluating or altering old receipts:
+
+```bash
+python scripts/generate_paper_tables.py config/archive/diverge_mirage_news_backtracking.yaml
+```
+
+It writes a new immutable report revision. Keep the entire revision directory;
+copying individual CSVs from different revisions prevents a valid joint analysis.
 
 **Storage:** both DIVERGE YAMLs enable `cleanup_checkpoints: true` and
 `retention.mode: dependency_aware`. After test CSVs, enabled diagnostics and

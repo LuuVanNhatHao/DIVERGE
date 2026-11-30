@@ -53,6 +53,92 @@ def _diagnostics(root,inputs):
     return {name:read_csv(root/name) for name in manifest['files'] if name.endswith('.csv')}
 
 
+def matching_qualification(run,variant,cfg=None):
+    """Retain measured scores while auditing whether a matched claim is valid.
+
+    Historical receipts remain readable, including failed/zero-scale matches.
+    A missing receipt is unavailable evidence, never an assumed successful fit.
+    """
+    required=variant in ('direct_logit','displacement_matched_gating')
+    result={'matching_required':required,'matching_status':'not_required',
+        'matching_claim_eligible':not required,'matching_scale':None,'matching_zero_correction':None}
+    if not required:return result
+    manifest=run['manifest'];record=manifest.get('validation_calibration')
+    if record is None:
+        return {**result,'matching_status':'missing_validation_receipt','matching_reason':'No saved validation matching evidence'}
+    if record.get('kind')!='validation_displacement_match' or record.get('selection_split','validation')!='validation':
+        raise ValueError('Correction matching must be validation-bound displacement calibration')
+    status=record.get('status')
+    if status not in ('matched','outside_tolerance'):raise ValueError('Unknown validation matching status')
+    identity=run['identity']
+    if identity.get('validation_matching_status',status)!=status or identity.get(
+            'validation_matching_reference_checkpoint_sha256',record['reference_checkpoint_sha256'])!=record['reference_checkpoint_sha256']:
+        raise ValueError('Validation matching identity differs from its saved receipt')
+    target=np.asarray(record['target'],dtype=float);achieved=np.asarray(record['achieved'],dtype=float)
+    relative=np.asarray(record['relative_errors'],dtype=float);scale=record['scale']
+    expected=(1,) if variant=='direct_logit' else (2,)
+    if any(value.shape!=expected or not np.isfinite(value).all() or (value<0).any() for value in (target,achieved,relative)) or not np.isfinite(scale) or scale<0:
+        raise ValueError('Invalid saved validation matching measurements')
+    search=record.get('search');allowance=None
+    if search is not None:
+        if search.get('method')!='minimax_bisection':raise ValueError('Unknown saved validation search method')
+        tolerance=search['relative_tolerance'];absolute=search['absolute_displacement_tolerance']
+        if not np.isfinite([tolerance,absolute]).all() or tolerance<0 or absolute<=0:
+            raise ValueError('Invalid saved validation matching tolerance')
+        allowance=tolerance*target+absolute
+        if not np.allclose(allowance,search['component_absolute_tolerances'],rtol=1e-12,atol=0):
+            raise ValueError('Saved matching allowances differ from their definition')
+        if search['zero_target']!=bool((target<=absolute).all()):
+            raise ValueError('Saved matching zero-target decision differs from its absolute tolerance')
+    elif cfg is not None:
+        tolerance=(cfg['diverge']['diagnostics']['logit_match_tolerance'] if variant=='direct_logit' else
+                   cfg['evaluation']['discriminative']['settings']['match_relative_tolerance'])
+        allowance=tolerance*np.maximum(target,cfg['geometry']['qp_lipschitz_floor'])
+    within=bool(np.all(np.abs(achieved-target)<=allowance)) if allowance is not None else None
+    if status=='matched' and within is False:raise ValueError('Saved successful matching violates its declared tolerance')
+    if search is not None and not search['zero_target'] and scale==0:
+        raise ValueError('Positive-target bounded matching saved a zero correction scale')
+    eligible=status=='matched' and within is not False
+    result.update(matching_status=status,matching_claim_eligible=eligible,matching_scale=float(scale),
+        matching_zero_correction=bool((achieved==0).all()),matching_target=target.tolist(),matching_achieved=achieved.tolist(),
+        matching_relative_errors=relative.tolist(),matching_reference_checkpoint_sha256=record['reference_checkpoint_sha256'],
+        matching_method=search['method'] if search is not None else 'historical_grid',
+        matching_reason='Validation tolerance satisfied' if eligible else 'Measured control is not a successful displacement-matched control')
+    return result
+
+
+def matching_cohort(runs,cfg,variant):
+    required=variant in ('direct_logit','displacement_matched_gating')
+    if not required:return {'matching_required':False,'matching_status':'not_required','matching_claim_eligible':True}
+    records={seed:matching_qualification(runs[cfg['data']['dataset'],variant,seed],variant,cfg)
+        for seed in cfg['experiments']['diverge']['seeds'] if (cfg['data']['dataset'],variant,seed) in runs}
+    eligible=len(records)==len(cfg['experiments']['diverge']['seeds']) and all(item['matching_claim_eligible'] for item in records.values())
+    return {'matching_required':True,'matching_status':'matched' if eligible else 'incomplete_or_unqualified',
+        'matching_claim_eligible':eligible,'matching_seed_statuses':{seed:item['matching_status'] for seed,item in records.items()}}
+
+
+def matching_checks(runs):
+    checks=[]
+    for (dataset,variant,seed),run in runs.items():
+        qualification=run['matching']
+        if not qualification['matching_required']:continue
+        reference=runs.get((dataset,'full',seed))
+        reference_hash=qualification.get('matching_reference_checkpoint_sha256')
+        if reference is not None and reference_hash is not None and reference_hash!=reference['identity']['checkpoint_sha256']:
+            raise ValueError('Matched control receipt refers to another Full checkpoint')
+        geometry=(reference.get('validation') or {}).get('geometry.csv') if reference is not None else None
+        if geometry is not None and reference_hash is not None:
+            columns=('centered_logit_displacement',) if variant=='direct_logit' else ('text_displacement','vision_displacement')
+            target=np.asarray([[float(row[column]) for column in columns] for row in geometry],dtype=float).mean(0)
+            if not np.isfinite(target).all() or not np.allclose(target,qualification['matching_target'],rtol=1e-12,atol=0):
+                raise ValueError('Matched control target differs from the selected Full validation evidence')
+        status=('pending_failed_validation_matching' if not qualification['matching_claim_eligible'] else
+                'pending_missing_full_reference' if reference is None or geometry is None else 'pass')
+        checks.append({'check':'validation_correction_matching','benchmark':dataset,'run_id':run['definition']['run_id'],
+                       'status':status,**qualification})
+    return checks
+
+
 def load_run(root,definition,cfg,inputs):
     receipt_path=root/'result_completion.yaml';evaluation=root/cfg['evaluation']['output_subdir']
     if not receipt_path.is_file():return None
@@ -125,6 +211,7 @@ def load_run(root,definition,cfg,inputs):
             raise ValueError('S4 fitting role differs from the classifier role lock')
     result={'definition':definition,'root':root,'identity':identity,'manifest':manifest,'summary':summary,
             'predictions':predictions,'diagnostics':diagnostics,'validation':validation}
+    result['matching']=matching_qualification(result,definition['training_variant'],cfg)
     if excluded:result.update(excluded=True,reason='non_measured_evidence_status')
     return result
 
@@ -155,9 +242,10 @@ def load_sources(configurations):
                 'data_role_hash':run['manifest']['train_validation_fingerprints']['train_roles']['sha256'],
                 'checkpoint_ref':str(run['root']/'best.pt'),
                 'checkpoint_presence':'present' if (run['root']/'best.pt').is_file() else 'retired_or_unavailable',
-                'training_source_sha256':run['identity']['source_sha256']})
+                'training_source_sha256':run['identity']['source_sha256'],**run['matching']})
             checks.append({'check':'run_predictions_confusions_probabilities_provenance','run_id':item['run_id'],
                 'benchmark':dataset,'status':'pass','samples':sum(len(rows) for rows in run['predictions'].values())})
+    checks.extend(matching_checks(runs))
     return runs,inventory,inputs,checks
 
 

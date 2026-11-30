@@ -1,5 +1,13 @@
 # DIVERGE migration decisions
 
+2026-11-30 matching repair: preserve both earlier namespaces and YAML snapshots;
+new `diverge_matching` runs keep the current CAR/JDE/DGO objective and solver.
+An optional YAML-bounded minimax scalar search fixes the zero/coarse-grid defect
+without reinterpreting old controls as successful matches. Native FP32 verification
+determines status. Old score/CIs remain numerical evidence with failed matching
+qualification. The default repair is Full plus the two affected controls, seed 42,
+not an automatic 145-run launch. No empirical benefit of this repair is assumed.
+
 1. Preserve `src/bmrga`, `BMRGANet`, checkpoint keys, canonical dataset YAMLs and
    archived alignment protocols. Add a compatible DIVERGE display identity.
    New experiments use a distinct `diverge` root and mechanism version. Old

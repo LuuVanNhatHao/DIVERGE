@@ -1,4 +1,41 @@
-# DIVERGE active numerical update (2026-11-30)
+# DIVERGE validation-matching repair (2026-11-30)
+
+Current main YAMLs use fresh `diverge_matching` roots. The default repair pilot
+is **3 seed-42 curricula**: Full, displacement-matched gating and direct-logit
+correction. Existing seven-run backtracking and original Lipschitz YAMLs remain
+archived. Neither old result folders nor checkpoint/source guards are changed.
+
+The user-supplied backtracking receipts confirm `outside_tolerance`, scale zero,
+positive targets for both matched controls. They cannot establish a successful
+matched-control advantage. See `research_evidence_report.md` for provenance and
+current scores; Full still trails the measured static control on OOD.
+
+Implemented: optional YAML-bounded minimax calibration, tiny positive scales,
+single validation encoding pass, cached direction search, native FP32 winner
+verification, explicit infeasible/zero-target handling, and matching audit fields
+through inventory/seed/cohort/bootstrap/table/consistency outputs. Historical
+grid logic remains selected by archived YAMLs. Core parameters/state keys/logits
+are unchanged; the only model interface addition is a research-only direction
+tensor. Cleanup remains dependency-aware after verified CSV/diagnostic receipts.
+
+Focused verification and limitations are recorded in
+`verification/diverge_matching_repair.json` and its log: **24/24 passed**, zero
+failures/errors/skips, 59.923 seconds, at most four fixture records per split,
+zero training epochs or pretrained downloads. All 100 production Python files
+parse. Verified executable source SHA256:
+`228d593e9a82dcc533806c708b25c90cb286354ac420b3252aaabea7c7bcac8b`.
+Local Transformers 4.48.3 is below the production SigLIP2 floor 4.49 and gdown
+is absent; requirements were not changed and nothing was installed. These tensor
+tests do not validate pretrained inference or production dependency readiness.
+No full-data run,
+pretrained-model validation, CUDA calibration or new benchmark result is claimed.
+Final real-data requirements: verify both control receipts, exact same Full
+reference/validation roles, nonzero correction where targets are positive,
+native achieved/target tolerances, reported failure qualifications, independent
+control training and held-out multi-seed uncertainty before making novelty claims.
+Deployment commands and expected run counts are in DIVERGE_RUNBOOK.md.
+
+# Historical numerical update (2026-11-30)
 
 Main DIVERGE YAMLs select per-sample sufficient-decrease backtracking under a
 fresh `diverge_backtracking` identity/root. Original Lipschitz protocols remain

@@ -4,8 +4,9 @@ The authority is [DIVERGE_IMPLEMENTATION_GUIDE.md](../DIVERGE_IMPLEMENTATION_GUI
 The preserved baseline is commit `cc84716`; its original canonical YAMLs and
 historical alignment configurations remain available. New experiments use
 `config/diverge_mirage_news.yaml` or `config/diverge_mm_health.yaml` and a separate
-`outputs/experiments/<dataset>/diverge_backtracking/` root for new runs.
-Prior `diverge/` roots remain historical protocols. The Python package remains `bmrga`;
+`outputs/experiments/<dataset>/diverge_matching/` root for new runs.
+Prior `diverge_backtracking/` and `diverge/` roots remain historical protocols.
+Their YAMLs are preserved under `config/archive/`. The Python package remains `bmrga`;
 `models.network.DIVERGE` is a compatibility alias of `BMRGANet`. There is no
 checkpoint source-hash exemption or relabeling of historical measurements.
 
@@ -98,10 +99,47 @@ are fixed before any test intervention. Missing auxiliary heads remain pending.
 
 Matched gating uses per-modality mean absolute metric-weight displacement.
 Independent direct logits use centered logit L2 displacement, a different unit.
-Both fit a prespecified scalar grid against same-seed Full on validation before
-threshold selection. Target/achieved distributions, quantiles, zero-target rule,
-source checkpoint and unsuccessful matching are retained. Test never refits the
-scale. Comparisons with an `outside_tolerance` receipt are not claimed matched.
+Both fit against same-seed Full on validation before threshold selection. The
+historical grid is retained for YAMLs without `settings.match_search`. The current
+protocol corrects a demonstrated numerical failure: a grid starting at 0.25 can
+select zero when a small positive correction is required. Saving zero also
+multiplies the correction branch's next-epoch classification gradient by zero.
+
+The new scalar search minimizes
+`max_j |mean_displacement_j(s) - target_j| / (relative_tolerance * target_j + absolute_tolerance)`.
+Both relative tolerances remain 0.10. The declared absolute allowance is 1e-8
+in each statistic's own unit. YAML bounds are [1e-12, 4], at most 40 geometric
+bisections, relative scale interval tolerance 1e-6. These settings address
+resolution/representability, not test-score tuning. Search minimizes the worst
+component, correcting the earlier mean-relative-error objective, which did not
+optimize its own maximum-component acceptance criterion.
+
+With representations, direction and feasible base fixed, mean absolute projected
+box displacement is nondecreasing along a nonnegative scalar; centered logit L2
+has the same property in exact arithmetic. The under/over-shoot envelopes give a
+one-dimensional minimax search. Finite iterations and FP32 plateaus/roundoff
+remain limitations. One scalar cannot necessarily match both modality targets.
+Unattainable/saturated cases remain `outside_tolerance`; positive targets outside
+the absolute zero allowance never select zero. Zero scale is permitted only when
+every target is within the explicit absolute allowance. A zero direction with a
+positive target retains a positive scale so future gradient updates remain possible.
+
+Each epoch encodes validation once, caches FP32 correction directions and small
+representations on CPU, searches without encoder reruns, and verifies the chosen
+FP32 stored scalar through the actual native head. Native achieved values decide
+status; cache/native discrepancies, candidate trace, tolerance definitions,
+target/achieved quantiles, reference checkpoint and evidence hashes are saved.
+Labels never enter scalar fitting. Validation membership/source/protocol/seed and
+Full selection guards remain strict. Test never refits the scale.
+
+Reporting independently checks the stored tolerance, same-seed Full checkpoint
+and target mean from Full's validation geometry records. Missing/failed matching
+blocks complete consistency. `validation_matching_audit.csv`, raw seed metrics,
+group-bootstrap records and T3/T5/T8/S1 carry qualification fields. Unqualified
+controls retain their measured scores, numerical differences, confidence intervals
+and p-values, but cannot support matched-control superiority or ranking emphasis.
+Rendered tables identify them as `[matching unqualified]`. Family-wise numerical
+adjustment does not repair an unsuccessful experimental control.
 
 Validation logit budgets use stored raw base and final logits. Reconstructing
 them with `log(clipped probability)` is invalid at probability saturation and

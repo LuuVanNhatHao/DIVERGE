@@ -346,6 +346,7 @@ class DiscriminativeGeometry(PrototypeMetric):
                 cross=torch.einsum('bcr,bcs->brs',jt,probabilities[...,None]*centered)*target.sum(-1)[:,None,None]
                 coupling=(torch.zeros_like(cross) if problem['independent'] else cross).square().sum((1,2)).sqrt()
             output['research_state'] = {'evidence': target, 'reliability': reliability,
+                'modulation_direction':delta if enabled and gate else direct_delta,
                 'linearized_logits': linearized, 'linearization_error': (text_logits+vision_logits-linearized).abs().amax(-1),
                 'ce_cross_hessian_norm':coupling,
                 'max_anchor_drift_violation':F.relu(problem['rhs']-torch.einsum('bar,br->ba',problem['constraints'],weights)).amax(-1),
