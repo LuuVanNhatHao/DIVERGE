@@ -31,6 +31,7 @@ class DivergeProtocolTests(unittest.TestCase):
 
     def test_complete_registry_and_capacity(self):
         from bmrga.models.discriminative import DiscriminativeGeometry
+        from bmrga.experiments.diverge_retention import CheckpointRetirement
         cfg=read_config(ROOT/'config/diverge_mirage_news.yaml')
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(17);full=DiscriminativeGeometry(8,2,2,4,cfg['geometry'])
@@ -46,8 +47,13 @@ class DivergeProtocolTests(unittest.TestCase):
             self.assertEqual({r['training_variant'] for r in selected},{'full','static','independent','conditional_gating','displacement_matched_gating','direct_logit'})
             counts={name:sum(r['training_variant']==name for r in plan) for name in cfg['experiments']['diverge']['variants']}
             self.assertEqual({name for name,count in counts.items() if count==5},{'full','static','independent','conditional_gating'})
+            # Exercise the real cleanup manager with the full production plan;
+            # one-seed retention fixtures cannot expose Cartesian-roster bugs.
+            self.assertEqual(len(CheckpointRetirement(cfg,plan,'registry_check_no_io').items),45)
             historical=read_config(ROOT/'config/archive'/f'diverge_{dataset}_matching.yaml')
-            self.assertEqual(len(build_plan(historical)),145)
+            historical_plan=build_plan(historical)
+            self.assertEqual(len(historical_plan),145)
+            self.assertEqual(len(CheckpointRetirement(historical,historical_plan,'registry_check_no_io').items),145)
             self.assertTrue(all(r['compute_estimate_seconds'] is None for r in plan))
             direct=run_configuration(cfg,'direct_logit',42,'protocol')
             match=direct['project']['capacity_matching']

@@ -162,6 +162,23 @@ class DivergeRetentionTests(unittest.TestCase):
         invalid=copy.deepcopy(self.items);invalid[0]['run_id']='../outside'
         with self.assertRaises(ValueError):CheckpointRetirement(self.cfg,invalid,self.source)
 
+    def test_mixed_seed_inventory_and_legacy_policy_are_exact(self):
+        self.cfg['experiments']['diverge']['seeds']=[7,42]
+        mixed=copy.deepcopy(self.items)
+        for item in self.items[:2]:
+            mixed.append({**item,'run_id':f'{item["training_variant"]}__seed_7','seed':7})
+        self.assertEqual(len(CheckpointRetirement(self.cfg,mixed,self.source).items),5)
+        extra={**self.items[2],'run_id':'direct_logit__seed_7','seed':7}
+        altered=copy.deepcopy(mixed);altered[0]['seed']=7
+        unknown=copy.deepcopy(mixed);unknown[0]['dependencies']=['full__seed_99']
+        for label,invalid in (('missing',mixed[:-1]),('extra',mixed+[extra]),
+                              ('duplicate',mixed+[mixed[0]]),('identity',altered),('dependency',unknown)):
+            with self.subTest(case=label):
+                with self.assertRaises(ValueError):CheckpointRetirement(self.cfg,invalid,self.source)
+        self.cfg['experiments']['diverge'].pop('multiseed_variants')
+        with self.assertRaises(ValueError):CheckpointRetirement(self.cfg,mixed,self.source)
+        self.assertEqual(len(CheckpointRetirement(self.cfg,mixed+[extra],self.source).items),6)
+
     def test_interrupted_unlink_recovers_from_sealed_intent(self):
         run=self.complete('full');original=Path.unlink;count=0
         def interrupt(path,*args,**kwargs):

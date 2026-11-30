@@ -1,3 +1,28 @@
+# DIVERGE startup retention correction (2026-11-30)
+
+The Vast startup failure at commit `7ee6082` was a software integration error:
+the controller registered 45 mixed-seed runs, while checkpoint retirement still
+required the historical Cartesian 145-run inventory. `diverge_retention.py` now
+uses the same `seeds_for_variant` contract as the planner and verifies each run
+ID against its variant/seed fields. Missing, extra or duplicate runs and unknown
+dependencies remain errors. No training, model, geometry, threshold, seed or
+cleanup eligibility settings changed.
+
+Focused verification: **12/12 tests passed**, zero failures/errors/skips,
+11.882 seconds, with no training epochs or pretrained downloads. Both actual
+production 45-run plans and archived 145-run plans were passed to the real
+retirement constructor. Existing two-record cleanup fixtures verified dependency
+protection, result/weight tamper rejection, interrupted deletion recovery and
+old-source cleanup. All 100 production Python files parse. See
+`verification/diverge_retention_seed_policy.{json,txt}` for source/log hashes,
+commands and limitations. Native Vast rerun remains unverified locally.
+
+The failed invocation stopped before its training loop but created a sealed
+registration under `diverge_controlled`. Preserve that startup directory by
+renaming it once before executing the corrected source; do not remove its lock
+or reuse it under a different source. Exact recovery commands are in
+`DIVERGE_RUNBOOK.md`. Existing results, data and caches remain preserved.
+
 # DIVERGE controlled training and mechanism audit (2026-11-30)
 
 Current main YAMLs use `diverge_controlled` roots and a six-run seed-42 pilot:

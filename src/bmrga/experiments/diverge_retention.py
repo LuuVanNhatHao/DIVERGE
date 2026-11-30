@@ -15,6 +15,7 @@ import yaml
 from ..engine.curriculum import config_digest,stage_configuration
 from ..engine.checkpoint import source_identity
 from ..utils.config import path_of,read_config,output_dir
+from ..utils.diverge_config import seeds_for_variant
 from ..utils.io import dump_yaml
 from ..utils.runtime import progress
 from ..reporting.diverge_loading import load_run,verify_inventory
@@ -93,8 +94,11 @@ class CheckpointRetirement:
         self.items={item['run_id']:item for item in plan}
         if len(self.items)!=len(plan):raise ValueError('Duplicate retention run IDs')
         suite=cfg['experiments']['diverge']
-        expected={f'{variant}__seed_{seed}' for variant in suite['variants'] for seed in suite['seeds']}
-        if set(self.items)!=expected:raise ValueError('Retention plan must include every registered variant/seed')
+        expected={f'{variant}__seed_{seed}':(variant,seed) for variant in suite['variants']
+                  for seed in seeds_for_variant(cfg,variant)}
+        if set(self.items)!=set(expected):raise ValueError('Retention plan must include every registered variant/seed')
+        if any((item['training_variant'],item['seed'])!=expected[name] for name,item in self.items.items()):
+            raise ValueError('Retention run ID differs from its registered variant/seed')
         self.completed={};self.reclaimed_bytes=0
         if any(dep not in self.items for item in plan for dep in item['dependencies']):raise ValueError('Unknown retention dependency')
 

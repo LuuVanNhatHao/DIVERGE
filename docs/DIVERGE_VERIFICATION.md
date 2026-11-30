@@ -1,5 +1,32 @@
 # DIVERGE implementation and verification record
 
+## Mixed-seed retention startup fix, 2026-11-30
+
+The user-supplied Vast trace fails in `CheckpointRetirement.__init__` before
+training. The previous focused suite exercised mixed-seed planning and
+single-seed cleanup separately, missing the production combination. This update
+uses `seeds_for_variant` in retention and binds run IDs to their actual
+variant/seed fields. Checkpoint eligibility, dependency protection, hash checks
+and deletion order are unchanged.
+
+Modified files: `experiments/diverge_retention.py` fixes the roster contract;
+`tests/test_diverge_protocol.py` passes both real 45-run and archived 145-run
+plans to the real cleanup constructor for both datasets;
+`tests/test_diverge_retention.py` covers mixed/legacy inventories and rejects
+missing/extra/duplicate pairs, inconsistent identities and unknown dependencies.
+The existing two-record retirement tests also ran. Actual result: **12/12
+passed**, 11.882 seconds, no failures/errors/skips, training epochs, datasets or
+pretrained encoders. All 100 production Python files parse. Exact commands,
+source/log hashes and local package limitations are recorded in
+`verification/diverge_retention_seed_policy.json`; the successful test output is
+in its `.txt`. A post-test wrapper used an invalid encoding alias initially;
+the separate corrected syntax audit passed without repeating the tests.
+
+The Vast invocation also wrote an old-source protocol before failing. The
+runbook preserves that directory with a one-time rename; no provenance guard is
+relaxed and no dataset/result/weight is deleted. Native GPU execution of this
+fix and scientific utility remain unverified.
+
 ## Controlled protocol update, 2026-11-30
 
 Final focused result: **33/33 checks passed**, no failures/errors/skips,

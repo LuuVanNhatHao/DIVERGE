@@ -143,6 +143,40 @@ the separate retirement receipt records current checkpoint presence/retirement.
 `training.checkpoint.retain_for_science` continues to protect unmanaged/manual
 cleanup; the explicit suite dependency policy authorizes these verified deletions.
 
+### Recover the mixed-seed startup failure at commit 7ee6082
+
+The error `Retention plan must include every registered variant/seed` occurred
+because the retirement constructor still expected 145 Cartesian pairs after
+the planner switched to the declared 45-run mixed-seed policy. The corrected
+constructor accepts both protocols and retains all integrity checks. This
+specific invocation stopped before training, after writing its registration.
+
+In `/workspace/BMRGA`, update the source:
+
+```bash
+git pull --ff-only
+```
+
+Preserve the old-source startup directory once, using a fresh timestamped name:
+
+```bash
+mv -T --no-clobber outputs/experiments/mirage_news/diverge_controlled "outputs/experiments/mirage_news/diverge_controlled_startup_failed_$(date +%Y%m%d_%H%M%S)"
+```
+
+This renames the directory without deleting its contents. Do not remove just
+`protocol.yaml` or bypass source guards. Prepared data and historical experiment
+roots are outside this directory and remain available. Then execute:
+
+```bash
+python scripts/run.py config/diverge_mirage_news.yaml
+```
+
+No dependency reinstall or dataset preparation is needed for the reported
+failure: both checks already passed. The corrected command still selects six
+seed-42 curricula, not the entire 45-run registration. This recovery is for the
+reported pre-training failure; an active/incomplete trained run must retain its
+original code/configuration for resume.
+
 To reclaim completed runs without model loading, training or evaluation,
 set `experiments.diverge.action: cleanup` in the same YAML, then run:
 

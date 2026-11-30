@@ -1,0 +1,68 @@
+{
+  "verification_date": "2026-11-30",
+  "base_commit": "7ee6082",
+  "source_sha256": "ee2cadeeff93eb99928988eb14274b7b1399782a2a68564e3419ca14935e99a7",
+  "source_unchanged_during_verification": true,
+  "executed_command": "python -X utf8 -B -",
+  "unittest_loader_names": [
+    "test_diverge_retention",
+    "test_diverge_protocol.DivergeProtocolTests.test_complete_registry_and_capacity"
+  ],
+  "reproduction_command": "python -X utf8 -B -m unittest test_diverge_retention test_diverge_protocol.DivergeProtocolTests.test_complete_registry_and_capacity -v",
+  "environment": {
+    "working_directory": "repository root",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "sys_path": [
+      "src",
+      "tests"
+    ]
+  },
+  "tests_run": 12,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 11.882,
+  "production_python_syntax_files": 100,
+  "training_epochs": 0,
+  "pretrained_downloads": 0,
+  "real_dataset_samples_processed": 0,
+  "packages": {
+    "torch": "2.8.0",
+    "transformers": "4.48.3",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "scikit-learn": "1.6.1"
+  },
+  "verified": [
+    "Both production 45-run plans accepted by actual CheckpointRetirement constructor",
+    "Both archived 145-run plans accepted",
+    "Missing/extra/duplicate run, inconsistent identity and unknown dependency rejected",
+    "Dependency protection and cleanup after verified CSVs",
+    "Interrupted deletion recovery and tamper rejection",
+    "Old-source cleanup without training/loading"
+  ],
+  "unchanged_from_base_commit_sha256": {
+    "requirements.txt": "4b48a4f18cf156d3ab54c5b0a33711203bde386304ddd646a64cf77fe0681d7f",
+    "config/diverge_mirage_news.yaml": "74f7b8a9474ba6480f911f10367172b1ac5370f54beb3beebc55622ddf03cada",
+    "config/diverge_mm_health.yaml": "368232c9e6131976965a7f7c0a657be5bf2b637541545b39d7e29a602d52b431",
+    "src/bmrga/models/discriminative.py": "2a149fa5f7721c0115ca5f5c9decf412d7aa62acda171630522091468c4c8b6d",
+    "src/bmrga/models/network.py": "45a0e7c3dd298992a448c612a279107616606b5333d39faf9ceefb6942a3786f",
+    "src/bmrga/engine/runner.py": "74d2df34b4d63b09473e6d906d2dd0bbfd1004ceae6f4011df1980fb1f82b11e"
+  },
+  "post_test_wrapper_correction": {
+    "initial_error": "LookupError: unknown encoding: utf8-sig",
+    "test_suite_status_at_that_time": "12/12 passed; error occurred only in subsequent syntax-audit wrapper",
+    "corrected_encoding": "utf-8-sig",
+    "corrected_syntax_audit": "passed",
+    "additional_test_executions": 0
+  },
+  "limitations": [
+    "No native GPU or pretrained encoder validation",
+    "Local Transformers 4.48.3 is below SigLIP2 floor 4.49; gdown absent; requirements unchanged and no installation",
+    "No remote filesystem access; one-time archive command required for old-source unstarted registration",
+    "No scientific utility claim inferred"
+  ],
+  "log_sha256": "ded47cfdfade6e4fbac6bb392830a0bec69846ce4f8f7aed53817951d168d555"
+}
