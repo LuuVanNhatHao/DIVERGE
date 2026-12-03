@@ -3,7 +3,7 @@
 Run from the cloned repository root in the existing Python environment. Do not
 create a virtual server/environment. Install requirements once if needed;
 runtime never installs packages. The original dataset YAMLs are compatibility
-configs; do not point the new source at old locked experiment roots.
+configs. Do not change the numerical source of an existing locked experiment.
 
 ```bash
 pip install -r requirements.txt
@@ -65,6 +65,8 @@ seeds, and the other 25 settings once at seed 42. The explicit
 `multiseed_variants` list contains Full/static/independent/conditional gating.
 Missing this optional list preserves archived all-variants/all-seeds plans.
 Completed pilot runs are reused only when source/data/config hashes match.
+The configured immutable numerical-source snapshot makes this reuse possible
+after a controller/reporter update; source guards themselves remain strict.
 S2/T7 and inference S3 reuse those weights; they are not additional training runs.
 The rank and utility arms are genuine retrainings. Three extra backbone/regime
 settings are also genuine retrainings. No elapsed-time guarantee is inferred from
@@ -146,6 +148,56 @@ the separate retirement receipt records current checkpoint presence/retirement.
 `training.checkpoint.retain_for_science` continues to protect unmanaged/manual
 cleanup; the explicit suite dependency policy authorizes these verified deletions.
 
+### Continue the registered 45-run plan after reporter updates
+
+The main YAMLs configure `experiments.diverge.execution` with immutable Git
+revision `636fe17363eaf6c33d98e5d037ef47314ed153f1`, code cache
+`outputs/source_snapshots`, and audit subdirectory `execution`. That source has
+SHA256 `bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb`,
+matching the completed controlled pilot. Runtime uses local Git history only;
+it never downloads a model/dataset or installs a dependency for this handoff.
+
+In `/workspace/BMRGA`, update:
+
+```bash
+git pull --ff-only
+```
+
+Then continue with the same public command:
+
+```bash
+python scripts/run.py config/diverge_mirage_news.yaml
+```
+
+The controller verifies the snapshot byte-for-byte against Git and against the
+existing protocol's source hash. It also verifies the original scientific
+configuration, allowing only operational action/reporting/retention/execution
+settings to differ. Models, data, engine, solver and non-controller utility code
+must remain identical to the pinned checkout. A numerical edit requires an
+explicit new-source registration, rather than silently running an older method.
+
+The numerical process imports the actual pinned package. Dataset/output path
+resolution stays bound to the original project; source hashing uses the actual
+imported code tree. No hash is substituted, checkpoint metadata rewritten or
+protocol lock deleted. A completed six-run pilot is verified/reused and the
+other 39 registered comparisons execute. All original checkpoint retirement
+rules remain active. Each source snapshot is small code only, shared between
+invocations; datasets, pretrained caches and output directories are not copied.
+
+After numerical execution exits and releases model memory, its committed report
+request is consumed by the current controller's reporter. This avoids a third
+concurrent Python process and records separate numerical/controller/reporting
+identities. The suite's `execution/<invocation>/` contains both YAML snapshots,
+request, numerical result, final result and execution receipt. Interrupted,
+numerically failed and report-failed invocations remain distinguishable. A
+report failure never invalidates already committed test CSVs.
+
+Health uses the same implementation and pinned numerical revision. Its YAML
+currently selects the six-run pilot. No manual checkout switch, virtual
+environment, extra CLI argument, protocol rename or dataset preparation is
+needed for this source-only continuation. Configurations without the optional
+execution block retain their historical exact-source behavior.
+
 ### Re-export the completed pilot after the per-seed oracle/role error
 
 The log `DIVERGE registered comparisons: 6/6` followed by
@@ -177,12 +229,11 @@ of the joint 90 registered benchmark runs exist and other required evidence is
 pending; it is not a reason to invent or suppress results.
 
 The reporter's new source hash is recorded separately from every original
-training source. Numerical source guards are unchanged: this command can read
-historical-source results, but updating the reporter does not migrate the old
-locked 45-run training registration. Its remaining numerical runs require their
-original training checkout (`636fe17`, with the same executable source as
-`8edb82d`) or a separately registered new-source plan. Do not use a new-source
-`run.py` against the old registration to repair a report or bypass its locks.
+training source. This command can read historical-source results without
+executing models. For further numerical work, the execution policy above now
+supplies the required original checkout automatically. Configurations without
+that explicit policy still require their preserved numerical checkout or a new
+registered source; no source guard is bypassed.
 
 ### Recover the pilot diagnostic `KeyError: source_sha256`
 

@@ -10,8 +10,11 @@ def validate_suite(cfg):
     suite=cfg['experiments']['diverge']
     required={'action','output_dir','seeds','pilot_seed','pilot_variants','variants',
               'gate_policy','continue_on_error','cleanup_checkpoints','reporting','primary_estimand'}
-    if not isinstance(suite,dict) or not required.issubset(suite) or set(suite)-required-{'retention','multiseed_variants'}:
+    if not isinstance(suite,dict) or not required.issubset(suite) or set(suite)-required-{'retention','multiseed_variants','execution'}:
         raise ValueError('Incomplete DIVERGE suite declaration')
+    if 'execution' in suite:
+        from ..experiments.source_execution import validate_execution
+        validate_execution(suite['execution'])
     if suite['action'] not in ('plan','pilot','execute','summarize','cleanup'):raise ValueError('Unknown DIVERGE action')
     if suite['gate_policy']!='report_only':raise ValueError('Completion protocol records original quality gates without outcome-dependent omission')
     if type(suite['cleanup_checkpoints']) is not bool:raise ValueError('cleanup_checkpoints must be boolean')

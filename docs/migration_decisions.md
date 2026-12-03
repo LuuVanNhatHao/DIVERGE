@@ -76,3 +76,14 @@ not an automatic 145-run launch. No empirical benefit of this repair is assumed.
     Old-source reports can be regenerated from verified raw stores without
     loading weights. No new benchmark metrics are reconstructed from insufficient
     aggregate/transition counts.
+# Registered-source continuation after reporting updates (2026-12-03)
+
+Do not replace the original `source_sha256` in a checkpoint/protocol or treat
+arbitrary new code as equivalent. The same numerical checkout is imported from
+a byte-verified, code-only Git snapshot; original data/output paths and Python
+environment stay in use. The controller and reporter have independent current
+source provenance. Both dataset YAMLs explicitly pin commit `636fe17`; missing
+execution policy preserves historical behavior. All numerical/data/engine bytes
+outside controller/analysis infrastructure must match. Source/config/cache
+mismatches still fail before training. This preserves the six measured pilot
+runs while allowing the remaining 39 planned MiRAGeNews runs to execute.

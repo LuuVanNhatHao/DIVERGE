@@ -308,6 +308,10 @@ experiments:
   diverge:
     action: pilot
     output_dir: outputs/experiments/mm_health/diverge_controlled
+    execution:
+      source_revision: 636fe17363eaf6c33d98e5d037ef47314ed153f1
+      cache_dir: outputs/source_snapshots
+      audit_subdir: execution
     seeds:
     - 7
     - 13

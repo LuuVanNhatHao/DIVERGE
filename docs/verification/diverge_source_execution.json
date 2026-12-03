@@ -1,0 +1,83 @@
+{
+  "verification_date": "2026-12-03",
+  "base_commit": "fd3963e",
+  "controller_source_sha256": "0602f968523ef0e8e7410e7c4cf5972f93c2e2f6a933212a63cac56b8a7b31ea",
+  "source_unchanged_during_verification": true,
+  "numerical_source_git_revision": "636fe17363eaf6c33d98e5d037ef47314ed153f1",
+  "numerical_source_sha256": "bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb",
+  "executed_command": "python -X utf8 -B -",
+  "unittest_loader_names": [
+    "test_source_execution",
+    "test_diverge_protocol.DivergeProtocolTests.test_complete_registry_and_capacity",
+    "test_diverge_retention.DivergeRetentionTests.test_controller_commits_before_cleanup_and_does_not_clean_failed_evaluation"
+  ],
+  "reproduction_command": "python -X utf8 -B -m unittest test_source_execution test_diverge_protocol.DivergeProtocolTests.test_complete_registry_and_capacity test_diverge_retention.DivergeRetentionTests.test_controller_commits_before_cleanup_and_does_not_clean_failed_evaluation -v",
+  "environment": {
+    "working_directory": "repository root",
+    "sys_path": [
+      "src",
+      "tests"
+    ],
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1"
+  },
+  "tests_run": 7,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 97.971,
+  "production_python_syntax_files": 101,
+  "training_epochs": 0,
+  "real_dataset_samples_processed": 0,
+  "pretrained_downloads": 0,
+  "packages": {
+    "torch": "2.8.0",
+    "transformers": "4.48.3",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "scikit-learn": "1.6.1"
+  },
+  "development_failures_corrected": [
+    {
+      "source_sha256": "b5dbb43e6f1e9b777b780877eb7dfdc6774ee8c65c15622fac954d91ff55c10a",
+      "tests_run": 5,
+      "passed": 4,
+      "errors": 1,
+      "elapsed_seconds": 43.539,
+      "cause": "Nested reporter subprocess exhausted local Windows paging memory during SciPy DLL import",
+      "correction": "Numerical process exits before the current parent reporter consumes its handoff"
+    },
+    {
+      "source_sha256": "2d53d084754b28407979ecd34705e19374c6f2aa0a83185fddc91182be5b5f69",
+      "tests_run": 7,
+      "passed": 6,
+      "errors": 1,
+      "elapsed_seconds": 38.597,
+      "cause": "MM-Health test fixture search roots were outside its raw directory",
+      "correction": "Confine temporary fixture source paths inside raw; production data guards unchanged"
+    }
+  ],
+  "interrupted_verification_attempts": "Subsequent asynchronous test processes lost their tool sessions before final summaries; no completed outcomes inferred. This receipt records the uninterrupted final run.",
+  "verification_scope": [
+    "Git source byte identity, immutable cache tamper rejection",
+    "Original source/config/protocol guards preserved",
+    "Real pinned-controller plan subprocess with matching 45-run configurations",
+    "Isolated historical control loop: six reuse and 39 new execution events; training/evaluation/retirement boundaries are mocked",
+    "Real current reporter exports twelve pending tables after numerical child exit",
+    "Production seed registry and commit-before-cleanup ordering"
+  ],
+  "limitations": [
+    "39 execution events are synthetic controller fixtures, not 39 trained models",
+    "No CUDA, pretrained encoder, real DataLoader worker or remote six-run store replay",
+    "Local Transformers 4.48.3 is below SigLIP2 floor and gdown is absent; nothing installed",
+    "Existing artifacts are not relabeled or migrated"
+  ],
+  "log_sha256": "293c9b3ebcc747169dc8e41525ba415f319373c411b63168f975fa4ff0d44b4b",
+  "cleanup_verified": {
+    "interrupted_fixture_output_trees_removed": 3,
+    "empty_fixture_data_directories_removed": 6,
+    "target_paths_verified_under_workspace": true,
+    "real_datasets_or_research_outputs_removed": false
+  }
+}

@@ -1,5 +1,44 @@
 # DIVERGE implementation and verification record
 
+## Registered numerical-source continuation, 2026-12-03
+
+Modified production files: `experiments/source_execution.py` implements confined
+local Git code snapshots, independent source hashing, immutable-cache checks,
+scientific/source registration comparison, isolated numerical execution and a
+mandatory report handoff consumed after child exit. `experiments/diverge.py`
+routes explicitly configured plan/pilot/execute actions through that lifecycle;
+summarize and cleanup retain their read-only historical paths.
+`utils/diverge_config.py` validates the optional operational execution block.
+Both main YAMLs pin numerical commit `636fe17` and configure cache/audit paths;
+all seeds, data, model, loss, solver, thresholds, stages and retention settings
+are unchanged. The actual loaded numerical source remains the pilot's source,
+not a new implementation relabeled under an old hash.
+
+`tests/test_source_execution.py` verifies Git/cache identity, tamper rejection,
+source/config/seal guards, the actual pinned plan subprocess and source/data-root
+separation. Its actual historical-controller loop test isolates only numerical,
+data and retirement boundaries: it observes six reuse events and 39 new
+train/evaluate/commit/retire events, then invokes the real current reporter.
+No measured completion receipts or metrics are fabricated; its output correctly
+contains zero measured runs and twelve pending tables. The existing cleanup
+controller test disables delegation to keep its original unit scope. The real
+production mixed-seed/capacity/retention-roster check also runs.
+
+Actual final result: **7/7 passed**, zero failures/errors/skips, 97.971 seconds;
+all 101 production Python files parse. Zero training epochs, pretrained downloads
+or benchmark samples. Exact command, package versions, actual source/log hashes
+and limits are in `verification/diverge_source_execution.json`; successful output
+is in its `.txt`. The final source stayed unchanged during verification.
+
+Development caught excessive memory from a nested reporter subprocess on local
+Windows and an invalid raw-directory path in an MM-Health fixture. The lifecycle
+now releases the numerical process first, and the fixture obeys existing source
+path guards; no dependency was installed or data guard relaxed. Interrupted
+verification attempts were not counted as completed tests. Their owned temporary
+trees were verified and removed. Numerical CUDA/worker behavior and actual
+remote-run replay require Vast verification; they are not implied by controller
+fixtures or source equivalence. No objective/model/engine/checkpoint code changed.
+
 ## Completed-pilot report role repair, 2026-12-01
 
 The supplied real log reaches six completed comparisons and checkpoint

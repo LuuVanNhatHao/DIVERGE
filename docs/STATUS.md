@@ -1,3 +1,43 @@
+# Registered-source continuation (2026-12-03)
+
+The reported `Locked dataset membership/content differs` failure followed a
+reporter-only source update. The old guard combined scientific configuration
+and whole-source identity, so the newer controller could not append to the
+already registered pilot. No dataset corruption is inferred from that message.
+
+Both main YAMLs now explicitly pin numerical execution to commit `636fe17`,
+source SHA256 `bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb`.
+The controller caches/imports those actual local Git bytes while retaining the
+original project data/output root and Python environment. All numerical code,
+source hashes, protocol seals, scientific configuration and checkpoint resume
+checks remain enforced. Controller/reporter identity is recorded separately.
+The numerical process exits before the current reporter consumes its committed
+handoff, avoiding simultaneous numerical/reporter model memory.
+
+Actual focused verification: **7/7 passed**, zero failures/errors/skips,
+97.971 seconds; all 101 production Python files parse. A real pinned plan
+subprocess produced the same 45 run configurations as the current planner.
+The actual historical execution loop, with explicitly mocked numerical/data/
+retirement boundaries, skipped six completed-run fixtures and scheduled 39 new
+tasks. The real current reporter then exported twelve honest pending tables
+with zero measured runs. This is orchestration verification, not 39 trained
+models. Zero training epochs, real-data samples or pretrained downloads.
+
+Source cache/config/source tampering and unsafe settings were rejected; protocol
+bytes stayed unchanged. The production seed registry and commit-before-cleanup
+ordering passed. Exact commands, source IDs, actual log and corrected development
+failures are in `verification/diverge_source_execution.{json,txt}`. Temporary
+fixtures, including interrupted attempts, were removed within verified workspace
+paths. No real dataset, research output or checkpoint was removed.
+
+Deployment: after `git pull --ff-only`, use the unchanged command
+`python scripts/run.py config/diverge_mirage_news.yaml`. Its action is execute:
+six valid pilot completions are reused, 39 remaining registered runs execute,
+and current reporting follows automatically. Health uses the same implementation
+but still defaults to pilot. Native GPU/worker continuation and replay against
+the actual remote six-run stores remain unverified locally; software tests do
+not establish scientific utility or complete the twelve-table measurements.
+
 # Completed-pilot report role correction (2026-12-01)
 
 The supplied Vast log confirms all six pilot comparisons completed, result

@@ -278,3 +278,29 @@ Published observations retain their own metric and protocol definitions. Generic
 F1 is not assigned to Fake-F1/Macro-F1, and Health group-level MF1 is not class F1.
 Non-comparable rows carry a dagger and cannot win matched-result styling. No
 historical, synthetic or target score enters a measured DIVERGE table.
+# Immutable numerical execution with an independently versioned reporter
+
+The main YAMLs pin the numerical process to Git revision `636fe17`, whose actual
+source hash is `bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb`.
+The controller materializes verified local Git bytes as a code-only snapshot and
+starts a fresh process in the same Python environment. All model, data, engine,
+solver and non-controller utility bytes must match that checkout. The loaded
+package and source hash come from the snapshot; project data/output paths stay
+at the original root. Exact original checkpoint and registration guards execute
+inside that process. This is execution of the original implementation, not an
+assertion that arbitrary new code is checkpoint-compatible.
+
+The scientific configuration must equal the sealed original configuration.
+The optional `experiments.diverge.execution` is operational and is removed before
+passing the configuration to the original controller. Action, reporting and
+retention operations retain their existing non-scientific status. No data
+membership, seed, loss, threshold, stage budget, raw receipt or source field is
+rewritten. Source cache tampering, mismatched numerical files or a different
+scientific configuration stops before training.
+
+The numerical process commits a report handoff and exits before the current
+reporter renders tables. Execution receipts distinguish numerical completion,
+report failure and complete invocations. Numerical/model provenance remains the
+original source; report provenance identifies the current reporter independently.
+The source cache is a reproducibility artifact, not a duplicate dataset or model
+cache. Native GPU/worker continuation still requires deployment verification.

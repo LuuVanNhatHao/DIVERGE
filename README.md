@@ -38,7 +38,8 @@ environment is required. Runtime verifies packages; it never installs them.
 
 ## Execution policy
 
-The current YAML defaults to a **six-run controlled pilot**, seed 42: Full,
+MiRAGeNews currently selects `execute`; Health selects `pilot`. The pilot is
+**six controlled runs**, seed 42: Full,
 static, conditional gating, independent, displacement-matched gating and direct
 logits. Each run has base/evidence/joint stages. `plan` materializes effective
 configurations without training. `execute` selects **45 runs per benchmark**:
@@ -48,6 +49,16 @@ their original seed policies. Single-seed comparisons remain exploratory;
 the six primary S1 contrasts require additional matched seed coverage.
 Completed compatible pilot runs are reused. Fixed-checkpoint interventions and
 inference sweeps reuse their weights; rank and utility changes are retrained.
+
+Both YAMLs pin numerical execution to Git commit `636fe17`, the source that
+created the controlled pilot. The controller verifies and imports a code-only
+snapshot using the existing Python environment and original data/output paths.
+This preserves strict checkpoint/protocol source checks while allowing the
+current reporter to evolve separately. Six completed MiRAGeNews pilot runs are
+reused before the remaining 39 execute. Numerical code changes or scientific
+configuration differences are rejected. No lock or checkpoint identity is
+rewritten. Source snapshots live in the configured `outputs/source_snapshots`;
+execution receipts are stored under the suite's `execution/` directory.
 
 Base/evidence/joint budgets are 4/2/6 epochs, with patience 3 per stage. CAR uses
 grouped held-out observations inside official train. Thresholds and checkpoints
@@ -125,4 +136,5 @@ The package remains `src/bmrga`; `BMRGANet` and checkpoint parameter keys remain
 compatible interfaces. Original canonical YAMLs, archived alignment protocols and
 historical outputs are preserved. Commit `cc84716` and the compatibility archive
 preserve the original executable source. Old locked runs require that source for
-model execution; source-hash checks are not disabled to migrate a checkpoint.
+model execution; the configured source snapshot supplies it without changing
+checkouts manually. Source-hash checks are not disabled to migrate a checkpoint.

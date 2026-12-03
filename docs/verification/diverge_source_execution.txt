@@ -1,0 +1,14 @@
+Immutable numerical-source execution; zero training epochs or benchmark samples.
+Source SHA256: 0602f968523ef0e8e7410e7c4cf5972f93c2e2f6a933212a63cac56b8a7b31ea
+test_execution_validation_rejects_unsafe_or_mutable_settings (test_source_execution.SourceExecutionTests) ... ok
+test_existing_protocol_configuration_and_source_are_not_migrated (test_source_execution.SourceExecutionTests) ... ok
+test_legacy_loop_skips_six_runs_then_delegates_real_reporter (test_source_execution.SourceExecutionTests) ... ok
+test_real_pinned_plan_subprocess_preserves_identity_and_paths (test_source_execution.SourceExecutionTests) ... ok
+test_snapshot_git_identity_reuse_and_tamper_rejection (test_source_execution.SourceExecutionTests) ... ok
+test_complete_registry_and_capacity (test_diverge_protocol.DivergeProtocolTests) ... ok
+test_controller_commits_before_cleanup_and_does_not_clean_failed_evaluation (test_diverge_retention.DivergeRetentionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 97.971s
+
+OK

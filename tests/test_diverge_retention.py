@@ -32,6 +32,7 @@ class DivergeRetentionTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory(prefix='.diverge-retention-',dir=ROOT/'outputs');self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name);self.source=source_identity()
         self.cfg=read_config(ROOT/'config/diverge_mirage_news.yaml');suite=self.cfg['experiments']['diverge']
+        suite.pop('execution',None)  # These units isolate cleanup, not source-process delegation.
         suite.update(output_dir=str(self.root),seeds=[42],pilot_seed=42)
         suite['variants']={key:suite['variants'][key] for key in ('full','static','direct_logit')}
         suite['multiseed_variants']=['full','static']

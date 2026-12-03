@@ -160,6 +160,9 @@ def run_suite(cfg):
     if suite['action']=='summarize':
         from ..reporting.diverge import export_tables
         return export_tables(cfg)
+    from .source_execution import run_pinned_source
+    delegated=run_pinned_source(cfg)
+    if delegated is not None:return delegated
     root.mkdir(parents=True,exist_ok=True)
     protocol=copy.deepcopy(cfg)
     for name in ('action','reporting','continue_on_error','cleanup_checkpoints','retention'):
