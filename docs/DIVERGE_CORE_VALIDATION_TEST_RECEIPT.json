@@ -1,0 +1,1095 @@
+{
+  "baseline": {
+    "actual_execution": "combined unittest discovery in one Python process",
+    "budget": "CPU tiny tensors/test-only fixtures; no full data/model downloads/training",
+    "commands": [
+      "python -B -m unittest discover -s tests -p test_diverge_solver.py -v",
+      "python -B -m unittest discover -s tests -p test_diverge_protocol.py -v",
+      "python -B -m unittest discover -s tests -p test_diverge_retention.py -v",
+      "python -B -m unittest discover -s tests -p test_diverge_reporting.py -v"
+    ],
+    "errors": 0,
+    "failures": 0,
+    "log": "docs\\verification\\diverge_core_baseline.txt",
+    "phase": "before_implementation",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "python": "3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)]",
+    "seconds": 74.6880000000001,
+    "skips": 0,
+    "tests": 33
+  },
+  "consolidated_verification": {
+    "groups": [
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_core_cohort.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_core_cohort_3.txt",
+        "log_sha256": "4c39a5be15d434b3c45daa631ca92e9455e6f6dd4751dcaf8bfbdf0380c06bba",
+        "pattern": "test_diverge_core_cohort.py",
+        "returncode": 0,
+        "seconds": 32.125,
+        "status": "PASS",
+        "tests": 13
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_core_controller.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_core_controller_4.txt",
+        "log_sha256": "a288742df0cfcef879af6e8ca42e8822c99dbd5cd816767393db878b8b7f38be",
+        "pattern": "test_diverge_core_controller.py",
+        "returncode": 0,
+        "seconds": 14.109000000000151,
+        "status": "PASS",
+        "tests": 3
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_core_source.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_core_source_6.txt",
+        "log_sha256": "b544ae1e99b1016778916194e6b52a6bf369b4c862b15befbf8921941a4c419d",
+        "pattern": "test_diverge_core_source.py",
+        "returncode": 0,
+        "seconds": 26.702999999999975,
+        "status": "PASS",
+        "tests": 5
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_core_smoke.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_core_smoke_2.txt",
+        "log_sha256": "d3fd4ed98c340fc080f5111ce5a59fb95c1584856f1774d482e3d6814c240e0c",
+        "pattern": "test_diverge_core_smoke.py",
+        "returncode": 0,
+        "seconds": 33.71799999999999,
+        "status": "PASS",
+        "tests": 2
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_core_tables.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_core_tables_3.txt",
+        "log_sha256": "d91d026faf7df581c8a4d797112342994807cee6709653be958204bf0068b4e3",
+        "pattern": "test_diverge_core_tables.py",
+        "returncode": 0,
+        "seconds": 8.375,
+        "status": "PASS",
+        "tests": 2
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_source_execution.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_source_execution_2.txt",
+        "log_sha256": "a592bf210be00f482986d816f2888ce607f55095cc51d19e38b2a48be9946b85",
+        "pattern": "test_source_execution.py",
+        "returncode": 0,
+        "seconds": 46.218999999999994,
+        "status": "PASS",
+        "tests": 5
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_integration.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_integration_2.txt",
+        "log_sha256": "d5feb54a14760216a8b626a1961e53cef207a758934ecd33d9e5f9bf74ebf13c",
+        "pattern": "test_diverge_integration.py",
+        "returncode": 0,
+        "seconds": 30.437000000000012,
+        "status": "PASS",
+        "tests": 2
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_discriminative_core.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_discriminative_core_2.txt",
+        "log_sha256": "2c9c34aa1a97c8f2d637b08efd0c4a41345b38f7467ddbfea841c0f2c2806fc6",
+        "pattern": "test_discriminative_core.py",
+        "returncode": 0,
+        "seconds": 5.781000000000006,
+        "status": "PASS",
+        "tests": 8
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_discriminative_matching.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_discriminative_matching_2.txt",
+        "log_sha256": "86582cac92c518f251299de88578d89622f063530e1412281325416cc6113b52",
+        "pattern": "test_discriminative_matching.py",
+        "returncode": 0,
+        "seconds": 9.531999999999982,
+        "status": "PASS",
+        "tests": 11
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_checkpoint_integrity.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_checkpoint_integrity_2.txt",
+        "log_sha256": "e4d48377adfaaca3337af0ad967a2da05c1da5b750d928dd297dfab29d2f713a",
+        "pattern": "test_checkpoint_integrity.py",
+        "returncode": 0,
+        "seconds": 9.35899999999998,
+        "status": "PASS",
+        "tests": 8
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_retention.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_retention_2.txt",
+        "log_sha256": "251faf6bb45af74f1e818d58c208600958d219653bdc8dcb20ba9f38de2f6658",
+        "pattern": "test_diverge_retention.py",
+        "returncode": 0,
+        "seconds": 13.828000000000031,
+        "status": "PASS",
+        "tests": 11
+      },
+      {
+        "command": [
+          "C:\\Program Files\\Python310\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_diverge_reporting.py",
+          "-v"
+        ],
+        "failure_summary": null,
+        "log": "docs/verification/diverge_core_final_test_diverge_reporting_2.txt",
+        "log_sha256": "65e6b87ee32cf50d1d9ffceb58d988bcbde7ede37d95d93da6607d31220d9d41",
+        "pattern": "test_diverge_reporting.py",
+        "returncode": 0,
+        "seconds": 51.06200000000001,
+        "status": "PASS",
+        "tests": 5
+      }
+    ],
+    "prior_failed_attempts_preserved": true,
+    "protected_file_mismatches": [],
+    "status": "PASS",
+    "tests_in_latest_group_runs": 75
+  },
+  "final_audit": {
+    "actual_cli_plan_and_summarize": "PASS_NON_MEASURED_TEMPORARY_NAMESPACE",
+    "branch": "diverge/v1-core-validation",
+    "client_date": "2026-12-04",
+    "cloud_jobs_started": 0,
+    "committed_or_pushed": false,
+    "current_original_inventory_sha256": "0602f968523ef0e8e7410e7c4cf5972f93c2e2f6a933212a63cac56b8a7b31ea",
+    "deferred": [
+      "Actual CUDA, driver, BF16, Blackwell and real pretrained encoders",
+      "Production official-data and source-level isolation verification",
+      "Historical Vast raw-store reuse, currently zero assumed",
+      "All 35 actual training runs and scientific interpretation"
+    ],
+    "errors": 0,
+    "failures": 0,
+    "final_source_bridge_tests": {
+      "log": "docs/verification/diverge_core_final_test_diverge_core_source_6.txt",
+      "tests": 5,
+      "wall_seconds": 26.703
+    },
+    "numerical_source": {
+      "actual_sha256": "bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb",
+      "files": 101,
+      "git_revision": "636fe17363eaf6c33d98e5d037ef47314ed153f1"
+    },
+    "official_samples_processed": 0,
+    "orchestration_identity": {
+      "files": {
+        "tools/core_validation.py": "78f346bf44d43b7c18ffacf8e56cd5cde4e71b2028d4fd588f1ee2b0b811765f",
+        "tools/diverge_core/__init__.py": "cd628487d16bdc512743614e4c00f04177c4de54310776216aac42e38b61b7a2",
+        "tools/diverge_core/common.py": "b362badaf30cc59ef649617a4360e14cfa0a93833c8ef5526930f970197402e3",
+        "tools/diverge_core/controller.py": "03d2fdc13cd3a808ca4381571d18043bc4b75117095729aa2b76c8a850ab5473",
+        "tools/diverge_core/evidence.py": "d0de112de603cb3e0e8fec435e024936d1ed3731931be2545d20ec4665bc5673",
+        "tools/diverge_core/registry.py": "303192aa03898d8f7a9d9e9f91493cfa67de5cb5f2d5bb030ec6f6685c5c284f",
+        "tools/diverge_core/reporting.py": "150df60808428b1578f3937c0d1e17e2af83b393d99894fa52dcfc5a0fff079a",
+        "tools/diverge_core/source.py": "9ed4dc852187e5ec7a568b3bc995746725a01deb88a0f2d9c601ddd7df663edd",
+        "tools/diverge_core/worker.py": "d3f9d1e40090fe1454699b6b443e3f54323d5bf61ed65b623a507dc62cb1ce41"
+      },
+      "sha256": "8ea3ccb67df795be32e5ff8ea9cc977327d3ceae4ba52564da8959d03aa87e14"
+    },
+    "production_preflight": "NOT_EXECUTED_LOCALLY",
+    "protected_file_mismatches": [],
+    "protected_files_verified": 160,
+    "readiness": [
+      "LOCAL_IMPLEMENTATION_VERIFIED",
+      "READY_FOR_VAST_PREFLIGHT"
+    ],
+    "skips": 0,
+    "source_specification_sha256": "1017df229685785165ff1040e263aa0cf8048bfa8cb7f757e9469f36ef16f42c",
+    "status": "PASS_LOCAL_IMPLEMENTATION_ONLY",
+    "syntax_files": 116,
+    "tests": 75
+  },
+  "first_implementation": {
+    "actual_execution": "combined unittest discovery in one CPU process; source verification uses a code-only child",
+    "budget": "no production execute; zero official records; Full/control synthetic smoke limited to 10 total optimizer updates",
+    "commands": [
+      "python -B -m unittest discover -s tests -p test_diverge_core_cohort.py -v",
+      "python -B -m unittest discover -s tests -p test_diverge_core_source.py -v",
+      "python -B -m unittest discover -s tests -p test_diverge_core_smoke.py -v"
+    ],
+    "errors": 0,
+    "failures": 0,
+    "log": "docs/verification/diverge_core_first_implementation.txt",
+    "seconds": 170.625,
+    "skips": 0,
+    "tests": 16
+  },
+  "verification_attempts": [
+    {
+      "actual_command": "python -B tests/verify_core_validation.py",
+      "budget": {
+        "cohort_dispatch_tests": "test doubles at boundaries; no actual cohort training",
+        "core_smoke_train_samples": 4,
+        "evaluation_samples_per_split": 2,
+        "max_batch_size": 2,
+        "max_epochs_per_tiny_stage": 1,
+        "max_optimizer_updates_per_core_smoke_invocation": 10,
+        "official_samples_processed": 0,
+        "other_integration_invocation": "existing one-joint-epoch fixture, two optimizer updates",
+        "pretrained_downloads": 0
+      },
+      "environment": {
+        "device_policy": "CPU enforced with CUDA_VISIBLE_DEVICES empty in test subprocesses",
+        "packages": {
+          "Pillow": "11.3.0",
+          "PyYAML": "6.0.2",
+          "numpy": "1.26.4",
+          "scikit-learn": "1.6.1",
+          "scipy": "1.15.2",
+          "torch": "2.8.0",
+          "tqdm": "4.67.1",
+          "transformers": "4.48.3"
+        },
+        "platform": "Windows-10-10.0.26200-SP0",
+        "python": "3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)]"
+      },
+      "results": [
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_cohort.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_cohort_1.txt",
+          "log_sha256": "2d16ca31dafc8eb61c76e91b2f7800e0c741ffe552ca4a6197010269d9d7c9b1",
+          "pattern": "test_diverge_core_cohort.py",
+          "returncode": 0,
+          "seconds": 104.28099999999904,
+          "status": "PASS",
+          "tests": 13
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_controller.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_controller_1.txt",
+          "log_sha256": "ea01d49f5960d6c90809beffb024b8ec5481ee867a47207a7fe86787e9c8813b",
+          "pattern": "test_diverge_core_controller.py",
+          "returncode": 0,
+          "seconds": 25.40599999999904,
+          "status": "PASS",
+          "tests": 2
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_source.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_source_1.txt",
+          "log_sha256": "7fc7b8aa6c0991eaab4b6052ed0cf4c010d74321596060227012d7d61231d112",
+          "pattern": "test_diverge_core_source.py",
+          "returncode": 0,
+          "seconds": 32.42200000000048,
+          "status": "PASS",
+          "tests": 3
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_smoke.py",
+            "-v"
+          ],
+          "failure_summary": "errors=7",
+          "log": "docs/verification/diverge_core_final_test_diverge_core_smoke_1.txt",
+          "log_sha256": "434365af24773f1ab11176dd6e68846d80aec69cfa6804873876d0eb17c2681f",
+          "pattern": "test_diverge_core_smoke.py",
+          "returncode": 1,
+          "seconds": 49.75,
+          "status": "FAIL",
+          "tests": 2
+        }
+      ],
+      "seconds": 211.875,
+      "status": "FAIL"
+    },
+    {
+      "actual_command": "python -B tests/verify_core_validation.py --from-group test_diverge_core_smoke.py",
+      "budget": {
+        "cohort_dispatch_tests": "test doubles at boundaries; no actual cohort training",
+        "core_smoke_train_samples": 4,
+        "evaluation_samples_per_split": 2,
+        "max_batch_size": 2,
+        "max_epochs_per_tiny_stage": 1,
+        "max_optimizer_updates_per_core_smoke_invocation": 10,
+        "official_samples_processed": 0,
+        "other_integration_invocation": "existing one-joint-epoch fixture, two optimizer updates",
+        "pretrained_downloads": 0
+      },
+      "deferred": [
+        "actual pretrained models",
+        "production CUDA/driver/BF16/Blackwell",
+        "real official-data preflight",
+        "historical Vast raw-store reuse",
+        "all 35 empirical runs"
+      ],
+      "environment": {
+        "device_policy": "CPU enforced with CUDA_VISIBLE_DEVICES empty in test subprocesses",
+        "packages": {
+          "Pillow": "11.3.0",
+          "PyYAML": "6.0.2",
+          "numpy": "1.26.4",
+          "scikit-learn": "1.6.1",
+          "scipy": "1.15.2",
+          "torch": "2.8.0",
+          "tqdm": "4.67.1",
+          "transformers": "4.48.3"
+        },
+        "platform": "Windows-10-10.0.26200-SP0",
+        "python": "3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)]"
+      },
+      "numerical_source": {
+        "actual_sha256": "bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb",
+        "files": 101,
+        "git_revision": "636fe17363eaf6c33d98e5d037ef47314ed153f1"
+      },
+      "preservation": {
+        "mismatches": [],
+        "verified_files": 160
+      },
+      "results": [
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_smoke.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_smoke_2.txt",
+          "log_sha256": "d3fd4ed98c340fc080f5111ce5a59fb95c1584856f1774d482e3d6814c240e0c",
+          "pattern": "test_diverge_core_smoke.py",
+          "returncode": 0,
+          "seconds": 33.71799999999999,
+          "status": "PASS",
+          "tests": 2
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_tables.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_tables_2.txt",
+          "log_sha256": "f91b40a85090eb11d73821a1613103c2104998f067b8e08deea2f58aa4b2be58",
+          "pattern": "test_diverge_core_tables.py",
+          "returncode": 0,
+          "seconds": 9.438000000000017,
+          "status": "PASS",
+          "tests": 2
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_source_execution.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_source_execution_2.txt",
+          "log_sha256": "a592bf210be00f482986d816f2888ce607f55095cc51d19e38b2a48be9946b85",
+          "pattern": "test_source_execution.py",
+          "returncode": 0,
+          "seconds": 46.218999999999994,
+          "status": "PASS",
+          "tests": 5
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_integration.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_integration_2.txt",
+          "log_sha256": "d5feb54a14760216a8b626a1961e53cef207a758934ecd33d9e5f9bf74ebf13c",
+          "pattern": "test_diverge_integration.py",
+          "returncode": 0,
+          "seconds": 30.437000000000012,
+          "status": "PASS",
+          "tests": 2
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_discriminative_core.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_discriminative_core_2.txt",
+          "log_sha256": "2c9c34aa1a97c8f2d637b08efd0c4a41345b38f7467ddbfea841c0f2c2806fc6",
+          "pattern": "test_discriminative_core.py",
+          "returncode": 0,
+          "seconds": 5.781000000000006,
+          "status": "PASS",
+          "tests": 8
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_discriminative_matching.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_discriminative_matching_2.txt",
+          "log_sha256": "86582cac92c518f251299de88578d89622f063530e1412281325416cc6113b52",
+          "pattern": "test_discriminative_matching.py",
+          "returncode": 0,
+          "seconds": 9.531999999999982,
+          "status": "PASS",
+          "tests": 11
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_checkpoint_integrity.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_checkpoint_integrity_2.txt",
+          "log_sha256": "e4d48377adfaaca3337af0ad967a2da05c1da5b750d928dd297dfab29d2f713a",
+          "pattern": "test_checkpoint_integrity.py",
+          "returncode": 0,
+          "seconds": 9.35899999999998,
+          "status": "PASS",
+          "tests": 8
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_retention.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_retention_2.txt",
+          "log_sha256": "251faf6bb45af74f1e818d58c208600958d219653bdc8dcb20ba9f38de2f6658",
+          "pattern": "test_diverge_retention.py",
+          "returncode": 0,
+          "seconds": 13.828000000000031,
+          "status": "PASS",
+          "tests": 11
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_reporting.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_reporting_2.txt",
+          "log_sha256": "65e6b87ee32cf50d1d9ffceb58d988bcbde7ede37d95d93da6607d31220d9d41",
+          "pattern": "test_diverge_reporting.py",
+          "returncode": 0,
+          "seconds": 51.06200000000001,
+          "status": "PASS",
+          "tests": 5
+        }
+      ],
+      "seconds": 210.5,
+      "status": "PASS",
+      "syntax_files": 116,
+      "total_tests": 54
+    },
+    {
+      "actual_command": "python -B tests/verify_core_validation.py --only-group test_diverge_core_controller.py test_diverge_core_source.py test_diverge_core_tables.py test_diverge_core_cohort.py",
+      "budget": {
+        "cohort_dispatch_tests": "test doubles at boundaries; no actual cohort training",
+        "core_smoke_train_samples": 4,
+        "evaluation_samples_per_split": 2,
+        "max_batch_size": 2,
+        "max_epochs_per_tiny_stage": 1,
+        "max_optimizer_updates_per_core_smoke_invocation": 10,
+        "official_samples_processed": 0,
+        "other_integration_invocation": "existing one-joint-epoch fixture, two optimizer updates",
+        "pretrained_downloads": 0
+      },
+      "deferred": [
+        "actual pretrained models",
+        "production CUDA/driver/BF16/Blackwell",
+        "real official-data preflight",
+        "historical Vast raw-store reuse",
+        "all 35 empirical runs"
+      ],
+      "environment": {
+        "device_policy": "CPU enforced with CUDA_VISIBLE_DEVICES empty in test subprocesses",
+        "packages": {
+          "Pillow": "11.3.0",
+          "PyYAML": "6.0.2",
+          "numpy": "1.26.4",
+          "scikit-learn": "1.6.1",
+          "scipy": "1.15.2",
+          "torch": "2.8.0",
+          "tqdm": "4.67.1",
+          "transformers": "4.48.3"
+        },
+        "platform": "Windows-10-10.0.26200-SP0",
+        "python": "3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)]"
+      },
+      "numerical_source": {
+        "actual_sha256": "bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb",
+        "files": 101,
+        "git_revision": "636fe17363eaf6c33d98e5d037ef47314ed153f1"
+      },
+      "preservation": {
+        "mismatches": [],
+        "verified_files": 160
+      },
+      "results": [
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_controller.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_controller_3.txt",
+          "log_sha256": "20d16ad4547557d8dce654d1a3b0c0795716ee3995194702ba59afabe85b7112",
+          "pattern": "test_diverge_core_controller.py",
+          "returncode": 0,
+          "seconds": 17.109000000000037,
+          "status": "PASS",
+          "tests": 3
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_source.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_source_3.txt",
+          "log_sha256": "9384524a30c65005f8fb1cae83ad453eab9f13a4ece8fe138b76868bc038ab13",
+          "pattern": "test_diverge_core_source.py",
+          "returncode": 0,
+          "seconds": 19.125,
+          "status": "PASS",
+          "tests": 3
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_tables.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_tables_3.txt",
+          "log_sha256": "d91d026faf7df581c8a4d797112342994807cee6709653be958204bf0068b4e3",
+          "pattern": "test_diverge_core_tables.py",
+          "returncode": 0,
+          "seconds": 8.375,
+          "status": "PASS",
+          "tests": 2
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_cohort.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_cohort_3.txt",
+          "log_sha256": "4c39a5be15d434b3c45daa631ca92e9455e6f6dd4751dcaf8bfbdf0380c06bba",
+          "pattern": "test_diverge_core_cohort.py",
+          "returncode": 0,
+          "seconds": 32.125,
+          "status": "PASS",
+          "tests": 13
+        }
+      ],
+      "seconds": 78.14099999999996,
+      "status": "PASS",
+      "syntax_files": 116,
+      "total_tests": 21
+    },
+    {
+      "actual_command": "python -B tests/verify_core_validation.py --only-group test_diverge_core_controller.py test_diverge_core_source.py",
+      "budget": {
+        "cohort_dispatch_tests": "test doubles at boundaries; no actual cohort training",
+        "core_smoke_train_samples": 4,
+        "evaluation_samples_per_split": 2,
+        "max_batch_size": 2,
+        "max_epochs_per_tiny_stage": 1,
+        "max_optimizer_updates_per_core_smoke_invocation": 10,
+        "official_samples_processed": 0,
+        "other_integration_invocation": "existing one-joint-epoch fixture, two optimizer updates",
+        "pretrained_downloads": 0
+      },
+      "environment": {
+        "device_policy": "CPU enforced with CUDA_VISIBLE_DEVICES empty in test subprocesses",
+        "packages": {
+          "Pillow": "11.3.0",
+          "PyYAML": "6.0.2",
+          "numpy": "1.26.4",
+          "scikit-learn": "1.6.1",
+          "scipy": "1.15.2",
+          "torch": "2.8.0",
+          "tqdm": "4.67.1",
+          "transformers": "4.48.3"
+        },
+        "platform": "Windows-10-10.0.26200-SP0",
+        "python": "3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)]"
+      },
+      "results": [
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_controller.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_controller_4.txt",
+          "log_sha256": "a288742df0cfcef879af6e8ca42e8822c99dbd5cd816767393db878b8b7f38be",
+          "pattern": "test_diverge_core_controller.py",
+          "returncode": 0,
+          "seconds": 14.109000000000151,
+          "status": "PASS",
+          "tests": 3
+        },
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_source.py",
+            "-v"
+          ],
+          "failure_summary": "errors=1",
+          "log": "docs/verification/diverge_core_final_test_diverge_core_source_4.txt",
+          "log_sha256": "7b5365cd554867946b5ce5fda0f71e67e9d245d8dd8557f12d4cd6a112139b90",
+          "pattern": "test_diverge_core_source.py",
+          "returncode": 1,
+          "seconds": 20.343999999999824,
+          "status": "FAIL",
+          "tests": 4
+        }
+      ],
+      "seconds": 34.46900000000005,
+      "status": "FAIL"
+    },
+    {
+      "actual_command": "python -B tests/verify_core_validation.py --only-group test_diverge_core_source.py",
+      "budget": {
+        "cohort_dispatch_tests": "test doubles at boundaries; no actual cohort training",
+        "core_smoke_train_samples": 4,
+        "evaluation_samples_per_split": 2,
+        "max_batch_size": 2,
+        "max_epochs_per_tiny_stage": 1,
+        "max_optimizer_updates_per_core_smoke_invocation": 10,
+        "official_samples_processed": 0,
+        "other_integration_invocation": "existing one-joint-epoch fixture, two optimizer updates",
+        "pretrained_downloads": 0
+      },
+      "deferred": [
+        "actual pretrained models",
+        "production CUDA/driver/BF16/Blackwell",
+        "real official-data preflight",
+        "historical Vast raw-store reuse",
+        "all 35 empirical runs"
+      ],
+      "environment": {
+        "device_policy": "CPU enforced with CUDA_VISIBLE_DEVICES empty in test subprocesses",
+        "packages": {
+          "Pillow": "11.3.0",
+          "PyYAML": "6.0.2",
+          "numpy": "1.26.4",
+          "scikit-learn": "1.6.1",
+          "scipy": "1.15.2",
+          "torch": "2.8.0",
+          "tqdm": "4.67.1",
+          "transformers": "4.48.3"
+        },
+        "platform": "Windows-10-10.0.26200-SP0",
+        "python": "3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)]"
+      },
+      "numerical_source": {
+        "actual_sha256": "bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb",
+        "files": 101,
+        "git_revision": "636fe17363eaf6c33d98e5d037ef47314ed153f1"
+      },
+      "preservation": {
+        "mismatches": [],
+        "verified_files": 160
+      },
+      "results": [
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_source.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_source_5.txt",
+          "log_sha256": "84d7aa3b0ab57b1da786fe3369c237d014fab7b75a0c535174a3d9b21cfdf718",
+          "pattern": "test_diverge_core_source.py",
+          "returncode": 0,
+          "seconds": 21.297000000000025,
+          "status": "PASS",
+          "tests": 4
+        }
+      ],
+      "seconds": 21.858999999999924,
+      "status": "PASS",
+      "syntax_files": 116,
+      "total_tests": 4
+    },
+    {
+      "actual_command": "python -B tests/verify_core_validation.py --only-group test_diverge_core_source.py",
+      "budget": {
+        "cohort_dispatch_tests": "test doubles at boundaries; no actual cohort training",
+        "core_smoke_train_samples": 4,
+        "evaluation_samples_per_split": 2,
+        "max_batch_size": 2,
+        "max_epochs_per_tiny_stage": 1,
+        "max_optimizer_updates_per_core_smoke_invocation": 10,
+        "official_samples_processed": 0,
+        "other_integration_invocation": "existing one-joint-epoch fixture, two optimizer updates",
+        "pretrained_downloads": 0
+      },
+      "deferred": [
+        "actual pretrained models",
+        "production CUDA/driver/BF16/Blackwell",
+        "real official-data preflight",
+        "historical Vast raw-store reuse",
+        "all 35 empirical runs"
+      ],
+      "environment": {
+        "device_policy": "CPU enforced with CUDA_VISIBLE_DEVICES empty in test subprocesses",
+        "packages": {
+          "Pillow": "11.3.0",
+          "PyYAML": "6.0.2",
+          "numpy": "1.26.4",
+          "scikit-learn": "1.6.1",
+          "scipy": "1.15.2",
+          "torch": "2.8.0",
+          "tqdm": "4.67.1",
+          "transformers": "4.48.3"
+        },
+        "platform": "Windows-10-10.0.26200-SP0",
+        "python": "3.10.0 (tags/v3.10.0:b494f59, Oct  4 2021, 19:00:18) [MSC v.1929 64 bit (AMD64)]"
+      },
+      "numerical_source": {
+        "actual_sha256": "bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb",
+        "files": 101,
+        "git_revision": "636fe17363eaf6c33d98e5d037ef47314ed153f1"
+      },
+      "preservation": {
+        "mismatches": [],
+        "verified_files": 160
+      },
+      "results": [
+        {
+          "command": [
+            "C:\\Program Files\\Python310\\python.exe",
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_diverge_core_source.py",
+            "-v"
+          ],
+          "failure_summary": null,
+          "log": "docs/verification/diverge_core_final_test_diverge_core_source_6.txt",
+          "log_sha256": "b544ae1e99b1016778916194e6b52a6bf369b4c862b15befbf8921941a4c419d",
+          "pattern": "test_diverge_core_source.py",
+          "returncode": 0,
+          "seconds": 26.702999999999975,
+          "status": "PASS",
+          "tests": 5
+        }
+      ],
+      "seconds": 27.125,
+      "status": "PASS",
+      "syntax_files": 116,
+      "total_tests": 5
+    }
+  ]
+}

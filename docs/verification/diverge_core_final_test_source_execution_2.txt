@@ -1,0 +1,25 @@
+test_execution_validation_rejects_unsafe_or_mutable_settings (test_source_execution.SourceExecutionTests) ... ok
+test_existing_protocol_configuration_and_source_are_not_migrated (test_source_execution.SourceExecutionTests) ... Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.source-execution-altg0lpx\mirage_news\protocol.yaml
+ok
+test_legacy_loop_skips_six_runs_then_delegates_real_reporter (test_source_execution.SourceExecutionTests) ... Numerical source pinned: 636fe17363eaf6c33d98e5d037ef47314ed153f1 | sha256=bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb
+Project data/output unchanged: D:\task-November\BMRGA-Net; current reporter runs after numerical completion
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.source-execution-7grs0zxu\mirage_news\protocol.yaml
+DIVERGE mirage_news: 45 registered training runs; action=plan; active=45; checkpoint policy=dependency_aware
+Numerical source pinned: 636fe17363eaf6c33d98e5d037ef47314ed153f1 | sha256=bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb
+Project data/output unchanged: D:\task-November\BMRGA-Net; current reporter runs after numerical completion
+DIVERGE mirage_news: 45 registered training runs; action=execute; active=45; checkpoint policy=dependency_aware
+Read source-bound curriculum validation selections; no checkpoint loading
+DIVERGE twelve tables: D:\task-November\BMRGA-Net\outputs\.source-execution-7grs0zxu\reports\76ceb5fd312f68036d7a94736997f18445320c7b7f51e5d5199c86c87c08f046; 0/90 measured runs; consistency=incomplete
+Validation matching: {}; failed/missing matching cannot support matched-control claims
+ok
+test_real_pinned_plan_subprocess_preserves_identity_and_paths (test_source_execution.SourceExecutionTests) ... Numerical source pinned: 636fe17363eaf6c33d98e5d037ef47314ed153f1 | sha256=bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb
+Project data/output unchanged: D:\task-November\BMRGA-Net; current reporter runs after numerical completion
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.source-execution-dshvqei8\mirage_news\protocol.yaml
+DIVERGE mirage_news: 45 registered training runs; action=plan; active=45; checkpoint policy=dependency_aware
+ok
+test_snapshot_git_identity_reuse_and_tamper_rejection (test_source_execution.SourceExecutionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 42.718s
+
+OK

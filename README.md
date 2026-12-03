@@ -12,6 +12,37 @@ solver minimizes a convex CE surrogate; final predictions recompute exact
 prototype logits. Geometry runs in FP32, with supported encoder mixed precision.
 No graph/GNN or generative model is part of this implementation.
 
+## Core mechanism validation cohort
+
+The dedicated v1 follow-up cohort uses **seven configurations x five seeds =
+35 active training keys**. Its authority is
+[DIVERGE_CORE_MECHANISM_VALIDATION.md](DIVERGE_CORE_MECHANISM_VALIDATION.md).
+It preserves the numerical source and old benchmark registrations. Historical
+seed-42 reuse requires complete verified raw evidence; a report ZIP cannot
+establish reuse. Depending on verification, 29--35 new curricula remain.
+Full experiments are run by the researcher on Vast.
+
+```bash
+python tools/core_validation.py plan config/diverge_core_validation.yaml
+python tools/core_validation.py preflight config/diverge_core_validation.yaml
+python tools/core_validation.py execute config/diverge_core_validation.yaml
+```
+
+Re-entry uses the same execute command. For read-only recovery/export:
+
+```bash
+python tools/core_validation.py summarize config/diverge_core_validation.yaml
+```
+
+Core artifacts live in `outputs/experiments/mirage_news/diverge_core_validation_v1/`
+and immutable `outputs/experiments/diverge_core_validation_reports/` revisions.
+See the [core runbook](docs/DIVERGE_CORE_VALIDATION_RUNBOOK.md),
+[implementation audit](docs/DIVERGE_CORE_VALIDATION_AUDIT.md),
+[test receipt](docs/DIVERGE_CORE_VALIDATION_TEST_RECEIPT.json) and
+[handoff](docs/DIVERGE_CORE_VALIDATION_HANDOFF.md). No production execute was
+performed locally. The benchmark interface below remains available for its
+separately registered broader suite.
+
 ## Run either benchmark
 
 Use the existing Vast Python environment. Install declared dependencies once:

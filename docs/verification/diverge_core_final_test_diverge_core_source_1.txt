@@ -1,0 +1,8 @@
+test_P05_actual_pinned_imports_and_exact_35_configurations (test_diverge_core_source.CoreSourceTests) ... ok
+test_P05_missing_commit_and_changed_cache_fail_without_training (test_diverge_core_source.CoreSourceTests) ... ok
+test_P22_worker_authorization_cannot_accept_a_synthetic_or_unsealed_job (test_diverge_core_source.CoreSourceTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 28.766s
+
+OK

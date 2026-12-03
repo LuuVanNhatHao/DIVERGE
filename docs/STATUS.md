@@ -1,3 +1,41 @@
+# DIVERGE v1 core validation handoff (2026-12-04)
+
+Status: `LOCAL_IMPLEMENTATION_VERIFIED`, `READY_FOR_VAST_PREFLIGHT`.
+The dedicated `tools/core_validation.py` and
+`config/diverge_core_validation.yaml` define seven existing variants on
+[7,13,42,44,46], exactly 35 active keys. Numerical execution remains actual Git
+commit `636fe17363eaf6c33d98e5d037ef47314ed153f1`, independently hashed to
+`bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb`.
+Existing numerical Python, requirements, benchmark YAMLs, historical plans,
+receipts and supplied result artifacts are unchanged.
+
+The registry, dependency-complete pinned worker, verified origin mapping,
+epoch-boundary recovery, selected-threshold evaluation, scoped retirement and
+exploratory six-contrast reporter are integrated. Reuse is zero assumed/up to
+six verified. Full and both matched controls use a coherent same-seed physical
+reference group. No stock all-plan execute is called. Old 45-run registrations
+and joint twelve-table reports remain separate and may remain incomplete.
+
+Latest bounded group runs: **75 tests passed in 12 groups**. Earlier attempts,
+including a corrected test-logger cleanup failure, remain in the receipt.
+Core CPU smoke uses four train/two validation/two per test-split examples,
+batch two, one epoch per tiny stage and at most ten optimizer updates across
+Full and a matched control. Actual pinned imports and all 35 effective hashes
+were verified with zero training. Actual CLI plan/summarize produced 35 keys,
+seven pending main rows and zero measured runs; temporary outputs were removed.
+160 protected files retain their hashes; syntax checks cover 116 files.
+No official full split, full training or cloud resource was executed.
+
+Real pretrained/CUDA/BF16/Blackwell, official-data preflight, Vast raw-store
+reuse and all empirical runs remain unverified. Local Transformers 4.48.3 is
+below the production requirement >=4.49; it was not reinstalled and test-only
+encoders were not represented as pretrained validation. Source-level leakage
+exclusion and scientific superiority are not certified. CAR/preservation
+redesign, MM-Health and test-selected solver changes are outside this cohort.
+See the core runbook, audit, handoff and actual JSON test receipt for evidence.
+
+---
+
 # Registered-source continuation (2026-12-03)
 
 The reported `Locked dataset membership/content differs` failure followed a

@@ -1,0 +1,847 @@
+test_P10_P11_P12_P14_P16_P21_P23_full_and_matched_lifecycle (test_diverge_core_smoke.CoreSmokeTests) ... 2026-12-04 01:25:55,494 | INFO | Phase=CORE PREFLIGHT -- NO MODELS OR TRAINING | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:25:55,494 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:25:55,494 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:25:55,494 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:25:55,494 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:25:55,515 | INFO | Loading and validating train manifest
+2026-12-04 01:25:55,534 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 58.11row/s]
+2026-12-04 01:25:55,617 | INFO | Loading and validating validation manifest
+2026-12-04 01:25:55,636 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 71.44row/s]
+2026-12-04 01:25:55,669 | INFO | Loading and validating test1_nyt_mj manifest
+2026-12-04 01:25:55,686 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 57.94row/s]
+2026-12-04 01:25:55,728 | INFO | Loading and validating test2_bbc_dalle manifest
+2026-12-04 01:25:55,746 | INFO | Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 59.95row/s]
+2026-12-04 01:25:55,784 | INFO | Loading and validating test3_cnn_dalle manifest
+2026-12-04 01:25:55,800 | INFO | Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Validate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 66.44row/s]
+2026-12-04 01:25:55,838 | INFO | Loading and validating test4_bbc_sdxl manifest
+2026-12-04 01:25:55,859 | INFO | Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 57.34row/s]
+2026-12-04 01:25:55,899 | INFO | Loading and validating test5_cnn_sdxl manifest
+2026-12-04 01:25:55,917 | INFO | Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Validate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 64.52row/s]
+2026-12-04 01:25:55,948 | INFO | Auditing cross-split paired-content hashes and source article IDs
+Leakage audit train:   0%|          | 0/4 [00:00<?, ?row/s]Leakage audit train: 100%|██████████| 4/4 [00:00<00:00, 571.39row/s]
+Leakage audit validation:   0%|          | 0/2 [00:00<?, ?row/s]Leakage audit validation: 100%|██████████| 2/2 [00:00<00:00, 665.39row/s]
+Leakage audit test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Leakage audit test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 285.96row/s]
+Leakage audit test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Leakage audit test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 666.66row/s]
+Leakage audit test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s]Leakage audit test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 666.71row/s]
+Leakage audit test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Leakage audit test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 499.02row/s]
+Leakage audit test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s]Leakage audit test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 666.61row/s]
+2026-12-04 01:25:55,979 | INFO | Paired-content audit complete: 0 retained same-split MM groups, 0 additional article records
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 1000.01row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 1000.07row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 532.04sample/s]
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\train_partition.yaml
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 666.50row/s]
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 621.29row/s]
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 664.76row/s]
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 666.66row/s]
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 666.24row/s]
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\train_validation_lock.yaml
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\test_lock__test1_nyt_mj.yaml
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\test_lock__test2_bbc_dalle.yaml
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\test_lock__test3_cnn_dalle.yaml
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\test_lock__test4_bbc_sdxl.yaml
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\test_lock__test5_cnn_sdxl.yaml
+Locking dataset fingerprints: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\all_splits_lock.yaml
+2026-12-04 01:25:56,049 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:25:56,906 | INFO | CURRICULUM stage=base | epochs<=1 | test unopened
+2026-12-04 01:25:56,921 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:25:56,921 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:25:56,922 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:25:56,922 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:25:56,922 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:25:56,922 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:25:56,922 | INFO | Discriminative stage=base | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:25:56,922 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:25:56,960 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:25:56,967 | INFO | Loading and validating train manifest
+2026-12-04 01:25:56,969 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 570.71row/s]
+2026-12-04 01:25:56,977 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:25:56,982 | INFO | Loading and validating validation manifest
+2026-12-04 01:25:56,984 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 575.15row/s]
+2026-12-04 01:25:56,987 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 1188.52row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 958.37row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 443.71sample/s]
+2026-12-04 01:25:57,008 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:25:57,011 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:25:57,125 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-12-04 01:25:57,128 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-12-04 01:25:57,129 | INFO | Using configured evaluation microbatch=2
+2026-12-04 01:25:57,129 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-12-04 01:25:57,130 | INFO | Optimizer backbone/main-head/CAR tensors=3/10/0
+2026-12-04 01:26:00,440 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-12-04 01:26:00,490 | INFO | Measured trainable parameters=360; frozen backbones=none
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00,  9.04batch/s, PG=0.555, box=0, dT=0, dV=0, loss=2.54084, lr=2.00e-05]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00,  8.22batch/s, PG=0.555, box=0, dT=0, dV=0, loss=2.54084, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00,  8.22batch/s, PG=0.555, box=0, dT=0, dV=0, loss=2.54084, lr=0.00e+00]
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.59, box=0, dT=0, dV=0, loss=2.29134, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 71.43batch/s, PG=0.59, box=0, dT=0, dV=0, loss=2.29134, lr=0.00e+00]
+2026-12-04 01:26:00,647 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 214.31threshold/s]
+2026-12-04 01:26:00,661 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-12-04 01:26:00,735 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\base\last.pt | epoch=1 | validation threshold=0.500000
+2026-12-04 01:26:00,746 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\base\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/56.6k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 56.6k/56.6k [00:00<00:00, 56.7MB/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/988 [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 988/988 [00:00<00:00, 988kB/s]
+2026-12-04 01:26:00,821 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\base\validation_predictions.csv
+2026-12-04 01:26:00,822 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\base\history.json
+2026-12-04 01:26:00,826 | INFO | Epoch 1 | train loss 2.540838 | validation loss 2.291341 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 1 | skipped 0
+2026-12-04 01:26:00,826 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+Hash best.pt for retained evidence:   0%|          | 0.00/56.6k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 56.6k/56.6k [00:00<00:00, 56.7MB/s]
+2026-12-04 01:26:01,008 | INFO | CURRICULUM stage=evidence | epochs<=1 | test unopened
+2026-12-04 01:26:01,074 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:01,074 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:01,074 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:01,074 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:01,074 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:01,074 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:01,074 | INFO | Discriminative stage=evidence | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:01,074 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:01,142 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:01,147 | INFO | Loading and validating train manifest
+2026-12-04 01:26:01,150 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 266.68row/s]
+2026-12-04 01:26:01,165 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:01,173 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:01,175 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 285.37row/s]
+2026-12-04 01:26:01,182 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 800.21row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 666.40row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 532.22sample/s]
+2026-12-04 01:26:01,203 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:01,206 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:01,209 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+Hash best.pt for retained evidence:   0%|          | 0.00/56.6k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 56.6k/56.6k [00:00<00:00, 56.6MB/s]
+2026-12-04 01:26:01,216 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:01,218 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:01,221 | INFO | Initialized evidence from validation-selected D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\base\best.pt | sha256=a05cc6efcaedd3300d37e3ef0e3c1a5da42f91039fb8eabd8c6694c55d57f4eb
+2026-12-04 01:26:01,221 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-12-04 01:26:01,221 | INFO | Using configured evaluation microbatch=2
+2026-12-04 01:26:01,222 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-12-04 01:26:01,222 | INFO | Optimizer backbone/main-head/CAR tensors=0/4/4
+2026-12-04 01:26:01,223 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:01,223 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<00:00, 500.10tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+2026-12-04 01:26:01,287 | INFO | Measured trainable parameters=375; frozen backbones=text,vision
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<?, ?tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 73.98batch/s, PG=0.549, box=0, dT=0, dV=0, loss=0.70686, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 68.89batch/s, PG=0.549, box=0, dT=0, dV=0, loss=0.70686, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 68.89batch/s, PG=0.549, box=0, dT=0, dV=0, loss=0.70686, lr=0.00e+00]
+2026-12-04 01:26:01,307 | INFO | CAR-only recalibration on held-out official-train role; base and JDE frozen
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 66.66batch/s, PG=0.627, box=0, dT=0, dV=0, loss=1.39799, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 62.50batch/s, PG=0.627, box=0, dT=0, dV=0, loss=1.39799, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 58.82batch/s, PG=0.627, box=0, dT=0, dV=0, loss=1.39799, lr=3.00e-04]
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<?, ?tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.591, box=0, dT=0, dV=0, loss=0.70779, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 55.56batch/s, PG=0.591, box=0, dT=0, dV=0, loss=0.70779, lr=0.00e+00]
+2026-12-04 01:26:01,350 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 750.28threshold/s]
+2026-12-04 01:26:01,354 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-12-04 01:26:01,386 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\evidence\last.pt | epoch=1 | validation threshold=0.500000
+2026-12-04 01:26:01,395 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\evidence\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/55.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.1k/55.1k [00:00<00:00, 55.1MB/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/994 [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 994/994 [00:00<00:00, 995kB/s]
+2026-12-04 01:26:01,450 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\evidence\validation_predictions.csv
+2026-12-04 01:26:01,450 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\evidence\history.json
+2026-12-04 01:26:01,453 | INFO | Epoch 1 | train loss 0.706864 | validation loss 0.707788 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 2 | skipped 0
+2026-12-04 01:26:01,453 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+Hash best.pt for retained evidence:   0%|          | 0.00/55.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.1k/55.1k [00:00<00:00, 55.1MB/s]
+2026-12-04 01:26:01,467 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:01,519 | INFO | Recording package/build/source identity for epoch-boundary resume
+Hash best.pt for retained evidence:   0%|          | 0.00/56.6k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 56.6k/56.6k [00:00<00:00, 56.7MB/s]
+2026-12-04 01:26:01,587 | INFO | CURRICULUM stage=evidence | epochs<=1 | test unopened
+2026-12-04 01:26:01,614 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:01,627 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:01,627 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:01,627 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:01,628 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:01,628 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:01,628 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:01,628 | INFO | Discriminative stage=evidence | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:01,628 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:01,705 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:01,715 | INFO | Loading and validating train manifest
+2026-12-04 01:26:01,718 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 206.83row/s]
+2026-12-04 01:26:01,738 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:01,746 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:01,749 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 285.83row/s]
+2026-12-04 01:26:01,757 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 666.66row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 666.66row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 285.59sample/s]
+2026-12-04 01:26:01,789 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:01,792 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:01,795 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-12-04 01:26:01,797 | INFO | Restored batch plan from checkpoint; no batch recalibration on resume
+2026-12-04 01:26:01,798 | INFO | Optimizer backbone/main-head/CAR tensors=0/4/4
+2026-12-04 01:26:01,798 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:01,798 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-12-04 01:26:01,799 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:01,808 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Hash best.pt for retained evidence:   0%|          | 0.00/55.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.1k/55.1k [00:00<00:00, 55.2MB/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/994 [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 994/994 [00:00<00:00, 995kB/s]
+2026-12-04 01:26:01,909 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\evidence\history.json
+2026-12-04 01:26:01,912 | INFO | Resumed completed epoch 1 | successful optimizer updates=2
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<?, ?tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+2026-12-04 01:26:01,931 | INFO | Measured trainable parameters=375; frozen backbones=text,vision
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<?, ?tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+2026-12-04 01:26:01,935 | INFO | Checkpoint already completed or early-stopped; loaded state without executing another epoch
+Hash best.pt for retained evidence:   0%|          | 0.00/55.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.1k/55.1k [00:00<00:00, 42.3MB/s]
+2026-12-04 01:26:01,946 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:02,109 | INFO | CURRICULUM stage=joint | epochs<=1 | test unopened
+2026-12-04 01:26:02,127 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:02,128 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:02,128 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:02,128 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:02,128 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:02,128 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:02,128 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:02,128 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:02,187 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:02,194 | INFO | Loading and validating train manifest
+2026-12-04 01:26:02,196 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 235.34row/s]
+2026-12-04 01:26:02,214 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:02,225 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:02,230 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 249.86row/s]
+2026-12-04 01:26:02,240 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 499.08row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 666.82row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 308.00sample/s]
+2026-12-04 01:26:02,269 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:02,272 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:02,274 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+Hash best.pt for retained evidence:   0%|          | 0.00/55.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.1k/55.1k [00:00<00:00, 55.2MB/s]
+2026-12-04 01:26:02,282 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:02,284 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:02,324 | INFO | Initialized joint from validation-selected D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\stages\evidence\best.pt | sha256=8e8277d317140f6eadcd76c20f430307cfba30488d10f37f6425093c3df7783e
+2026-12-04 01:26:02,324 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-12-04 01:26:02,326 | INFO | Using configured evaluation microbatch=2
+2026-12-04 01:26:02,326 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-12-04 01:26:02,327 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
+2026-12-04 01:26:02,327 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:02,328 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-12-04 01:26:02,408 | INFO | Measured trainable parameters=735; frozen backbones=none
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 19.30batch/s, PG=0.024, box=0, dT=0.0906, dV=0.155, loss=3.68669, lr=1.00e-05]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 18.24batch/s, PG=0.024, box=0, dT=0.0906, dV=0.155, loss=3.68669, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 18.24batch/s, PG=0.024, box=0, dT=0.0906, dV=0.155, loss=3.68669, lr=0.00e+00]
+2026-12-04 01:26:02,469 | INFO | CAR-only recalibration on held-out official-train role; base and JDE frozen
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 124.99batch/s, PG=0.625, box=0, dT=0, dV=0, loss=1.39768, lr=1.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 111.03batch/s, PG=0.625, box=0, dT=0, dV=0, loss=1.39768, lr=1.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 99.94batch/s, PG=0.625, box=0, dT=0, dV=0, loss=1.39768, lr=1.00e-04] 
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.0297, box=0, dT=0.0969, dV=0.159, loss=3.41150, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 64.47batch/s, PG=0.0297, box=0, dT=0.0969, dV=0.159, loss=3.41150, lr=0.00e+00]
+2026-12-04 01:26:02,501 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 599.64threshold/s]
+2026-12-04 01:26:02,506 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-12-04 01:26:02,540 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\last.pt | epoch=1 | validation threshold=0.500000
+2026-12-04 01:26:02,558 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/66.5k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 66.5k/66.5k [00:00<00:00, 66.5MB/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<00:00, 1.08MB/s]
+2026-12-04 01:26:02,629 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\validation_predictions.csv
+2026-12-04 01:26:02,630 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\history.json
+2026-12-04 01:26:02,632 | INFO | Epoch 1 | train loss 3.686694 | validation loss 3.411499 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 2 | skipped 0
+2026-12-04 01:26:02,632 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+Hash best.pt for retained evidence:   0%|          | 0.00/66.5k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 66.5k/66.5k [00:00<00:00, 66.0MB/s]
+2026-12-04 01:26:02,834 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:02,843 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:02,843 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:02,843 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:02,843 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:02,843 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:02,843 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:02,843 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:02,844 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:02,898 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:02,911 | INFO | Loading and validating train manifest
+2026-12-04 01:26:02,915 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 285.94row/s]
+2026-12-04 01:26:02,930 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:02,936 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:02,937 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 499.89row/s]
+2026-12-04 01:26:02,942 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 1000.31row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 1000.07row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 571.45sample/s]
+2026-12-04 01:26:02,960 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:02,963 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:02,964 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-12-04 01:26:02,964 | INFO | Restored batch plan from checkpoint; no batch recalibration on resume
+2026-12-04 01:26:02,965 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
+2026-12-04 01:26:02,965 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:02,965 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-12-04 01:26:02,965 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:02,972 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Hash best.pt for retained evidence:   0%|          | 0.00/66.5k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 66.5k/66.5k [00:00<00:00, 66.5MB/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<00:00, 1.07MB/s]
+2026-12-04 01:26:03,071 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\history.json
+2026-12-04 01:26:03,075 | INFO | Resumed completed epoch 1 | successful optimizer updates=2
+2026-12-04 01:26:03,096 | INFO | Measured trainable parameters=735; frozen backbones=none
+2026-12-04 01:26:03,100 | INFO | Checkpoint already completed or early-stopped; loaded state without executing another epoch
+2026-12-04 01:26:03,105 | WARNING | Preserved incomplete evaluation in D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\evaluation_incomplete_1
+Hash selected checkpoint:   0%|          | 0.00/66.5k [00:00<?, ?B/s]Hash selected checkpoint: 100%|██████████| 66.5k/66.5k [00:00<00:00, 72.5MB/s]
+2026-12-04 01:26:03,118 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:03,126 | INFO | Phase=TEST | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:03,126 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:03,126 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:03,126 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:03,126 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:03,126 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:03,126 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:03,214 | INFO | Loading exactly D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\best.pt with its validation threshold 0.5; no test tuning
+2026-12-04 01:26:03,216 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
+2026-12-04 01:26:03,218 | INFO | Using configured evaluation microbatch=2
+2026-12-04 01:26:03,235 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:03,291 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:03,292 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 527.72row/s]
+2026-12-04 01:26:03,298 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:03,298 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 1000.19row/s]
+Capture fixed representations: validation:   0%|          | 0/1 [00:00<?, ?batch/s]Capture fixed representations: validation: 100%|██████████| 1/1 [00:00<00:00, 32.12batch/s]
+Fixed-threshold utility: validation:   0%|          | 0/25 [00:00<?, ?condition/s]Fixed-threshold utility: validation: 100%|██████████| 25/25 [00:00<00:00, 30.23condition/s]
+Fit evidence magnitude on validation only:   0%|          | 0/3 [00:00<?, ?condition/s]Fit evidence magnitude on validation only: 100%|██████████| 3/3 [00:00<00:00, 499.14condition/s]
+Apply fixed evidence magnitude: validation:   0%|          | 0/3 [00:00<?, ?condition/s]Apply fixed evidence magnitude: validation: 100%|██████████| 3/3 [00:00<00:00, 750.23condition/s]
+Serialize discriminative evidence:   0%|          | 0/7 [00:00<?, ?file/s]
+utility.csv:   0%|          | 0/28 [00:00<?, ?row/s][Autility.csv: 100%|██████████| 28/28 [00:00<?, ?row/s]
+
+predictions.csv:   0%|          | 0/56 [00:00<?, ?row/s][Apredictions.csv: 100%|██████████| 56/56 [00:00<?, ?row/s]
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+solver_reference.csv:   0%|          | 0/3 [00:00<?, ?row/s][Asolver_reference.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 7/7 [00:00<00:00, 31.03file/s]
+Compute test metrics/reports:   0%|          | 0/5 [00:00<?, ?split/s]2026-12-04 01:26:04,710 | INFO | Loading and validating test1_nyt_mj manifest
+2026-12-04 01:26:04,712 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 222.59row/s]
+2026-12-04 01:26:04,722 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 399.90row/s]
+
+Capture fixed representations: test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test1_nyt_mj: 100%|██████████| 1/1 [00:00<00:00, 54.04batch/s]
+
+Fixed-threshold utility: test1_nyt_mj:   0%|          | 0/21 [00:00<?, ?condition/s][AFixed-threshold utility: test1_nyt_mj: 100%|██████████| 21/21 [00:00<00:00, 23.01condition/s]
+
+Apply fixed evidence magnitude: test1_nyt_mj:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test1_nyt_mj: 100%|██████████| 3/3 [00:00<00:00, 1500.29condition/s]
+
+Serialize discriminative evidence:   0%|          | 0/7 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/24 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 24/24 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/48 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 48/48 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<00:00, 1998.72row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 7/7 [00:00<00:00, 32.54file/s]
+2026-12-04 01:26:06,048 | INFO | TEST test1_nyt_mj | samples=2 | loss=3.575920 | macro F1=0.333333
+2026-12-04 01:26:06,052 | INFO | Loading and validating test2_bbc_dalle manifest
+2026-12-04 01:26:06,054 | INFO | Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 500.01row/s]
+2026-12-04 01:26:06,059 | INFO | DataLoader test2_bbc_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 1000.07row/s]
+
+Capture fixed representations: test2_bbc_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test2_bbc_dalle: 100%|██████████| 1/1 [00:00<00:00, 71.40batch/s]
+
+Fixed-threshold utility: test2_bbc_dalle:   0%|          | 0/21 [00:00<?, ?condition/s][AFixed-threshold utility: test2_bbc_dalle: 100%|██████████| 21/21 [00:00<00:00, 31.44condition/s]
+
+Apply fixed evidence magnitude: test2_bbc_dalle:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test2_bbc_dalle: 100%|██████████| 3/3 [00:00<00:00, 999.83condition/s]
+
+Serialize discriminative evidence:   0%|          | 0/7 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/24 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 24/24 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/48 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 48/48 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<00:00, 2154.24row/s]
+
+
+evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 7/7 [00:00<00:00, 30.87file/s]
+2026-12-04 01:26:07,205 | INFO | TEST test2_bbc_dalle | samples=2 | loss=3.471280 | macro F1=0.333333
+2026-12-04 01:26:07,216 | INFO | Loading and validating test3_cnn_dalle manifest
+2026-12-04 01:26:07,220 | INFO | Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 497.69row/s]
+2026-12-04 01:26:07,226 | INFO | DataLoader test3_cnn_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 502.16row/s]
+
+Capture fixed representations: test3_cnn_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test3_cnn_dalle: 100%|██████████| 1/1 [00:00<00:00, 52.36batch/s]
+
+Fixed-threshold utility: test3_cnn_dalle:   0%|          | 0/21 [00:00<?, ?condition/s][AFixed-threshold utility: test3_cnn_dalle: 100%|██████████| 21/21 [00:00<00:00, 30.80condition/s]
+
+Apply fixed evidence magnitude: test3_cnn_dalle:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test3_cnn_dalle: 100%|██████████| 3/3 [00:00<00:00, 1498.86condition/s]
+
+Serialize discriminative evidence:   0%|          | 0/7 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/24 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 24/24 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/48 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 48/48 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
+Serialize discriminative evidence: 100%|██████████| 7/7 [00:00<00:00, 29.28file/s]
+2026-12-04 01:26:08,376 | INFO | TEST test3_cnn_dalle | samples=2 | loss=2.803051 | macro F1=0.333333
+2026-12-04 01:26:08,384 | INFO | Loading and validating test4_bbc_sdxl manifest
+2026-12-04 01:26:08,385 | INFO | Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 333.30row/s]
+2026-12-04 01:26:08,392 | INFO | DataLoader test4_bbc_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 608.80row/s]
+
+Capture fixed representations: test4_bbc_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test4_bbc_sdxl: 100%|██████████| 1/1 [00:00<00:00, 47.62batch/s]
+
+Fixed-threshold utility: test4_bbc_sdxl:   0%|          | 0/21 [00:00<?, ?condition/s][AFixed-threshold utility: test4_bbc_sdxl: 100%|██████████| 21/21 [00:00<00:00, 28.54condition/s]
+
+Apply fixed evidence magnitude: test4_bbc_sdxl:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test4_bbc_sdxl: 100%|██████████| 3/3 [00:00<00:00, 1499.75condition/s]
+
+Serialize discriminative evidence:   0%|          | 0/7 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/24 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 24/24 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/48 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 48/48 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<00:00, 404222.05row/s]
+Serialize discriminative evidence: 100%|██████████| 7/7 [00:00<00:00, 22.84file/s]
+2026-12-04 01:26:09,674 | INFO | TEST test4_bbc_sdxl | samples=2 | loss=3.619219 | macro F1=0.333333
+2026-12-04 01:26:09,683 | INFO | Loading and validating test5_cnn_sdxl manifest
+2026-12-04 01:26:09,687 | INFO | Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 288.92row/s]
+2026-12-04 01:26:09,695 | INFO | DataLoader test5_cnn_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 667.67row/s]
+
+Capture fixed representations: test5_cnn_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test5_cnn_sdxl: 100%|██████████| 1/1 [00:00<00:00, 78.11batch/s]
+
+Fixed-threshold utility: test5_cnn_sdxl:   0%|          | 0/21 [00:00<?, ?condition/s][AFixed-threshold utility: test5_cnn_sdxl: 100%|██████████| 21/21 [00:00<00:00, 33.15condition/s]
+
+Apply fixed evidence magnitude: test5_cnn_sdxl:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test5_cnn_sdxl: 100%|██████████| 3/3 [00:00<00:00, 1517.84condition/s]
+
+Serialize discriminative evidence:   0%|          | 0/7 [00:00<?, ?file/s][A
+
+utility.csv:   0%|          | 0/24 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 24/24 [00:00<?, ?row/s]
+
+
+predictions.csv:   0%|          | 0/48 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 48/48 [00:00<?, ?row/s]
+
+
+geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+
+evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
+
+
+solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<00:00, 404222.05row/s]
+Serialize discriminative evidence: 100%|██████████| 7/7 [00:00<00:00, 30.09file/s]
+2026-12-04 01:26:10,735 | INFO | TEST test5_cnn_sdxl | samples=2 | loss=3.314747 | macro F1=0.333333
+Compute test metrics/reports: 100%|██████████| 5/5 [00:06<00:00,  1.21s/split]
+Serialize test predictions/confusion:   0%|          | 0/10 [00:00<?, ?file/s]
+Write predictions_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+Serialize test predictions/confusion: 100%|██████████| 10/10 [00:00<00:00, 515.89file/s]
+Serialize summary.csv:   0%|          | 0/5 [00:00<?, ?split/s]Serialize summary.csv: 100%|██████████| 5/5 [00:00<?, ?split/s]
+2026-12-04 01:26:10,800 | INFO | Completed exclusive evaluation artifacts: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\full__seed_42\evaluation
+2026-12-04 01:26:10,848 | INFO | Recording package/build/source identity for epoch-boundary resume
+Hash best.pt for retained evidence:   0%|          | 0.00/66.5k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 66.5k/66.5k [00:00<00:00, 66.0MB/s]
+2026-12-04 01:26:11,298 | INFO | CURRICULUM stage=base | epochs<=1 | test unopened
+2026-12-04 01:26:11,315 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:11,315 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:11,315 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:11,315 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:11,315 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:11,315 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:11,315 | INFO | Discriminative stage=base | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:11,315 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:11,356 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:11,361 | INFO | Loading and validating train manifest
+2026-12-04 01:26:11,363 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 444.46row/s]
+2026-12-04 01:26:11,373 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:11,377 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:11,379 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 400.03row/s]
+2026-12-04 01:26:11,385 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 798.88row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 999.71row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 500.07sample/s]
+2026-12-04 01:26:11,405 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:11,408 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:11,410 | INFO | Discriminative geometry | mode=direct_logit | rank=4 | fixed proximal=1 | radius=0.45
+2026-12-04 01:26:11,410 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-12-04 01:26:11,410 | INFO | Using configured evaluation microbatch=2
+2026-12-04 01:26:11,411 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-12-04 01:26:11,411 | INFO | Optimizer backbone/main-head/CAR tensors=3/10/0
+2026-12-04 01:26:11,411 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-12-04 01:26:11,460 | INFO | Measured trainable parameters=360; frozen backbones=none
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 90.92batch/s, PG=0.555, box=0, dT=0, dV=0, loss=2.54084, lr=2.00e-05]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 76.93batch/s, PG=0.555, box=0, dT=0, dV=0, loss=2.54084, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 71.43batch/s, PG=0.555, box=0, dT=0, dV=0, loss=2.54084, lr=0.00e+00]
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.59, box=0, dT=0, dV=0, loss=2.29134, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 71.40batch/s, PG=0.59, box=0, dT=0, dV=0, loss=2.29134, lr=0.00e+00]
+2026-12-04 01:26:11,497 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 750.28threshold/s]
+2026-12-04 01:26:11,502 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-12-04 01:26:11,536 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\base\last.pt | epoch=1 | validation threshold=0.500000
+2026-12-04 01:26:11,554 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\base\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/57.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 57.1k/57.1k [00:00<00:00, 57.1MB/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/988 [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 988/988 [00:00<?, ?B/s] 
+2026-12-04 01:26:11,608 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\base\validation_predictions.csv
+2026-12-04 01:26:11,609 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\base\history.json
+2026-12-04 01:26:11,610 | INFO | Epoch 1 | train loss 2.540838 | validation loss 2.291341 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 1 | skipped 0
+2026-12-04 01:26:11,610 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+Hash best.pt for retained evidence:   0%|          | 0.00/57.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 57.1k/57.1k [00:00<00:00, 57.1MB/s]
+2026-12-04 01:26:11,742 | INFO | CURRICULUM stage=evidence | epochs<=1 | test unopened
+2026-12-04 01:26:11,764 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:11,764 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:11,764 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:11,764 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:11,764 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:11,764 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:11,764 | INFO | Discriminative stage=evidence | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:11,765 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:11,825 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:11,829 | INFO | Loading and validating train manifest
+2026-12-04 01:26:11,832 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 363.63row/s]
+2026-12-04 01:26:11,843 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:11,848 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:11,849 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 499.71row/s]
+2026-12-04 01:26:11,854 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 800.71row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 997.81row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 499.93sample/s]
+2026-12-04 01:26:11,876 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:11,880 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:11,882 | INFO | Discriminative geometry | mode=direct_logit | rank=4 | fixed proximal=1 | radius=0.45
+Hash best.pt for retained evidence:   0%|          | 0.00/57.1k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 57.1k/57.1k [00:00<00:00, 57.3MB/s]
+2026-12-04 01:26:11,890 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:11,892 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:11,895 | INFO | Initialized evidence from validation-selected D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\base\best.pt | sha256=a5bf00ee841cf619f40d596c9918060fa1dce30c01a46bfabc7c4c69cc5b4dff
+2026-12-04 01:26:11,895 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-12-04 01:26:11,895 | INFO | Using configured evaluation microbatch=2
+2026-12-04 01:26:11,895 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-12-04 01:26:11,896 | INFO | Optimizer backbone/main-head/CAR tensors=0/4/4
+2026-12-04 01:26:11,896 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:11,896 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<?, ?tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+2026-12-04 01:26:11,940 | INFO | Measured trainable parameters=375; frozen backbones=text,vision
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<?, ?tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 83.20batch/s, PG=0.549, box=0, dT=0, dV=0, loss=0.70686, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 76.83batch/s, PG=0.549, box=0, dT=0, dV=0, loss=0.70686, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 76.83batch/s, PG=0.549, box=0, dT=0, dV=0, loss=0.70686, lr=0.00e+00]
+2026-12-04 01:26:11,960 | INFO | CAR-only recalibration on held-out official-train role; base and JDE frozen
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 83.50batch/s, PG=0.627, box=0, dT=0, dV=0, loss=1.39799, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 71.45batch/s, PG=0.627, box=0, dT=0, dV=0, loss=1.39799, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 71.45batch/s, PG=0.627, box=0, dT=0, dV=0, loss=1.39799, lr=3.00e-04]
+Fingerprint frozen text:   0%|          | 0/1 [00:00<?, ?tensor/s]Fingerprint frozen text: 100%|██████████| 1/1 [00:00<?, ?tensor/s]
+Fingerprint frozen vision:   0%|          | 0/2 [00:00<?, ?tensor/s]Fingerprint frozen vision: 100%|██████████| 2/2 [00:00<?, ?tensor/s]
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.591, box=0, dT=0, dV=0, loss=0.70779, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 66.49batch/s, PG=0.591, box=0, dT=0, dV=0, loss=0.70779, lr=0.00e+00]
+2026-12-04 01:26:11,996 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 754.73threshold/s]
+2026-12-04 01:26:12,000 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-12-04 01:26:12,029 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\evidence\last.pt | epoch=1 | validation threshold=0.500000
+2026-12-04 01:26:12,039 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\evidence\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/55.6k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.6k/55.6k [00:00<?, ?B/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/994 [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 994/994 [00:00<00:00, 989kB/s]
+2026-12-04 01:26:12,082 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\evidence\validation_predictions.csv
+2026-12-04 01:26:12,083 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\evidence\history.json
+2026-12-04 01:26:12,085 | INFO | Epoch 1 | train loss 0.706864 | validation loss 0.707788 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 2 | skipped 0
+2026-12-04 01:26:12,085 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+Hash best.pt for retained evidence:   0%|          | 0.00/55.6k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.6k/55.6k [00:00<00:00, 55.7MB/s]
+2026-12-04 01:26:12,102 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:12,238 | INFO | CURRICULUM stage=joint | epochs<=1 | test unopened
+2026-12-04 01:26:12,248 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:12,249 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:12,249 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:12,249 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:12,249 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:12,249 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:12,249 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:12,249 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:12,284 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:12,288 | INFO | Loading and validating train manifest
+2026-12-04 01:26:12,289 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 571.08row/s]
+2026-12-04 01:26:12,296 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:12,301 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:12,302 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 567.41row/s]
+2026-12-04 01:26:12,305 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 1333.64row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 999.83row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 667.38sample/s]
+2026-12-04 01:26:12,322 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:12,324 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:12,326 | INFO | Discriminative geometry | mode=direct_logit | rank=4 | fixed proximal=1 | radius=0.45
+Hash best.pt for retained evidence:   0%|          | 0.00/55.6k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 55.6k/55.6k [00:00<?, ?B/s]
+2026-12-04 01:26:12,330 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:12,331 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:12,347 | INFO | Initialized joint from validation-selected D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\stages\evidence\best.pt | sha256=271f167f38d17d40ee0d107b9f1e053b65396a140bafce89058860270860d3b4
+2026-12-04 01:26:12,347 | INFO | Using configured train microbatch=2 | accumulation=1
+2026-12-04 01:26:12,347 | INFO | Using configured evaluation microbatch=2
+2026-12-04 01:26:12,347 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
+2026-12-04 01:26:12,348 | INFO | Optimizer backbone/main-head/CAR tensors=3/15/4
+2026-12-04 01:26:12,348 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:12,348 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-12-04 01:26:12,391 | INFO | Measured trainable parameters=739; frozen backbones=none
+2026-12-04 01:26:12,395 | INFO | Calibrate correction BEFORE the first joint optimizer update; validation only, RNG preserved
+2026-12-04 01:26:12,546 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:12,606 | INFO | Cache validation-only correction directions; no labels or test predictions enter scale fitting
+Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 83.32batch/s]
+2026-12-04 01:26:12,618 | INFO | Fit bounded minimax validation scale | interval=[1e-12,4] | iterations<=40
+Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 249.96batch/s]
+2026-12-04 01:26:12,627 | INFO | Validation displacement matching matched | scale=2.67916775 | target=[0.7590032815933228] | achieved=[0.7590031325817108] | normalized error=1.96325e-06
+2026-12-04 01:26:12,629 | INFO | Joint epoch 1 matching scale used for training=2.67916775 | previous fit=matched
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 83.35batch/s, PG=0.55, box=0, dT=0, dV=0, loss=3.68142, lr=1.00e-05]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 66.68batch/s, PG=0.55, box=0, dT=0, dV=0, loss=3.68142, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 62.51batch/s, PG=0.55, box=0, dT=0, dV=0, loss=3.68142, lr=0.00e+00]
+2026-12-04 01:26:12,647 | INFO | CAR-only recalibration on held-out official-train role; base and JDE frozen
+Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 142.92batch/s, PG=0.625, box=0, dT=0, dV=0, loss=1.39770, lr=1.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 125.05batch/s, PG=0.625, box=0, dT=0, dV=0, loss=1.39770, lr=1.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 125.05batch/s, PG=0.625, box=0, dT=0, dV=0, loss=1.39770, lr=1.00e-04]
+2026-12-04 01:26:12,839 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:12,875 | INFO | Cache validation-only correction directions; no labels or test predictions enter scale fitting
+Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 199.96batch/s]
+2026-12-04 01:26:12,880 | INFO | Fit bounded minimax validation scale | interval=[1e-12,4] | iterations<=40
+Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 499.92batch/s]
+2026-12-04 01:26:12,884 | INFO | Validation displacement matching matched | scale=2.63085175 | target=[0.7590032815933228] | achieved=[0.7590030133724213] | normalized error=3.53386e-06
+Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.589, box=0, dT=0, dV=0, loss=3.37327, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 142.69batch/s, PG=0.589, box=0, dT=0, dV=0, loss=3.37327, lr=0.00e+00]
+2026-12-04 01:26:12,894 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
+Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 1001.11threshold/s]
+2026-12-04 01:26:12,898 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
+2026-12-04 01:26:12,925 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\last.pt | epoch=1 | validation threshold=0.500000
+2026-12-04 01:26:12,934 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\best.pt | epoch=1 | validation threshold=0.500000
+Hash best.pt for retained evidence:   0%|          | 0.00/81.3k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 81.3k/81.3k [00:00<00:00, 81.3MB/s]
+Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.02k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.02k/1.02k [00:00<00:00, 1.02MB/s]
+2026-12-04 01:26:12,982 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\validation_predictions.csv
+2026-12-04 01:26:12,983 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\history.json
+2026-12-04 01:26:12,984 | INFO | Epoch 1 | train loss 3.681416 | validation loss 3.373268 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 2 | skipped 0
+2026-12-04 01:26:12,984 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
+Hash best.pt for retained evidence:   0%|          | 0.00/81.3k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 81.3k/81.3k [00:00<00:00, 81.2MB/s]
+2026-12-04 01:26:13,124 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:13,128 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:13,128 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:13,128 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:13,129 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:13,129 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:13,129 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:13,129 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
+2026-12-04 01:26:13,129 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:13,166 | INFO | Loading configured pretrained processors/models; training will open train and validation only
+2026-12-04 01:26:13,172 | INFO | Loading and validating train manifest
+2026-12-04 01:26:13,174 | INFO | Validating train: 4 records, labels, identities and full image decode
+Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 249.87row/s]
+2026-12-04 01:26:13,191 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:13,197 | INFO | Loading and validating validation manifest
+2026-12-04 01:26:13,199 | INFO | Validating validation: 2 records, labels, identities and full image decode
+Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 666.56row/s]
+2026-12-04 01:26:13,204 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 1137.44row/s]
+Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 667.30row/s]
+Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 399.95sample/s]
+2026-12-04 01:26:13,229 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:13,233 | INFO | Train samples=2 | validation samples=2 | no test data opened
+2026-12-04 01:26:13,235 | INFO | Discriminative geometry | mode=direct_logit | rank=4 | fixed proximal=1 | radius=0.45
+2026-12-04 01:26:13,236 | INFO | Restored batch plan from checkpoint; no batch recalibration on resume
+2026-12-04 01:26:13,237 | INFO | Optimizer backbone/main-head/CAR tensors=3/15/4
+2026-12-04 01:26:13,237 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+2026-12-04 01:26:13,238 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
+2026-12-04 01:26:13,238 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:13,248 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+Hash best.pt for retained evidence:   0%|          | 0.00/81.3k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 81.3k/81.3k [00:00<00:00, 40.7MB/s]
+Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.02k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.02k/1.02k [00:00<00:00, 1.02MB/s]
+2026-12-04 01:26:13,380 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\history.json
+2026-12-04 01:26:13,383 | INFO | Resumed completed epoch 1 | successful optimizer updates=2
+2026-12-04 01:26:13,396 | INFO | Measured trainable parameters=739; frozen backbones=none
+2026-12-04 01:26:13,400 | INFO | Restored matching lifecycle at epoch 1 | scale=2.63085175; no startup refit
+2026-12-04 01:26:13,400 | INFO | Checkpoint already completed or early-stopped; loaded state without executing another epoch
+Hash selected checkpoint:   0%|          | 0.00/81.3k [00:00<?, ?B/s]Hash selected checkpoint: 100%|██████████| 81.3k/81.3k [00:00<00:00, 81.4MB/s]
+2026-12-04 01:26:13,415 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
+2026-12-04 01:26:13,422 | INFO | Phase=TEST | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-04 01:26:13,422 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-04 01:26:13,422 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-04 01:26:13,422 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-04 01:26:13,422 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-04 01:26:13,422 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
+2026-12-04 01:26:13,422 | INFO | Recording package/build/source identity for epoch-boundary resume
+2026-12-04 01:26:13,554 | INFO | Loading exactly D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\best.pt with its validation threshold 0.5; no test tuning
+2026-12-04 01:26:13,557 | INFO | Discriminative geometry | mode=direct_logit | rank=4 | fixed proximal=1 | radius=0.45
+2026-12-04 01:26:13,559 | INFO | Using configured evaluation microbatch=2
+Compute test metrics/reports:   0%|          | 0/5 [00:00<?, ?split/s]2026-12-04 01:26:13,612 | INFO | Loading and validating test1_nyt_mj manifest
+2026-12-04 01:26:13,614 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 499.86row/s]
+2026-12-04 01:26:13,619 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 1001.51row/s]
+
+TEST test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s][A
+TEST test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.632, box=0, dT=0, dV=0, loss=3.66362][ATEST test1_nyt_mj: 100%|██████████| 1/1 [00:00<00:00, 111.16batch/s, PG=0.632, box=0, dT=0, dV=0, loss=3.66362]
+2026-12-04 01:26:13,670 | INFO | TEST test1_nyt_mj | samples=2 | loss=3.663618 | macro F1=0.333333
+2026-12-04 01:26:13,677 | INFO | Loading and validating test2_bbc_dalle manifest
+2026-12-04 01:26:13,679 | INFO | Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
+
+Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 333.76row/s]
+2026-12-04 01:26:13,686 | INFO | DataLoader test2_bbc_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 498.97row/s]
+
+TEST test2_bbc_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][A
+TEST test2_bbc_dalle:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.611, box=0, dT=0, dV=0, loss=3.46745][ATEST test2_bbc_dalle: 100%|██████████| 1/1 [00:00<00:00, 60.53batch/s, PG=0.611, box=0, dT=0, dV=0, loss=3.46745]
+2026-12-04 01:26:13,748 | INFO | TEST test2_bbc_dalle | samples=2 | loss=3.467445 | macro F1=0.333333
+2026-12-04 01:26:13,759 | INFO | Loading and validating test3_cnn_dalle manifest
+2026-12-04 01:26:13,763 | INFO | Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
+
+Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 249.97row/s]
+2026-12-04 01:26:13,772 | INFO | DataLoader test3_cnn_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 499.20row/s]
+
+TEST test3_cnn_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][A
+TEST test3_cnn_dalle:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.509, box=0, dT=0, dV=0, loss=2.81170][ATEST test3_cnn_dalle: 100%|██████████| 1/1 [00:00<00:00, 58.72batch/s, PG=0.509, box=0, dT=0, dV=0, loss=2.81170]
+2026-12-04 01:26:13,835 | INFO | TEST test3_cnn_dalle | samples=2 | loss=2.811699 | macro F1=0.333333
+2026-12-04 01:26:13,845 | INFO | Loading and validating test4_bbc_sdxl manifest
+2026-12-04 01:26:13,847 | INFO | Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
+
+Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 250.00row/s]
+2026-12-04 01:26:13,856 | INFO | DataLoader test4_bbc_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 500.01row/s]
+
+TEST test4_bbc_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][A
+TEST test4_bbc_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.628, box=0, dT=0, dV=0, loss=3.78170][ATEST test4_bbc_sdxl: 100%|██████████| 1/1 [00:00<00:00, 49.99batch/s, PG=0.628, box=0, dT=0, dV=0, loss=3.78170]
+2026-12-04 01:26:13,917 | INFO | TEST test4_bbc_sdxl | samples=2 | loss=3.781702 | macro F1=0.333333
+2026-12-04 01:26:13,924 | INFO | Loading and validating test5_cnn_sdxl manifest
+2026-12-04 01:26:13,926 | INFO | Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
+
+Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 333.30row/s]
+2026-12-04 01:26:13,932 | INFO | DataLoader test5_cnn_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 1000.31row/s]
+
+TEST test5_cnn_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][A
+TEST test5_cnn_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.561, box=0, dT=0, dV=0, loss=3.31148][ATEST test5_cnn_sdxl: 100%|██████████| 1/1 [00:00<00:00, 83.31batch/s, PG=0.561, box=0, dT=0, dV=0, loss=3.31148]
+2026-12-04 01:26:13,974 | INFO | TEST test5_cnn_sdxl | samples=2 | loss=3.311476 | macro F1=0.333333
+Compute test metrics/reports: 100%|██████████| 5/5 [00:00<00:00, 13.64split/s]
+Serialize test predictions/confusion:   0%|          | 0/10 [00:00<?, ?file/s]
+Write predictions_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<00:00, 1994.44row/s]
+
+Write predictions_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write predictions_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+
+Write confusion_matrix_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
+Serialize test predictions/confusion: 100%|██████████| 10/10 [00:00<00:00, 281.54file/s]
+Serialize summary.csv:   0%|          | 0/5 [00:00<?, ?split/s]Serialize summary.csv: 100%|██████████| 5/5 [00:00<?, ?split/s]
+2026-12-04 01:26:14,085 | INFO | Completed exclusive evaluation artifacts: D:\task-November\BMRGA-Net\outputs\.core-smoke-67f3c97f\runs\direct_logit__seed_42\evaluation
+2026-12-04 01:26:14,162 | INFO | Recording package/build/source identity for epoch-boundary resume
+Hash best.pt for retained evidence:   0%|          | 0.00/81.3k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 81.3k/81.3k [00:00<00:00, 81.1MB/s]
+Synthetic CPU core smoke: 2 curricula, 1 epoch/stage, 10 optimizer updates, 4 train/2 per evaluation split; not benchmark evidence
+ok
+test_P13_P15_all_seven_modes_tiny_forward_backward_and_bounds (test_diverge_core_smoke.CoreSmokeTests) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 20.382s
+
+OK

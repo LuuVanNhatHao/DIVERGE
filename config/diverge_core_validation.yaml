@@ -1,0 +1,47 @@
+# Scoped follow-up pilot. The referenced benchmark YAML is never rewritten.
+schema_version: 1
+cohort_id: diverge_v1_core_validation
+reference_config: config/diverge_mirage_news.yaml
+output_dir: outputs/experiments/mirage_news/diverge_core_validation_v1
+report_dir: outputs/experiments/diverge_core_validation_reports
+historical_root: outputs/experiments/mirage_news/diverge_controlled
+source:
+  source_revision: 636fe17363eaf6c33d98e5d037ef47314ed153f1
+  expected_sha256: bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb
+  cache_dir: outputs/source_snapshots
+  audit_subdir: source_execution
+seeds: [7, 13, 42, 44, 46]
+variants:
+  - static
+  - full
+  - independent
+  - jde_only
+  - direct_logit
+  - displacement_matched_gating
+  - conditional_gating
+reuse:
+  enabled: true
+  candidate_seeds: [42]
+  policy: verified_historical_first
+  reference_group_fallback: rerun_coherent_group
+execution:
+  continue_on_error: false
+  require_cuda: true
+storage:
+  minimum_free_gib: 24
+  keep_best_variants:
+    - static
+    - full
+    - independent
+    - jde_only
+    - direct_logit
+    - displacement_matched_gating
+    - conditional_gating
+expected_samples:
+  train: 10000
+  validation: 2500
+  test1_nyt_mj: 500
+  test2_bbc_dalle: 500
+  test3_cnn_dalle: 500
+  test4_bbc_sdxl: 500
+  test5_cnn_sdxl: 500

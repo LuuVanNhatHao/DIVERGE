@@ -1,0 +1,18 @@
+test_batch_independence_zero_radius_and_no_relation (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_bidirectional_dependencies_and_fp32_boundary (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_dense_geometry_and_jacobian (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_inner_gradient_reference_and_outer_graph (test_discriminative_core.DiscriminativeCoreTests) ... D:\task-November\BMRGA-Net\tests\test_discriminative_core.py:78: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:836.)
+  self.assertGreaterEqual(float(gap.min()),-1e-10)
+ok
+test_modes_exact_outputs_and_temperature (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_outer_directional_difference_and_conditional_convexity (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_ties_extremes_and_fixed_representation_ranking_capacity (test_discriminative_core.DiscriminativeCoreTests) ... ok
+test_unimodal_evidence_isolation_and_car_detachment (test_discriminative_core.DiscriminativeCoreTests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.203s
+
+OK
+ p=2 max objective gap after 100 PGD=3.14285218e-07; reference residual=3.24e-10
+ p=4 max objective gap after 100 PGD=0.102994741; reference residual=4.12e-09
