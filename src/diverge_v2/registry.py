@@ -115,7 +115,7 @@ def recipe_lock(cfg):
     return root_of(cfg)/'selection_lock.json' if path is None else __import__('pathlib').Path(path)
 
 
-def register(cfg,base,phase):
+def register(cfg,base,phase,*,persist=True):
     if phase=='external' and base['data']['dataset']!='mm_health':raise ValueError('External validation uses the locked MM-Health config')
     if phase in ('development','core') and base['data']['dataset']!='mirage_news':raise ValueError('Primary development/core selection belongs to MiRAGeNews')
     root=root_of(cfg);selection=None
@@ -141,9 +141,103 @@ def register(cfg,base,phase):
                 selection_policy=cfg['selection'],threshold_policy=base['training']['threshold'],
                 statistics=cfg['statistics'],retention=cfg['retention'])
     document=sealed(body)
-    write_immutable(root/phase/'plan.json',document)
-    write_immutable(root/'source_manifests'/(source['numerical_sha256']+'.json'),
-        {k:source[k] for k in ('mechanism','numerical_sha256','files','legacy_inventory_sha256')})
-    print(f'V2 {phase} plan: {len(body["arms"])} declared arms, {len(body["aliases"])} exact aliases, '
-          f'{body["run_count"]} unique runs; no encoders initialized or training dispatched',flush=True)
+    if persist:
+        write_immutable(root/phase/'plan.json',document)
+        write_immutable(root/'source_manifests'/(source['numerical_sha256']+'.json'),
+            {k:source[k] for k in ('mechanism','numerical_sha256','files','legacy_inventory_sha256')})
+        print(f'V2 {phase} plan: {len(body["arms"])} declared arms, {len(body["aliases"])} exact aliases, '
+              f'{body["run_count"]} unique runs; no encoders initialized or training dispatched',flush=True)
     return document
+
+
+_ROLE_JSON_SOURCE='c969bd57d6b3024030111adb4e1c11a7a4a7601bd5278197b65f999443926028'
+_ROLE_JSON_FILE_BEFORE='af1aa9bea38b8508e95291c9b598f27c5c2efc74e624b6489279dfcbc094bc7c'
+_ROLE_JSON_FILE_AFTER='344dd3a338ef5bcfa0f144d75999516af5fcc6ae2e995b5b977e0f2e1fc60cab'
+
+
+def repair_preflight(cfg,base,phase):
+    """Explicit one-patch metadata migration, only before any run exists.
+
+    The original c84acc6 protocol serialized integer label-count keys to JSON
+    strings. The correction changes metadata key types only, yet correctly
+    receives a new byte-based source identity. Preserve the role lock and all
+    original plan/preflight bytes; a new real preflight is still mandatory.
+    This is not an allow-source-change option for trained checkpoints.
+    """
+    import json
+    from .provenance import write_json,writer_lock,regular_path
+    if phase!='development':raise ValueError('This metadata repair is restricted to an unstarted development protocol')
+    root=root_of(cfg);source=source_manifest()
+    with writer_lock(root):
+        plan_path=regular_path(root/phase/'plan.json',root)
+        old=read_sealed(plan_path);new=register(cfg,base,phase,persist=False)
+        repair_root=root/'metadata_repairs'/('json_label_keys_'+_ROLE_JSON_SOURCE[:12]+'_to_'+source['numerical_sha256'][:12])
+        intent_path=repair_root/'intent.json';receipt_path=repair_root/'receipt.json'
+        roles_path=regular_path(root/'data_roles.json',root)
+        roles=read_sealed(roles_path);roles_bytes_sha=file_hash(roles_path)
+        if old==new:
+            if intent_path.exists():
+                intent=read_sealed(intent_path)
+                if intent['replacement_plan']!=new or intent['roles_file_sha256']!=roles_bytes_sha:
+                    raise ValueError('Existing metadata repair no longer matches the plan/roles')
+                receipt=sealed({'status':'applied_requires_fresh_preflight','mechanism':'diverge_v2',
+                    'intent_sha256':intent['sha256'],'new_plan_sha256':new['sha256'],
+                    'new_numerical_sha256':source['numerical_sha256'],'roles_sha256':roles['sha256'],
+                    'roles_file_sha256':roles_bytes_sha,'training_started':False,
+                    'next_action':'preflight; the old hardware/environment receipt is not promoted'})
+                write_immutable(receipt_path,receipt)
+                return receipt
+            return {'status':'already_current','plan_sha256':new['sha256'],'roles_sha256':roles['sha256'],'files_changed':False}
+        if old.get('numerical_sha256')!=_ROLE_JSON_SOURCE:
+            raise ValueError('Unrecognized source revision; this command cannot relax scientific locks')
+        old_source_path=regular_path(root/'source_manifests'/(_ROLE_JSON_SOURCE+'.json'),root)
+        previous=json.loads(old_source_path.read_text(encoding='utf8'))
+        if (previous.get('numerical_sha256')!=_ROLE_JSON_SOURCE or digest(previous.get('files'))!=_ROLE_JSON_SOURCE or
+            previous.get('legacy_inventory_sha256')!=source['legacy_inventory_sha256']):
+            raise ValueError('Original numerical source inventory is invalid')
+        before,after=previous['files'],source['files']
+        changed={name for name in set(before)|set(after) if before.get(name)!=after.get(name)}
+        name='src/diverge_v2/data.py'
+        if (changed!={name} or before[name]!=_ROLE_JSON_FILE_BEFORE or after[name]!=_ROLE_JSON_FILE_AFTER):
+            raise ValueError('Source changes exceed the verified JSON label-key correction')
+        ignored={'numerical_sha256','sha256'}
+        if {k:v for k,v in old.items() if k not in ignored}!={k:v for k,v in new.items() if k not in ignored}:
+            raise ValueError('Configuration or scientific protocol changed; repair refused')
+        preflight_path=regular_path(root/phase/'preflight.json',root)
+        previous_preflight=read_sealed(preflight_path)
+        if (previous_preflight.get('status')!='production_preflight_passed' or
+            previous_preflight.get('numerical_sha256')!=_ROLE_JSON_SOURCE or
+            previous_preflight.get('plan_sha256')!=old['sha256'] or
+            previous_preflight.get('config_sha256')!=new['config_sha256'] or
+            previous_preflight.get('roles_sha256')!=roles['sha256'] or roles.get('settings')!=cfg['roles']):
+            raise ValueError('Original successful preflight/config/role binding differs')
+        for current_phase in ('development','core','external'):
+            directory=root/current_phase
+            if directory.exists() and any(p.is_dir() for p in directory.iterdir()):
+                raise ValueError('Run directories already exist; an unstarted protocol is required')
+        if (root/'selection_lock.json').exists():raise ValueError('A selected protocol cannot be migrated')
+        for path in root.rglob('*'):
+            if path.is_file() and (path.suffix in ('.pt','.pth','.safetensors','.csv','.npz') or
+                                  path.name in ('completion.json','stage_completion.json','history.json')):
+                raise ValueError('Training/evaluation artifacts already exist; metadata repair refused')
+        original={}
+        for path in (plan_path,preflight_path):
+            original[path.relative_to(root).as_posix()]={'file_sha256':file_hash(path),'original_utf8':path.read_bytes().decode('utf8')}
+        intent=sealed({'mechanism':'diverge_v2','kind':'JSON_label_count_key_types_only',
+            'old_numerical_sha256':_ROLE_JSON_SOURCE,'new_numerical_sha256':source['numerical_sha256'],
+            'source_file_change':{'path':name,'before':before[name],'after':after[name]},
+            'roles_sha256':roles['sha256'],'roles_file_sha256':roles_bytes_sha,
+            'original_files':original,'replacement_plan':new,'training_started':False})
+        write_immutable(intent_path,intent)
+        write_immutable(root/'source_manifests'/(source['numerical_sha256']+'.json'),
+            {k:source[k] for k in ('mechanism','numerical_sha256','files','legacy_inventory_sha256')})
+        write_json(plan_path,new)
+        if file_hash(roles_path)!=roles_bytes_sha:raise ValueError('Role lock changed during metadata repair')
+        receipt=sealed({'status':'applied_requires_fresh_preflight','mechanism':'diverge_v2',
+            'intent_sha256':intent['sha256'],'new_plan_sha256':new['sha256'],
+            'new_numerical_sha256':source['numerical_sha256'],'roles_sha256':roles['sha256'],
+            'roles_file_sha256':roles_bytes_sha,'training_started':False,
+            'next_action':'preflight; the old hardware/environment receipt is not promoted'})
+        write_immutable(receipt_path,receipt)
+        print('V2 metadata repair applied: original plan/preflight archived; data_roles.json unchanged. Run preflight again before training.',flush=True)
+        return receipt

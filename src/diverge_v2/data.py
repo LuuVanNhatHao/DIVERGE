@@ -121,7 +121,7 @@ def build_roles(dataset, cfg, base_cfg, path):
         'official_split':'train','settings':settings,'samples':[{k:v for k,v in x.items() if k not in ('normalized_text','phash')} for x in identities],
         'roles':{name:[rows[i]['id'] for i in indices] for name,indices in roles.items()},
         'counts':{name:{'samples':len(indices),'groups':len({find(i) for i in indices}),
-            'labels':dict(Counter(rows[i]['label'] for i in indices))} for name,indices in roles.items()},
+            'labels':{str(label):value for label,value in Counter(rows[i]['label'] for i in indices).items()}} for name,indices in roles.items()},
         'source_grouping_status':'authoritative' if not source_missing else 'incomplete_source_ids',
         'near_duplicate_audit':{'candidate_policy':'four 16-bit image-hash bands plus normalized text similarity',
             'linked_pairs':near,'truncated_candidate_rows':truncated,'coverage':'bounded_candidates' if truncated else 'declared_threshold_candidates_complete'},

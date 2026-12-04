@@ -123,6 +123,53 @@ Development is the mean of per-view clean/stress macro F1; stress is synthetic
 photometric shift, not real generator OOD. Thresholds/checkpoints/temperatures/
 Platt fits/utility fits/matching/selection never fit official test data.
 
+### Recovery from the initial JSON role-lock error (2026-12-05)
+
+The initial `c84acc6` release could complete preflight but fail before training
+with `Immutable cohort record differs: .../data_roles.json`. Python integer
+label-count keys became strings on JSON readback. Their serialized bytes/seal
+and all sample assignments were the same, but the in-memory dictionaries were
+unequal. The correction stores these metadata keys as strings from the start.
+The SentencePiece byte-fallback warning is unrelated to this exception.
+
+For this exact failure, update the checked-out release branch and run each
+command separately, from the repository root:
+
+```bash
+git pull --ff-only origin diverge/v2-prototype-geometry
+```
+
+```bash
+python tools/diverge_v2.py repair-preflight --phase development --config config/diverge_v2_mirage_news.yaml
+```
+
+```bash
+python tools/diverge_v2.py preflight --phase development --config config/diverge_v2_mirage_news.yaml
+```
+
+```bash
+python tools/diverge_v2.py run --phase development --config config/diverge_v2_mirage_news.yaml --resume
+```
+
+Do not rerun preparation, remove locks, or edit role membership. The explicit
+repair only accepts the original numerical inventory
+`c969bd57d6b3024030111adb4e1c11a7a4a7601bd5278197b65f999443926028`
+and the verified single metadata-line change in `src/diverge_v2/data.py`.
+It refuses changed configuration, other numerical edits, an existing run
+directory, checkpoints, training/evaluation artifacts or a frozen selection.
+It archives the exact original plan/preflight contents and their byte hashes
+in `metadata_repairs/.../intent.json`, publishes the updated source-bound plan,
+and writes a sealed receipt. `data_roles.json` is never rewritten. The old
+preflight is retained until the next actual preflight replaces it; its hardware
+results are not promoted to the new source. An interrupted repair is retryable.
+
+This updates the numerical identity to
+`3d7e653739b373332c7e84849af36d40adb2cb44fe748415d895acdd55a62a7c`.
+There is no source-change permission for previously trained checkpoints. A
+refusal requires inspecting the indicated evidence; deleting it is not the
+recovery procedure. New installations with no old plan use the normal Stage A
+commands and do not need `repair-preflight`.
+
 Read `development/selection_summary.{json,csv}` and diagnostic failures. The
 candidate recommendation uses mean across both views/seeds, then worst
 seed-averaged view, lower solver steps and arm ID, with YAML tie tolerance.
