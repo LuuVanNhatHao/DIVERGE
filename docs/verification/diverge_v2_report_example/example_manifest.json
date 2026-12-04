@@ -1,0 +1,32 @@
+{
+  "files": {
+    "SMOKE_ONLY.json": "834980ae1847dfede10404a47052bbc4ff4d7a0a6c7cd4914d0c8055f8d2ec12",
+    "Table_S1.csv": "1877d8040676532bfed2b1fd0c9fdf450529da30b8db40904ea5d3a51c4c9903",
+    "Table_S2.csv": "3943f1047865540a460ef8dc8bf10f6cdb65dc2c6cd2f548e6d0cf1079f0c36b",
+    "Table_S3.csv": "f29cdfe8980fea973a23f14ceddd60b50f2c9f4c708fed0c38f2f07e03f99b89",
+    "Table_S4.csv": "b07c1c1c9a200364593dc39c22198bc06b963c978974ea8151112f0ceaf8ab1a",
+    "Table_T1.csv": "a9fbd71cfc6be26d00c227a72a46c91a26859a07935c1a2905c717a6de8a44ce",
+    "Table_T2.csv": "ce48cf43e580e4c4751e2eae07a585879d8dd4e86c9af73f6ed5aa288d7e87cd",
+    "Table_T3.csv": "871e4a05316486a7b674d4e1ebd0a9a0bd7b3a8ff4c17c502c509e6110dbadbd",
+    "Table_T4.csv": "ebee1503872717fe7e64964f4e3f15caa5210bc37be0904116a4054c30b32b29",
+    "Table_T5.csv": "ccd7377c41d0202bbc7a6b120f4bf42499a1c97199fbc6eaa0fbc783ab1c061a",
+    "Table_T6.csv": "69840b14bf636bab97d057677fc63e00554d1c9fada0b8c3297c4b2235536bae",
+    "Table_T7.csv": "50e3d14a5f7e87d8fd9ef430bc2a17e11a90eab87dbc66d46db175ead3419793",
+    "Table_T8.csv": "38d3d999dca1e4085b7dbd3d94d6afd53e6575bbd644ca85fa399e8c44baed02",
+    "consistency_report.json": "e172d56a57f3c8948f1e9106d3e834521e8d2f6cc0615b2c046f7b50fbb31daf",
+    "grouped_sample_effects.csv": "41ed52d630728e898d350457f4060f7c09c9ebfb5dfe21749aa1bb503d0d9702",
+    "paired_seed_effects.csv": "0e7d0ce6285d7ffbe2e7989b3f81f047710e08fab4cc3c7fe91147634077ccca",
+    "provenance.json": "027a9049f88c1012f93dcdd5aa2bebf7c2cf0c754e6482ea36654a02e16a8c56",
+    "report_index.json": "6444f700bd8c4dc933375565c0d1b111d419748926b981a5470a906f8e124cf3",
+    "run_inventory.csv": "79065ae06ecf96839459df50bf06835c97efdc57d7683ef5d21e915f9fe897d7",
+    "seed_metrics.csv": "68c5f525bb194d7c9421e28a00e887485fdeefebe13bd308dedaf2bbcb0a029c",
+    "statistical_plan.json": "3fe39211eb5dc9f4fba7b88d923e9c9b0263b40ff1af2becfe577f885fa76df0",
+    "tables.docx": "74f822283500826132c9fb7595f441adc921db35ca3b01d6ef97374eb9a8f30f",
+    "tables.md": "749b699e9f86e89af1c4465b032d8a31405fa1a4c5c106c3a4e6f0117b57dc34",
+    "tables.tex": "b213abdb3a8083d64de0426e715f3a8a4f7265102f47a057178d940416459c78",
+    "train_inference_factorial.csv": "ba87da2a033542240cbddf5fe7de50aeb93729c0666e492fa4176112b43ce0c0",
+    "validation_matching_audit.csv": "c56bb8ec5a600bdc8a9c69915fe43a488df1498899222ddf9042dbabf4c9f35a"
+  },
+  "sha256": "c70d2f609ad04e9337f54a83eefd75ca279c2fbf5f56490a689623506621b318",
+  "status": "verified_smoke_schema"
+}

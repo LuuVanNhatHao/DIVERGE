@@ -1,0 +1,71 @@
+{
+  "scope": "pre-implementation v1 CPU synthetic regression",
+  "commands": [
+    {
+      "command": [
+        "C:\\Program Files\\Python310\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_discriminative_core.py",
+        "-v"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python310\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_diverge_solver.py",
+        "-v"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python310\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_diverge_protocol.py",
+        "-v"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python310\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_source_execution.py",
+        "-v"
+      ],
+      "returncode": 0
+    }
+  ],
+  "tests": 30,
+  "status": "PASS",
+  "seconds": 87.17199999999957,
+  "log": "docs\\verification\\diverge_v2_baseline.txt",
+  "full_training": false,
+  "pretrained_downloads": 0
+}

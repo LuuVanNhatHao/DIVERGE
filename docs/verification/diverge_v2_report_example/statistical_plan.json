@@ -1,0 +1,20 @@
+{
+  "exact_sign_flip_minimum_five_nonzero_pairs": 0.0625,
+  "family": [
+    "B0",
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7",
+    "B9",
+    "B10"
+  ],
+  "holm": "fixed family; missing/ineligible members retain p=1 for ordering",
+  "primary_metric": "four_OOD_split_macro_f1_mean",
+  "test_status": "exploratory_previously_inspected_benchmarks",
+  "training_seed_uncertainty": true,
+  "unit": "fraction"
+}

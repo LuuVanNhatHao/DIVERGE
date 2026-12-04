@@ -1,0 +1,161 @@
+schema_version: 2
+mechanism: diverge_v2
+reference_config: config/diverge_mirage_news.yaml
+protocol_id: prototype_resolved_initial
+output_root: outputs/experiments/mirage_news/diverge_v2
+historical_v1_report: outputs/DIVERGE_results_v1
+seeds: [7, 13, 42, 44, 46]
+development_seeds: [7, 42]
+geometry:
+  dim: 256
+  classes: 2
+  prototypes: 3
+  rank: 16
+  temperature: 0.15
+  metric_epsilon: 0.001
+  base_weight_init: 0.55
+  base_weight_offset: 0.05
+  prototype_init_std: 0.05
+  proximal: 1.0
+  radius: 0.45
+  omega: 1.0
+  anchor_mix: 0.5
+  coupling_maximum: 0.0
+  screening_coupling: 0.25
+  coupling_normalization_floor: 1.0e-8
+evidence:
+  hidden: 64
+  car_hidden: 32
+  utility_hidden: 32
+  control_hidden: 64
+  anchor_temperature: 1.0
+  teacher_temperature: 0.15
+  minimum_class_support: 10
+transfer:
+  policy: directed
+  fixed_gate: 0.5
+  maximum_gate: 0.5
+  utility_scale: 1.0
+  utility_reference_gate: 0.5
+  utility_clip: 5.0
+dynamic:
+  policy: fixed
+  radius_min: 0.10
+  radius_max: 0.45
+  proximal_min: 0.5
+  proximal_max: 2.0
+solver:
+  steps: 10
+  policy: backtracking
+  initial_step: 1.0
+  growth: 2.0
+  safety: 0.9
+  contraction: 0.5
+  armijo: 0.1
+  max_backtracks: 24
+  roundoff_factor: 4.0
+  curvature_floor: 1.0e-8
+  tolerance: 0.0001
+  residual_eta: 1.0
+  adaptive_stopping: false
+reference:
+  max_iterations: 2000
+  max_line_search: 50
+  function_tolerance: 1.0e-15
+  gradient_tolerance: 1.0e-10
+  qualification_tolerance: 1.0e-7
+  box_tolerance: 1.0e-8
+  objective_relative_tolerance: 1.0e-5
+  residual_eta: 1.0
+  nonconvex_start_fractions: [0.25, 0.75]
+training:
+  stages:
+    base: {epochs: 4, encoder_lr: 0.00002, head_lr: 0.0003}
+    evidence: {epochs: 2, encoder_lr: 0.00002, head_lr: 0.0003}
+    joint: {epochs: 6, encoder_lr: 0.00001, head_lr: 0.0001}
+  auxiliary_epochs: 1
+  auxiliary_lr: 0.0003
+  refit_cadence: 1
+  loss:
+    base: 0.5
+    modality: 0.25
+    local_class: 0.5
+    anchor: 0.25
+    nonharm: 0.0
+  utility_huber_delta: 1.0
+  runtime_overrides: {}
+roles:
+  seed: 7
+  fractions: {fit: 0.65, reliability_fit: 0.15, calibration: 0.10, development: 0.10}
+  calibration_A_fraction: 0.5
+  auxiliary_views: [clean, stress]
+  source_id_fields: [source_id]
+  source_ids_authoritative: false
+  minimum_class_groups_per_role: 1
+  near_duplicate_text_similarity: 0.98
+  near_duplicate_image_hamming: 2
+  near_duplicate_bucket_limit: 256
+calibration:
+  minimum_samples: 32
+  minimum_variance: 1.0e-8
+  max_iterations: 200
+  fit_tolerance: 1.0e-12
+  temperature_min: 0.05
+  temperature_max: 20.0
+  log_slope_min: -6.0
+  log_slope_max: 6.0
+  intercept_limit: 20.0
+  utility_slope_max: 20.0
+  utility_intercept_limit: 5.0
+  utility_enabled: true
+  probe_regularization: 1.0
+  probe_max_iterations: 500
+degradation:
+  train_enabled: true
+  brightness: 0.05
+  blur_radius: 0.25
+  stress_brightness: 0.15
+  stress_blur_radius: 1.0
+  text_policy: identity
+  label_policy: mild_photometric_label_preservation_assumption
+selection:
+  external_recipe_lock: null
+  views: [clean, stress]
+  tie_tolerance: 0.0001
+  eligible_arms: [A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11]
+  order: [mean_macro_f1, worst_view_macro_f1, lower_solver_steps, arm_id]
+  minimum_meaningful_delta: 0.002
+  test_status: exploratory_previously_inspected_benchmarks
+execution:
+  require_cuda: true
+  continue_on_error: false
+  official_test_after_run: false
+  minimum_free_gib: 24
+  maximum_development_trials: 24
+  explicitly_registered_trials: []
+diagnostics:
+  enabled: true
+  detailed_arms: [A0, A6, B2, B8]
+  max_cached_samples: 8192
+  spectrum_tolerance: 1.0e-7
+  reference_samples: 16
+  solver_steps: [0, 5, 10, 20, 50, 100]
+  donor_shuffle_seed: 2026
+  matching_relative_tolerance: 0.1
+  matching_absolute_floor: 1.0e-8
+  matching_maximum_scale: 4.0
+  matching_iterations: 48
+  probability_bins: 15
+  utility_bins: [-5.0, -1.0, -0.1, 0.0, 0.1, 1.0, 5.0]
+statistics:
+  confidence: 0.95
+  alpha: 0.05
+  primary_core_controls: [B0, B1, B2, B3, B4, B5, B6, B7, B9, B10]
+  primary_external_controls: [B1, B2, B3, B4, B6, B9]
+  bootstrap_iterations: 2000
+  bootstrap_seed: 2026
+retention:
+  enabled: true
+  keep_best_arms: [A6, B8]
+  require_diagnostics_before_retirement: true
+  keep_stage_parents_until_handoff: true

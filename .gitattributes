@@ -1,0 +1,10 @@
+# V2 source identities and verification receipts hash exact file bytes.
+# Preserve these bytes on Windows/Linux without changing v1 checkout rules.
+/DIVERGE_V2_MAJOR_UPDATE.md -text
+/src/diverge_v2/** -text
+/config/diverge_v2_*.yaml -text
+/tools/diverge_v2.py -text
+/tests/*diverge_v2*.py -text
+/docs/DIVERGE_V2_* -text
+/docs/verification/diverge_v2_* -text
+/docs/verification/diverge_v2_report_example/** -text
