@@ -3,34 +3,34 @@
   "branch": "diverge/v1-core-validation",
   "files": {
     "README.md": {
-      "bytes": 9033,
-      "lines": 171,
-      "sha256": "752f038bb4a029968a3edd36d2c4dce38f56d5e01dfacc97669501ba7f7b80b4"
+      "bytes": 9337,
+      "lines": 176,
+      "sha256": "62056ec87dfa1f68dfed668adb00bd5e32cb70efeafe930b1bea59652777c640"
     },
     "config/diverge_core_validation.yaml": {
-      "bytes": 1308,
-      "lines": 47,
-      "sha256": "f76f2820af3e4f43303a07cd0a63531c2f6516fe2d5a8613c1100ce22d909585"
+      "bytes": 1334,
+      "lines": 43,
+      "sha256": "d24245e74bf46bec86125d01e82093fe0fd3fa74723c427a0dbe130b9d7d19de"
     },
     "docs/DIVERGE_CORE_VALIDATION_AUDIT.md": {
-      "bytes": 19699,
-      "lines": 294,
-      "sha256": "22fd1ced04bb50daaf4a5e6a9cf49fbf9d7a65b98ce692193b7238e0c75b004c"
+      "bytes": 22070,
+      "lines": 334,
+      "sha256": "506bcf02a6eee51f5814fb2377ae5c0d6daf5b13c61c333071aae26d5016e288"
     },
     "docs/DIVERGE_CORE_VALIDATION_HANDOFF.md": {
-      "bytes": 5435,
-      "lines": 113,
-      "sha256": "b35f575fb6cb52bdab76bd0e18f2c971dc40d46addbbc4126f8cb5da263fbddf"
+      "bytes": 6082,
+      "lines": 122,
+      "sha256": "d8f969508d1e6ec70ae6831b2ea6eaab6cc3ead23ef443aec5c4dc3503d00b75"
     },
     "docs/DIVERGE_CORE_VALIDATION_RUNBOOK.md": {
-      "bytes": 13321,
-      "lines": 278,
-      "sha256": "0e4e6a1f354023ca5d322caeb82afbdb6d6a028b66ca95543c67941add678379"
+      "bytes": 15463,
+      "lines": 320,
+      "sha256": "bf1fd9816e15d4acfe457a6e0b382a5080ad7c5d54c1de1793cc1a75ee2e3166"
     },
     "docs/STATUS.md": {
-      "bytes": 133526,
-      "lines": 1974,
-      "sha256": "13cb21aedb21031280534d3be32d8d82f79b0cb923541c6fcbf8f2ba9897d9ee"
+      "bytes": 135041,
+      "lines": 2001,
+      "sha256": "4f4a26fb9271fee2cefcf5a0835660bcfcd959c2ef15b30db9c4704c3658f5e9"
     },
     "docs/verification/diverge_core_baseline.txt": {
       "bytes": 9698,
@@ -67,6 +67,11 @@
       "lines": 19,
       "sha256": "4c39a5be15d434b3c45daa631ca92e9455e6f6dd4751dcaf8bfbdf0380c06bba"
     },
+    "docs/verification/diverge_core_final_test_diverge_core_cohort_7.txt": {
+      "bytes": 1806,
+      "lines": 20,
+      "sha256": "803bc0ef649ad093b75860857668faeb4b79af2ea51ddfe32b7c4c1abf6d2c37"
+    },
     "docs/verification/diverge_core_final_test_diverge_core_controller_1.txt": {
       "bytes": 364,
       "lines": 7,
@@ -81,6 +86,11 @@
       "bytes": 495,
       "lines": 8,
       "sha256": "a288742df0cfcef879af6e8ca42e8822c99dbd5cd816767393db878b8b7f38be"
+    },
+    "docs/verification/diverge_core_final_test_diverge_core_controller_7.txt": {
+      "bytes": 824,
+      "lines": 11,
+      "sha256": "dfea8550d1766fd574b5c12c7fbce8518633a21c41ead65d46241855a7a69ca2"
     },
     "docs/verification/diverge_core_final_test_diverge_core_smoke_1.txt": {
       "bytes": 116193,
@@ -116,6 +126,11 @@
       "bytes": 700,
       "lines": 10,
       "sha256": "b544ae1e99b1016778916194e6b52a6bf369b4c862b15befbf8921941a4c419d"
+    },
+    "docs/verification/diverge_core_final_test_diverge_core_source_7.txt": {
+      "bytes": 822,
+      "lines": 11,
+      "sha256": "b94f5d8ae28009ac4b6f37bae1ae2a785599755eb4509b82e58981bb1395c0c6"
     },
     "docs/verification/diverge_core_final_test_diverge_core_tables_2.txt": {
       "bytes": 345,
@@ -173,14 +188,14 @@
       "sha256": "5911acf8fff90db295db802f24da3aea2c1159e257dc3a25a56e46a1fdd6b206"
     },
     "tests/test_diverge_core_cohort.py": {
-      "bytes": 15341,
-      "lines": 258,
-      "sha256": "17ebdb8cc86a1c0d559acddeb70c90c367823cac3f275f1939ca172547e38d04"
+      "bytes": 16901,
+      "lines": 281,
+      "sha256": "a3a40a4bd92bffdb1898946903b3da1e775e32d7d1ed2541491e223a5390a26e"
     },
     "tests/test_diverge_core_controller.py": {
-      "bytes": 8486,
-      "lines": 130,
-      "sha256": "890087c7ea5b3298ad6b4df83e3d07fcc1bfd196bcababd50b122b1e2b2a8d2b"
+      "bytes": 9193,
+      "lines": 140,
+      "sha256": "c7630006b69c55f254da71d6ee6dd551402c05beb958e8f72b4d2ddc7c6c65df"
     },
     "tests/test_diverge_core_smoke.py": {
       "bytes": 16931,
@@ -188,9 +203,9 @@
       "sha256": "880ecfddb627a0d2bee5ad753287b1fa7481d32a6d63d10ac68a18a0622aebbd"
     },
     "tests/test_diverge_core_source.py": {
-      "bytes": 6712,
-      "lines": 121,
-      "sha256": "241a70a9514f82ac7f63538c72f55c9e48f3434cb454991ec6158b66cdb6f2fe"
+      "bytes": 8811,
+      "lines": 150,
+      "sha256": "5cf4115285974cd71dc10bab9d8e8842570e011d498674110fa6220169e90879"
     },
     "tests/test_diverge_core_tables.py": {
       "bytes": 5260,
@@ -218,9 +233,9 @@
       "sha256": "b362badaf30cc59ef649617a4360e14cfa0a93833c8ef5526930f970197402e3"
     },
     "tools/diverge_core/controller.py": {
-      "bytes": 14505,
-      "lines": 239,
-      "sha256": "03d2fdc13cd3a808ca4381571d18043bc4b75117095729aa2b76c8a850ab5473"
+      "bytes": 15502,
+      "lines": 254,
+      "sha256": "7d6620aec137630163988c801ee1d68d8802630816b52f4949335441aa3af1aa"
     },
     "tools/diverge_core/evidence.py": {
       "bytes": 25484,
@@ -228,14 +243,14 @@
       "sha256": "d0de112de603cb3e0e8fec435e024936d1ed3731931be2545d20ec4665bc5673"
     },
     "tools/diverge_core/registry.py": {
-      "bytes": 9858,
-      "lines": 159,
-      "sha256": "303192aa03898d8f7a9d9e9f91493cfa67de5cb5f2d5bb030ec6f6685c5c284f"
+      "bytes": 11649,
+      "lines": 197,
+      "sha256": "d2e4af2d35f22057ad592b882e92e317dd2aa46050beea3e0e988b0c47de1882"
     },
     "tools/diverge_core/reporting.py": {
-      "bytes": 24370,
-      "lines": 358,
-      "sha256": "150df60808428b1578f3937c0d1e17e2af83b393d99894fa52dcfc5a0fff079a"
+      "bytes": 24478,
+      "lines": 359,
+      "sha256": "541b4773514e4faac1f935cdc5f6bcd6723379bb6247e0e43b17bd45f97841e4"
     },
     "tools/diverge_core/source.py": {
       "bytes": 5993,
@@ -243,14 +258,15 @@
       "sha256": "9ed4dc852187e5ec7a568b3bc995746725a01deb88a0f2d9c601ddd7df663edd"
     },
     "tools/diverge_core/worker.py": {
-      "bytes": 10854,
-      "lines": 186,
-      "sha256": "d3f9d1e40090fe1454699b6b443e3f54323d5bf61ed65b623a507dc62cb1ce41"
+      "bytes": 11443,
+      "lines": 193,
+      "sha256": "a71e6e19f074f77490c876baa889296a74b39bc516903b460a532737f8fba6a5"
     }
   },
+  "previous_published_commit": "e00189d784fabef7b70e2792f4f873b8875c3107",
   "receipt": {
     "path": "docs/DIVERGE_CORE_VALIDATION_TEST_RECEIPT.json",
-    "sha256": "1751c8ad408cc05c0dca20a0c9e524e26bfba3bfdaac821332abd922ef8a0545"
+    "sha256": "d88ec2be835c7435ea17ce827f8737b785b11a0d79144fc0210ff12795b43883"
   },
-  "status": "reviewable_uncommitted_delivery"
+  "status": "verified_storage_hotfix_awaiting_commit"
 }

@@ -8,9 +8,9 @@ readiness, not production preflight, empirical success or publication readiness.
 ## Delivery and verification
 
 - Branch `diverge/v1-core-validation`, based on
-  `31f12084047c4b94d9f46aee7bbe09a6cadad660`. Changes are uncommitted; no automatic
-  commit, push or cloud action occurred. Publish the reviewed branch through
-  your normal workflow before fetching it on Vast.
+  `31f12084047c4b94d9f46aee7bbe09a6cadad660`. The branch was published following
+  explicit researcher authorization; fetch its latest commit on Vast. No cloud
+  action or full experiment was executed by the agent.
 - Authority `DIVERGE_CORE_MECHANISM_VALIDATION.md` was read in full and unchanged.
 - Exactly 35 active keys: Static, Full, Independent, JDE-only, Direct-logit,
   displacement-matched gating, Conditional gating, each on [7,13,42,44,46].
@@ -21,7 +21,7 @@ readiness, not production preflight, empirical success or publication readiness.
   `bd1c345d2a60341c22238baeaaa3095680c0d1202a26757f34d3bac8215531cb`.
   Existing numerical code, benchmark YAMLs, requirements, protocols and result
   artifacts are unchanged. All 160 protected files match.
-- Final latest group runs: 75 tests passed across 12 groups. Baseline, initial
+- Final latest group runs: 77 tests passed across 12 groups. Baseline, initial
   checks and a corrected test-logger failure remain in the actual receipt.
   Syntax: 116 files. Each core smoke has at most ten optimizer updates, one
   epoch per tiny stage, four train and two examples per evaluation split.
@@ -90,10 +90,19 @@ mechanism/calibration/group-bootstrap support and the frozen statistical plan.
 Also retain the cohort plan, evidence-origin mapping, preflight revisions,
 state, per-job source receipts, selected checkpoints and run evidence/logs.
 
-New selected best checkpoints are retained by default. Verified last and
-consumed intermediates are retired with receipts. Original historical weights,
+Selected Full best checkpoints are retained by default. Verified control best,
+last and consumed intermediates are retired with receipts after committed test
+evidence and dependency verification. Storage-only revisions have their own
+sealed history and do not rewrite the original cohort plan or scientific locks.
+Retired control weights are unavailable for additional inference. Original historical weights,
 unknown files, data and caches are never deletion targets. Expand storage when
 the floor/observed-size estimate blocks work; do not delete locks or evidence.
+
+The storage-capacity hotfix reran 23 targeted tests without training; all passed
+in 84.75 seconds. Other groups retain their earlier actual passing logs. An old
+keep-all registration can adopt the Full-only operational policy with its
+original 38 scientific registration/config files unchanged. Run fresh preflight
+after pulling the patch, then execute to resume verified pending work.
 
 ## Remaining limitations
 

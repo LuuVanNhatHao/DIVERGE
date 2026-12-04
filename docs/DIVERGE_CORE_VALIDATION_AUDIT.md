@@ -224,11 +224,11 @@ scores must not select new defaults using test labels.
 
 ## Final local verification (2026-12-04)
 
-Consolidated latest group runs: **75 tests passed in 12 groups**. The receipt
+Consolidated latest group runs: **77 tests passed in 12 groups**. The receipt
 retains actual commands, elapsed times, log hashes and earlier attempts.
 Baseline 33/33 and initial implementation 16/16 are separate earlier runs, not
-inflated final counts or empirical evidence. Latest groups: registry 13,
-controller 3, pinned source/retirement/logging adapter 5, bounded smoke 2, pure tables 2, existing source
+inflated final counts or empirical evidence. Latest groups: registry 14,
+controller 3, pinned source/retirement/logging adapter 6, bounded smoke 2, pure tables 2, existing source
 execution 5, existing integration 2, mathematics 8, matching 11, checkpoint
 integrity 8, retirement 11 and original twelve-table reporting 5.
 
@@ -278,6 +278,46 @@ source/environment/data/old-artifact/storage checks and all scientific results
 remain explicitly deferred to the researcher.
 
 ## Changed-file inventory
+
+### Storage-capacity recovery (2026-12-04)
+
+The researcher reported a capacity stop before Static seed 7, after Full seed 7
+completed. The controller's measured-size forecast correctly blocked reserving
+34 more best checkpoints plus the working floor. The original default retained
+all seven variants, which was unsuitable for the reported constrained volume.
+
+The YAML now retains best checkpoints only for Full (five seeds). Controls
+retire best/last/consumed intermediates after committed raw test evidence and
+core verification. The unchanged pinned retirement manager still verifies
+dependencies and produces deletion receipts. Original historical directories
+and unknown files remain outside managed cleanup. Future inference on a
+retired control requires a rerun; saved scores/predictions remain available.
+
+`registry._registered_plan` accepts only storage-field differences on re-entry,
+verifies all other registered fields, and returns the original sealed plan
+without rewriting it. All 35 effective config hashes and the scientific
+protocol must still match. `storage_policy.json` and immutable policy revisions
+record registered and active settings. Worker authorization binds the current
+policy to a fresh preflight; reporter inputs hash the policy history. This
+avoids telling the researcher to delete locks or restart completed training.
+Capacity logs show actual free space, observed best size, future retained
+count and reserve. Neither the working floor nor a true capacity failure is
+bypassed. Numerical code and the frozen source remain unchanged.
+
+The hotfix verification command was:
+
+```bash
+python -B tests/verify_core_validation.py --only-group test_diverge_core_cohort.py test_diverge_core_controller.py test_diverge_core_source.py
+```
+
+All 23 targeted tests passed in 84.75 seconds: legacy seven-variant storage
+registration to Full-only retention preserved 38 original scientific files;
+stale policy authorization was rejected; tiny real retirement receipts were
+updated safely when reducing retention; actual pinned imports verified 35
+effective hashes. The tests performed zero training or pretrained downloads.
+The other regression groups were not rerun for this storage-only hotfix; their
+latest earlier passing logs remain in the consolidated 77-test receipt. All
+160 protected files and the 101-file frozen numerical digest still match.
 
 - Added `config/diverge_core_validation.yaml`: declarative scope, source,
   roots, reuse policy, storage and official-count contract.

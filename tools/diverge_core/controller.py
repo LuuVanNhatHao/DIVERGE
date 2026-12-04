@@ -45,12 +45,25 @@ def retention_estimate(free_bytes, working_floor, observed_sizes, pending_kept):
             'guarantee': 'Measured-size planning estimate, not a guarantee of future checkpoint size'}
 
 
+def _check_retention_space(settings, space, sizes, pending_kept):
+    estimate = retention_estimate(space['free_bytes'], space['minimum_free_bytes'], sizes, pending_kept)
+    if estimate['estimated_additional_bytes'] is not None:
+        gib = 1024 ** 3
+        print(f'Core storage: free={space["free_bytes"] / gib:.2f} GiB | '
+              f'observed largest best={estimate["observed_maximum_checkpoint_bytes"] / gib:.2f} GiB | '
+              f'pending retained best={pending_kept} | '
+              f'estimated reserve including working floor={estimate["estimated_additional_bytes"] / gib:.2f} GiB | '
+              f'keep best variants={settings["storage"]["keep_best_variants"]}', flush=True)
+    return estimate
+
+
 def _preflight(settings, reference):
     plan = register(settings, reference)
     root = project_path(settings['output_dir'])
     result = {'cohort_sha256': plan['sha256'], 'status': 'BLOCKED', 'total': 35,
               'verified_reuse': 0, 'pending_new': 0, 'completed_new': 0, 'blocked': 35,
               'orchestration_identity': orchestration_identity(), 'problems': [],
+              'storage_policy_sha256': read_sealed(root / 'storage_policy.json')['sha256'],
               'storage': disk_status(settings), 'data': None, 'training_dispatched': 0}
     try:
         source = prepare_source(settings, reference)
@@ -88,7 +101,7 @@ def _preflight(settings, reference):
         kept = sum(row['training_variant'] in settings['storage']['keep_best_variants'] and
                    row['status'] not in ('completed_verified', 'reusable_verified') for row in inventory)
         current_disk = disk_status(settings)
-        estimate = retention_estimate(current_disk['free_bytes'], current_disk['minimum_free_bytes'], sizes, kept)
+        estimate = _check_retention_space(settings, current_disk, sizes, kept)
         result['storage'].update(current_disk, retention_estimate=estimate)
         if not estimate['passed']:
             result.update(blocked=result['pending_new'], pending_new=0)
@@ -178,9 +191,11 @@ def execute(settings, reference):
                      if (run['root'] / 'best.pt').is_file()]
             kept = sum(row['training_variant'] in settings['storage']['keep_best_variants'] and
                        state['runs'][row['run_id']]['status'] not in ('completed_verified', 'reusable_verified') for row in pending)
-            estimate = retention_estimate(space['free_bytes'], space['minimum_free_bytes'], sizes, kept)
+            estimate = _check_retention_space(settings, space, sizes, kept)
             if not estimate['passed']:
-                raise RuntimeError('Measured-checkpoint storage estimate exceeds current disk before the next curriculum')
+                raise RuntimeError('Measured-checkpoint storage estimate exceeds current disk before the next curriculum; '
+                                   'see free/required GiB above. Extend disk or change only storage.keep_best_variants '
+                                   'in the cohort YAML, retaining Full, then rerun preflight; preserve all scientific locks')
             state['runs'][name].update(status='running', reason=None)
             write_json(root / 'core_state.json', sealed(state))
             invocation = invoke(settings, reference, 'train', source=preflight['numerical_source'],

@@ -1,3 +1,30 @@
+# DIVERGE core storage-capacity recovery (2026-12-04)
+
+The default core policy now retains selected best checkpoints for Full only
+(five seeds). Verified control best/last and consumed stage checkpoints retire
+after raw test evidence, core audit and dependencies commit. The storage guard
+continues checking actual free space and an observed-size reserve; its log now
+shows the measured numbers. This addresses the reported stop before Static
+seed 7 caused by reserving all 34 remaining best checkpoints.
+
+Only the two operational storage fields may change after registration, with
+separately sealed `storage_policy.json` / `storage_policy_revisions/` records.
+The original cohort plan, protocol, 35 run-config hashes, data/role locks,
+source and scientific parameters remain immutable. Fresh preflight binds the
+active policy; verified completed runs are skipped on resume.
+
+Actual hotfix command:
+`python -B tests/verify_core_validation.py --only-group test_diverge_core_cohort.py test_diverge_core_controller.py test_diverge_core_source.py`
+passed 23 tests in 84.75s, with zero training or downloads. Consolidated latest
+groups contain 77 passing tests; other groups were not rerun for this hotfix.
+All 160 protected files and the frozen 101-file numerical hash still match.
+Vast disk capacity and artifact verification remain actual runtime checks.
+
+Pull the branch, run core preflight, then repeat core execute. Preserve the
+existing output and lock directories. See the core runbook for exact commands.
+
+---
+
 # DIVERGE v1 core validation handoff (2026-12-04)
 
 Status: `LOCAL_IMPLEMENTATION_VERIFIED`, `READY_FOR_VAST_PREFLIGHT`.

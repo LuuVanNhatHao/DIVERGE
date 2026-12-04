@@ -8,9 +8,9 @@ experiment, or the old 45-run twelve-table suite.
 ## Deployment and environment
 
 Implementation branch: `diverge/v1-core-validation`, based on
-`31f12084047c4b94d9f46aee7bbe09a6cadad660`. Changes are supplied for review;
-the agent does not commit, push or start cloud work. Commit/push this branch
-through your normal workflow before fetching it on Vast. Do not stage the
+`31f12084047c4b94d9f46aee7bbe09a6cadad660`. The branch was published after the
+researcher's explicit push instruction. Fetch its latest commit on Vast.
+The agent does not start cloud work. Do not stage the
 pre-existing deletion of `outputs/.gitkeep` with a blanket `git add -u`.
 
 After the implementation branch has been published, use the existing Vast
@@ -177,7 +177,11 @@ do not delete just the lock or edit checkpoint fields.
 
 ## Storage and logs
 
-The default keeps every new selected `best.pt`, including all Full references.
+The default keeps selected `best.pt` for the five Full runs, including all
+same-seed matching references and future Full interventions. Other selected
+best checkpoints retire only after test serialization, committed core audit
+and dependency verification. Additional inference on retired control weights
+requires an independent rerun; the complete raw results remain usable.
 After raw evidence and independent numerical checks are committed, the pinned
 retention manager removes only registered NEW `last.pt`, consumed base/evidence
 checkpoints and CAR handoffs, file by file. Logs, histories, configs, validation
@@ -191,17 +195,55 @@ quadratic rehashing of all retained multi-GB weights during normal execution.
 The YAML sets a 24 GiB free-space floor, checked before each new curriculum.
 If verified selected checkpoints are available, preflight also estimates all
 pending retained best files using the largest observed checkpoint size plus
-that working-space floor, and blocks an estimated capacity shortfall. Without
+that working-space floor, and blocks an estimated capacity shortfall. The
+pending retained count follows the active YAML policy, not all pending arms.
+Without
 comparable checkpoint files it reports the total estimate as unknown. These
 are measured-size planning estimates, not guarantees. Keeping 35 best
 checkpoints can require substantial additional disk. Extend the volume before
 the floor is reached. An alternative explicit best-retention roster must be
-declared before registration; Full retention is mandatory. Neither runtime nor
+declared explicitly in YAML; Full retention is mandatory. Neither runtime nor
 GPU-hour estimates are inferred from synthetic fixtures.
+
+Only `storage.minimum_free_gib` and `storage.keep_best_variants` may change
+after core registration. Registration verifies the original protocol, all 35
+effective configs and every other plan field, then keeps the original
+`core_plan.json` byte-for-byte. It seals the active storage policy separately
+in `storage_policy.json` and `storage_policy_revisions/<sha256>.json`. Preflight
+and numerical-job authorization bind the active policy hash. The raw report
+provenance includes these policy records. This does not alter an experiment's
+source, hyperparameters, seed roster, threshold, results or evidence origins.
+
+For an older run stopped at `Measured-checkpoint storage estimate exceeds
+current disk`, pull the updated branch and preserve the whole existing cohort.
+The old default attempted to retain all 35 best checkpoints; the updated
+default retains five Full best checkpoints. Run:
+
+```bash
+git pull --ff-only
+```
+
+```bash
+python tools/core_validation.py preflight config/diverge_core_validation.yaml
+```
+
+```bash
+python tools/core_validation.py execute config/diverge_core_validation.yaml
+```
+
+Verified completed runs are skipped. After only Full seed 7 completed,
+preflight should show 1 completed and 34 pending, with four future retained
+Full checkpoints in the storage forecast. Existing training/data/role locks
+remain in place. The new log prints actual free GiB, observed checkpoint size,
+pending retained count and required reserve. A real capacity shortfall still
+blocks before the next curriculum; extend the volume if necessary. Increasing
+retention cannot recreate a best checkpoint that was already retired.
 
 Inspect:
 
 - `core_state.json`: last known per-run state and failure/dependency reason.
+- `storage_policy.json` and `storage_policy_revisions/`: active operational
+  retention policy and immutable policy history, separate from scientific locks.
 - `source_execution/<invocation>/`: request, actual pinned catalog, source IDs,
   execution receipt, numerical result and `console.log`. The parent tees raw
   stdout/stderr to that log and the terminal, preserving tqdm and the direct

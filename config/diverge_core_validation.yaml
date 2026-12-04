@@ -29,14 +29,10 @@ execution:
   require_cuda: true
 storage:
   minimum_free_gib: 24
+  # Keep same-seed Full references for matching and future interventions.
+  # Other best checkpoints retire only after raw results and audits commit.
   keep_best_variants:
-    - static
     - full
-    - independent
-    - jde_only
-    - direct_logit
-    - displacement_matched_gating
-    - conditional_gating
 expected_samples:
   train: 10000
   validation: 2500

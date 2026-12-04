@@ -291,6 +291,7 @@ def export_report(settings, reference, plan=None):
     runs, inventory, inputs = load_evidence(settings, reference, plan, data=data)
     for path in [root / 'core_plan.json', root / 'protocol.yaml', root / 'evidence_origins.json',
                  root / 'preflight.json', root / 'core_state.json', root / 'core_statistical_plan.json',
+                 root / 'storage_policy.json', *sorted((root / 'storage_policy_revisions').glob('*.json')),
                  project_path(settings['reference_config'])]:
         if path.is_file():
             inputs[str(path)] = file_hash(path)

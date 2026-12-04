@@ -22,6 +22,11 @@ seed-42 reuse requires complete verified raw evidence; a report ZIP cannot
 establish reuse. Depending on verification, 29--35 new curricula remain.
 Full experiments are run by the researcher on Vast.
 
+The default retains five selected Full checkpoints and retires verified control
+checkpoints after test results/audits commit. Storage-only policy changes are
+audited separately so an existing 35-run cohort resumes with unchanged
+scientific locks. See the core runbook for recovery from a capacity stop.
+
 ```bash
 python tools/core_validation.py plan config/diverge_core_validation.yaml
 python tools/core_validation.py preflight config/diverge_core_validation.yaml

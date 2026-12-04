@@ -71,9 +71,32 @@ class CoreCohortTests(unittest.TestCase):
         self.assertEqual({str(path): file_hash(path) for path in paths}, before)
         self.assertEqual(self.plan(), plan)
         changed = copy.deepcopy(self.settings)
-        changed['storage']['minimum_free_gib'] += 1
-        with self.assertRaises(ValueError):
+        changed['execution']['continue_on_error'] = not changed['execution']['continue_on_error']
+        with self.assertRaisesRegex(ValueError, 'outside operational storage'):
             register(changed, self.reference)
+
+    def test_P04_storage_upgrade_preserves_legacy_plan_protocol_and_all_35_configs(self):
+        original = copy.deepcopy(self.settings)
+        original['storage']['keep_best_variants'] = list(VARIANTS)
+        with contextlib.redirect_stdout(io.StringIO()):
+            legacy = register(original, self.reference)
+        root = Path(self.settings['output_dir'])
+        protected = [root / 'core_plan.json', root / 'protocol.yaml', root / 'core_statistical_plan.json',
+                     *sorted((root / 'configs').glob('*.yaml'))]
+        before = {str(path): file_hash(path) for path in protected}
+        self.assertEqual(len(protected), 38)
+        self.assertEqual(self.settings['storage']['keep_best_variants'], ['full'])
+        migrated = self.plan()
+        self.assertEqual(migrated, legacy)
+        self.assertEqual({str(path): file_hash(path) for path in protected}, before)
+        policy = read_sealed(root / 'storage_policy.json')
+        self.assertEqual(policy['cohort_sha256'], legacy['sha256'])
+        self.assertEqual(policy['registered_storage'], original['storage'])
+        self.assertEqual(policy['active_storage'], self.settings['storage'])
+        self.assertEqual(len(list((root / 'storage_policy_revisions').glob('*.json'))), 2)
+        self.assertEqual(self.plan(), legacy)
+        self.assertEqual(read_sealed(root / 'storage_policy.json'), policy)
+        self.assertEqual(len(list((root / 'storage_policy_revisions').glob('*.json'))), 2)
 
     def test_P03_scientific_comparison_only_enumerated_metadata_differences(self):
         _, sha, _ = build_registry(self.settings, self.reference)

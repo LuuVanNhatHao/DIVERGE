@@ -13,7 +13,7 @@ from bmrga.utils.io import dump_yaml, lock_fingerprints
 from bmrga.utils.runtime import progress
 
 from .common import (ROOT, digest, protocol_digest, file_hash, project_path, read_yaml, regular_path,
-                     sealed, write_immutable)
+                     read_sealed, sealed, write_immutable, write_json)
 
 SEEDS = [7, 13, 42, 44, 46]
 VARIANTS = ['static', 'full', 'independent', 'jde_only', 'direct_logit',
@@ -127,6 +127,43 @@ def build_registry(settings, reference):
     return cfg, protocol_sha, rows
 
 
+def _registered_plan(root, requested):
+    """Allow audited storage changes without rewriting scientific registration."""
+    path = root / 'core_plan.json'
+    if not path.exists():
+        write_immutable(path, requested)
+        return requested
+    previous = read_sealed(path)
+    comparable = []
+    for value in (previous, requested):
+        document = copy.deepcopy(value)
+        document.pop('sha256')
+        # Retention and free space do not enter canonical_protocol or any
+        # effective run config. All other registered fields remain immutable.
+        document['settings'].pop('storage')
+        comparable.append(document)
+    if comparable[0] != comparable[1]:
+        raise ValueError('Immutable core plan differs outside operational storage policy')
+    return previous
+
+
+def _commit_storage_policy(root, settings, plan):
+    policy = sealed({'schema_version': 1, 'cohort_sha256': plan['sha256'],
+        'numerical_source_sha256': plan['source_requirement_sha256'],
+        'registered_storage': plan['settings']['storage'],
+        'active_storage': settings['storage'],
+        'scope': 'checkpoint_retention_and_free_space_only',
+        'scientific_protocol_and_effective_configs_unchanged': True})
+    write_immutable(root / 'storage_policy_revisions' / (policy['sha256'] + '.json'), policy)
+    path = root / 'storage_policy.json'
+    if not path.exists() or read_sealed(path) != policy:
+        write_json(path, policy)
+        print('Core storage policy: keep best for ' +
+              ', '.join(settings['storage']['keep_best_variants']) +
+              '; verified other checkpoints retire after completion; scientific registration unchanged', flush=True)
+    return policy
+
+
 def register(settings, reference):
     cfg, protocol_sha, rows = build_registry(settings, reference)
     root = project_path(settings['output_dir'])
@@ -138,14 +175,14 @@ def register(settings, reference):
     source = project_path(settings['reference_config'])
     from .reporting import statistical_plan
     statistics = statistical_plan(reference)
-    plan = sealed({'schema_version': 1, 'cohort_id': settings['cohort_id'], 'settings': settings,
+    plan = sealed({'schema_version': 1, 'cohort_id': settings['cohort_id'], 'settings': copy.deepcopy(settings),
                    'reference_config_sha256': file_hash(source), 'protocol_sha256': protocol_sha,
                    'statistical_plan_sha256': digest(statistics),
                    'source_requirement_sha256': settings['source']['expected_sha256'],
                    'source_status': 'declared_pending_preflight', 'training_runs': 35,
                    'inactive_catalog_entries': 22, 'runs': rows,
                    'scientific_status': 'exploratory_follow_up_on_previously_inspected_test'})
-    write_immutable(root / 'core_plan.json', plan)
+    plan = _registered_plan(root, plan)
     write_immutable(root / 'core_statistical_plan.json', statistics)
     for row in progress(rows, reference, desc='Register immutable core configurations', unit='run'):
         path = root / 'configs' / (row['run_id'] + '.yaml')
@@ -155,5 +192,6 @@ def register(settings, reference):
                 raise ValueError('Immutable effective core configuration differs')
         else:
             dump_yaml(path, effective)
+    _commit_storage_policy(root, settings, plan)
     print('Core plan: exactly 35 active keys; 22 catalog entries inactive; no training dispatched', flush=True)
     return plan

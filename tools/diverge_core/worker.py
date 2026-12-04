@@ -72,12 +72,17 @@ def _authorization(payload, cfg):
     preflight = read_sealed(root / 'preflight.json')
     plan = read_sealed(root / 'core_plan.json')
     selection = read_sealed(root / 'evidence_origins.json')
+    storage_policy = read_sealed(root / 'storage_policy.json')
     name = cfg['project']['run_name']
     definitions = [row for row in plan['runs'] if row['run_id'] == name]
     if (preflight.get('status') != 'PRODUCTION_PREFLIGHT_PASSED' or
             preflight['cohort_sha256'] != plan['sha256'] or
             preflight['selection_sha256'] != selection['sha256'] or
             preflight['orchestration_identity'] != orchestration_identity() or
+            preflight.get('storage_policy_sha256') != storage_policy['sha256'] or
+            storage_policy['cohort_sha256'] != plan['sha256'] or
+            storage_policy['active_storage'] != payload['settings']['storage'] or
+            storage_policy['numerical_source_sha256'] != payload['numerical_source_sha256'] or
             preflight['numerical_source']['sha256'] != payload['numerical_source_sha256'] or
             len(definitions) != 1 or definitions[0]['config_sha256'] != config_digest(cfg) or
             selection['origins'][name]['kind'] != 'new' or
@@ -130,6 +135,8 @@ def _retire(payload, cfg):
     plan = read_sealed(root / 'core_plan.json')
     scoped = read_config(payload['catalog_path'])
     suite = scoped['experiments']['diverge']
+    if suite['retention']['keep_best_variants'] != payload['settings']['storage']['keep_best_variants']:
+        raise ValueError('Retirement catalog differs from the authorized active storage policy')
     names = payload['settings']['variants']
     suite['variants'] = {name: suite['variants'][name] for name in names}
     suite['multiseed_variants'] = names

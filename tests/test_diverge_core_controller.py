@@ -40,6 +40,16 @@ class CoreControllerTests(unittest.TestCase):
         self.assertEqual(result['estimated_additional_bytes'], 115)
         self.assertFalse(result['passed'])
         self.assertTrue(controller.retention_estimate(120, 10, [2, 3], 35)['passed'])
+        # At the reported failure, Full seed 7 is complete. Retaining every
+        # remaining best blocks, while four future Full references fit.
+        self.assertFalse(controller.retention_estimate(80, 24, [3], 34)['passed'])
+        remaining = [row for row in controller.register(self.settings, self.reference)['runs']
+                     if row['run_id'] != 'full__seed_7']
+        kept = sum(row['training_variant'] in self.settings['storage']['keep_best_variants'] for row in remaining)
+        self.assertEqual(kept, 4)
+        result = controller.retention_estimate(80, 24, [3], kept)
+        self.assertTrue(result['passed'])
+        self.assertEqual(result['estimated_additional_bytes'], 36)
 
     def test_P22_blocked_preflight_has_exact_disjoint_counts_and_no_dispatch(self):
         def boundary(settings, reference, operation, **kwargs):
