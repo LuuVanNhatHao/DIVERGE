@@ -1,5 +1,179 @@
 # DIVERGE research evidence report
 
+## Controlled six-run pilot, inspected 2026-12-03
+
+`outputs/DIVERGE_results` is the complete supplied report revision
+`9c269a9263a9c6c27ff752bfd5541058e548054c13a2adcb906fff7f2249d86f`.
+The revision digest and all 32 inventoried file hashes match. Independently
+reconstructing Accuracy/Macro-F1 from all 30 native test confusion matrices,
+and recomputing the four-split primary means, gives maximum discrepancy zero.
+This verifies supplied aggregate consistency, not independently rerun models,
+raw predictions, raw solver trajectories or source-level leakage absence.
+All six measured runs use MiRAGeNews seed 42, the same source hash `bd1c345d...`,
+protocol ID, validation fingerprint, label mapping and backbone pair. Health
+has zero measured runs. The report contains 58 passing checks and 14 pending:
+three numerical reference coverage checks, four missing paired-seed checks and
+seven missing Health data/role audits. Four of 80 requested references across
+all tests are unqualified; OOD coverage is 61/64.
+
+The primary metric is mean per-split Macro-F1 over tests 2--5. Test1 is separate;
+generator columns below pool samples within DALL-E or SDXL. All values are
+single-seed percentages, not five-seed estimates.
+
+| Independently trained configuration | OOD Accuracy | OOD split-mean MF1 | DALL-E pooled MF1 | SDXL pooled MF1 | MF1 minus Full (pp) |
+|---|---:|---:|---:|---:|---:|
+| Static | 90.75 | 90.7200 | 89.5980 | 91.8850 | +0.7978 |
+| Full | 89.95 | 89.9222 | 86.2553 | 93.5979 | 0 |
+| Independent | 88.15 | 88.0917 | 83.1075 | 93.0957 | -1.8305 |
+| Conditional gating | 84.85 | 84.5257 | 76.3643 | 92.7000 | -5.3966 |
+| Displacement-matched gating | 82.25 | 81.8514 | 73.3198 | 90.4000 | -8.0709 |
+| Direct-logit, validation budget matched | 81.75 | 81.2230 | 72.4525 | 89.9942 | -8.6993 |
+
+Full trails static overall but leads it on SDXL by 1.7129 pp pooled MF1, while
+trailing on DALL-E by 3.3426 pp. Full's OOD real recall is 91.9% versus static
+87.9%, but fake recall is 88.0% versus 93.6%. In DALL-E, fake recall is 80.6%
+versus static 91.0%: 97 versus 45 missed fake observations among 500 fake samples.
+Static makes 121 false fake accusations and misses 64 fakes over all OOD; Full
+makes 81 and misses 120. Thus the overall deficit is a concrete class/domain
+tradeoff, not uniform failure across every split. Test1 MF1 is 99.8% for Full
+and 100% for the other five systems, so it cannot substitute for OOD performance.
+
+### Matching and training selection
+
+Both matched controls now pass before their first joint update and at selection.
+Gating initial/final scales are 0.0003796695/0.0003278295; final relative mean
+displacement errors are 5.7258%/5.7250%. Direct-logit initial/final scales are
+0.0007921050/0.0004164424; final relative error is 1.0075e-7. Both have nonzero
+correction, preserved RNG receipts and Mirage-specific matching eligibility.
+The earlier post-first-epoch timing confound is addressed in the supplied
+controlled protocol. Validation mean matching does not certify per-instance or
+OOD distributional matching, or equal optimization conditioning.
+
+Full selects joint epoch 3/6 at validation MF1 99.72%, threshold .17; static
+selects 4/6 at 99.76%, threshold .42. Direct-logit selects 4/6 at 99.84%, threshold
+.50, yet has the weakest OOD score. The near-ceiling validation ordering is not
+the OOD ordering. All base stages select epoch 4 with 99.84% validation MF1;
+these equal aggregate metrics are not a claim of bitwise-identical checkpoints.
+
+The reported exact-pair-group conditional 95% MF1 intervals for Full minus
+direct-logit and matched gating are [7.0151,10.3935] and [6.4734,9.6774] pp
+(1,580 pair groups). These condition on the fitted seed-42 models and do not
+measure training-seed variance. There is no corresponding supplied interval
+against static. Source-level grouping is explicitly not certified.
+
+### Within-checkpoint mechanism evidence
+
+Full's fixed validation threshold .17 gives OOD base MF1 88.1164% and adapted
+89.9222% (+1.8058 pp). Among 2,000 OOD entries, 43 wrong decisions become correct
+and eight correct decisions become wrong: net +35, Accuracy +1.75 pp, ECR
+18.22%, PPR 99.5465%, WC/CW=5.375. All 43 corrections concern fake samples;
+all eight corruptions concern real samples. These are pooled transition counts;
+the primary Macro-F1 remains a split mean. Pooled MF1 is instead
+88.1761% -> 89.9462%.
+
+| Inference intervention on the same Full checkpoint | OOD split-mean MF1 (%) | Change from native Full (pp) |
+|---|---:|---:|
+| Disable adaptation | 88.1164 | -1.8058 |
+| Native Full, 10 steps | 89.9222 | 0 |
+| Independent optimization | 90.0726 | +0.1504 |
+| Disable preservation | 89.9222 | 0 |
+| Constant or entropy reliability | 89.9222 | 0 |
+| JDE-only head | 90.9311 | +1.0088 |
+| Raw uniform evidence | 90.3661 | +0.4439 |
+| Raw shuffled evidence | 86.6432 | -3.2790 |
+| Validation-budget uniform/mean/shuffled evidence | 88.1164 | -1.8058 |
+
+The independently trained Independent model above is a different comparison
+from independent inference on Full's frozen representations. Full winning the
+former and losing the latter does not establish necessity of coupled inference.
+Text-only and vision-only adaptation score 89.2998%/88.6376%; both directions
+participate, but their superiority to optimized independent inference is unproven.
+
+At the configured fixed threshold .5, base/full MF1 is 83.2677%/83.8833% and
+Accuracy is 83.80%/84.35%. A decision change at .5 is inconsistent with *only*
+positive temperature scaling of the fused logits. However, text and vision
+unimodal argmax preservation is 100% on the 2,000 OOD entries. Confidence/margin
+modulation remains a plausible account; this does not rule out conditional
+gating or ordinary class-dependent correction. Larger gains at .17 also show
+the relevance of the prespecified validation threshold protocol.
+
+CAR enters the implemented Full problem's preservation penalty weights; trust
+box bounds and proximal strength are fixed. The zero decision effects of
+constant reliability and disabled preservation, together with zero sampled
+endpoint drift violations, are consistent with an inactive/negligible penalty
+channel. This is a code-supported interpretation, not proof that the penalty
+is inactive on every training sample/iterate. Radius .3/.45/.6 also gives the
+same measured inference decisions. Retrained no-CAR/no-preservation runs are
+still pending and must not be replaced by these inference observations.
+
+### Evidence-budget transfer and numerical fidelity
+
+All three label-free evidence controls match the *validation* budget, but Full's
+mean OOD centered-logit displacement is .0805653. Their scaled OOD means are
+.0031972 (uniform), .0031928 (mean), .0029057 (shuffled): Full is 25.20x, 25.23x,
+27.73x larger. Raw uniform/mean corrections are about 18x larger than Full.
+Their validation scalars were not refit using test data. These measurements
+expose distribution shift in the magnitude control, so neither the raw nor
+the globally scaled conditions isolate evidence semantics at equal OOD strength.
+Zero corrected decisions under the scaled controls does not by itself prove
+that Full's evidence *direction* is uniquely useful.
+
+| Solver steps, fixed checkpoint/threshold | MF1 (%) | Mean normalized qualified-reference gap | Mean projected residual | Converged fraction |
+|---|---:|---:|---:|---:|
+| 0 | 88.1164 | 1.0000 | .18739 | 29.6875% |
+| 10 | 89.9222 | .42558 | .09831 | 31.2500% |
+| 20 | 90.4802 | .25400 | .04873 | 31.2500% |
+| 50 | 91.3848 | .08613 | .00804 | 35.9375% |
+| 100 | 91.2335 | .02088 | .00197 | 65.6250% |
+
+Numerical reference diagnostics use 64 OOD cases, with 61 qualified independent
+references; the Macro-F1 column summarizes the full four-split OOD evaluation.
+Sampled hard/soft endpoint violations are zero. More solver iterations reduce
+numerical error but Macro-F1 is not monotone: 100 steps scores below 50.
+Reported solver-only latency rises from 18.35 ms at 10 steps to 86.67/188.14 ms
+at 50/100; these are profiling-batch solve timings, not end-to-end sample latency.
+The 50-step result exceeds independently trained static by .6648 pp in this
+post-hoc intervention, but selecting 50 because of these test scores would be
+test-set tuning. Keep it as a diagnostic; any prospective solver selection must
+use validation and an independently specified confirmation procedure.
+
+### Correctness estimation
+
+| Modality | CAR AUROC | Calibrated-confidence AUROC | Linear-probe AUROC | CAR mean predicted correctness | Actual correctness | CAR Brier / ECE |
+|---|---:|---:|---:|---:|---:|---:|
+| Text | .8152 | .7215 | .9246 | .9197 | .8225 | .1350 / .0972 |
+| Vision | .7274 | .7309 | .9265 | .9592 | .6575 | .3056 / .3017 |
+
+These are pooled OOD sample metrics, not seed means. CAR improves text ranking
+over calibrated confidence but not vision ranking. Vision correctness is
+overestimated by 30.17 pp. Both probes rank correctness better than CAR; no
+probe is substituted into Full here. Full's selected validation CAR Brier
+.04054/.01119 degrades to .13499/.30563 OOD, motivating calibration/shift
+analysis without tuning on these test outcomes.
+
+### Reporting scope and remaining conclusions
+
+Compact tables intentionally leave incomplete five-seed means NA; supporting
+seed CSVs contain the measured pilot values. Metadata's summary scope is Test1,
+not the OOD mean. Table5's global matching flag is false because Health is missing,
+while Mirage-specific control flags are true. Threshold-control aggregate rows
+retain the checkpoint threshold identity; their configured intervention threshold
+is .5. These scope distinctions must be preserved in a manuscript.
+
+Current evidence supports nonzero discriminative adaptation and a seed-42
+advantage over the two validation-matched controls. It does not establish
+overall superiority to static, coupled-inference necessity, useful active
+CAR/preservation contributions, or research readiness. Complete the registered
+remaining 39 Mirage runs without changing numerical settings using test results.
+That yields five seeds for Full/static/independent/conditional gating, while
+direct-logit and matched gating remain single-seed under the user's budget;
+the original five-seed S1 matched-control family therefore remains incomplete.
+Preserve all negative ablations and finish real Health/data-role verification.
+
+Exact machine-readable calculations/checks:
+`verification/diverge_results_analysis.json`. Original supplied result files are
+unchanged. The historical sections below retain their original source/protocol.
+
 ## Complete supplied e87 pilot records, inspected 2026-11-30
 
 `outputs/results` supplies nine result files plus provenance for revision
