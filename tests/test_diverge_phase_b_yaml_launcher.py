@@ -62,6 +62,15 @@ class YamlLauncherTests(unittest.TestCase):
             argv=launcher.arguments(path)
         self.assertIn('literal $(not-executed).json',argv)
 
+    def test_default_config_and_explicit_compact_profile(self):
+        path=ROOT/'config/diverge_v2_phase_b_jobs/preflight_development.yaml'
+        with patch.dict('os.environ',{'PHASE_B_CONFIG':''}):default=launcher.arguments(path)
+        with patch.dict('os.environ',{'PHASE_B_CONFIG':'config/diverge_v2_phase_b_compact_mirage_news.yaml'}):
+            compact=launcher.arguments(path)
+        self.assertTrue(default[default.index('--config')+1].endswith('diverge_v2_phase_b_mirage_news.yaml'))
+        self.assertTrue(compact[compact.index('--config')+1].endswith('diverge_v2_phase_b_compact_mirage_news.yaml'))
+        self.assertEqual(default[0],compact[0]);self.assertNotIn('--accept',compact)
+
     def test_real_missing_development_approval_rejected_before_encoders(self):
         with patch('diverge_v2.model.DIVERGEv2.__init__',side_effect=AssertionError('No encoder initialization')):
             with self.assertRaisesRegex(ValueError,'approval is missing'):

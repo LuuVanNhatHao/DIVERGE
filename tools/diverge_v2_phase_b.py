@@ -38,9 +38,10 @@ def text_value(value,name):
     if not isinstance(value,str) or not value.strip():raise ValueError(f'{name} must be a nonempty string')
     def replace(match):
         variable=match.group(1);resolved=os.environ.get(variable)
+        if not resolved or not resolved.strip():resolved=match.group(2)
         if not resolved or not resolved.strip():raise ValueError(f'Set {variable} or replace ${{{variable}}} in the job YAML')
         return resolved
-    result=re.sub(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}',replace,value)
+    result=re.sub(r'\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^{}]*))?\}',replace,value)
     if '${' in result:raise ValueError(f'Invalid environment reference in {name}')
     return result
 
@@ -104,6 +105,7 @@ def main(argv=None):
     args=parser.parse_args(argv)
     resolved=arguments(args.yaml_file)
     print(f'Phase B YAML action: {resolved[0]} | {args.yaml_file}',flush=True)
+    print('Model config: '+resolved[resolved.index('--config')+1],flush=True)
     return dispatch(resolved)
 
 

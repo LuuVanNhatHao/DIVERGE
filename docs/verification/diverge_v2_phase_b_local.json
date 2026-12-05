@@ -3,12 +3,12 @@
   "REMOTE_EXPERIMENT_VERIFIED": false,
   "command": "python -B tools/verify_phase_b_local.py",
   "device": "cpu",
-  "elapsed_seconds": 49.09700590000284,
+  "elapsed_seconds": 24.92218579999826,
   "errors": 0,
   "evidence_status": "smoke",
   "failures": 0,
   "kind": "phase_b_bounded_local_implementation_tests",
-  "log_sha256": "24e908d288ab4f8c6a6d13679b45744312718ce7f411e723381771804a7bdd77",
+  "log_sha256": "88c75f431ece4ef68ef9628129872257b463e74876abe3b430c4d8777025bcfb",
   "maximum_batch_size": 2,
   "maximum_fixture_samples": 8,
   "not_executed": [
@@ -33,8 +33,8 @@
     }
   ],
   "source": {
-    "evaluation_sha256": "69e218b53570f27d7aff46b837c8d1477d7810b24cc35f3ff010a73b1cacd136",
-    "git_revision": "f940ae01fabbd7e32a3b37957e049cd76c04c7e3",
+    "evaluation_sha256": "37de9ace08312c8c545132570da70e14d218076f325171908f135e3bb14a854a",
+    "git_revision": "ac791d6cbcd0908c842a3065a58f3b00319f2932",
     "legacy_inventory_sha256": "0602f968523ef0e8e7410e7c4cf5972f93c2e2f6a933212a63cac56b8a7b31ea",
     "reporter_sha256": "61e4ca2fcd5a9389de2d1954e6e579847e62fb5b4c5b0c964b0bf48774ab2a8a",
     "training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00"
@@ -48,10 +48,12 @@
     "tests/test_diverge_phase_b_numerics.py": "0d000882d831caed1c1104a0cc676f5a41be8001b97d7994996fc366aa3065f1",
     "tests/test_diverge_phase_b_pipeline.py": "1f4729c5fe307ee2db653de85c1da4fc022a49a84fea2a001660aae43a36537f",
     "tests/test_diverge_phase_b_registry.py": "4c171ae32421be48363b6f13b7b02e69dc2b74d273dff8ad9ee66a2243c7f979",
+    "tests/test_diverge_phase_b_storage.py": "4a332ecf97c96192a10667befcbdc7eae55f4776513f2aee210e2ca227766585",
+    "tests/test_diverge_phase_b_yaml_launcher.py": "13358d252074260acb07183c8c560e9077246160260aaf30d54f370bd4363085",
     "tests/test_diverge_v2_mathematics.py": "39dd060487600587dd784618aea7b6de4e76a9addcc399e30eaece486b34d1fe",
     "tests/test_diverge_v2_model.py": "974d4d34cde38424d50391005e360b6e1254542ad25b9e3cc51b7d813faca0f9"
   },
-  "tests_run": 46,
+  "tests_run": 68,
   "torch": "2.8.0+cpu",
   "unit_contracts_passed": true
 }

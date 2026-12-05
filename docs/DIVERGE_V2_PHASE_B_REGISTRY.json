@@ -1,6 +1,6 @@
 {
   "candidate_frozen": false,
-  "config_sha256": "337c837301f6d9fc31e0b5cb1fba5ee77069069f8e57ba942670ca16cec79437",
+  "config_sha256": "1def31ad08b4027a39ae2d4c887d1ddf8df5060d2fda31b16f7bc6d8997f4a8a",
   "evidence_status": "unapproved_proposals_only",
   "kind": "phase_b_registry_proposals",
   "official_test_authorized": false,
@@ -8691,7 +8691,7 @@
     }
   },
   "researcher_approval": false,
-  "sha256": "305d9e1d8d138e7aa33cfe7d55a5cd56ea623e948a81aead87cbfbb5e3c45e10",
+  "sha256": "d88c34b5b648c3b73fa1aa78752c987fed377f10399084adacbd963a794bb5b7",
   "strict_config_schema": {
     "calibration": [
       "minimum_samples",

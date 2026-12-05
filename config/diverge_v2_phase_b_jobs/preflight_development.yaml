@@ -1,7 +1,7 @@
 # One explicit action; all existing scientific approval gates still apply.
 schema_version: 1
 mechanism: diverge_v2_phase_b_job
-config: config/diverge_v2_phase_b_mirage_news.yaml
+config: "${PHASE_B_CONFIG:-config/diverge_v2_phase_b_mirage_news.yaml}"
 action: preflight
 phase: development
 options: {}

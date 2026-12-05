@@ -1,0 +1,12 @@
+claim,design_eligible,empirically_established,claim_status,review_owner,interpretation_pending,limitation,contrasts
+trained_coupling_contrast,True,False,not_tested,researcher,False,B11 omitted or not approved,
+training_time_CAR_contribution,False,False,not_tested,researcher,False,No separately trained CAR-removal arm; inference interventions do not establish a training-time contribution,
+matched_control_superiority,False,False,not_tested,researcher,False,All five same-seed matches must qualify,
+numerically_converged_default_solver,False,False,not_tested,researcher,False,Finite unrolled solver; convergence is measured per observation,
+global_source_leakage_absence,False,False,not_tested,researcher,False,Original source IDs are incomplete and near-duplicate audit is bounded,
+untouched_confirmatory_benchmark,False,False,not_tested,researcher,False,Previously inspected benchmarks; all Phase B results remain exploratory,
+overall_competitiveness,,False,not_tested,researcher,False,Measured effects and uncertainty require scientific review; artifact completeness is not claim support,"[""B1"", ""B2""]"
+geometry_specific_utility,,False,not_tested,researcher,False,Measured effects and uncertainty require scientific review; artifact completeness is not claim support,"[""B4"", ""B9"", ""B10""]"
+learned_anchor_utility,,False,not_tested,researcher,False,Measured effects and uncertainty require scientific review; artifact completeness is not claim support,"[""B5""]"
+directed_transfer_utility,,False,not_tested,researcher,False,Measured effects and uncertainty require scientific review; artifact completeness is not claim support,"[""B6"", ""B7""]"
+inference_adaptation_utility,,False,not_tested,researcher,False,Measured effects and uncertainty require scientific review; artifact completeness is not claim support,"[""same_checkpoint_base_full""]"

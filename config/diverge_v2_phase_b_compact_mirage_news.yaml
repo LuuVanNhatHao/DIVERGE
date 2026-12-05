@@ -1,0 +1,11 @@
+# Prospective storage policy. No deletion occurs without the existing explicit
+# development/selection approval bound to this config and its new protocol.
+extends: config/diverge_v2_phase_b_mirage_news.yaml
+protocol_id: phase_b_core_validation_compact
+phase_b:
+  retention:
+    compact_completed: true
+    delete_resume_states: true
+    archive_root: null
+    require_report_before_bundle_retirement: true
+    preserve_arms: [A6, A7, B8, B11]

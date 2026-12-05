@@ -1,5 +1,6 @@
 """Generate source-bound handoff metadata; no encoders, datasets or approvals."""
 from __future__ import annotations
+import argparse
 import copy
 import json
 import os
@@ -14,14 +15,18 @@ sys.dont_write_bytecode=True
 sys.path[:0]=[str(ROOT),str(ROOT/'src')]
 
 
-def main():
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('yaml_file',nargs='?',default='config/diverge_v2_phase_b_mirage_news.yaml')
+    args=parser.parse_args(argv)
     os.chdir(ROOT)
     from diverge_v2.config import load,SCHEMA
     from diverge_v2.registry import build_plan,development_arms
     from diverge_v2.provenance import (source_manifest,config_identity,digest,sealed,
         file_hash,write_json,read_csv)
     from diverge_v2.controller import audit
-    cfg,base=load('config/diverge_v2_phase_b_mirage_news.yaml')
+    config_path=Path(args.yaml_file).resolve().relative_to(ROOT).as_posix()
+    cfg,base=load(config_path)
     source=source_manifest();receipt_path=ROOT/'docs/verification/diverge_v2_phase_b_local.json'
     receipt=json.loads(receipt_path.read_text(encoding='utf8'))
     same=all(receipt['source'][k]==source[k] for k in ('training_sha256','evaluation_sha256','reporter_sha256','legacy_inventory_sha256'))
@@ -71,34 +76,34 @@ def main():
             raise ValueError('Pending example contains a fabricated score')
         example_path=destination.relative_to(ROOT).as_posix()
     write_json(ROOT/'docs/verification/diverge_v2_phase_b_report_example/latest.json',{'path':example_path})
-    command='python -B tools/diverge_v2.py '
-    options=' --config config/diverge_v2_phase_b_mirage_news.yaml'
+    def command(job):return 'python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/'+job+'.yaml'
     gates={
         'G0':{'status':'pending','owner':'researcher_on_Vast_ai','local_source_inventory':'pass',
             'reason':'Historical artifact/source/role full audit is remote; local code inventory and V1 preservation pass',
-            'next_command':command+'audit-phase-a'+options+' --results /path/to/authentic/Phase_A_root --remote-verification'},
+            'required_environment':['PHASE_A_RESULTS'],
+            'next_command':command('audit_phase_a')},
         'G1':{'status':'pass','owner':'coding_agent','receipt':receipt_path.relative_to(ROOT).as_posix(),
             'tests_run':receipt['tests_run'],'passed':receipt['tests_run']-len(receipt['skipped']),
             'skipped':len(receipt['skipped']),'elapsed_seconds':receipt['elapsed_seconds']},
         'G2':{'status':'pending','owner':'researcher_on_Vast_ai','dependencies':['G0'],
             'reason':'24 qualified canonical selection records, both A6/A7 seeds, numerical and membership receipts required',
-            'next_commands':[command+'prepare-development'+options,command+'audit-membership'+options+' --remote-verification',
-                command+'verify-numerics'+options+' --phase development --remote-verification',command+'prepare-selection'+options]},
+            'next_commands':[command('prepare_development'),command('audit_membership'),
+                command('verify_development_numerics'),command('prepare_selection')]},
         'G3':{'status':'pending','owner':'researcher','dependencies':['G2'],
             'reason':'No candidate or B11 approval has been supplied; no selection lock created',
-            'next_command':command+'prepare-selection'+options+' --candidate A6_OR_A7'},
+            'required_environment':['PHASE_B_CANDIDATE'],
+            'next_command':command('prepare_selection_candidate')},
         'G4':{'status':'pending','owner':'researcher_on_Vast_ai','dependencies':['G3'],
             'reason':'Actual CUDA/environment, pinned cache, data and cumulative storage preflight',
-            'next_command':command+'preflight'+options+' --phase core'},
+            'next_command':command('preflight_core')},
         'G5':{'status':'pending','owner':'researcher_on_Vast_ai','dependencies':['G3','G4'],
             'reason':'No measured Phase B training performed; fixed bundles/parity/matching required',
-            'next_command':command+'train'+options+' --phase core --resume'},
+            'next_command':command('train_core')},
         'G6':{'status':'blocked','owner':'researcher','dependencies':['G2','G3','G4','G5'],
             'reason':'Official inference closed until qualified bundles and explicit researcher authorization',
-            'next_command':command+'prepare-evaluation'+options+' --phase core'},
+            'next_command':command('prepare_evaluation')},
         'G7':{'status':'pending','owner':'researcher_on_Vast_ai','dependencies':['G6'],
-            'next_commands':[command+'report'+options+' --phase core',command+'verify'+options+' --phase core --remote-verification',
-                command+'export'+options+' --phase core']},
+            'next_commands':[command('report_core'),command('verify_core'),command('export_core')]},
         'G8':{'status':'pending','owner':'researcher','dependencies':['G7'],
             'reason':'Scientific interpretation and architecture decision require actual results; Phase C is separate'},
     }
@@ -107,6 +112,13 @@ def main():
         'candidate_frozen':False,'B11_approved':False,'optional_extra_controls':[],
         'expected_planned_unique_runs':{'B0_to_B10':55,'with_proposed_B11_if_approved':60},
         'seed_roster':cfg['seeds'],'gates':gates,
+        'active_model_config':config_path,'protocol_id':cfg['protocol_id'],
+        'job_config_environment':{'PHASE_B_CONFIG':config_path},
+        'storage_policy':{'active_resume_states_preserved':True,
+            'completed_best_last_retirement_configured':cfg['phase_b']['retention']['delete_resume_states'],
+            'retirement_requires_completed_handoffs_reload_parity_and_prospective_training_scope':True,
+            'full_inference_state_retained_for_matching_evaluation_diagnostics':True,
+            'server_capacity_verified':False},
         'source':{k:source[k] for k in ('git_revision','training_sha256','evaluation_sha256','reporter_sha256','legacy_inventory_sha256')},
         'working_tree_source_included':True,'base_git_commit_alone_is_not_delivery':True,
         'local_test_receipt_sha256':file_hash(receipt_path),
@@ -114,6 +126,9 @@ def main():
         'official_test_inference_executed':False,'pretrained_weights_downloaded':False,
         'local_limits':{'samples_per_fixture':8,'batch_size':2,'optimizer_steps_per_pipeline':3},
         'artifacts':{'runbook':'docs/DIVERGE_V2_PHASE_B_RUNBOOK.md','audit':'docs/DIVERGE_V2_PHASE_B_AUDIT.md',
+            'active_model_config':config_path,
+            'compact_model_config':'config/diverge_v2_phase_b_compact_mirage_news.yaml',
+            'storage_diagnostic':'tools/diverge_v2_storage.py',
             'registry':'docs/DIVERGE_V2_PHASE_B_REGISTRY.json','pending_report_example':example_path,
             'source_inventory':'docs/verification/diverge_v2_phase_b_source.json',
             'source_zip':'outputs/phase_b_delivery/phase_b_source.zip',

@@ -10,6 +10,52 @@ old 22/32-item, seven-update V2 integration harness locally for this handoff.
 The latter requires real measured artifacts, G2–G7 and separate researcher
 evaluation authorization. Phase C is excluded.
 
+## Compact checkpoint storage
+
+For the researcher-approved policy of deleting finished, no-longer-needed
+`best.pt` and `last.pt`, choose the separate compact profile **before training**:
+
+```bash
+export PHASE_B_CONFIG=config/diverge_v2_phase_b_compact_mirage_news.yaml
+python tools/diverge_v2_storage.py config/diverge_v2_phase_b_compact_mirage_news.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/preflight_development.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_development.yaml
+```
+
+All job YAMLs use `${PHASE_B_CONFIG:-config/diverge_v2_phase_b_mirage_news.yaml}`.
+Without the variable, their original config is unchanged. The compact profile
+uses `phase_b_core_validation_compact`; the original failed plan and any old
+artifacts are preserved. Scientific models, data roles, seeds and training
+budgets are identical. New approval requests bind this prospective retention
+policy. An approval from the other config/protocol is not reused.
+
+After a completed run has three closed stage handoffs, valid completion hashes,
+strict reload parity and full diagnostic parity, compaction removes **both best
+and last from all three stages** (six redundant resume files). Active runs keep
+their resume state. The full selected model, auxiliary heads, calibration and
+threshold remain in one verified `evaluation_bundle.pt` for matching, official
+evaluation and diagnostics. No predictions, audit receipts, historical run
+artifacts or still-needed inference state are removed. Deletion has immutable
+prepared/completed receipts and is safe to repeat.
+
+The storage diagnostic never trains or deletes files. Production preflight now
+counts model/buffer shapes on `meta` using the cached, pinned configurations,
+with zero pretrained weight storage or forward passes. It accounts for Adam
+states separately by stage, all future inference bundles, atomic writes, a 15%
+serialization margin, 16 MiB metadata/file reserve and the configured free-space
+reserve. Actual observed checkpoint sizes override smaller estimates. Without
+valid cached architecture metadata it retains the conservative historical
+fallback. An architecture estimate is not a measured training/checkpoint result.
+
+The previous fallback treated every inference bundle like a 3.33 GB full
+optimizer checkpoint; retaining all six resume files for 24 runs budgeted about
+615 GB decimal. That explains failure even with roughly 90 GB free. The new
+preflight prints actual free/required/shortfall figures and stores them in
+`<protocol>/development/preflight.json`. It still blocks insufficient storage.
+Do not lower the reserve or change the scientific roster to force a pass. The
+55/60-run core cohort may still need approved external archival; a passed
+development preflight is not a guarantee of capacity for that larger cohort.
+
 ## Positional YAML command format
 
 The supported form is `python tools/diverge_v2_phase_b.py FILE.yaml`.
@@ -136,8 +182,9 @@ unzip -o /path/to/uploaded/phase_b_source.zip -d "$REPO"
 # If an existing virtual environment is needed, set PHASE_B_VENV to its directory.
 if [ -n "${PHASE_B_VENV:-}" ]; then source "$PHASE_B_VENV/bin/activate"; fi
 export PYTHONDONTWRITEBYTECODE=1
-export CFG=config/diverge_v2_phase_b_mirage_news.yaml
-export RUNROOT=outputs/experiments/mirage_news/diverge_v2/phase_b_core_validation
+export PHASE_B_CONFIG=config/diverge_v2_phase_b_compact_mirage_news.yaml
+export CFG="$PHASE_B_CONFIG"
+export RUNROOT=outputs/experiments/mirage_news/diverge_v2/phase_b_core_validation_compact
 mkdir -p "$RUNROOT/environment" "$REPO/outputs/tmp"
 export TMPDIR="$REPO/outputs/tmp"
 export HF_HOME="$REPO/outputs/huggingface"
@@ -246,7 +293,8 @@ states remain `replay_blocked_missing_artifact`; a receipt is not a checkpoint.
 ## 3. Explicitly approve development recovery; no official inference
 
 The default proposal requests the 16 geometry reruns, A2–A9 × [7,42], in the
-new `phase_b_core_validation/development` namespace. It does not dispatch them.
+new `<protocol_id>/development` namespace (`phase_b_core_validation_compact`
+for the compact profile). It does not dispatch them.
 All 24 selection records must eventually qualify. The remaining eight
 non-geometry records need authentic, qualified replay or separately approved
 fresh reruns. Review this scope before approving it.
@@ -352,13 +400,15 @@ remain inference interventions.
 ## 5. Storage and checkpoint retention
 
 Preflight prints a cumulative storage plan and fails safely. It counts all
-remaining runs, six best/last resumable stage archives per completed run, compact
-inference bundles and atomic write reserve. The default preserves everything.
-The initial 3.33 GB checkpoint estimate is historical, not a measured Phase B
-bundle size; the conservative estimate uses the same size for a bundle until
-actual new archives exist. Default 60-run preservation can require roughly
-1.45 TB decimal including reserve under that estimate. Remeasure on the server;
-there is no promised hardware size or runtime.
+remaining runs, six best/last archives for the active run, retained inference
+bundles and atomic write reserve. The original profile keeps completed resume
+archives too; the compact profile retires them after verified completion.
+Cached architecture metadata gives separate stage/model estimates, with
+observed file sizes as lower bounds. If that metadata is unavailable, the
+historical 3.33 GB/file fallback applies conservatively. It is not a measured
+Phase B bundle size. Default 60-run preservation can require roughly 1.45 TB
+decimal under that fallback. Remeasure on the server; there is no promised
+hardware size or runtime.
 
 For a smaller live working set, decide **before requesting approvals** whether
 completed optimizer archives may be retired:
@@ -476,7 +526,7 @@ and export never initialize encoders or open datasets.
 ```powershell
 python -B tools/verify_phase_b_local.py
 python -B tools/diverge_v2.py smoke --config config/diverge_v2_phase_b_mirage_news.yaml --device cpu --max-samples 8 --max-steps 3
-python -B tools/phase_b_handoff.py
+python tools/phase_b_handoff.py config/diverge_v2_phase_b_compact_mirage_news.yaml
 ```
 
 Use the first command for the full bounded suite. The second is the same tiny

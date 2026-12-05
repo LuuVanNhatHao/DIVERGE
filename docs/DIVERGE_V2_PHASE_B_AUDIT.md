@@ -45,6 +45,18 @@ change or larger rank has been introduced.
 
 ## Numerical and execution impact matrix
 
+The subsequent disk fix is an execution/retention change: stage-specific byte
+estimates from cached meta-device architectures, observed-size lower bounds,
+actionable storage errors and a separately named compact profile. Training
+formulas and training source identity are unchanged. Evaluation/orchestration
+source closure changes are recorded in the new local receipt; no old measured
+metric is relabeled. Completed best/last states are retired only after stage
+dependencies, full bundle reload and both parity checks, with prospective
+policy approval. The full reusable inference state and historical evidence
+remain intact. The storage test fixtures use two pairs and zero optimizer
+updates; the default scientific and compact configs have identical numerical
+recipes.
+
 | Repair / integration | Impact | Required evidence action |
 |---|---|---|
 | Literal soft-target CE target-mass factor in analytic gradient, task Hessian and bound | `training_numerical` for geometry branches | New protocol and explicit approval; fresh A2–A9 development training under the corrected arithmetic; no equivalence claim for old checkpoints |
@@ -141,7 +153,10 @@ remain visible and cannot support a comparison against itself.
 
 The current executable test receipt is
 `docs/verification/diverge_v2_phase_b_local.json`, with its actual log and source
-closure hashes. The bounded suite covers canonical reload/decisions and negative
+closure hashes: 68 tests, 67 passed and one remote-only test skipped. The
+storage and YAML subsets are indexed in `diverge_v2_phase_b_storage.json` and
+`diverge_v2_phase_b_yaml_launcher.json`; both point to that same executed suite.
+The bounded suite covers canonical reload/decisions and negative
 input/threshold/state cases; 12-arm forward/backward; target-mass derivatives;
 independent tiny FP64 references; role/membership and approval rejection;
 source-only V1 preservation; storage and attempt semantics; two-record raw

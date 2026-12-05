@@ -77,12 +77,20 @@ def preflight(cfg,base,phase):
         'storage_estimate_source':'max(configured reserve, four times largest measured v2 checkpoint)' if existing else 'configured reserve; no measured v2 checkpoint yet',
         'pretrained_encoder_execution':'pending_first_researcher_run','official_test_opened':False})
     if 'phase_b' in cfg:
-        from .phase_b_retention import storage_plan
-        storage=storage_plan(cfg,plan)
+        from .phase_b_retention import storage_plan,estimate_storage_layout
+        storage=storage_plan(cfg,plan,layout=estimate_storage_layout(cfg,base,plan))
         record=sealed({**{k:v for k,v in record.items() if k!='sha256'},'phase_b_storage':storage,
+            'required_free_bytes':storage['required_free_bytes'],'storage_estimate_source':storage['estimate_source'],
             'status':'production_preflight_passed' if storage['status']=='passed' else 'blocked_storage'})
     write_json(root/phase/'preflight.json',record)
-    if record['status']!='production_preflight_passed':raise RuntimeError('Phase B cumulative bundle/archive storage estimate exceeds available disk; approve a retention/storage policy before training')
+    if record['status']!='production_preflight_passed':
+        storage=record['phase_b_storage'];gib=2**30
+        raise RuntimeError(f'Phase B storage blocked: free={storage["free_bytes"]/gib:.2f} GiB, '
+            f'required={storage["required_free_bytes"]/gib:.2f} GiB, shortfall={storage["shortfall_bytes"]/gib:.2f} GiB, '
+            f'remaining_runs={storage["remaining_runs"]}, keep_completed_resume_states='
+            f'{not storage["resume_state_retirement_approved_in_configuration"]}. '
+            f'Estimate: {storage["estimate_source"]}. Details: {root/phase/"preflight.json"}. '
+            'Use a prospectively approved compact/archive policy in a new protocol; do not bypass this guard or edit an existing lock.')
     print(f'V2 preflight passed | roles={roles["counts"]} | free={free/2**30:.2f} GiB | no model downloaded',flush=True)
     return record
 
