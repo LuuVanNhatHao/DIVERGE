@@ -1,0 +1,1452 @@
+{
+  "development_ledger": [
+    {
+      "evidence_level": "none",
+      "reason": "Development provenance is in the primary benchmark root, or is not executed",
+      "status": "pending"
+    },
+    {
+      "evidence_level": "none",
+      "record_type": "original_phase_a",
+      "status": "pending_remote_historical_audit"
+    }
+  ],
+  "diagnostics": {},
+  "factorial": [],
+  "inventory": [
+    {
+      "arm": "B8",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B8__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B8",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B8__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B8",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B8__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B8",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B8__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B8",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B8__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B0",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B0__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B0",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B0__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B0",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B0__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B0",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B0__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B0",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B0__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B1",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B1__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B1",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B1__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B1",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B1__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B1",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B1__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B1",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B1__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B2",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B2__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B2",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B2__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B2",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B2__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B2",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B2__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B2",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B2__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B3",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B3__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B3",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B3__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B3",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B3__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B3",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B3__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B3",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B3__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B4",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B4__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B4",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B4__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B4",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B4__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B4",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B4__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B4",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B4__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B5",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B5__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B5",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B5__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B5",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B5__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B5",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B5__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B5",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B5__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B6",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B6__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B6",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B6__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B6",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B6__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B6",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B6__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B6",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B6__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B7",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B7__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B7",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B7__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B7",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B7__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B7",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B7__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B7",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B7__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B9",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B9__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B9",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B9__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B9",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B9__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B9",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B9__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B9",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B9__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B10",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B10__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B10",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B10__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B10",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B10__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B10",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B10__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B10",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B10__seed_46",
+      "seed": 46,
+      "status": "pending"
+    },
+    {
+      "arm": "B11",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B11__seed_7",
+      "seed": 7,
+      "status": "pending"
+    },
+    {
+      "arm": "B11",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B11__seed_13",
+      "seed": 13,
+      "status": "pending"
+    },
+    {
+      "arm": "B11",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B11__seed_42",
+      "seed": 42,
+      "status": "pending"
+    },
+    {
+      "arm": "B11",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B11__seed_44",
+      "seed": 44,
+      "status": "pending"
+    },
+    {
+      "arm": "B11",
+      "checkpoint_available": false,
+      "evidence_level": "none",
+      "run_id": "B11__seed_46",
+      "seed": 46,
+      "status": "pending"
+    }
+  ],
+  "matching": [],
+  "mechanism": "diverge_v2",
+  "phase_b": {
+    "approval_files": {},
+    "claims": [
+      {
+        "claim": "trained_coupling_contrast",
+        "claim_status": "not_tested",
+        "design_eligible": true,
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "B11 omitted or not approved",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "training_time_CAR_contribution",
+        "claim_status": "not_tested",
+        "design_eligible": false,
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "No separately trained CAR-removal arm; inference interventions do not establish a training-time contribution",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "matched_control_superiority",
+        "claim_status": "not_tested",
+        "design_eligible": false,
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "All five same-seed matches must qualify",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "numerically_converged_default_solver",
+        "claim_status": "not_tested",
+        "design_eligible": false,
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Finite unrolled solver; convergence is measured per observation",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "global_source_leakage_absence",
+        "claim_status": "not_tested",
+        "design_eligible": false,
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Original source IDs are incomplete and near-duplicate audit is bounded",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "untouched_confirmatory_benchmark",
+        "claim_status": "not_tested",
+        "design_eligible": false,
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Previously inspected benchmarks; all Phase B results remain exploratory",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "overall_competitiveness",
+        "claim_status": "not_tested",
+        "contrasts": [
+          "B1",
+          "B2"
+        ],
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Measured effects and uncertainty require scientific review; artifact completeness is not claim support",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "geometry_specific_utility",
+        "claim_status": "not_tested",
+        "contrasts": [
+          "B4",
+          "B9",
+          "B10"
+        ],
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Measured effects and uncertainty require scientific review; artifact completeness is not claim support",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "learned_anchor_utility",
+        "claim_status": "not_tested",
+        "contrasts": [
+          "B5"
+        ],
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Measured effects and uncertainty require scientific review; artifact completeness is not claim support",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "directed_transfer_utility",
+        "claim_status": "not_tested",
+        "contrasts": [
+          "B6",
+          "B7"
+        ],
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Measured effects and uncertainty require scientific review; artifact completeness is not claim support",
+        "review_owner": "researcher"
+      },
+      {
+        "claim": "inference_adaptation_utility",
+        "claim_status": "not_tested",
+        "contrasts": [
+          "same_checkpoint_base_full"
+        ],
+        "empirically_established": false,
+        "interpretation_pending": false,
+        "limitation": "Measured effects and uncertainty require scientific review; artifact completeness is not claim support",
+        "review_owner": "researcher"
+      }
+    ],
+    "coverage": {
+      "G7_passed": false,
+      "G8_scientific_review": "pending_researcher_review",
+      "REMOTE_EXPERIMENT_VERIFIED": false,
+      "historical_recovery_audit_present": false,
+      "unqualified_numerical_reference_records": 0
+    },
+    "historical_audit_sha256": null,
+    "matched_effects": [
+      {
+        "candidate": "B8",
+        "control": "B10",
+        "eligible_for_holm": false,
+        "family": "matched_controls",
+        "holm_adjusted_p": null,
+        "holm_family_size": 2,
+        "holm_reject_exploratory": false,
+        "missing_members_remain_in_family": true,
+        "qualified_seeds": [],
+        "status": "pending_or_unqualified",
+        "unqualified_or_missing_seeds": [
+          7,
+          13,
+          42,
+          44,
+          46
+        ]
+      },
+      {
+        "candidate": "B8",
+        "control": "B9",
+        "eligible_for_holm": false,
+        "family": "matched_controls",
+        "holm_adjusted_p": null,
+        "holm_family_size": 2,
+        "holm_reject_exploratory": false,
+        "missing_members_remain_in_family": true,
+        "qualified_seeds": [],
+        "status": "pending_or_unqualified",
+        "unqualified_or_missing_seeds": [
+          7,
+          13,
+          42,
+          44,
+          46
+        ]
+      }
+    ],
+    "matched_seed_effects": [],
+    "numerical_failures": [],
+    "parity_records": [],
+    "required_artifact_coverage": [
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B8__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B8__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B8__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B8__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B8__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B0__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B0__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B0__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B0__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B0__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B1__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B1__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B1__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B1__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B1__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B2__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B2__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B2__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B2__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B2__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B3__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B3__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B3__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B3__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B3__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B4__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B4__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B4__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B4__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B4__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B5__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B5__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B5__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B5__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B5__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B6__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B6__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B6__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B6__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B6__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B7__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B7__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B7__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B7__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation"
+        ],
+        "run_id": "B7__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B9__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B9__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B9__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B9__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B9__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B10__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B10__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B10__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B10__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "development_matching"
+        ],
+        "run_id": "B10__seed_46",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B11__seed_7",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B11__seed_13",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B11__seed_42",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B11__seed_44",
+        "status": "incomplete"
+      },
+      {
+        "measured": false,
+        "missing": [
+          "prediction_parity.json",
+          "diagnostic_prediction_parity.json",
+          "evaluation_bundle.json",
+          "official_evaluation",
+          "diagnostics/test1_nyt_mj",
+          "diagnostics/test2_bbc_dalle",
+          "diagnostics/test3_cnn_dalle",
+          "diagnostics/test4_bbc_sdxl",
+          "diagnostics/test5_cnn_sdxl"
+        ],
+        "run_id": "B11__seed_46",
+        "status": "incomplete"
+      }
+    ],
+    "source_hashes": {
+      "evaluation_sha256": "41a29614786fca32813049f25c457f83d978baf1ec5383428a64236e159ccdae",
+      "reporter_sha256": "61e4ca2fcd5a9389de2d1954e6e579847e62fb5b4c5b0c964b0bf48774ab2a8a",
+      "training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00"
+    }
+  },
+  "plan_sha256": "b9d0d39aca6b4745ff7c0f22e28a7f5ed9d70df679419718d2171c516f08a72e",
+  "report_revision": "0e8c4f9bd38ba730104c18cd35cf986a0537f7c921a29bc677d3f40f3abd63a1",
+  "reporter_sha256": "61e4ca2fcd5a9389de2d1954e6e579847e62fb5b4c5b0c964b0bf48774ab2a8a",
+  "sha256": "6da1539c1352fd2e52ec51e7dd74f37a739081a4b721a519fed0dc92e86d15e4",
+  "sources": {},
+  "statistics": {
+    "alpha": 0.05,
+    "bootstrap_iterations": 2000,
+    "bootstrap_seed": 2026,
+    "confidence": 0.95,
+    "primary_core_controls": [
+      "B0",
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7",
+      "B9",
+      "B10"
+    ],
+    "primary_external_controls": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B6",
+      "B9"
+    ]
+  }
+}

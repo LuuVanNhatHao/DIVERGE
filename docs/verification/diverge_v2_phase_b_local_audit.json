@@ -1,0 +1,28 @@
+{
+  "authoritative_spec_sha256": "effb47e99d6db456cb2e18cf915a13c2d332c99b266b0a21d914605bbe6d155a",
+  "encoder_execution": "unverified_by_audit",
+  "historical_artifact_hashes_deferred_to_Vast_ai": true,
+  "historical_export_availability": "not_checked_in_local_scope; run audit-phase-a on Vast.ai",
+  "historical_files_deferred": 25,
+  "historical_v1_report": "outputs/DIVERGE_results_v1",
+  "mechanism": "diverge_v2",
+  "mismatches": [],
+  "numerical_files_preserved": true,
+  "official_test_used_for_selection": false,
+  "packages": {
+    "Pillow": "11.3.0",
+    "PyYAML": "6.0.2",
+    "numpy": "1.26.4",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.2",
+    "torch": "2.8.0",
+    "tqdm": "4.67.1",
+    "transformers": "4.48.3"
+  },
+  "protected_files": 251,
+  "protected_files_checked": 226,
+  "research_status": "exploratory_previously_inspected_benchmarks",
+  "unavailable_protected_files": [],
+  "v1_preserved": null,
+  "v1_source_preserved": true
+}

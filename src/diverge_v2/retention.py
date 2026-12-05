@@ -6,6 +6,9 @@ from .provenance import (read_sealed,sealed,write_json,verify_files,regular_path
 
 
 def retire(run_root,item,cfg,*,require_test):
+    if 'phase_b' in cfg:
+        from .phase_b_retention import retire as retire_bundle
+        return retire_bundle(run_root,item,cfg,require_test=require_test)
     root=Path(run_root).resolve();complete=read_sealed(root/'completion.json')
     if complete['binding']['run_id']!=item['run_id']:raise ValueError('Retirement run identity mismatch')
     verify_files(root,complete['files'])

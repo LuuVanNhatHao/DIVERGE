@@ -71,7 +71,7 @@ class PrototypeGeometry(nn.Module):
         return scores
 
 
-def make_problem(coefficients, targets, omega, lam, radius, gamma, *, objective='anchor', normalization_floor=1e-8):
+def make_problem(coefficients, targets, omega, lam, radius, gamma, *, objective='anchor', normalization_floor=1e-8, exact_target_mass=False):
     if objective not in ('anchor', 'affine_class', 'exact_class'):
         raise ValueError('Unknown prototype objective')
     base = torch.stack([item['base'] for item in coefficients], 1)
@@ -87,7 +87,8 @@ def make_problem(coefficients, targets, omega, lam, radius, gamma, *, objective=
         'gamma': gamma, 'maps': torch.stack(maps, 1), 'objective': objective,
         'classes': coefficients[0]['logits'].shape[-1],
         'class_base': torch.stack([x['logits'] for x in coefficients], 1),
-        'class_j': torch.stack([x['class_jacobian'] for x in coefficients], 1)}
+        'class_j': torch.stack([x['class_jacobian'] for x in coefficients], 1),
+        'exact_target_mass':bool(exact_target_mass)}
     if (lam <= 0).any() or (omega < 0).any() or (gamma < 0).any() or (radius < 0).any():
         raise ValueError('Require positive proximal costs and nonnegative weights/radii')
     if not torch.allclose(targets.sum(-1), torch.ones_like(targets[..., 0]), atol=1e-6):
@@ -109,20 +110,23 @@ def objective_gradient(problem, delta):
     batch, modalities, anchors = a.shape
     conditional = a.reshape(batch, modalities, classes, anchors // classes)
     q = target.reshape_as(conditional).sum(-1)
+    # Phase B explicitly versions this precision repair. Historical default
+    # behavior stays available for pinned Phase A replay, never silently resumed.
+    mass=target.sum(-1,keepdim=True) if problem.get('exact_target_mass',False) else torch.ones_like(target[...,:1])
     if problem['objective'] == 'anchor':
         task = -(target * a.log_softmax(-1)).sum(-1)
-        gradient = torch.einsum('bmar,bma->bmr', problem['j'], a.softmax(-1) - target)
+        gradient = torch.einsum('bmar,bma->bmr', problem['j'], mass*a.softmax(-1) - target)
     elif problem['objective'] == 'affine_class':
         # class_base is ell; a0 already contains the required ell/tau marginal.
         base = torch.logsumexp(problem['a0'].reshape_as(conditional), -1)
         logits = base + torch.einsum('bmcr,bmr->bmc', problem['class_j'], delta)
         task = -(q * logits.log_softmax(-1)).sum(-1)
-        gradient = torch.einsum('bmcr,bmc->bmr', problem['class_j'], logits.softmax(-1) - q)
+        gradient = torch.einsum('bmcr,bmc->bmr', problem['class_j'], mass*logits.softmax(-1) - q)
     else:
         # Exact class marginal CE is not generally convex in metric weights.
         logits = torch.logsumexp(conditional, -1)
         task = -(q * logits.log_softmax(-1)).sum(-1)
-        derivative = (conditional.softmax(-1) * (logits.softmax(-1) - q)[..., None]).flatten(2)
+        derivative = (conditional.softmax(-1) * (mass*logits.softmax(-1) - q)[..., None]).flatten(2)
         gradient = torch.einsum('bmar,bma->bmr', problem['j'], derivative)
     task = (problem['omega'] * task).sum(-1)
     proximal = .5 * (problem['lam'] * delta.square().sum(-1)).sum(-1)
@@ -139,7 +143,8 @@ def objective_gradient(problem, delta):
 
 def lipschitz_bound(problem):
     jacobian = problem['class_j'] if problem['objective'] == 'affine_class' else problem['j']
-    bound = (problem['lam'] + .5 * problem['omega'] * jacobian.square().sum((-1, -2))).amax(-1)
+    mass=problem['targets'].sum(-1) if problem.get('exact_target_mass',False) else torch.ones_like(problem['lam'])
+    bound = (problem['lam'] + .5 * problem['omega'] * mass * jacobian.square().sum((-1, -2))).amax(-1)
     bound = bound + problem['gamma'] * problem['maps'].square().sum((-1, -2, -3))
     # This is reference-safe only for the declared convex objectives. Exact
     # class CE uses sufficient-decrease search and has no convex rate claim.
@@ -208,18 +213,19 @@ def solve(problem, settings, *, steps=None):
 
 def task_hessian(problem, delta, modality):
     """Task-only spectrum; excludes proximal and coupling ranks by design."""
+    mass=problem['targets'][:,modality].sum(-1) if problem.get('exact_target_mass',False) else torch.ones_like(delta[:,modality,0])
     if problem['objective']=='affine_class':
         j=problem['class_j'][:,modality]
         classes=problem['classes'];base=problem['a0'][:,modality].reshape(len(delta),classes,-1).logsumexp(-1)
         a=base+torch.einsum('bcr,br->bc',j,delta[:,modality])
         probability=a.softmax(-1)
         covariance=torch.diag_embed(probability)-probability[...,None]*probability[:,None,:]
-        return problem['omega'][:,modality,None,None]*(j.transpose(-1,-2)@covariance@j)
+        return (problem['omega'][:,modality]*mass)[:,None,None]*(j.transpose(-1,-2)@covariance@j)
     a = problem['a0'][:, modality] + torch.einsum('bar,br->ba', problem['j'][:, modality], delta[:, modality])
     probability = a.softmax(-1)
     covariance = torch.diag_embed(probability) - probability[..., None] * probability[:, None, :]
     j = problem['j'][:, modality]
-    hessian=j.transpose(-1,-2)@covariance@j
+    hessian=mass[:,None,None]*(j.transpose(-1,-2)@covariance@j)
     if problem['objective']=='exact_class':
         classes=problem['classes'];k=a.shape[-1]//classes
         conditional=a.reshape(len(a),classes,k).softmax(-1)

@@ -16,16 +16,34 @@ def source_manifest():
     files=[*ROOT.glob('src/diverge_v2/*.py'),*ROOT.glob('src/bmrga/models/*.py'),
            *ROOT.glob('src/bmrga/data/*.py'),*ROOT.glob('src/bmrga/utils/*.py'),
            *ROOT.glob('src/bmrga/engine/*.py'),ROOT/'requirements.txt',ROOT/'tools/diverge_core/common.py']
-    excluded={'src/diverge_v2/reporting.py','src/diverge_v2/statistics.py','src/diverge_v2/profiling.py','src/diverge_v2/registry.py','src/diverge_v2/cli.py'}
+    excluded={'src/diverge_v2/reporting.py','src/diverge_v2/phase_b_reporting.py','src/diverge_v2/statistics.py','src/diverge_v2/profiling.py','src/diverge_v2/registry.py','src/diverge_v2/cli.py'}
     inventory={p.relative_to(ROOT).as_posix():file_hash(p) for p in sorted(set(files))
                if p.relative_to(ROOT).as_posix() not in excluded}
     result=subprocess.run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEAD'],capture_output=True,text=True)
     revision=result.stdout.strip() if result.returncode==0 else None
     from bmrga.engine.checkpoint import source_identity
-    reporter=[ROOT/'src/diverge_v2/reporting.py',ROOT/'src/diverge_v2/statistics.py',ROOT/'src/diverge_v2/profiling.py',ROOT/'src/bmrga/reporting/export.py']
+    reporter=[ROOT/'src/diverge_v2/reporting.py',ROOT/'src/diverge_v2/phase_b_reporting.py',ROOT/'src/diverge_v2/statistics.py',ROOT/'src/diverge_v2/profiling.py',ROOT/'src/bmrga/reporting/export.py']
+    post_training={'activation.py','controller.py','diagnostics.py','evaluation.py','phase_b_evaluation.py','matching.py','phase_b.py',
+                   'phase_b_audit.py','phase_b_lifecycle.py','phase_b_membership.py','phase_b_preflight.py','phase_b_retention.py','phase_b_verification.py','phase_b_replay.py','reference.py','probes.py'}
+    training={name:value for name,value in inventory.items()
+              if not (name.startswith('src/diverge_v2/') and Path(name).name in post_training)}
+    dispatch_files=[ROOT/'src/diverge_v2/registry.py',ROOT/'src/diverge_v2/cli.py',ROOT/'tools/diverge_v2.py']
+    dispatch={p.relative_to(ROOT).as_posix():file_hash(p) for p in dispatch_files}
+    evaluation={**{name:value for name,value in inventory.items() if not name.endswith('/phase_b_audit.py')},**dispatch}
     return {'mechanism':'diverge_v2','numerical_sha256':digest(inventory),'files':inventory,
+            'training_sha256':digest(training),'training_files':training,
+            'evaluation_sha256':digest(evaluation),'evaluation_files':evaluation,
+            'orchestration_sha256':digest(dispatch),
             'git_revision':revision,'legacy_inventory_sha256':source_identity(),
             'reporter_sha256':digest({p.relative_to(ROOT).as_posix():file_hash(p) for p in reporter if p.is_file()})}
+
+
+def bound_source(cfg):
+    source=source_manifest()
+    if 'phase_b' in cfg:
+        source={**source,'full_numerical_sha256':source['numerical_sha256'],
+                'numerical_sha256':source['training_sha256'],'files':source['training_files']}
+    return source
 
 
 def numerical_environment():

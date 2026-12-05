@@ -37,18 +37,40 @@ def recompute(run_root,base,completion,evaluation):
     root=Path(run_root)/'evaluation';verify_files(root,evaluation['files'])
     if evaluation['training_sha256']!=completion['sha256']:raise ValueError('Raw evaluation belongs to a different trained snapshot')
     summaries=read_csv(root/'summary.csv');metrics=[];all_rows=[]
+    if len({(r['split'],r['condition']) for r in summaries})!=len(summaries):raise ValueError('Duplicate split/condition summaries')
     for split in base['data']['test_splits']:
         rows=predictions(root/('predictions_'+split+'.csv'))
         if {r['threshold'] for r in rows}!={evaluation['threshold']}:raise ValueError('Raw threshold differs from selected development threshold')
         if any(r['role']!='test:'+split for r in rows):raise ValueError('Raw test role changed')
         expected=evaluation['split_fingerprints'][split]
         if {(r['id'],r['target']) for r in rows}!={(r['id'],r['label']) for r in expected}:raise ValueError('Test membership/labels changed')
-        values,predicted,_=score_records(rows,base['data']['labels'],evaluation['threshold'])
+        values,predicted,confusion=score_records(rows,base['data']['labels'],evaluation['threshold'])
         if not np.array_equal(predicted,[r['prediction'] for r in rows]):raise ValueError('Stored predictions disagree with probabilities/threshold')
         summary=next((r for r in summaries if r['split']==split and r['condition']=='native'),None)
         if summary is None:raise ValueError('Evaluation summary is missing a configured split')
         for key,value in values.items():
-            if value is not None and (key not in summary or abs(float(summary[key])-value)>1e-9):raise ValueError('Summary/raw recomputation mismatch: '+split+'/'+key)
+            stored=summary.get(key)
+            if value is None:
+                if stored not in ('',None):raise ValueError('Undefined metric was reported as a number: '+split+'/'+key)
+            elif stored in ('',None) or not np.isfinite(float(stored)) or abs(float(stored)-value)>1e-9:
+                raise ValueError('Summary/raw recomputation mismatch: '+split+'/'+key)
+        if evaluation.get('bundle_sha256'):
+            from .canonical import parity
+            from .provenance import read_csv as raw_csv
+            fields=('id','view','role','target','prob_0','prob_1','logit_0','logit_1','prediction','threshold','input_sha256')
+            full=[r for r in raw_csv(root/'diagnostics'/split/'predictions.csv') if r['condition']=='full']
+            result=parity([{k:r[k] for k in fields} for r in rows],full,
+                evaluation['parity_settings'],precision=evaluation['precision'])
+            if result['status']!='passed':raise ValueError('Official canonical/full diagnostic parity failed: '+split)
+            logits=np.asarray([[r['logit_0'],r['logit_1']] for r in rows],dtype=float)
+            if not np.isfinite(logits).all():raise ValueError('Nonfinite raw official logits')
+            exponent=np.exp(logits-logits.max(-1,keepdims=True));probabilities=exponent/exponent.sum(-1,keepdims=True)
+            saved=np.asarray([[r['prob_0'],r['prob_1']] for r in rows],dtype=float)
+            if not np.allclose(probabilities,saved,atol=1e-6,rtol=1e-5):raise ValueError('Official logits/probabilities disagree')
+            saved_confusion=raw_csv(root/('confusion_'+split+'.csv'))
+            if len(saved_confusion)!=2 or any(saved_confusion[i]['true_label']!=base['data']['labels'][i] or
+                any(int(saved_confusion[i][label])!=int(confusion[i,j]) for j,label in enumerate(base['data']['labels'])) for i in range(2)):
+                raise ValueError('Confusion matrix differs from raw predictions')
         metrics.append({'split':split,**values});all_rows.extend(rows)
     return metrics,all_rows
 
@@ -88,6 +110,18 @@ def report(cfg,base,phase,*,fixture_plan=None):
                         'threshold':completion['threshold'],'unit':'fraction','evidence_level':'measured',
                         'primary_estimand':plan['primary_estimand'],'same_checkpoint_base_is_not_retrained_static':True})
                     for r in metric:tables['T7'].append({'arm':item['arm'],'seed':item['seed'],**r,'evidence_level':'measured'})
+                    if 'phase_b' in cfg:
+                        mapping=cfg['phase_b']['split_domains']
+                        for field in ('source','generator_condition'):
+                            scores=[]
+                            for value in sorted({mapping[s][field] for s in base['data']['test_splits'][1:]}):
+                                subset=[r for r in rows if r['split'] in base['data']['test_splits'][1:] and mapping[r['split']][field]==value]
+                                grouped_metric,_,_=score_records(subset,base['data']['labels'],completion['threshold'])
+                                tables['T7'].append({'arm':item['arm'],'seed':item['seed'],'split':'pooled_OOD_'+field+'_'+value,
+                                    **grouped_metric,'pooling_unit':field,'evidence_level':'measured','primary_estimand':False})
+                                scores.append(grouped_metric['macro_f1'])
+                            if field=='generator_condition':seed_rows[-1]['worst_pooled_generator_macro_f1']=min(scores)
+                        seed_rows[-1]['ID_macro_f1']=metric[0]['macro_f1']
                     # Pooled OOD MF1 is explicitly a different estimand.
                     pooled=[r for r in rows if r['split'] in {x['split'] for x in chosen}]
                     pooled_metric,_,_=score_records(pooled,base['data']['labels'],completion['threshold'])
@@ -161,9 +195,18 @@ def report(cfg,base,phase,*,fixture_plan=None):
         tables['T2' if plan['dataset']=='mirage_news' else 'T3'].append({'arm':arm,**_aggregate([r['primary_macro_f1'] for r in rows]),
             'expected_seeds':len(plan['seed_roster']),'status':'complete' if len(rows)==len(plan['seed_roster']) else 'incomplete',
             'evidence_level':'measured','estimand':plan['primary_estimand']})
+        if 'phase_b' in cfg:
+            for key in ('ID_macro_f1','worst_pooled_generator_macro_f1'):
+                tables['T7'].append({'arm':arm,'estimand':key,**_aggregate([r[key] for r in rows]),'evidence_level':'measured_derived'})
+    if 'phase_b' in cfg:
+        for arm in plan['arms']:
+            if plan['aliases'].get(arm,arm) not in by_arm:
+                tables['T2'].append({'arm':arm,'status':'pending','n_seeds':0,'expected_seeds':len(plan['seed_roster']),
+                                    'evidence_level':'none','estimand':plan['primary_estimand']})
     canonical=lambda arm:plan['aliases'].get(arm,arm)
     selected={r['seed']:r for r in by_arm.get(canonical('B8'),[])}
     family=cfg['statistics']['primary_external_controls' if phase=='external' else 'primary_core_controls']
+    if 'phase_b' in cfg and phase=='core':family=plan['comparison_families']['primary']
     effects=[];paired_raw=[];grouped=[]
     for control in family:
         other={r['seed']:r for r in by_arm.get(canonical(control),[])};shared=sorted(set(selected)&set(other))
@@ -231,9 +274,15 @@ def report(cfg,base,phase,*,fixture_plan=None):
         'matching_unqualified_or_pending':sum(not r.get('qualified',False) for r in matching_rows),
         'status':'complete_artifacts' if measured==len(inventory) else 'incomplete',
         'scientific_status':cfg['selection']['test_status'],'no_empirical_superiority_asserted':True}
+    if 'phase_b' in cfg:
+        from .phase_b_reporting import enrich
+        phase_b_extra=enrich(cfg,base,plan,root,tables,inventory,run_records,raw,adjusted)
+        consistency.update(phase_b_extra['coverage'])
+        if not consistency['G7_passed']:consistency['status']='incomplete'
     payload={'plan_sha256':plan['sha256'],'sources':sources,'diagnostics':diagnostics,'inventory':inventory,'matching':matching_rows,
         'development_ledger':tables['S1'],'factorial':factorial,
         'reporter_sha256':source_manifest()['reporter_sha256'],'statistics':cfg['statistics']}
+    if 'phase_b' in cfg:payload['phase_b']=phase_b_extra
     # Presentation enrichment below mutates table rows. Freeze the provenance
     # payload first so the content-addressed revision hashes exactly the bytes
     # represented by provenance.json, rather than a shared mutable S1 list.
@@ -256,6 +305,9 @@ def report(cfg,base,phase,*,fixture_plan=None):
     write_json(destination/'statistical_plan.json',{'primary_metric':plan['primary_estimand'],'unit':'fraction','family':family,
         'training_seed_uncertainty':True,'holm':'fixed family; missing/ineligible members retain p=1 for ordering',
         'exact_sign_flip_minimum_five_nonzero_pairs':.0625,'test_status':cfg['selection']['test_status']})
+    if 'phase_b' in cfg:
+        from .phase_b_reporting import exports
+        exports(cfg,root,destination,phase_b_extra)
     prose=['# DIVERGE v2 report',f'Phase: {phase}. Status: {consistency["status"]}.',
         'Metrics are fractions. Smoke evidence is excluded. Historical v1 tables are unchanged.']
     for table,title in TABLES.items():prose.append(f'- {table}: {title} — Table_{table}.csv')
@@ -286,6 +338,14 @@ def render(destination,tables):
     settings={'score_scale':1.,'table_precision':4,'method_display_name':'DIVERGE v2'}
     _write_tex(destination/'tables.tex',tables,settings,presentations=presentations)
     _write_docx(destination/'tables.docx',tables,settings,presentations=presentations)
+    prose=['# DIVERGE v2 tables','Values are fractions; full precision fields and provenance are in the corresponding CSVs.']
+    def escape(value):return str(value).replace('|','\\|').replace('\n','<br>')
+    for name,(fields,values) in presentations.items():
+        prose += ['## '+name+' — '+TABLES[name],
+            '| '+' | '.join(map(escape,fields))+' |','| '+' | '.join('---' for _ in fields)+' |']
+        prose += ['| '+' | '.join(map(escape,row))+' |' for row in values]
+        prose.append('')
+    (destination/'tables.md').write_text('\n\n'.join(prose)+'\n',encoding='utf8')
 
 
 def combined(cfg,base,external_cfg,external_base):

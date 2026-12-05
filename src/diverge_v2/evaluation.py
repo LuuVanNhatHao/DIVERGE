@@ -18,6 +18,9 @@ from .provenance import (digest,sealed,read_sealed,write_json,write_immutable,wr
 
 
 def evaluate_run(cfg,base,item,plan,run_root,tokenizer,processor,*,model=None,smoke=False):
+    if 'phase_b' in cfg:
+        from .phase_b_evaluation import evaluate_run as evaluate_canonical
+        return evaluate_canonical(cfg,base,item,plan,run_root,tokenizer,processor,model=model,smoke=smoke)
     if smoke and model is None:raise ValueError('Smoke evaluation must use an explicitly injected tiny encoder')
     root=Path(run_root);training=read_sealed(root/'completion.json')
     if training['binding']['config_sha256']!=config_identity(cfg,base):raise ValueError('Evaluation configuration differs from the frozen training protocol')

@@ -17,7 +17,9 @@ from .registry import register,recipe_lock
 def audit(cfg,base):
     inventory=json.loads((ROOT/'docs/verification/diverge_v2_preservation.json').read_text(encoding='utf8'))
     mismatches=[];unavailable=[]
+    historical_deferred='phase_b' in cfg
     for name,expected in inventory['protected_files'].items():
+        if historical_deferred and name.startswith('outputs/'):continue
         path=ROOT/name
         if not path.is_file():unavailable.append(name)
         elif file_hash(path)!=expected:mismatches.append(name)
@@ -25,9 +27,15 @@ def audit(cfg,base):
     for name in ('torch','transformers','numpy','scipy','scikit-learn','Pillow','PyYAML','tqdm'):
         try:packages[name]=importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:packages[name]=None
+    deferred=sum(name.startswith('outputs/') for name in inventory['protected_files']) if historical_deferred else 0
     return {'mechanism':'diverge_v2','protected_files':len(inventory['protected_files']),
-        'v1_preserved':not mismatches and not unavailable,'mismatches':mismatches,'unavailable_protected_files':unavailable,
-        'historical_export_availability':'complete_local_copy' if not any(p.startswith('outputs/') for p in unavailable) else 'report_export_not_present; unrelated_v2_work_is_not_blocked',
+        'protected_files_checked':len(inventory['protected_files'])-deferred,'historical_files_deferred':deferred,
+        'v1_preserved':None if historical_deferred else not mismatches and not unavailable,
+        'v1_source_preserved':not mismatches and not unavailable,
+        'historical_artifact_hashes_deferred_to_Vast_ai':historical_deferred,
+        'mismatches':mismatches,'unavailable_protected_files':unavailable,
+        'historical_export_availability':('not_checked_in_local_scope; run audit-phase-a on Vast.ai' if historical_deferred else
+            'complete_local_copy' if not any(p.startswith('outputs/') for p in unavailable) else 'report_export_not_present; unrelated_v2_work_is_not_blocked'),
         'numerical_files_preserved':not any(p.startswith(('src/','scripts/','config/','tools/')) or p=='requirements.txt' for p in mismatches+unavailable),
         'source':source_manifest(),
         'packages':packages,'encoder_execution':'unverified_by_audit','official_test_used_for_selection':False,
@@ -53,6 +61,10 @@ def preflight(cfg,base,phase):
         raise RuntimeError('Environment compatibility failed: '+'; '.join(environment['problems']))
     import torch
     if cfg['execution']['require_cuda'] and not torch.cuda.is_available():raise RuntimeError('Configured production CUDA is unavailable')
+    encoder_cache=None
+    if 'phase_b' in cfg:
+        from .phase_b_preflight import cached_encoders
+        encoder_cache=cached_encoders(base)
     _,roles=prepare_roles(cfg,base)
     free=shutil.disk_usage(root).free;required=int(cfg['execution']['minimum_free_gib']*2**30)
     existing=[p.stat().st_size for p in root.rglob('*.pt') if p.is_file()]
@@ -61,10 +73,16 @@ def preflight(cfg,base,phase):
     record=sealed({'mechanism':'diverge_v2','status':'production_preflight_passed','plan_sha256':plan['sha256'],
         'config_sha256':config_identity(cfg,base),'numerical_sha256':plan['numerical_sha256'],
         'execution_source_sha256':source_manifest()['numerical_sha256'],
-        'roles_sha256':roles['sha256'],'environment':environment,'free_bytes':free,'required_free_bytes':required,
+        'roles_sha256':roles['sha256'],'environment':environment,'encoder_cache':encoder_cache,'free_bytes':free,'required_free_bytes':required,
         'storage_estimate_source':'max(configured reserve, four times largest measured v2 checkpoint)' if existing else 'configured reserve; no measured v2 checkpoint yet',
         'pretrained_encoder_execution':'pending_first_researcher_run','official_test_opened':False})
+    if 'phase_b' in cfg:
+        from .phase_b_retention import storage_plan
+        storage=storage_plan(cfg,plan)
+        record=sealed({**{k:v for k,v in record.items() if k!='sha256'},'phase_b_storage':storage,
+            'status':'production_preflight_passed' if storage['status']=='passed' else 'blocked_storage'})
     write_json(root/phase/'preflight.json',record)
+    if record['status']!='production_preflight_passed':raise RuntimeError('Phase B cumulative bundle/archive storage estimate exceeds available disk; approve a retention/storage policy before training')
     print(f'V2 preflight passed | roles={roles["counts"]} | free={free/2**30:.2f} GiB | no model downloaded',flush=True)
     return record
 
@@ -108,19 +126,37 @@ def _match(cfg,base,item,plan,roles,run_root,model=None,*,smoke=False):
     from .diagnostics import encode
     from .matching import match_control
     from bmrga.utils.runtime import resolve_device
-    saved=inspect_checkpoint(run_root/'best.pt',own['binding'])
-    base=copy.deepcopy(base);base['training'].update(saved['resolved_runtime']['training'])
+    base=copy.deepcopy(base);phase_b='phase_b' in cfg
+    if phase_b:
+        bundle=read_sealed(run_root/'evaluation_bundle.json')
+        base['training'].update(eval_batch_size=bundle['eval_batch_size'],precision=bundle['precision'])
+    else:
+        saved=inspect_checkpoint(run_root/'best.pt',own['binding'])
+        base['training'].update(saved['resolved_runtime']['training'])
     device=resolve_device(base)
     model=DIVERGEv2(cfg,base,item['variant']) if model is None else model
-    model.to(device);load_checkpoint(run_root/'best.pt',model,own['binding'],payload=saved);model.configure_stage('joint')
-    encoded,rows=encode(model,role_loader(roles['development'],cfg,base,item['seed'],0,views=cfg['selection']['views']),base,device,'development')
+    model.to(device)
+    if phase_b:
+        from .canonical import load_bundle
+        load_bundle(run_root,model,expected_binding=own['binding'])
+        reference_bundle=read_sealed(reference_root/'evaluation_bundle.json');epoch=reference_bundle['selected_epoch']
+    else:load_checkpoint(run_root/'best.pt',model,own['binding'],payload=saved);epoch=0
+    model.configure_stage('joint')
+    encoded,rows=encode(model,role_loader(roles['development'],cfg,base,item['seed'],epoch,views=cfg['selection']['views']),base,device,'development')
     return match_control(model,encoded,rows,cfg,base,own['threshold'],reference,destination,
                          completion_sha256=own['sha256'],smoke=smoke)
 
 
 def execute(cfg,base,phase,*,run_ids=None,seeds=None,resume=False,evaluate=False,evaluate_after=False):
+    if 'phase_b' in cfg and evaluate_after:raise ValueError('Phase B trains separately from researcher-authorized official evaluation')
     if (evaluate or evaluate_after) and phase=='development':raise ValueError('Development never opens official validation/test')
     plan,preflight_record=_authorized(cfg,base,phase);root=root_of(cfg)
+    if 'phase_b' in cfg:
+        from .phase_b import require_training,require_evaluation
+        chosen=selected_runs(plan,run_ids,seeds)
+        if evaluate:
+            for item in chosen:require_evaluation(cfg,plan,item)
+        else:require_training(cfg,base,phase,chosen)
     from bmrga.models.encoders import load_processors
     from bmrga.utils.runtime import progress
     from .training import train_run
@@ -134,6 +170,10 @@ def execute(cfg,base,phase,*,run_ids=None,seeds=None,resume=False,evaluate=False
             run_root=root/phase/item['run_id']
             if shutil.disk_usage(root).free<cfg['execution']['minimum_free_gib']*2**30:
                 raise RuntimeError('Configured free-disk reserve unavailable before next run; inspect retention, never delete historical results')
+            attempt=None
+            if 'phase_b' in cfg:
+                from .phase_b_lifecycle import begin,finish
+                attempt=begin(cfg,item,'evaluate' if evaluate else 'train',resume)
             try:
                 if evaluate:
                     result=evaluate_run(cfg,base,item,plan,run_root,tokenizer,processor)
@@ -143,12 +183,15 @@ def execute(cfg,base,phase,*,run_ids=None,seeds=None,resume=False,evaluate=False
                     if evaluate_after:result=evaluate_run(cfg,base,item,plan,run_root,tokenizer,processor)
                 retire(run_root,item,cfg,require_test=phase!='development')
                 (run_root/'failure.json').unlink(missing_ok=True)
-                results.append({'run_id':item['run_id'],'status':'complete','sha256':result['sha256']})
-            except Exception as exc:
+                state=('evaluated_pending_reporting' if evaluate else 'trained_pending_evaluation') if 'phase_b' in cfg else 'complete'
+                if attempt is not None:finish(attempt,state)
+                results.append({'run_id':item['run_id'],'status':state,'sha256':result['sha256']})
+            except BaseException as exc:
+                if attempt is not None:finish(attempt,'interrupted' if isinstance(exc,(KeyboardInterrupt,SystemExit)) else 'failed',exc)
                 write_json(run_root/'failure.json',sealed({'mechanism':'diverge_v2','run_id':item['run_id'],
                     'phase':phase,'plan_sha256':plan['sha256'],'action':'evaluate' if evaluate else 'run',
                     'status':'failed','exception':type(exc).__name__,'message':str(exc)}))
-                if not cfg['execution']['continue_on_error']:raise
+                if not isinstance(exc,Exception) or not cfg['execution']['continue_on_error']:raise
                 results.append({'run_id':item['run_id'],'status':'failed','exception':str(exc)})
         # A subset executed before its reference is left pending; no dependent
         # training/evaluation is launched. A later explicit resume retries matching.
@@ -192,6 +235,7 @@ def development_summary(cfg,base):
 
 
 def freeze(cfg,base,candidate):
+    if 'phase_b' in cfg:raise ValueError('Phase B freeze requires a sealed evidence request and explicit researcher approval via phase_b.freeze')
     if base['data']['dataset']!='mirage_news':raise ValueError('External benchmark may not select or modify the MiRAGeNews recipe')
     summary=development_summary(cfg,base)
     if any('pending' in row['seed_states'] for row in summary['rows']):raise ValueError('Pending registered development arms must be run or explicitly recorded failed before freezing')
@@ -241,6 +285,15 @@ def export(cfg,base,phase):
     for path in (root/phase).rglob('*'):
         if path.is_file() and path.suffix in ('.json','.csv','.npz'):names.add(path.relative_to(root).as_posix())
     for path in (root/'selection_lock.json',root/'data_roles.json'):
+        if path.is_file():names.add(path.relative_to(root).as_posix())
+    if 'phase_b' in cfg:
+        for folder in ('source_manifests','approval_requests','approval_responses','approvals',
+            'recovery','selection_evidence','historical_replays','numerical_verification',
+            'membership_audit','attempts','official_test_locks','development'):
+            for path in (root/folder).rglob('*'):
+                if path.is_file() and path.suffix in ('.json','.csv','.npz'):
+                    names.add(path.relative_to(root).as_posix())
+        path=root/'official_evaluation_authorization.json'
         if path.is_file():names.add(path.relative_to(root).as_posix())
     members={name:regular_path(root/name,root) for name in names}
     if phase=='combined':

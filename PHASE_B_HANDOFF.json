@@ -1,0 +1,143 @@
+{
+  "B11_approved": false,
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "OFFICIAL_EVALUATION_READY": false,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "artifacts": {
+    "audit": "docs/DIVERGE_V2_PHASE_B_AUDIT.md",
+    "pending_report_example": "docs/verification/diverge_v2_phase_b_report_example/b09c3c10597264a9ca73e11eeb2f9fb63832f8f7cdb88647846e01eac94f8c41",
+    "registry": "docs/DIVERGE_V2_PHASE_B_REGISTRY.json",
+    "runbook": "docs/DIVERGE_V2_PHASE_B_RUNBOOK.md",
+    "source_inventory": "docs/verification/diverge_v2_phase_b_source.json",
+    "source_zip": "outputs/phase_b_delivery/phase_b_source.zip",
+    "source_zip_receipt": "outputs/phase_b_delivery/source_delivery.json"
+  },
+  "base_git_commit_alone_is_not_delivery": true,
+  "candidate_frozen": false,
+  "expected_planned_unique_runs": {
+    "B0_to_B10": 55,
+    "with_proposed_B11_if_approved": 60
+  },
+  "full_training_executed": false,
+  "gates": {
+    "G0": {
+      "local_source_inventory": "pass",
+      "next_command": "python -B tools/diverge_v2.py audit-phase-a --config config/diverge_v2_phase_b_mirage_news.yaml --results /path/to/authentic/Phase_A_root --remote-verification",
+      "owner": "researcher_on_Vast_ai",
+      "reason": "Historical artifact/source/role full audit is remote; local code inventory and V1 preservation pass",
+      "status": "pending"
+    },
+    "G1": {
+      "elapsed_seconds": 49.09700590000284,
+      "owner": "coding_agent",
+      "passed": 45,
+      "receipt": "docs/verification/diverge_v2_phase_b_local.json",
+      "skipped": 1,
+      "status": "pass",
+      "tests_run": 46
+    },
+    "G2": {
+      "dependencies": [
+        "G0"
+      ],
+      "next_commands": [
+        "python -B tools/diverge_v2.py prepare-development --config config/diverge_v2_phase_b_mirage_news.yaml",
+        "python -B tools/diverge_v2.py audit-membership --config config/diverge_v2_phase_b_mirage_news.yaml --remote-verification",
+        "python -B tools/diverge_v2.py verify-numerics --config config/diverge_v2_phase_b_mirage_news.yaml --phase development --remote-verification",
+        "python -B tools/diverge_v2.py prepare-selection --config config/diverge_v2_phase_b_mirage_news.yaml"
+      ],
+      "owner": "researcher_on_Vast_ai",
+      "reason": "24 qualified canonical selection records, both A6/A7 seeds, numerical and membership receipts required",
+      "status": "pending"
+    },
+    "G3": {
+      "dependencies": [
+        "G2"
+      ],
+      "next_command": "python -B tools/diverge_v2.py prepare-selection --config config/diverge_v2_phase_b_mirage_news.yaml --candidate A6_OR_A7",
+      "owner": "researcher",
+      "reason": "No candidate or B11 approval has been supplied; no selection lock created",
+      "status": "pending"
+    },
+    "G4": {
+      "dependencies": [
+        "G3"
+      ],
+      "next_command": "python -B tools/diverge_v2.py preflight --config config/diverge_v2_phase_b_mirage_news.yaml --phase core",
+      "owner": "researcher_on_Vast_ai",
+      "reason": "Actual CUDA/environment, pinned cache, data and cumulative storage preflight",
+      "status": "pending"
+    },
+    "G5": {
+      "dependencies": [
+        "G3",
+        "G4"
+      ],
+      "next_command": "python -B tools/diverge_v2.py train --config config/diverge_v2_phase_b_mirage_news.yaml --phase core --resume",
+      "owner": "researcher_on_Vast_ai",
+      "reason": "No measured Phase B training performed; fixed bundles/parity/matching required",
+      "status": "pending"
+    },
+    "G6": {
+      "dependencies": [
+        "G2",
+        "G3",
+        "G4",
+        "G5"
+      ],
+      "next_command": "python -B tools/diverge_v2.py prepare-evaluation --config config/diverge_v2_phase_b_mirage_news.yaml --phase core",
+      "owner": "researcher",
+      "reason": "Official inference closed until qualified bundles and explicit researcher authorization",
+      "status": "blocked"
+    },
+    "G7": {
+      "dependencies": [
+        "G6"
+      ],
+      "next_commands": [
+        "python -B tools/diverge_v2.py report --config config/diverge_v2_phase_b_mirage_news.yaml --phase core",
+        "python -B tools/diverge_v2.py verify --config config/diverge_v2_phase_b_mirage_news.yaml --phase core --remote-verification",
+        "python -B tools/diverge_v2.py export --config config/diverge_v2_phase_b_mirage_news.yaml --phase core"
+      ],
+      "owner": "researcher_on_Vast_ai",
+      "status": "pending"
+    },
+    "G8": {
+      "dependencies": [
+        "G7"
+      ],
+      "owner": "researcher",
+      "reason": "Scientific interpretation and architecture decision require actual results; Phase C is separate",
+      "status": "pending"
+    }
+  },
+  "historical_full_audit_executed_this_handoff": false,
+  "kind": "DIVERGE_v2_Phase_B_implementation_handoff",
+  "local_limits": {
+    "batch_size": 2,
+    "optimizer_steps_per_pipeline": 3,
+    "samples_per_fixture": 8
+  },
+  "local_test_receipt_sha256": "eaeb8e90c91db90422c85c4eae6aa32a80b80ea5ca9a0e37a860516aeb40acd1",
+  "next_action": "Researcher historical audit/recovery on Vast.ai, then reviewed selection; no official inference yet",
+  "official_test_inference_executed": false,
+  "optional_extra_controls": [],
+  "pretrained_weights_downloaded": false,
+  "schema_version": 1,
+  "seed_roster": [
+    7,
+    13,
+    42,
+    44,
+    46
+  ],
+  "sha256": "f42c46c2894bf6a00d89cc0ef0d5a3aa2e4e322390f96b6dc929bd2f80b78d37",
+  "source": {
+    "evaluation_sha256": "69e218b53570f27d7aff46b837c8d1477d7810b24cc35f3ff010a73b1cacd136",
+    "git_revision": "f940ae01fabbd7e32a3b37957e049cd76c04c7e3",
+    "legacy_inventory_sha256": "0602f968523ef0e8e7410e7c4cf5972f93c2e2f6a933212a63cac56b8a7b31ea",
+    "reporter_sha256": "61e4ca2fcd5a9389de2d1954e6e579847e62fb5b4c5b0c964b0bf48774ab2a8a",
+    "training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00"
+  },
+  "working_tree_source_included": true
+}

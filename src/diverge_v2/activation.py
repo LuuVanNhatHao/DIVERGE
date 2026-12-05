@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import torch
+import copy
+from .provenance import digest
 from .auxiliary import move
 from .checkpoint import main_snapshot
 from .data import role_loader
@@ -18,7 +20,15 @@ def audit(model,role,cfg,base,seed,device):
             for parameter in values:parameter.requires_grad_(True)
     model.zero_grad(set_to_none=True)
     try:
-        original=next(iter(role_loader(role,cfg,base,seed,0,teacher=True)))
+        selected_role=role;audit_base=base
+        if 'phase_b' in cfg:
+            from bmrga.data.partition import TrainingRole
+            strata=[[i for i,row in enumerate(role.rows) if row['label']==c] for c in range(model.classes)]
+            for values in strata:values.sort(key=lambda i:digest([seed,role.rows[i]['id']]))
+            selected=[values[j] for j in range(2) for values in strata if len(values)>j][:4]
+            selected_role=TrainingRole(role.dataset,[role.indices[i] for i in selected],role.role)
+            audit_base=copy.deepcopy(base);audit_base['training']['eval_batch_size']=4
+        original=next(iter(role_loader(selected_role,cfg,audit_base,seed,0,teacher=True)))
         bounded={k:v[:min(4,len(original['labels']))] for k,v in original.items()}
         batch=move(bounded,device)
         with unchanged_eval(model):

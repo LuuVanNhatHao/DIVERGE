@@ -69,15 +69,18 @@ class DirectedEstimators(nn.Module):
     def correctness_logits(self, local):
         return torch.cat([head(local[m]['features'].detach()) for m, head in enumerate(self.car)], -1)
 
-    def utility_logits(self, local, probabilities, reliability, donor_indices=None):
+    def utility_logits(self, local, probabilities, reliability, donor_indices=None, donor_context=None):
         batch = len(reliability)
         index = torch.arange(batch, device=reliability.device) if donor_indices is None else donor_indices
         values = []
         for m, head in enumerate(self.utility_heads):
             n = 1 - m
-            pm, pn = probabilities[m], probabilities[n][index]
-            features = torch.cat((local[m]['features'], local[n]['features'][index], pm, pn,
-                reliability[:, m:m+1], reliability[index, n:n+1], js_divergence(pm, pn)[:, None]), -1).detach()
+            pm = probabilities[m]
+            pn = probabilities[n][index] if donor_context is None else donor_context['p'][:,n]
+            donor_features=local[n]['features'][index] if donor_context is None else donor_context['features'][:,n]
+            donor_r=reliability[index,n:n+1] if donor_context is None else donor_context['reliability'][:,n:n+1]
+            features = torch.cat((local[m]['features'], donor_features, pm, pn,
+                reliability[:, m:m+1], donor_r, js_divergence(pm, pn)[:, None]), -1).detach()
             values.append(head(features))
         return torch.cat(values, -1)
 
@@ -97,14 +100,20 @@ def utility_targets(probabilities, labels, reference_gate, clip):
 def recipient_targets(local, coefficients, estimators, calibration, options, supports,
                       *, transfer, present, alpha_h, donor_indices=None,
                       reliability_override=None, utility_override=None, h_override=None,
-                      q_override=None, allowed_directions=None):
+                      q_override=None, allowed_directions=None, donor_context=None):
     calibrated_logits=[value['class_logits'].div(calibration.class_temperature[m]) for m,value in enumerate(local)]
     probabilities = [value.softmax(-1) for value in calibrated_logits]
     conditional = [value['anchor_logits'].div(options['anchor_temperature']).softmax(-1) for value in local]
     car_logits = estimators.correctness_logits(local)
     reliability = calibration.reliability(car_logits).detach()
     if reliability_override is not None:reliability = reliability_override.detach()
-    utilities_raw = estimators.utility_logits(local, probabilities, reliability, donor_indices)
+    if donor_context is not None:
+        if donor_indices is not None:raise ValueError('Choose batch permutation or explicit observed donor context')
+        if set(donor_context)!={'features','p','reliability','present'}:raise ValueError('Invalid donor context fields')
+        if any(len(value)!=len(present) for value in donor_context.values()):raise ValueError('Donor context coverage differs')
+        if any(value.is_floating_point() and not torch.isfinite(value).all() for value in donor_context.values()):
+            raise ValueError('Nonfinite donor observations')
+    utilities_raw = estimators.utility_logits(local, probabilities, reliability, donor_indices, donor_context)
     utility = calibration.utility(utilities_raw).detach()
     if utility_override is not None:utility = utility_override.detach()
     if reliability.shape != present.shape or utility.shape != present.shape:
@@ -116,10 +125,10 @@ def recipient_targets(local, coefficients, estimators, calibration, options, sup
     index = torch.arange(batch, device=present.device) if donor_indices is None else donor_indices
     if index.shape != (batch,) or index.dtype != torch.long or (index < 0).any() or (index >= batch).any():
         raise ValueError('Donor permutation must be a valid label-blind batch index')
-    available = present & present[index].flip(-1)
+    available = present & (present[index] if donor_context is None else donor_context['present']).flip(-1)
     qualified = (calibration.car_available.flip(-1) & calibration.class_available.all()
                  & calibration.utility_available)[None].expand_as(available)
-    donor_r = reliability[index].flip(-1)
+    donor_r = (reliability[index] if donor_context is None else donor_context['reliability']).flip(-1)
     if transfer == 'none':gate = torch.zeros_like(reliability)
     elif transfer == 'fixed':gate = torch.full_like(reliability, options['fixed_gate'])
     elif transfer == 'directed':
@@ -130,7 +139,8 @@ def recipient_targets(local, coefficients, estimators, calibration, options, sup
     if allowed_directions is not None:gate = gate * allowed_directions
     targets, q_values, h_values = [], [], []
     for m in range(2):
-        q = (1-gate[:, m:m+1])*probabilities[m] + gate[:, m:m+1]*probabilities[1-m][index]
+        donor_p=probabilities[1-m][index] if donor_context is None else donor_context['p'][:,1-m]
+        q = (1-gate[:, m:m+1])*probabilities[m] + gate[:, m:m+1]*donor_p
         if q_override is not None:q = q_override[:, m]
         base = coefficients[m]['h0'].detach()
         h = conditional[m] if h_override is None else h_override[:, m]

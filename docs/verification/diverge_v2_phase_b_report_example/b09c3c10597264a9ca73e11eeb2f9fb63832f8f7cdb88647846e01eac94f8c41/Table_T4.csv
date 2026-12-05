@@ -1,0 +1,12 @@
+control,candidate,eligible_for_holm,status,holm_family_size,holm_adjusted_p,holm_reject_exploratory,missing_members_remain_in_family,dataset,evidence_level
+B0,B8,False,pending,11,,False,True,mirage_news,none
+B1,B8,False,pending,11,,False,True,mirage_news,none
+B10,B8,False,pending,11,,False,True,mirage_news,none
+B11,B8,False,pending,11,,False,True,mirage_news,none
+B2,B8,False,pending,11,,False,True,mirage_news,none
+B3,B8,False,pending,11,,False,True,mirage_news,none
+B4,B8,False,pending,11,,False,True,mirage_news,none
+B5,B8,False,pending,11,,False,True,mirage_news,none
+B6,B8,False,pending,11,,False,True,mirage_news,none
+B7,B8,False,pending,11,,False,True,mirage_news,none
+B9,B8,False,pending,11,,False,True,mirage_news,none

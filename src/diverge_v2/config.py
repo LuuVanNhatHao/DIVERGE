@@ -59,6 +59,7 @@ def _number(value, name, lower=None, upper=None, positive=False):
 
 def validate(cfg, base, *, smoke=False):
     expected = set(SCHEMA) | set('schema_version mechanism reference_config protocol_id output_root historical_v1_report seeds development_seeds'.split())
+    if 'phase_b' in cfg:expected.add('phase_b')
     if set(cfg) != expected or cfg['schema_version'] != 2 or cfg['mechanism'] != 'diverge_v2':
         raise ValueError('Explicit separate diverge_v2 schema is required')
     if not re.fullmatch('[a-z][a-z0-9_]*', cfg['protocol_id']):raise ValueError('Unsafe v2 protocol ID')
@@ -180,6 +181,37 @@ def validate(cfg, base, *, smoke=False):
         _number(variant['anchor_mix'],'trial.anchor_mix',0,1)
         _number(variant['coupling_maximum'],'trial.coupling',lower=0);_number(variant['nonharm'],'trial.nonharm',lower=0)
         if type(variant['degraded']) is not bool:raise ValueError('Explicit view policy must be boolean')
+    if 'phase_b' in cfg:
+        p=cfg['phase_b']
+        _keys(p,'schema_version literal_target_mass historical_results historical_checkpoints historical_config development_approval selection_approval evaluation_approval propose_b11 extra_controls parity numerical_sampling verification retention runtime_measurement split_domains','phase_b')
+        if p['schema_version']!=1 or p['literal_target_mass'] is not True or base['data']['dataset']!='mirage_news':
+            raise ValueError('Phase B is an explicit versioned MiRAGeNews precision-repair protocol')
+        if cfg['protocol_id']=='prototype_resolved_initial':raise ValueError('Historical Phase A namespace is read-only')
+        if cfg['retention']['enabled']:raise ValueError('Phase B uses approved bundle retention, not legacy automatic deletion')
+        for name in ('historical_results','historical_checkpoints','historical_config','development_approval','selection_approval','evaluation_approval'):
+            if not isinstance(p[name],str) or not p[name].strip():raise ValueError('Phase B path required: '+name)
+        if type(p['propose_b11']) is not bool or not isinstance(p['extra_controls'],list):raise ValueError('Explicit proposed Phase B control roster required')
+        if set(p['extra_controls'])-{'constant_coupling','uniform_reliability','no_utility_loss','fixed_budget'}:raise ValueError('Unknown optional Phase B control')
+        if len(p['extra_controls'])!=len(set(p['extra_controls'])):raise ValueError('Duplicate optional control')
+        _keys(p['parity'],'fp32_atol fp32_rtol amp_atol amp_rtol boundary_distance view_policy','phase_b.parity')
+        for name in ('fp32_atol','fp32_rtol','amp_atol','amp_rtol','boundary_distance'):_number(p['parity'][name],name,positive=True)
+        if p['parity']['view_policy']!='selected_epoch':raise ValueError('Canonical diagnostics must replay the selected view epoch')
+        _keys(p['numerical_sampling'],'policy seed','phase_b.numerical_sampling')
+        if p['numerical_sampling']['policy']!='label_blind_hash' or type(p['numerical_sampling']['seed']) is not int:raise ValueError('Label-blind numerical sampling required')
+        _keys(p['verification'],'finite_difference_step gradient_atol gradient_rtol hessian_atol hessian_rtol','phase_b.verification')
+        for name,value in p['verification'].items():_number(value,'phase_b.verification.'+name,positive=True)
+        _keys(p['retention'],'compact_completed delete_resume_states archive_root require_report_before_bundle_retirement preserve_arms','phase_b.retention')
+        for name in ('compact_completed','delete_resume_states','require_report_before_bundle_retirement'):
+            if type(p['retention'][name]) is not bool:raise ValueError('Explicit bundle retention boolean required')
+        if p['retention']['archive_root'] is not None and not isinstance(p['retention']['archive_root'],str):raise ValueError('Archive path must be explicitly configured')
+        _keys(p['runtime_measurement'],'head_warmup_forwards synchronize_cuda','phase_b.runtime_measurement')
+        if type(p['runtime_measurement']['head_warmup_forwards']) is not int or p['runtime_measurement']['head_warmup_forwards']<0:raise ValueError('Nonnegative head warmup count required')
+        if type(p['runtime_measurement']['synchronize_cuda']) is not bool:raise ValueError('Explicit timing synchronization policy required')
+        if set(p['split_domains'])!=set(base['data']['test_splits']):raise ValueError('Phase B domain metadata must cover the five official splits')
+        for name,value in p['split_domains'].items():
+            _keys(value,'domain source generator_condition','phase_b.split_domains.'+name)
+        if [name for name,value in p['split_domains'].items() if value['domain']=='ID']!=[base['data']['test_splits'][0]]:
+            raise ValueError('Official ID/OOD mapping changed')
     return cfg
 
 

@@ -1,0 +1,149 @@
+test_bundle_strict_reload_buffers_and_binding_no_resume (test_diverge_phase_b_canonical.CanonicalTests) ... Serialize v2 development_predictions.csv: 2 records
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\phase_b_local_tmp\tmpg_9tkfmv\evaluation_bundle.pt
+V2 checkpoint saved: evaluation_bundle.pt | bytes=24254
+ok
+test_canonical_native_and_chunked_full_and_cross_chunk_donor (test_diverge_phase_b_canonical.CanonicalTests) ... ok
+test_parity_strict_decisions_inputs_threshold_and_roles (test_diverge_phase_b_canonical.CanonicalTests) ... ok
+test_all_twelve_trained_configurations_forward_backward (test_diverge_phase_b_controls.ControlTests) ... ok
+test_legacy_cached_chunk_merging_keeps_per_sample_predictions (test_diverge_phase_b_controls.ControlTests) ... ok
+test_non_solver_historical_branches_unchanged_logits_loss_and_gradients (test_diverge_phase_b_controls.ControlTests) ... ok
+test_archive_mount_does_not_hide_retained_optimizer_growth (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_attempts_preserve_failure_history_outside_run_inventory (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_local_audit_defers_all_historical_artifact_hashing (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_membership_label_blind_exact_coverage_and_material_overlap (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_partial_cli_smoke_rejected_before_spawning_full_fixture (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_preflight_cache_checks_never_download_and_reject_missing_shard (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_remote_gates_are_pending_or_fail_never_satisfied_by_smoke (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_run_qualification_rejects_source_config_phase_and_unqualified_directed_recipe (test_diverge_phase_b_integrity.IntegrityTests) ... ok
+test_status_and_verify_local_do_not_recompute_a_cohort (test_diverge_phase_b_integrity.IntegrityTests) ... V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+ok
+test_two_record_raw_recomputation_and_negative_nan_confusion_and_parity (test_diverge_phase_b_integrity.IntegrityTests) ... Serialize v2 predictions_test1_nyt_mj.csv: 2 records
+Serialize v2 predictions.csv: 2 records
+Serialize v2 confusion_test1_nyt_mj.csv: 2 records
+Serialize v2 summary.csv: 1 records
+Serialize v2 summary.csv: 1 records
+Serialize v2 summary.csv: 1 records
+Serialize v2 confusion_test1_nyt_mj.csv: 2 records
+Serialize v2 confusion_test1_nyt_mj.csv: 2 records
+Serialize v2 predictions.csv: 2 records
+ok
+test_four_archived_small_problems_repaired_without_touching_history (test_diverge_phase_b_numerics.PhaseBNumericalTests) ... skipped 'Archived numerical replay is researcher-executed on Vast.ai'
+test_historical_default_inner_arithmetic_is_still_available (test_diverge_phase_b_numerics.PhaseBNumericalTests) ... ok
+test_literal_reference_finite_differences_and_box_reference (test_diverge_phase_b_numerics.PhaseBNumericalTests) ... ok
+test_near_unit_target_mass_all_objectives_autograd_and_hessian (test_diverge_phase_b_numerics.PhaseBNumericalTests) ... ok
+test_eight_pairs_three_updates_reload_diagnostics_eval_resume_and_tables (test_diverge_phase_b_pipeline.BoundedPipelineTests) ... Validate train:   0%|          | 0/8 [00:00<?, ?row/s]Validate train: 100%|##########| 8/8 [00:00<00:00, 79.56row/s]
+V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
+V2 joint epoch 1:   0%|          | 0/1 [00:00<?, ?batch/s]V2 joint epoch 1: 100%|##########| 1/1 [00:00<00:00, 10.07batch/s, loss=3.68503, lr=1.00e-05, residual=0.504]V2 joint epoch 1: 100%|##########| 1/1 [00:00<00:00,  7.67batch/s, loss=3.68503, lr=1.00e-05, residual=0.504]
+Cache frozen reliability_fit:   0%|          | 0/1 [00:00<?, ?batch/s]Cache frozen reliability_fit: 100%|##########| 1/1 [00:00<00:00, 31.56batch/s]
+Cache frozen calibration_A:   0%|          | 0/1 [00:00<?, ?batch/s]Cache frozen calibration_A: 100%|##########| 1/1 [00:00<00:00, 38.63batch/s]
+Cache frozen calibration_B:   0%|          | 0/1 [00:00<?, ?batch/s]Cache frozen calibration_B: 100%|##########| 1/1 [00:00<00:00, 35.43batch/s]
+Fit CAR on reliability role:   0%|          | 0/1 [00:00<?, ?batch/s]Fit CAR on reliability role: 100%|##########| 1/1 [00:00<00:00, 56.24batch/s]
+Fit directed utility on held-out role:   0%|          | 0/1 [00:00<?, ?batch/s]Fit directed utility on held-out role: 100%|##########| 1/1 [00:00<00:00, 71.44batch/s]
+Canonical V2 development:   0%|          | 0/2 [00:00<?, ?batch/s]Canonical V2 development: 100%|##########| 2/2 [00:00<00:00, 18.26batch/s]
+Fit development clean/stress threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Fit development clean/stress threshold: 100%|##########| 3/3 [00:00<00:00, 88.26threshold/s]
+Canonical V2 development:   0%|          | 0/2 [00:00<?, ?batch/s]Canonical V2 development: 100%|##########| 2/2 [00:00<00:00, 22.28batch/s]
+Cache v2 fixed representations development:   0%|          | 0/2 [00:00<?, ?batch/s]Cache v2 fixed representations development: 100%|##########| 2/2 [00:00<00:00, 71.86batch/s]
+Cache v2 fixed representations fit:   0%|          | 0/1 [00:00<?, ?batch/s]Cache v2 fixed representations fit: 100%|##########| 1/1 [00:00<00:00, 65.46batch/s]
+Cache frozen reliability_fit:   0%|          | 0/1 [00:00<?, ?batch/s]Cache frozen reliability_fit: 100%|##########| 1/1 [00:00<00:00, 48.81batch/s]
+Cache frozen calibration_A:   0%|          | 0/1 [00:00<?, ?batch/s]Cache frozen calibration_A: 100%|##########| 1/1 [00:00<00:00, 40.08batch/s]
+Fit development clean/stress threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Fit development clean/stress threshold: 100%|##########| 3/3 [00:00<00:00, 99.97threshold/s]
+V2 fixed checkpoint interventions:   0%|          | 0/21 [00:00<?, ?condition/s]V2 fixed checkpoint interventions:  14%|#4        | 3/21 [00:00<00:01, 10.72condition/s]V2 fixed checkpoint interventions:  29%|##8       | 6/21 [00:00<00:01,  9.73condition/s]V2 fixed checkpoint interventions:  38%|###8      | 8/21 [00:00<00:01,  8.83condition/s]V2 fixed checkpoint interventions:  48%|####7     | 10/21 [00:01<00:01,  8.68condition/s]V2 fixed checkpoint interventions:  57%|#####7    | 12/21 [00:01<00:00,  9.03condition/s]V2 fixed checkpoint interventions:  67%|######6   | 14/21 [00:01<00:00,  7.88condition/s]V2 fixed checkpoint interventions:  76%|#######6  | 16/21 [00:01<00:00,  7.75condition/s]V2 fixed checkpoint interventions:  86%|########5 | 18/21 [00:02<00:00,  8.22condition/s]V2 fixed checkpoint interventions: 100%|##########| 21/21 [00:02<00:00,  9.43condition/s]V2 fixed checkpoint interventions: 100%|##########| 21/21 [00:02<00:00,  8.89condition/s]
+V2 independent FP64 references:   0%|          | 0/1 [00:00<?, ?sample/s]V2 independent FP64 references: 100%|##########| 1/1 [00:00<00:00, 19.39sample/s]
+2026-12-06 00:47:22,042 | INFO | Phase=DIVERGE V2 PHASE B EXPLICIT TEST | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-06 00:47:22,043 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-06 00:47:22,044 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-06 00:47:22,044 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-06 00:47:22,044 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+Authorized Phase B official splits:   0%|          | 0/1 [00:00<?, ?split/s]2026-12-06 00:47:22,460 | INFO | Loading and validating test1_nyt_mj manifest
+2026-12-06 00:47:22,485 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test1_nyt_mj: 100%|##########| 2/2 [00:00<00:00, 128.95row/s]
+2026-12-06 00:47:22,519 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+Cache v2 fixed representations test:test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s][ACache v2 fixed representations test:test1_nyt_mj: 100%|##########| 1/1 [00:00<00:00, 66.54batch/s]
+
+V2 fixed checkpoint interventions:   0%|          | 0/21 [00:00<?, ?condition/s][A
+V2 fixed checkpoint interventions:  19%|#9        | 4/21 [00:00<00:01, 14.90condition/s][A
+V2 fixed checkpoint interventions:  33%|###3      | 7/21 [00:00<00:01, 12.43condition/s][A
+V2 fixed checkpoint interventions:  48%|####7     | 10/21 [00:00<00:00, 11.62condition/s][A
+V2 fixed checkpoint interventions:  67%|######6   | 14/21 [00:01<00:00, 12.58condition/s][A
+V2 fixed checkpoint interventions:  81%|########  | 17/21 [00:01<00:00, 11.37condition/s][A
+V2 fixed checkpoint interventions: 100%|##########| 21/21 [00:01<00:00, 12.95condition/s][AV2 fixed checkpoint interventions: 100%|##########| 21/21 [00:01<00:00, 12.57condition/s]
+
+V2 independent FP64 references:   0%|          | 0/1 [00:00<?, ?sample/s][AV2 independent FP64 references: 100%|##########| 1/1 [00:00<00:00, 21.16sample/s]
+Authorized Phase B official splits: 100%|##########| 1/1 [00:03<00:00,  3.96s/split]Authorized Phase B official splits: 100%|##########| 1/1 [00:03<00:00,  3.96s/split]
+Verify v2 report provenance:   0%|          | 0/1 [00:00<?, ?run/s]Verify v2 report provenance: 100%|##########| 1/1 [00:00<00:00,  6.18run/s]
+Export DIVERGE v2 twelve tables:   0%|          | 0/12 [00:00<?, ?table/s]Export DIVERGE v2 twelve tables: 100%|##########| 12/12 [00:00<00:00, 544.08table/s]
+{"evidence_status": "smoke", "unique_synthetic_pairs": 8, "batch_size": 2, "main_updates": 1, "CAR_updates": 1, "utility_updates": 1, "total_optimizer_updates": 3, "test_samples": 2, "test_splits_executed": 1, "actual_pretrained_encoder_validation": false, "full_curriculum_validation": "pending_Vast_ai", "temporary_archives_removed": true}
+ok
+test_deduplicate_exact_numerical_identity_only (test_diverge_phase_b_registry.RegistryTests) ... ok
+test_development_request_is_explicit_source_bound_not_automatic_all (test_diverge_phase_b_registry.RegistryTests) ... V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+ok
+test_fixed_family_missing_members_and_five_seed_resolution (test_diverge_phase_b_registry.RegistryTests) ... ok
+test_local_cli_rejects_expensive_verification_without_researcher_flag (test_diverge_phase_b_registry.RegistryTests) ... ok
+test_missing_canonical_evidence_blocks_selection_and_test_access (test_diverge_phase_b_registry.RegistryTests) ... V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+Serialize v2 selection_evidence.csv: 12 records
+Serialize v2 registry.csv: 12 records
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+Serialize v2 selection_evidence.csv: 12 records
+ok
+test_no_freeze_without_explicit_approval_no_model_initialization (test_diverge_phase_b_registry.RegistryTests) ... Serialize v2 registry.csv: 12 records
+ok
+test_report_only_changes_do_not_rebind_training_or_evaluation (test_diverge_phase_b_registry.RegistryTests) ... ok
+test_roster_55_or_explicit_60_and_same_seed_matching (test_diverge_phase_b_registry.RegistryTests) ... ok
+test_storage_accounts_for_entire_remaining_cohort_and_defaults_preserve (test_diverge_phase_b_registry.RegistryTests) ... ok
+test_M01_affine_distances_equal_explicit_SPD_metric (test_diverge_v2_mathematics.PrototypeMathematicsTests) ... ok
+test_M02_M03_temperature_marginal_and_CE_decomposition (test_diverge_v2_mathematics.PrototypeMathematicsTests) ... ok
+test_M04_analytic_gradient_autograd_finite_difference_and_numpy (test_diverge_v2_mathematics.PrototypeMathematicsTests) ... ok
+test_M06_prototype_task_rank_and_fixed_class_perturbation (test_diverge_v2_mathematics.PrototypeMathematicsTests) ... ok
+test_M07_box_zero_radius_zero_steps_batch_and_permutation (test_diverge_v2_mathematics.PrototypeMathematicsTests) ... ok
+test_M07_active_nonnegative_boundary_and_one_sided_behavior (test_diverge_v2_mathematics.PrototypeMathematicsTests) ... ok
+test_M12_unrolled_outer_gradients_and_finite_difference (test_diverge_v2_mathematics.PrototypeMathematicsTests) ... ok
+test_M03_M12_calibrated_class_CE_and_weighted_denominator (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:38,708 | INFO | text encoder trainable=True
+2026-12-06 00:47:38,708 | INFO | vision encoder trainable=True
+2026-12-06 00:47:38,709 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M03_h_intervention_preserves_q_and_gate (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:38,900 | INFO | text encoder trainable=True
+2026-12-06 00:47:38,900 | INFO | vision encoder trainable=True
+2026-12-06 00:47:38,901 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M07_same_class_prototype_permutation_preserves_final_readout (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:39,170 | INFO | text encoder trainable=True
+2026-12-06 00:47:39,171 | INFO | vision encoder trainable=True
+2026-12-06 00:47:39,171 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M08_local_heads_are_recipient_specific (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:39,338 | INFO | text encoder trainable=True
+2026-12-06 00:47:39,339 | INFO | vision encoder trainable=True
+2026-12-06 00:47:39,339 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M09_M10_M11_directed_gate_and_reliability_change_actual_solution (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:39,573 | INFO | text encoder trainable=True
+2026-12-06 00:47:39,573 | INFO | vision encoder trainable=True
+2026-12-06 00:47:39,573 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M09_conditional_coupling_and_missing_modality_constraints (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:40,007 | INFO | text encoder trainable=True
+2026-12-06 00:47:40,007 | INFO | vision encoder trainable=True
+2026-12-06 00:47:40,007 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M12_M13_outer_gradient_ownership_and_detached_clean_teacher (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:40,324 | INFO | text encoder trainable=True
+2026-12-06 00:47:40,324 | INFO | vision encoder trainable=True
+2026-12-06 00:47:40,324 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M14_base_evidence_joint_freezing (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:40,724 | INFO | text encoder trainable=True
+2026-12-06 00:47:40,724 | INFO | vision encoder trainable=True
+2026-12-06 00:47:40,725 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_M16_M28_functional_controls_bypass_solver_and_receive_gradients (test_diverge_v2_model.PrototypeModelTests) ... 2026-12-06 00:47:40,861 | INFO | text encoder trainable=True
+2026-12-06 00:47:40,861 | INFO | vision encoder trainable=True
+2026-12-06 00:47:40,861 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+2026-12-06 00:47:41,035 | INFO | text encoder trainable=True
+2026-12-06 00:47:41,036 | INFO | vision encoder trainable=True
+2026-12-06 00:47:41,036 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+2026-12-06 00:47:41,205 | INFO | text encoder trainable=True
+2026-12-06 00:47:41,205 | INFO | vision encoder trainable=True
+2026-12-06 00:47:41,206 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 43.229s
+
+OK (skipped=1)

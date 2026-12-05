@@ -37,7 +37,7 @@ def save(path,payload):
 
 def state(model,optimizer,scheduler,scaler,aux_optimizers,*,binding,stage,epoch,history,early,threshold,auxiliary,updates):
     return {'format_version':CHECKPOINT_VERSION,'mechanism':'diverge_v2','binding':binding,
-        'execution_source_sha256':source_manifest()['numerical_sha256'],
+        'execution_source_sha256':source_manifest()['training_sha256' if binding.get('source_scope')=='training' else 'numerical_sha256'],
         'model':model.state_dict(),'optimizer':optimizer.state_dict(),'scheduler':scheduler.state_dict(),
         'scaler':scaler.state_dict(),'aux_optimizers':{k:v.state_dict() for k,v in aux_optimizers.items()},
         'stage':stage,'epoch':epoch,'history':history,'early_stopping':early,'threshold':threshold,
@@ -51,6 +51,7 @@ def inspect(path,binding):
             saved.get('binding')!=binding or saved.get('resumable') is not True):
         raise ValueError('Checkpoint v2 version/source/config/data/role/recipe binding mismatch')
     current=source_manifest()
+    if binding.get('source_scope')=='training':current={**current,'numerical_sha256':current['training_sha256'],'files':current['training_files']}
     source_continuation(saved['binding']['numerical_sha256'],path,current)
     source_continuation(saved.get('execution_source_sha256',saved['binding']['numerical_sha256']),path,current)
     if 'numerical_environment' in saved['binding'] and saved['binding']['numerical_environment']!=numerical_environment():

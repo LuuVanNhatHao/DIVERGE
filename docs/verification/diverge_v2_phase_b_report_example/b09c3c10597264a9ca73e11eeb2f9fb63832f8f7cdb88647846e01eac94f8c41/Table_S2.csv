@@ -1,0 +1,14 @@
+control,candidate,eligible_for_holm,status,holm_family_size,holm_adjusted_p,holm_reject_exploratory,missing_members_remain_in_family,record_type,dataset,evidence_level,qualified_seeds,unqualified_or_missing_seeds,family
+B0,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B1,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B10,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B11,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B2,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B3,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B4,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B5,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B6,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B7,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B9,B8,False,pending,11,,False,True,paired_effect,mirage_news,none,,,
+B10,B8,False,pending_or_unqualified,2,,False,True,matched_paired_effect,mirage_news,measured_derived,[],"[7, 13, 42, 44, 46]",matched_controls
+B9,B8,False,pending_or_unqualified,2,,False,True,matched_paired_effect,mirage_news,measured_derived,[],"[7, 13, 42, 44, 46]",matched_controls

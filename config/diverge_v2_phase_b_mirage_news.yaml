@@ -1,0 +1,49 @@
+extends: config/diverge_v2_mirage_news.yaml
+protocol_id: phase_b_core_validation
+retention:
+  enabled: false
+  keep_best_arms: [A6, A7, B8, B11]
+diagnostics:
+  detailed_arms: [A0, A6, A7, B2, B8, B11]
+phase_b:
+  schema_version: 1
+  literal_target_mass: true
+  historical_results: outputs/experiments/mirage_news/diverge_v2/prototype_resolved_initial
+  historical_checkpoints: outputs/experiments/mirage_news/diverge_v2/prototype_resolved_initial/development
+  historical_config: config/diverge_v2_mirage_news.yaml
+  development_approval: config/approvals/diverge_v2_phase_b_development.json
+  selection_approval: config/approvals/diverge_v2_phase_b_selection.json
+  evaluation_approval: config/approvals/diverge_v2_phase_b_evaluation.json
+  propose_b11: true
+  extra_controls: []
+  parity:
+    fp32_atol: 1.0e-6
+    fp32_rtol: 1.0e-5
+    amp_atol: 0.002
+    amp_rtol: 0.002
+    boundary_distance: 1.0e-4
+    view_policy: selected_epoch
+  numerical_sampling:
+    policy: label_blind_hash
+    seed: 2026
+  verification:
+    finite_difference_step: 1.0e-5
+    gradient_atol: 1.0e-6
+    gradient_rtol: 1.0e-5
+    hessian_atol: 1.0e-6
+    hessian_rtol: 1.0e-5
+  retention:
+    compact_completed: true
+    delete_resume_states: false
+    archive_root: null
+    require_report_before_bundle_retirement: true
+    preserve_arms: [A6, A7, B8, B11]
+  runtime_measurement:
+    head_warmup_forwards: 1
+    synchronize_cuda: true
+  split_domains:
+    test1_nyt_mj: {domain: ID, source: nyt, generator_condition: midjourney}
+    test2_bbc_dalle: {domain: OOD, source: bbc, generator_condition: dalle}
+    test3_cnn_dalle: {domain: OOD, source: cnn, generator_condition: dalle}
+    test4_bbc_sdxl: {domain: OOD, source: bbc, generator_condition: sdxl}
+    test5_cnn_sdxl: {domain: OOD, source: cnn, generator_condition: sdxl}

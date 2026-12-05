@@ -91,6 +91,9 @@ def _train_epoch(model,loader,base,device,optimizer,scheduler,scaler,weights,sta
 
 
 def predict(model,loader,base,device,*,adapt,role,threshold=None,intervention='full'):
+    if 'phase_b' in model.cfg:
+        from .canonical import capture
+        return capture(model,loader,base,device,adapt=adapt,role=role,threshold=threshold,intervention=intervention)
     records=[]
     with unchanged_eval(model),torch.no_grad():
         for original in progress(loader,base,desc='V2 predict '+role,unit='batch'):
@@ -124,17 +127,23 @@ def validate(model,role,cfg,base,seed,epoch,device):
 
 
 def train_run(cfg,base,item,plan,roles,role_record,run_root,*,model=None,resume=False,smoke=False,budget=None):
-    started=time.perf_counter();root=Path(run_root);source=source_manifest();seed=item['seed']
+    from .provenance import bound_source
+    started=time.perf_counter();root=Path(run_root);source=bound_source(cfg);seed=item['seed']
     if plan['config_sha256']!=config_identity(cfg,base):
         raise ValueError('Training source/config changed after immutable registration')
     from .provenance import source_continuation,root_of
     continuation=source_continuation(plan['numerical_sha256'],root_of(cfg),source)
     if smoke and (model is None or sum(len(role) for role in roles.values())>32):
         raise ValueError('Smoke requires a tiny injected encoder and at most 32 total role items')
+    if smoke and 'phase_b' in cfg:
+        if (sum(len(role) for role in roles.values())>8 or base['training']['batch_size']>2 or
+            base['training']['eval_batch_size']>2 or budget is None or budget.maximum is None or budget.maximum>3):
+            raise ValueError('Phase B smoke requires <=8 pairs, batch <=2 and an explicit <=3-update budget')
     binding={'mechanism':'diverge_v2','numerical_sha256':plan['numerical_sha256'],'config_sha256':config_identity(cfg,base),
              'numerical_environment':numerical_environment(),
              'plan_sha256':plan['sha256'],'roles_sha256':role_record['sha256'],'run_id':item['run_id'],
              'variant_sha256':item['numerical_recipe_sha256'],'seed':seed,'phase':item['phase'],'evidence_status':'smoke' if smoke else 'measured'}
+    if 'phase_b' in cfg:binding['source_scope']='training'
     completed=checkpoint.verified_completion(root,binding)
     if completed is not None:
         print('Skip verified v2 training: '+item['run_id'],flush=True);return completed
@@ -251,9 +260,25 @@ def train_run(cfg,base,item,plan,roles,role_record,run_root,*,model=None,resume=
             'resumable':True,'handoff_is_optimizer_resume':False})
         write_json(marker,record);stage_records[stage]=record;parent=stage_root/'best.pt'
     selected=checkpoint.load(root/'best.pt',model,binding);model.configure_stage('joint')
+    if 'phase_b' in cfg:
+        # A crash after the final stage marker can resume directly into bundle
+        # creation. Restore its resolved precision/batch settings even if no
+        # epoch ran in this invocation (the YAML may still say "auto").
+        runtime['training'].update(selected['resolved_runtime']['training'])
+        from .canonical import write_bundle,load_bundle,parity
+        from .provenance import read_csv
+        selection=json.loads((root/'selected_development.json').read_text(encoding='utf8'))
+        bundle=write_bundle(root,model,selected,selection,cfg,runtime,configuration_base=base)
+        load_bundle(root,model,expected_binding=binding,cfg=cfg,base=base)
+        replay=predict(model,role_loader(roles['development'],cfg,runtime,seed,selected['epoch'],views=cfg['selection']['views']),
+                       runtime,device,adapt=True,role='development',threshold=selected['threshold'])
+        parity_result=parity(read_csv(root/'development_predictions.csv'),replay,cfg['phase_b']['parity'],precision=runtime['training']['precision'])
+        write_json(root/'prediction_parity.json',sealed({'bundle_sha256':bundle['sha256'],**parity_result}))
+        if parity_result['status']!='passed':raise ValueError('Canonical selected checkpoint reload prediction parity failed')
     from .diagnostics import development_diagnostics
     diagnostic=development_diagnostics(model,roles,cfg,runtime,seed,device,selected['threshold'],root/'diagnostics',
-        selected['auxiliary'],smoke=smoke,arm=item['arm'],checkpoint_sha256=file_hash(root/'best.pt'))
+        selected['auxiliary'],smoke=smoke,arm=item['arm'],checkpoint_sha256=file_hash(root/'best.pt'),
+        selected_epoch=selected['epoch'] if 'phase_b' in cfg else 0)
     parameter_counts={'total':sum(p.numel() for p in model.parameters()),
         'trainable_joint':sum(p.numel() for p in model.parameters() if p.requires_grad),
         'backbones':sum(p.numel() for n,p in model.named_parameters() if n.startswith(('encoders.text.','encoders.vision.'))),

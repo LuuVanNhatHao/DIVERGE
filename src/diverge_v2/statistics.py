@@ -5,6 +5,7 @@ import itertools
 import numpy as np
 from scipy.stats import t as student_t
 from sklearn.metrics import f1_score
+from tqdm.auto import tqdm
 
 
 def paired(values,confidence=.95):
@@ -21,6 +22,7 @@ def paired(values,confidence=.95):
     permutation=np.abs((signs*values).mean(-1))
     exact=float(np.mean(permutation>=abs(mean)-1e-14))
     return {'paired_seeds':n,'mean_delta':mean,'sample_sd_delta':sd,'median_delta':float(np.median(values)),
+        'paired_standardized_effect_dz':mean/sd if sd else None,
         't_ci_low':mean-half if half is not None else None,'t_ci_high':mean+half if half is not None else None,
         'paired_t_p':p,'exact_sign_flip_p':exact,'wins':int((values>0).sum()),'losses':int((values<0).sum()),
         'paired_t_status':'defined' if p is not None else 'unavailable_single_pair_or_zero_variance',
@@ -52,7 +54,7 @@ def group_bootstrap(left,right,options,*,splits):
     groups=sorted({r['group_id'] for r in a.values()});rng=np.random.default_rng(options['bootstrap_seed'])
     if len(groups)<2:return {'status':'unqualified_fewer_than_two_groups','groups':len(groups)}
     by_group={g:[key for key,row in a.items() if row['group_id']==g] for g in groups};deltas=[]
-    for _ in range(options['bootstrap_iterations']):
+    for _ in tqdm(range(options['bootstrap_iterations']),desc='Paired source-group bootstrap',unit='draw'):
         keys=[key for g in rng.choice(groups,len(groups),replace=True) for key in by_group[g]]
         per=[]
         for split in splits:

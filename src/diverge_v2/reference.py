@@ -18,17 +18,20 @@ def value_gradient(p, flat):
     a = p['a0'] + np.einsum('mar,mr->ma', p['j'], delta)
     k = a.shape[-1] // p['classes'];conditional = a.reshape(2, p['classes'], k)
     q = p['targets'].reshape(conditional.shape).sum(-1)
+    # Preserve literal archived targets. FP32 probabilities promoted to FP64
+    # need not sum to exactly one; differentiating their CE requires the mass.
+    mass = p['targets'].sum(-1, keepdims=True)
     if p['objective'] == 'anchor':
         task = -(p['targets'] * (a - logsumexp(a, axis=-1, keepdims=True))).sum(-1)
-        gradient = np.einsum('mar,ma->mr', p['j'], softmax(a, axis=-1) - p['targets'])
+        gradient = np.einsum('mar,ma->mr', p['j'], mass*softmax(a, axis=-1) - p['targets'])
     elif p['objective'] == 'affine_class':
         logits = logsumexp(p['a0'].reshape(conditional.shape), axis=-1) + np.einsum('mcr,mr->mc', p['class_j'], delta)
         task = -(q * (logits - logsumexp(logits, axis=-1, keepdims=True))).sum(-1)
-        gradient = np.einsum('mcr,mc->mr', p['class_j'], softmax(logits, axis=-1) - q)
+        gradient = np.einsum('mcr,mc->mr', p['class_j'], mass*softmax(logits, axis=-1) - q)
     else:
         logits = logsumexp(conditional, axis=-1)
         task = -(q * (logits - logsumexp(logits, axis=-1, keepdims=True))).sum(-1)
-        derivative = (softmax(conditional, axis=-1) * (softmax(logits, axis=-1) - q)[..., None]).reshape(a.shape)
+        derivative = (softmax(conditional, axis=-1) * (mass*softmax(logits, axis=-1) - q)[..., None]).reshape(a.shape)
         gradient = np.einsum('mar,ma->mr', p['j'], derivative)
     difference = p['maps'][0] @ delta[0] - p['maps'][1] @ delta[1]
     gradient = p['omega'][:, None] * gradient + p['lam'][:, None] * delta
@@ -37,6 +40,35 @@ def value_gradient(p, flat):
     value = (p['omega'] * task).sum() + .5 * (p['lam'] * (delta * delta).sum(-1)).sum() + .5 * p['gamma'] * np.dot(difference, difference)
     if not np.isfinite(value) or not np.isfinite(gradient).all():raise FloatingPointError('Nonfinite FP64 reference')
     return float(value), gradient.ravel()
+
+
+def value_hessian(p, flat, *, task_only=False):
+    """FP64 Hessian of the same literal CE; exact-class may be indefinite."""
+    delta=np.asarray(flat,dtype=np.float64).reshape(p['base'].shape)
+    a=p['a0']+np.einsum('mar,mr->ma',p['j'],delta)
+    classes=int(p['classes']);k=a.shape[-1]//classes;rank=delta.shape[-1]
+    q=p['targets'].reshape(2,classes,k).sum(-1);mass=p['targets'].sum(-1)
+    result=np.zeros((2*rank,2*rank),dtype=np.float64)
+    for m in range(2):
+        if p['objective']=='affine_class':
+            j=p['class_j'][m]
+            scores=logsumexp(p['a0'][m].reshape(classes,k),axis=-1)+j@delta[m]
+        else:j=p['j'][m];scores=a[m]
+        probability=softmax(scores)
+        h=mass[m]*(j.T@(np.diag(probability)-np.outer(probability,probability))@j)
+        if p['objective']=='exact_class':
+            conditional=softmax(a[m].reshape(classes,k),axis=-1)
+            for c in range(classes):
+                jc=j.reshape(classes,k,rank)[c];pc=conditional[c]
+                h-=q[m,c]*(jc.T@(np.diag(pc)-np.outer(pc,pc))@jc)
+        section=slice(m*rank,(m+1)*rank)
+        result[section,section]=p['omega'][m]*h
+        if not task_only:result[section,section]+=p['lam'][m]*np.eye(rank)
+    if not task_only:
+        coupled=np.concatenate((p['maps'][0],-p['maps'][1]),axis=-1)
+        result+=p['gamma']*(coupled.T@coupled)
+    if not np.isfinite(result).all():raise FloatingPointError('Nonfinite FP64 Hessian')
+    return (result+result.T)*.5
 
 
 def solve_reference(p, settings):

@@ -8,3 +8,9 @@
 /docs/DIVERGE_V2_* -text
 /docs/verification/diverge_v2_* -text
 /docs/verification/diverge_v2_report_example/** -text
+/DIVERGE_V2_PHASE_B_EXECUTION.md -text
+/PHASE_B_HANDOFF.json -text
+/tools/verify_phase_b_local.py -text
+/tools/phase_b_handoff.py -text
+/tests/test_diverge_phase_b_*.py -text
+/docs/verification/diverge_v2_phase_b_report_example/** -text

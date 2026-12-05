@@ -23,12 +23,14 @@ from .metrics import score_records,transitions,choose_threshold
 from .geometry import task_hessian,objective_gradient
 from .reference import numpy_problem,solve_reference
 from .provenance import (digest,write_json,read_sealed,sealed,write_csv,file_hash)
+from .canonical import classify as cached_forward,input_hashes
 
 
 def encode(model,loader,base,device,role):
     cached={'text':[],'vision':[]};rows=[]
     with unchanged_eval(model),torch.no_grad():
         for original in progress(loader,base,desc='Cache v2 fixed representations '+role,unit='batch'):
+            hashes=input_hashes(original) if 'phase_b' in model.cfg else None
             batch=move(original,device,base['training']['non_blocking_transfer'])
             encoded=model.encode_modalities(**{k:batch[k] for k in ('input_ids','attention_mask','pixel_values')})
             for key in cached:cached[key].append(encoded[key].detach().cpu())
@@ -36,6 +38,7 @@ def encode(model,loader,base,device,role):
                 rows.append({'id':identity,'view':batch.get('view',['clean']*len(batch['id']))[i],
                              'group_id':batch.get('group_id',batch['id'])[i],
                              'target':int(batch['labels'][i]),'role':role})
+                if hashes is not None:rows[-1]['input_sha256']=hashes[i]
     if not rows:raise ValueError('Empty diagnostic role')
     if len(rows)>model.cfg['diagnostics']['max_cached_samples']:raise ValueError('Declared head-only diagnostic cache bound exceeded')
     return {key:torch.cat(value).to(device) for key,value in cached.items()},rows
@@ -55,13 +58,14 @@ def displacement(output):
 def _records(rows,logits,threshold,condition):
     p=logits.softmax(-1).detach().cpu().numpy()
     return [{**row,'condition':condition,'prob_0':float(value[0]),'prob_1':float(value[1]),
-             'prediction':int(value[1]>=threshold),'threshold':threshold} for row,value in zip(rows,p)]
+             'logit_0':float(logits[i,0]),'logit_1':float(logits[i,1]),
+             'prediction':int(value[1]>=threshold),'threshold':threshold} for i,(row,value) in enumerate(zip(rows,p))]
 
 
 def fit_bias_controls(model,fit_role,cfg,base,seed,device):
     if fit_role.role!='fit' or fit_role.split!='train':raise ValueError('Bias controls are fit on official-train fit only')
     values,rows=encode(model,role_loader(fit_role,cfg,base,seed,0,views=['clean']),base,device,'fit')
-    with unchanged_eval(model),torch.no_grad():output=model.classify_embeddings(values,adapt=False)
+    with unchanged_eval(model),torch.no_grad():output=cached_forward(model,values,base,adapt=False)
     margin=(output['base_logits'][:,1]-output['base_logits'][:,0]).cpu().numpy()
     disagreement=(np.zeros(len(rows)) if model.legacy else
         (output['evidence']['p'][:,0]-output['evidence']['p'][:,1]).square().sum(-1).cpu().numpy())
@@ -90,12 +94,12 @@ def _apply_bias(output,control):
     return torch.stack((-updated,updated),-1)*.5
 
 
-def _spectrum(output,limit,tolerance):
+def _spectrum(output,limit,tolerance,indices=None):
     if output['legacy']:return [{'status':'not_applicable_v1_class_affine_objective'}]
     records=[];p=output['problem'];delta=output['delta']
     for m in range(2):
         hessian=task_hessian(p,delta,m).detach().cpu().double().numpy()
-        for i in range(min(limit,len(delta))):
+        for i in (range(min(limit,len(delta))) if indices is None else indices):
             eigen=np.linalg.eigvalsh(hessian[i]);positive=np.maximum(eigen,0.)
             scale=max(float(positive.max()),np.finfo(float).tiny)
             cutoff=max(tolerance,tolerance*scale)
@@ -117,16 +121,18 @@ def _spectrum(output,limit,tolerance):
     return records
 
 
-def _reference(output,cfg,root,base):
+def _reference(output,cfg,root,base,indices=None,rows=None):
     if output['legacy'] or not output['solver']['optimization_ran']:
         return [{'status':'not_applicable_no_PR_DGO_solve','global_optimum_claim':False}]
     records=[];arrays={};limit=min(cfg['diagnostics']['reference_samples'],len(output['delta']))
-    for i in progress(range(limit),base,desc='V2 independent FP64 references',unit='sample'):
+    for i in progress(range(limit) if indices is None else indices,base,desc='V2 independent FP64 references',unit='sample'):
         p=numpy_problem(output['problem'],i);reference=solve_reference(p,cfg['reference'])
         native=float(output['solver']['objective'][i]);gap=native-reference['objective']
         for key,value in p.items():arrays[f'sample_{i}__{key}']=np.asarray(value)
         arrays[f'sample_{i}__native_delta']=output['delta'][i].detach().cpu().numpy()
         records.append({'sample_index':i,**{k:v for k,v in reference.items() if k!='delta'},
+            **({'id':rows[i]['id'],'view':rows[i]['view'],'target':rows[i]['target'],
+                'sampling_policy':'label_blind_hash'} if rows is not None and indices is not None else {}),
             'reference_kind':'native_objective','native_comparable':True,
             'reference_delta':reference['delta'].tolist(),'native_objective':native,'signed_objective_gap':gap,
             'native_residual':float(output['solver']['residual'][i]),'native_steps':output['solver']['steps'],
@@ -161,10 +167,14 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
     with unchanged_eval(model),torch.no_grad():
         if encoded['text'].is_cuda:torch.cuda.synchronize(encoded['text'].device)
         started=time.perf_counter()
-        full=model.classify_embeddings(encoded,adapt=True)
+        for _ in range(cfg.get('phase_b',{}).get('runtime_measurement',{}).get('head_warmup_forwards',0)):
+            cached_forward(model,encoded,base,adapt=True)
+        if encoded['text'].is_cuda:torch.cuda.synchronize(encoded['text'].device)
+        started=time.perf_counter()
+        full=cached_forward(model,encoded,base,adapt=True)
         if encoded['text'].is_cuda:torch.cuda.synchronize(encoded['text'].device)
         forward_seconds=time.perf_counter()-started
-        base_output=model.classify_embeddings(encoded,adapt=False)
+        base_output=cached_forward(model,encoded,base,adapt=False)
         conditions=[('base',{'adapt':False}),('full',{'adapt':True})]
         # Every development candidate completes its planned interventions
         # before retirement; selecting an extension later must not require a
@@ -178,6 +188,10 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
             conditions += [('shuffled_donor',{'adapt':True,'donor_indices':permutation}),
                 ('shuffled_anchors',{'adapt':True,'h_override':full['evidence']['h'][permutation],'anchor_mix_override':1.}),
                 ('shuffled_reliability',{'adapt':True,'reliability_override':full['evidence']['reliability'][permutation]})]
+            if 'phase_b' in cfg:
+                conditions += [('shuffled_anchors_fixed_q',{'adapt':True,'h_override':full['evidence']['h'][permutation],
+                                  'q_override':full['evidence']['q'],'anchor_mix_override':1.}),
+                    ('no_transfer_base_anchors',{'adapt':True,'intervention':'no_transfer','anchor_mix_override':0.})]
             if model.variant['dynamic']!='fixed':conditions.append(('fixed_budgets',{'adapt':True,'intervention':'fixed_budgets'}))
             if model.variant['kind']=='static':conditions.append(('solver_on_static',{'adapt':True,'solver_on_static':True}))
             conditions += [(f'solver_{n}',{'adapt':True,'solver_steps':n}) for n in cfg['diagnostics']['solver_steps']]
@@ -194,13 +208,14 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
                 'reference_displacement':{k:v.mean(0).tolist() if v is not None else None for k,v in full_delta.items()}}
             from .matching import budgets
             reference['budget_distribution']=budgets(full)
+            if 'phase_b' in cfg:reference['input_keys_sha256']=digest([(r['id'],r['view'],r['input_sha256']) for r in rows])
             reference['bias_controls']=controls
             if controls.get('_correctness_baselines') is not None:
                 reference['correctness_baselines']=controls.pop('_correctness_baselines')
         summaries=[];predictions=[];outputs={};base_decision=np.asarray([r['prediction'] for r in base_records]);truth=np.asarray([r['target'] for r in rows])
         dose_names={'no_transfer','uniform_evidence','base_anchors','uniform_anchors','shuffled_donor','shuffled_anchors'}
         for name,kwargs in progress(conditions,base,desc='V2 fixed checkpoint interventions',unit='condition'):
-            output=base_output if name=='base' else full if name=='full' else model.classify_embeddings(encoded,**kwargs)
+            output=base_output if name=='base' else full if name=='full' else cached_forward(model,encoded,base,**kwargs)
             outputs[name]=output
             current=_records(rows,output['logits'],threshold,name)
             metric,decision,_=score_records(current,base['data']['labels'],threshold)
@@ -231,7 +246,7 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
                         'geometry_explains_logits':False,'post_geometry_score_space_only':True,'test_fitting':False})
                     predictions.extend(adjusted)
         if detailed and model.variant['dynamic']!='fixed' and reference['mean_radius'] is not None:
-            output=model.classify_embeddings(encoded,adapt=True,radius_override=reference['mean_radius'],proximal_override=reference['mean_proximal'])
+            output=cached_forward(model,encoded,base,adapt=True,radius_override=reference['mean_radius'],proximal_override=reference['mean_proximal'])
             extra=_records(rows,output['logits'],threshold,'equal_average_constant_budgets')
             metric,decision,_=score_records(extra,base['data']['labels'],threshold)
             summaries.append({'condition':'equal_average_constant_budgets',**metric,**transitions(base_decision,decision,truth),
@@ -240,7 +255,9 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
         for name,output,operating in [('base_fixed_05',base_output,.5),('full_fixed_05',full,.5),
                                       ('base_development_threshold',base_output,reference['base_threshold'])]:
             current=_records(rows,output['logits'],operating,name);metric,decision,_=score_records(current,base['data']['labels'],operating)
-            summaries.append({'condition':name,**metric,**transitions(base_decision,decision,truth),
+            comparison=base_decision
+            if 'phase_b' in cfg:comparison=(base_output['logits'].softmax(-1)[:,1]>=operating).cpu().numpy()
+            summaries.append({'condition':name,**metric,**transitions(comparison,decision,truth),
                               'role':role,'evidence_status':'smoke' if smoke else 'measured','threshold_control_not_fixed_operating_point':True})
             predictions.extend(current)
         if 'bias_controls' in reference:
@@ -251,8 +268,14 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
                 summaries.append({'condition':name,**metric,**transitions(base_decision,decision,truth),'role':role,
                                   'evidence_status':'smoke' if smoke else 'measured','fit_role':'official_train_fit'})
                 predictions.extend(current)
-        spectra=_spectrum(full,cfg['diagnostics']['reference_samples'],cfg['diagnostics']['spectrum_tolerance'])
-        references=_reference(full,cfg,root,base)
+        indices=None
+        if 'phase_b' in cfg:
+            sampling=cfg['phase_b']['numerical_sampling']
+            indices=sorted(range(len(rows)),key=lambda i:digest([sampling['seed'],rows[i]['id'],rows[i]['view']]))[:cfg['diagnostics']['reference_samples']]
+            write_csv(root/'numerical_sample_coverage.csv',[{**rows[i],'sample_index':i,'policy':sampling['policy'],
+                'labels_used_for_selection':False} for i in indices])
+        spectra=_spectrum(full,cfg['diagnostics']['reference_samples'],cfg['diagnostics']['spectrum_tolerance'],indices)
+        references=_reference(full,cfg,root,base,indices,rows)
         solver_rows=[];prototype_rows=[]
         if not model.legacy:
             initial=objective_gradient(full['problem'],torch.zeros_like(full['delta']))[0]
@@ -285,7 +308,7 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
         if not model.legacy:
             evidence=full['evidence'];tiny=torch.finfo(evidence['p'].dtype).tiny
             without_transfer=outputs.get('no_transfer')
-            if without_transfer is None:without_transfer=model.classify_embeddings(encoded,adapt=True,intervention='no_transfer')
+            if without_transfer is None:without_transfer=cached_forward(model,encoded,base,adapt=True,intervention='no_transfer')
             for m in range(2):
                 local=evidence['p'][:,m];donor=evidence['p'][:,1-m]
                 y=torch.as_tensor(truth,device=local.device)
@@ -372,8 +395,8 @@ def diagnose(model,encoded,rows,cfg,base,threshold,root,*,reference=None,arm='B8
     return manifest
 
 
-def development_diagnostics(model,roles,cfg,base,seed,device,threshold,root,auxiliary,*,smoke=False,arm='A6',checkpoint_sha256=None):
-    loader=role_loader(roles['development'],cfg,base,seed,0,views=cfg['selection']['views'])
+def development_diagnostics(model,roles,cfg,base,seed,device,threshold,root,auxiliary,*,smoke=False,arm='A6',checkpoint_sha256=None,selected_epoch=0):
+    loader=role_loader(roles['development'],cfg,base,seed,selected_epoch,views=cfg['selection']['views'])
     encoded,rows=encode(model,loader,base,device,'development')
     # The fit-only controls are frozen before official evaluation. Their fit
     # labels never enter the principal model forward or the utility heads.
@@ -384,5 +407,15 @@ def development_diagnostics(model,roles,cfg,base,seed,device,threshold,root,auxi
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
     audited=audit_gradients(model,roles['fit'],cfg,base,seed,device)
     write_csv(root/'gradient_ownership.csv',audited['gradients']);write_csv(root/'teacher_usage.csv',audited['teacher'])
-    return diagnose(model,encoded,rows,cfg,base,threshold,root,reference={'bias_controls':controls},
+    result=diagnose(model,encoded,rows,cfg,base,threshold,root,reference={'bias_controls':controls},
                     arm=arm,smoke=smoke,checkpoint_sha256=checkpoint_sha256)
+    if 'phase_b' in cfg:
+        from .canonical import parity
+        from .provenance import read_csv
+        selected=read_csv(root.parent/'development_predictions.csv')
+        expected=[{k:v for k,v in row.items() if not k.startswith('base_')} for row in selected]
+        actual=[r for r in read_csv(root/'predictions.csv') if r['condition']=='full']
+        check=parity(expected,actual,cfg['phase_b']['parity'],precision=base['training']['precision'])
+        write_json(root.parent/'diagnostic_prediction_parity.json',sealed({**check,'selected_epoch':selected_epoch}))
+        if check['status']!='passed':raise ValueError('Diagnostic full differs from canonical selected predictions')
+    return result

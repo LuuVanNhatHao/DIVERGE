@@ -32,7 +32,7 @@ def development_arms(cfg):
     return arms
 
 
-def core_arms(cfg,candidate):
+def core_arms(cfg,candidate,*,approved_b11=None,approved_extras=None):
     arms={
         'B0':{**candidate,'kind':'legacy_full'},
         'B1':{**candidate,'kind':'legacy_independent'},
@@ -46,6 +46,23 @@ def core_arms(cfg,candidate):
         'B9':{**candidate,'kind':'direct_logit'},
         'B10':{**candidate,'kind':'metric_gate'},
     }
+    if 'phase_b' in cfg:
+        # B11 and optional controls require a prospective approval in the lock.
+        settings=cfg['phase_b'];lock=recipe_lock(cfg)
+        approval=read_sealed(lock) if lock.is_file() else None
+        include_b11=approval.get('b11_approved',False) if approved_b11 is None and approval else approved_b11
+        if include_b11:
+            selected=approval['candidate'] if approval else ('A7' if candidate['coupling']=='conditional' else 'A6')
+            other='A6' if selected=='A7' else 'A7'
+            arms['B11']=development_arms(cfg)[other]
+        allowed=approved_extras if approved_extras is not None else ([] if approval is None else approval.get('approved_extra_controls',[]))
+        if allowed!=settings['extra_controls']:raise ValueError('Optional control roster differs from approved lock')
+        for name in allowed:
+            if name=='constant_coupling':arms['B_constant_coupling']={**candidate,'coupling':'constant'}
+            elif name=='fixed_budget':arms['B_fixed_budget']={**candidate,'dynamic':'fixed'}
+            elif name=='no_utility_loss':arms['B_no_utility_loss']={**candidate,'nonharm':0.}
+            else:raise ValueError('Uniform reliability is an inference intervention; a trained CAR-removal architecture is not implemented')
+        return arms
     if candidate['coupling']!='none' and candidate['coupling_maximum']>0:
         arms['B_no_coupling']={**candidate,'coupling':'none','coupling_maximum':0.}
         arms['B_constant_coupling']={**candidate,'coupling':'constant'}
@@ -67,7 +84,7 @@ def effective_identity(variant):
     return digest(value)
 
 
-def build_plan(cfg,base,phase,*,candidate=None):
+def build_plan(cfg,base,phase,*,candidate=None,approved_b11=None,approved_extras=None):
     if phase not in ('development','core','external'):raise ValueError('Unknown experimental phase')
     if phase=='development':
         arms=development_arms(cfg);seeds=cfg['development_seeds']
@@ -75,7 +92,7 @@ def build_plan(cfg,base,phase,*,candidate=None):
             raise ValueError('Explicit development trial budget exceeded; no Cartesian expansion is permitted')
     else:
         if candidate is None:raise ValueError('A researcher-approved, development-bound selection lock is required')
-        arms=core_arms(cfg,candidate);seeds=cfg['seeds']
+        arms=core_arms(cfg,candidate,approved_b11=approved_b11,approved_extras=approved_extras);seeds=cfg['seeds']
         if phase=='external':
             mandatory={'B1','B2','B3','B4','B6','B8','B9'}
             arms={k:v for k,v in arms.items() if k in mandatory or k.startswith('B_')}
@@ -116,6 +133,7 @@ def recipe_lock(cfg):
 
 
 def register(cfg,base,phase,*,persist=True):
+    from .provenance import bound_source
     if phase=='external' and base['data']['dataset']!='mm_health':raise ValueError('External validation uses the locked MM-Health config')
     if phase in ('development','core') and base['data']['dataset']!='mirage_news':raise ValueError('Primary development/core selection belongs to MiRAGeNews')
     root=root_of(cfg);selection=None
@@ -127,12 +145,12 @@ def register(cfg,base,phase,*,persist=True):
         selection=read_sealed(path)
         if selection['status']!='researcher_frozen_from_development' or selection['mechanism']!='diverge_v2':
             raise ValueError('No qualified researcher selection lock')
-        if selection['numerical_sha256']!=source_manifest()['numerical_sha256']:
+        if selection['numerical_sha256']!=bound_source(cfg)['numerical_sha256']:
             raise ValueError('Selected recipe numerical source changed')
         settings={name:cfg[name] for name in ('geometry','evidence','transfer','dynamic','solver','reference','calibration','degradation')}
         settings['training']={k:v for k,v in cfg['training'].items() if k!='runtime_overrides'}
         if selection['recipe_settings']!=settings:raise ValueError('Locked mechanism/schedule cannot be changed on the external or core benchmark')
-    source=source_manifest()
+    source=bound_source(cfg)
     body=build_plan(cfg,base,phase,candidate=selection['selected_variant'] if selection else None)
     body.update(schema_version=2,protocol_id=cfg['protocol_id'],config_sha256=config_identity(cfg,base),
                 numerical_sha256=source['numerical_sha256'],
@@ -140,6 +158,9 @@ def register(cfg,base,phase,*,persist=True):
                 role_policy=cfg['roles'],training_budget=cfg['training'],
                 selection_policy=cfg['selection'],threshold_policy=base['training']['threshold'],
                 statistics=cfg['statistics'],retention=cfg['retention'])
+    if 'phase_b' in cfg:
+        body.update(phase_b=True,official_test_allowed=False,source_scope='training')
+        if selection is not None:body['comparison_families']=selection['comparison_families']
     document=sealed(body)
     if persist:
         if (root/phase/'plan.json').is_file():

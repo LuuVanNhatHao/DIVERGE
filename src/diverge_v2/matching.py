@@ -8,7 +8,8 @@ from scipy.optimize import minimize
 from .diagnostics import displacement, _records
 from .loss import unchanged_eval
 from .metrics import score_records
-from .provenance import digest, sealed, write_json, write_csv
+from .provenance import digest, sealed, write_json, write_csv,source_manifest
+from .canonical import classify as cached_forward
 
 
 def budgets(output):
@@ -55,11 +56,13 @@ def match_control(model,encoded,rows,cfg,base,threshold,reference,root,*,complet
     if model.variant['kind'] not in ('direct_logit','metric_gate'):raise ValueError('Magnitude matching is for the strong trained controls')
     keys=digest([(r['id'],r['view']) for r in rows])
     if keys!=reference['sample_keys_sha256']:raise ValueError('Reference/control development sample identity differs')
+    if 'phase_b' in cfg and digest([(r['id'],r['view'],r.get('input_sha256')) for r in rows])!=reference.get('input_keys_sha256'):
+        raise ValueError('Reference/control transformed development inputs differ')
     if reference['role']!='development' or reference.get('test_fitting'):raise ValueError('Invalid development reference')
     dimensions=1 if model.variant['kind']=='direct_logit' else 2
     print(f'Fit post-training development control scales | kind={model.variant["kind"]} | samples={len(rows)} | dimensions={dimensions}',flush=True)
     with unchanged_eval(model),torch.no_grad():
-        native=model.classify_embeddings(encoded,adapt=True)
+        native=cached_forward(model,encoded,base,adapt=True)
         def scaled(scales):
             scale=native['delta'].new_tensor(scales)
             if dimensions==1:
@@ -75,14 +78,23 @@ def match_control(model,encoded,rows,cfg,base,threshold,reference,root,*,complet
         output=scaled(result['scales'])
         # Verify cached scaling through the actual native head before sealing.
         scales=result['scales']*2 if dimensions==1 else result['scales']
-        verified=model.classify_embeddings(encoded,adapt=True,control_scale=scales)
+        verified=cached_forward(model,encoded,base,adapt=True,control_scale=scales)
         torch.testing.assert_close(output['logits'],verified['logits'],rtol=1e-5,atol=1e-6)
+        if 'phase_b' in cfg:
+            actual=budgets(verified)
+            achieved=np.concatenate([np.asarray(actual[k]['mean']) for k in result['criteria']])
+            errors=np.abs(achieved-np.asarray(result['target']))/np.asarray(result['allowed_absolute_errors'])
+            result.update(achieved=achieved.tolist(),normalized_errors=errors.tolist(),
+                qualified=bool(errors.max()<=1),status='matched' if errors.max()<=1 else 'outside_tolerance',
+                achieved_distribution=actual,native_distribution=budgets(native),reference_distribution=reference['budget_distribution'])
+            output=verified
         records=_records(rows,output['logits'],threshold,'post_training_matched_control')
         metric,_,_=score_records(records,base['data']['labels'],threshold)
     record=sealed({**result,'mechanism':'diverge_v2','completion_sha256':completion_sha256,
         'evidence_status':'smoke' if smoke else 'measured','reference_sha256':digest(reference),
         'sample_keys_sha256':keys,'threshold':threshold,'metrics':metric,
         'geometry_rescaled':dimensions==2,'report_native_and_matched_separately':True})
+    if 'phase_b' in cfg:record=sealed({**{k:v for k,v in record.items() if k!='sha256'},'matching_source_sha256':source_manifest()['evaluation_sha256']})
     write_csv(root/'development_predictions.csv',records);write_json(root/'matching.json',record)
     print(f'Development control matching {record["status"]} | scales={record["scales"]} | normalized_errors={record["normalized_errors"]}',flush=True)
     return record

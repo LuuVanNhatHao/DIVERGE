@@ -147,7 +147,8 @@ class DIVERGEv2(nn.Module):
     def classify_embeddings(self, encoded, *, adapt=None, solver_steps=None, intervention='full',
                             donor_indices=None, reliability_override=None, utility_override=None,
                             h_override=None, q_override=None, radius_override=None,
-                            proximal_override=None, control_scale=None, solver_on_static=False,anchor_mix_override=None):
+                            proximal_override=None, control_scale=None, solver_on_static=False,anchor_mix_override=None,
+                            donor_context=None):
         supported={'full','base','disable_adaptation','no_transfer','base_anchors','uniform_anchors',
             'uniform_evidence','uniform_reliability','entropy_reliability','text_to_vision','vision_to_text',
             'fixed_budgets','zero_coupling','text_side_only','vision_side_only','independent','disable_preservation'}
@@ -192,7 +193,7 @@ class DIVERGEv2(nn.Module):
                 {**self.cfg['evidence'],**self.cfg['transfer']},self.class_support>=self.cfg['evidence']['minimum_class_support'],
                 transfer=transfer,present=present,alpha_h=alpha,donor_indices=donor_indices,
                 reliability_override=reliability_override,utility_override=utility_override,
-                h_override=h_override,q_override=q_override,allowed_directions=allowed)
+                h_override=h_override,q_override=q_override,allowed_directions=allowed,donor_context=donor_context)
             radius,lam,gamma,dynamic_disabled=self._budgets(evidence,intervention)
             if radius_override is not None:radius=torch.as_tensor(radius_override,device=text.device,dtype=text.dtype).expand_as(radius)
             if proximal_override is not None:lam=torch.as_tensor(proximal_override,device=text.device,dtype=text.dtype).expand_as(lam)
@@ -202,7 +203,8 @@ class DIVERGEv2(nn.Module):
             if intervention=='text_side_only':radius=radius*text.new_tensor([1.,0.])
             if intervention=='vision_side_only':radius=radius*text.new_tensor([0.,1.])
             problem=make_problem(coefficients,evidence['targets'],omega,lam,radius,gamma,
-                objective=self.variant['objective'],normalization_floor=self.cfg['geometry']['coupling_normalization_floor'])
+                objective=self.variant['objective'],normalization_floor=self.cfg['geometry']['coupling_normalization_floor'],
+                exact_target_mass=self.cfg.get('phase_b',{}).get('literal_target_mass',False))
             base_scores=torch.stack([x['logits'] for x in coefficients],1)
             base_logits=(base_scores*present[...,None]).sum(1)
             kind=self.variant['kind'];delta=torch.zeros_like(problem['base'])
