@@ -36,6 +36,58 @@ def numerical_environment():
     return result
 
 
+def probe_precision_patch(previous, current):
+    """Recognize only the published, reviewed probe hotfix, never arbitrary edits.
+
+    Keep the full current byte identity. The descriptor authorizes a specific
+    old/new pair; it does not declare their complete source hashes identical.
+    """
+    descriptor=read_sealed(ROOT/'docs/verification/diverge_v2_probe_precision_patch.json')
+    origin=descriptor['origins'].get(previous['numerical_sha256'])
+    changed={name:{'before':previous['files'].get(name),'after':current['files'].get(name)}
+             for name in set(previous['files'])|set(current['files'])
+             if previous['files'].get(name)!=current['files'].get(name)}
+    if (descriptor['kind']!='post_training_probe_precision' or origin is None or
+        digest(previous['files'])!=previous['numerical_sha256'] or
+        digest(current['files'])!=current['numerical_sha256'] or
+        descriptor['execution_source_sha256']!=current['numerical_sha256'] or
+        previous['legacy_inventory_sha256']!=current['legacy_inventory_sha256'] or
+        changed!=origin['changes']):
+        raise ValueError('Source changes exceed the reviewed post-training probe precision patch')
+    return descriptor
+
+
+def source_continuation(expected, location, current=None):
+    """Validate an explicit diagnostic-continuation receipt near a run/checkpoint.
+
+    None means an exact source match. A differing source requires an immutable
+    original inventory, the installed exact patch descriptor and a researcher-
+    invoked repair receipt. Config/data/role/recipe/environment guards stay intact.
+    """
+    current=source_manifest() if current is None else current
+    if expected==current['numerical_sha256']:return None
+    location=Path(location).resolve()
+    for root in (location,*location.parents):
+        path=root/'source_continuations'/(expected+'_to_'+current['numerical_sha256']+'.json')
+        # Phase-export copies are evidence, not protocol roots. Keep searching
+        # for the canonical receipt beside the actual role/source inventories.
+        if not path.is_file() or not (root/'data_roles.json').is_file():continue
+        record=read_sealed(path)
+        original_path=regular_path(root/'source_manifests'/(expected+'.json'),root)
+        original=json.loads(original_path.read_text(encoding='utf8'))
+        descriptor=probe_precision_patch(original,current)
+        if (record.get('kind')!='post_training_probe_precision' or
+            record.get('original_source_sha256')!=expected or
+            record.get('execution_source_sha256')!=current['numerical_sha256'] or
+            record.get('patch_sha256')!=descriptor['sha256'] or
+            record.get('original_inventory_file_sha256')!=file_hash(original_path) or
+            record.get('plan_sha256')!=read_sealed(root/record['phase']/'plan.json')['sha256'] or
+            record.get('roles_sha256')!=read_sealed(root/'data_roles.json')['sha256']):
+            raise ValueError('Diagnostic source continuation is not bound to the original protocol')
+        return record
+    raise ValueError('V2 numerical source changed; explicit verified diagnostic continuation is required')
+
+
 def root_of(cfg):
     return project_path(cfg['output_root'])/cfg['protocol_id']
 

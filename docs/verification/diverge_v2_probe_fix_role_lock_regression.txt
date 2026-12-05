@@ -1,0 +1,70 @@
+{
+  "status": "smoke_metadata_dispatch"
+}
+V2 metadata repair applied: original plan/preflight archived; data_roles.json unchanged. Run preflight again before training.
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+
+test_cli_exposes_only_explicit_repair_action (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_correction_keeps_original_serialized_role_sha256 (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_preflight_then_processor_loaded_build_preserves_exact_role_lock (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_archives_original_bytes_keeps_roles_and_requires_new_preflight (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_can_finish_after_interruption_between_plan_and_receipt (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_additional_numerical_source_change (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_changed_configuration (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_checkpoint_even_outside_run_directory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_existing_run_directory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_rejects_corrupt_source_inventory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 4.854s
+
+OK
+
+--- Focused verification attempt ---
+{
+  "status": "smoke_metadata_dispatch"
+}
+V2 metadata repair applied: original plan/preflight archived; data_roles.json unchanged. Run preflight again before training.
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+
+test_cli_exposes_only_explicit_repair_action (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_correction_keeps_original_serialized_role_sha256 (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_preflight_then_processor_loaded_build_preserves_exact_role_lock (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_archives_original_bytes_keeps_roles_and_requires_new_preflight (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_can_finish_after_interruption_between_plan_and_receipt (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_additional_numerical_source_change (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_changed_configuration (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_checkpoint_even_outside_run_directory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_existing_run_directory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_rejects_corrupt_source_inventory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.424s
+
+OK
+
+--- Final corrected-source verification ---
+{
+  "status": "smoke_metadata_dispatch"
+}
+V2 metadata repair applied: original plan/preflight archived; data_roles.json unchanged. Run preflight again before training.
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+
+test_cli_exposes_only_explicit_repair_action (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_correction_keeps_original_serialized_role_sha256 (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_preflight_then_processor_loaded_build_preserves_exact_role_lock (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_archives_original_bytes_keeps_roles_and_requires_new_preflight (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_can_finish_after_interruption_between_plan_and_receipt (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_additional_numerical_source_change (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_changed_configuration (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_checkpoint_even_outside_run_directory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_refuses_existing_run_directory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+test_repair_rejects_corrupt_source_inventory (test_diverge_v2_role_lock.RoleLockTests) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 4.905s
+
+OK

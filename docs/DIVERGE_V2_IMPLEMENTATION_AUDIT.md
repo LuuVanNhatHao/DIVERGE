@@ -328,7 +328,7 @@ The one changed numerical file has byte hashes:
 - Before: `af1aa9bea38b8508e95291c9b598f27c5c2efc74e624b6489279dfcbc094bc7c`.
 - After: `344dd3a338ef5bcfa0f144d75999516af5fcc6ae2e995b5b977e0f2e1fc60cab`.
 
-Current v2 numerical identity is
+Metadata-corrected release numerical identity was
 `3d7e653739b373332c7e84849af36d40adb2cb44fe748415d895acdd55a62a7c`.
 The v1 inventory remains
 `0602f968523ef0e8e7410e7c4cf5972f93c2e2f6a933212a63cac56b8a7b31ea`;
@@ -337,3 +337,87 @@ receipt applies to the original c969 source and is not relabeled as a full
 reverification of the corrected source. No new benchmark results, pretrained
 encoder/GPU pass, full training, evaluation or cohort execution is claimed.
 The researcher must rerun the real preflight on Vast before development.
+
+## Post-training confidence precision and explicit continuation (2026-12-05)
+
+The subsequent Vast log completes `A0__seed_7` joint epoch 6, selects epoch 5,
+and fails during correctness-baseline fitting, before a run completion receipt.
+The float32 confidence reaches exactly 1; clipping to `1-1e-8` in float32 still
+returns 1, producing an infinite logit and the calibrator's correct finite-input
+rejection. A four-value independent NumPy test reproduces the original warning
+as `FloatingPointError`; no large dataset or encoder is needed.
+
+Changes and rationale:
+
+- `src/diverge_v2/probes.py`: shared FP64-before-clipping logit conversion for
+  fitting and evaluation, using the existing 1e-8 clipping convention. Raw
+  confidence, training targets, CAR, utility, geometry, solver and thresholds
+  are unchanged. Nonfinite/out-of-range inputs still fail; insufficient or
+  one-class calibration remains explicitly unqualified.
+- `provenance.py`, `registry.py`, `checkpoint.py`, `training.py`, `controller.py`
+  and `cli.py`: explicit `repair-diagnostics` continuation. The original full
+  source hash is not relabeled as the new source. Exact old/new byte inventories
+  and the reviewed patch descriptor authorize this one known transition,
+  preserving original protocol/checkpoint bindings and logging the actual
+  execution source in subsequent checkpoints, completions and run manifests.
+  Configuration, membership, roles, package versions, selected checkpoint bytes,
+  assembled snapshot, optimizer/RNG and recipe checks remain in force. The
+  repair refuses already completed/frozen/officially evaluated evidence instead
+  of retroactively changing diagnostics. Portable phase exports include the
+  self-contained original inventory, patch proof and archived failure contents.
+- `training.py`: exclude the transient `failure.json` from a success manifest.
+  The controller removes that marker after recovery; including it had made the
+  newly successful manifest unverifiable. For this repair, its original bytes
+  and hash are archived in the continuation receipt before retirement.
+- `tests/test_diverge_v2_probe_precision.py`: bounded saturation, fit/evaluate,
+  input rejection, explicit compatibility, byte preservation, source/config/role
+  rejection, corruption rejection, dispatch, portable export and completed-stage
+  continuation tests. All fixture code stays in `tests/`.
+- `tests/test_diverge_v2_role_lock.py`: bind the earlier metadata-transition
+  tests to their authentic fixed-release inventory, independently of subsequent
+  diagnostic changes. The full optional harness includes the new group; it was
+  not executed for this patch.
+
+Actual commands on the corrected source:
+
+```bash
+python -B -m unittest discover -s tests -p test_diverge_v2_probe_precision.py -v
+python -B -m unittest discover -s tests -p test_diverge_v2_protocol.py -v
+python -B -m unittest discover -s tests -p test_diverge_v2_role_lock.py -v
+```
+
+Final outcomes: **15 + 10 + 10 = 35 tests pass, zero skipped**. The new group
+uses four cached synthetic calibration observations, small checkpoint fixtures
+and zero optimizer steps. Actual probe fit/evaluate run under floating-point
+exceptions without nonfinite output. The resume integration test uses the real
+`train_run` and checkpoint loaders, forbids `_train_epoch`/batch construction,
+preserves every tiny checkpoint byte and reaches its isolated diagnostic
+callback with zero updates. That expensive callback is mocked in this specific
+dispatch test; actual confidence fitting/evaluation is tested separately.
+The existing protocol group additionally performs one tiny optimizer update to
+verify optimizer/scheduler/RNG resume. No full training epoch, pretrained model,
+official benchmark pass or GPU job was executed. Initial new-suite cleanup
+failed because a Windows fixture log handler remained open; corrected cleanup
+closes the fixture-owned handler. Adding the portable receipt then exposed a
+production ancestor-lookup collision: the phase copy was mistaken for the
+canonical protocol receipt. Lookup now requires the actual role inventory and
+continues to the protocol root. Final verification passes, including this
+previously failing checkpoint-resume path. Original failed attempts remain in
+the test log/receipt history.
+
+The actual new full numerical source hash is
+`450eaabe3dde6e8993646ca1b89a9b1798b8be1868412bd0462d7062d2102751`.
+The published patch descriptor supports only original c969 and metadata-fixed
+3d7 inventories with exact before/after file hashes. Five byte-inventory files
+change relative to 3d7: the probe plus the source/checkpoint/training/controller
+guards and provenance. The original c969 transition also includes the already
+verified string-label metadata correction. No DIVERGE model, mathematical
+objective, numerical solver, auxiliary fitting objective, production YAML,
+dependency or v1 source file changes. V1 inventory and reporter hashes remain
+unchanged. Full historical test receipts retain their original source identity.
+
+Real Vast checkpoint/role bytes are unavailable locally. The repair command
+must verify them on Vast before allowing continuation. Real model/CUDA behavior,
+all 24 development runs, runtime, numerical solver qualification on real inputs
+and any scientific improvement remain unverified by these local tests. No
+completion-time or research-readiness claim follows from this repair.

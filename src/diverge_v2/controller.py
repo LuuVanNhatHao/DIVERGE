@@ -59,7 +59,8 @@ def preflight(cfg,base,phase):
     if existing:required=max(required,4*max(existing))
     if free<required:raise RuntimeError('Insufficient disk for configured reserve / measured checkpoint estimate')
     record=sealed({'mechanism':'diverge_v2','status':'production_preflight_passed','plan_sha256':plan['sha256'],
-        'config_sha256':config_identity(cfg,base),'numerical_sha256':source_manifest()['numerical_sha256'],
+        'config_sha256':config_identity(cfg,base),'numerical_sha256':plan['numerical_sha256'],
+        'execution_source_sha256':source_manifest()['numerical_sha256'],
         'roles_sha256':roles['sha256'],'environment':environment,'free_bytes':free,'required_free_bytes':required,
         'storage_estimate_source':'max(configured reserve, four times largest measured v2 checkpoint)' if existing else 'configured reserve; no measured v2 checkpoint yet',
         'pretrained_encoder_execution':'pending_first_researcher_run','official_test_opened':False})
@@ -72,7 +73,7 @@ def _authorized(cfg,base,phase):
     plan=register(cfg,base,phase);root=root_of(cfg)
     record=read_sealed(root/phase/'preflight.json')
     if (record['status']!='production_preflight_passed' or record['plan_sha256']!=plan['sha256'] or
-        record['numerical_sha256']!=source_manifest()['numerical_sha256'] or record['config_sha256']!=config_identity(cfg,base)):
+        record['numerical_sha256']!=plan['numerical_sha256'] or record['config_sha256']!=config_identity(cfg,base)):
         raise ValueError('Run requires a current source/config/plan-bound production preflight')
     return plan,record
 

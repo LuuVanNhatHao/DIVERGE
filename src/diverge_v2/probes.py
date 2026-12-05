@@ -10,6 +10,19 @@ from .auxiliary import cache_role
 from .calibration import platt_fit
 
 
+def _confidence_logit(probability):
+    """Use FP64 before clipping: 1 - 1e-8 rounds to 1 in FP32.
+
+    Preserve the declared clipped-confidence baseline and reject invalid model
+    probabilities rather than hiding nonfinite values in a calibrator.
+    """
+    value=np.asarray(probability,dtype=np.float64)
+    if not np.isfinite(value).all() or np.any((value<0.)|(value>1.)):
+        raise ValueError('Correctness confidence probabilities must be finite and in [0, 1]')
+    clipped=np.clip(value,1e-8,1.-1e-8)
+    return np.log(clipped)-np.log1p(-clipped)
+
+
 def fit(model,roles,cfg,base,seed,device):
     if model.legacy:return {'status':'not_applicable_v1_reference','models':[]}
     caches={name:cache_role(model,roles[name],cfg,base,seed,0,device,views=cfg['roles']['auxiliary_views'])
@@ -22,7 +35,7 @@ def fit(model,roles,cfg,base,seed,device):
             logits=torch.cat([r['base_logits'][:,m] for r in rows]).numpy()
             target=(logits.argmax(-1)==torch.cat([r['labels'] for r in rows]).numpy()).astype(int)
             probability=torch.as_tensor(logits).softmax(-1).numpy().max(-1)
-            confidence=np.log(np.clip(probability,1e-8,1-1e-8)/(1-np.clip(probability,1e-8,1-1e-8)))
+            confidence=_confidence_logit(probability)
             return features,target,confidence
         x,y,_=arrays('reliability_fit');xa,ya,ca=arrays('calibration_A')
         if len(np.unique(y))<2 or len(y)<cfg['calibration']['minimum_samples']:
@@ -48,7 +61,7 @@ def evaluate(output,model):
     score=((features-np.asarray(model['mean']))/np.asarray(model['std']))@np.asarray(model['coefficient'])+model['intercept']
     cal=model['calibration'];probability=expit(cal['slope']*score+cal['intercept'])
     native=output['base_modality_logits'][:,m].softmax(-1).amax(-1).detach().cpu().numpy()
-    confidence_score=np.log(np.clip(native,1e-8,1-1e-8)/(1-np.clip(native,1e-8,1-1e-8)))
+    confidence_score=_confidence_logit(native)
     c=model['confidence_calibration']
     return {'linear_probe':probability,'raw_confidence':native,
         'calibrated_confidence':expit(c['slope']*confidence_score+c['intercept']) if c['qualified'] else None}

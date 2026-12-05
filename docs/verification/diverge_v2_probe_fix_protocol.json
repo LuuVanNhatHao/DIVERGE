@@ -1,0 +1,46 @@
+{
+  "command": [
+    "C:\\Program Files\\Python310\\python.exe",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-p",
+    "test_diverge_v2_protocol.py",
+    "-v"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 11.864826200000152,
+  "tests_run": [
+    "10"
+  ],
+  "optimizer_updates": 1,
+  "real_encoder_loads": 0,
+  "execution_source_sha256": "450eaabe3dde6e8993646ca1b89a9b1798b8be1868412bd0462d7062d2102751",
+  "prior_attempts": [
+    {
+      "command": [
+        "C:\\Program Files\\Python310\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_diverge_v2_protocol.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 19.00724649999995,
+      "tests_run": [
+        "10"
+      ],
+      "optimizer_updates": 1,
+      "real_encoder_loads": 0,
+      "execution_source_sha256": "282a0b9681105e20e64356f43dfbec45eabfb7ad9c88256c6c59d77e2d272969"
+    }
+  ]
+}

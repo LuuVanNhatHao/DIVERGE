@@ -123,7 +123,7 @@ Development is the mean of per-view clean/stress macro F1; stress is synthetic
 photometric shift, not real generator OOD. Thresholds/checkpoints/temperatures/
 Platt fits/utility fits/matching/selection never fit official test data.
 
-### Recovery from the initial JSON role-lock error (2026-12-05)
+### Recovering an unfinished published development protocol (2026-12-05)
 
 The initial `c84acc6` release could complete preflight but fail before training
 with `Immutable cohort record differs: .../data_roles.json`. Python integer
@@ -132,43 +132,63 @@ and all sample assignments were the same, but the in-memory dictionaries were
 unequal. The correction stores these metadata keys as strings from the start.
 The SentencePiece byte-fallback warning is unrelated to this exception.
 
-For this exact failure, update the checked-out release branch and run each
-command separately, from the repository root:
+A later reported failure completed `A0__seed_7` joint training but stopped in
+`probes.py` with a divide-by-zero warning followed by
+`Calibration values/targets must be finite and paired`. FP32 can round
+`1 - 1e-8` to 1, defeating the intended confidence clipping. Confidence-to-logit
+conversion now casts to FP64 **before** clipping and uses `log(p)-log1p(-p)`
+in both probe fitting and evaluation. Invalid probabilities and genuinely
+nonfinite calibration inputs still fail explicitly. This changes post-training
+correctness-baseline diagnostics, not the DIVERGE training objective/solver.
+
+For either failure on an unfinished protocol from the original c969 source or
+the metadata-corrected 3d7 source, update the release branch and run each command
+separately, from the repository root:
 
 ```bash
 git pull --ff-only origin diverge/v2-prototype-geometry
 ```
 
 ```bash
-python tools/diverge_v2.py repair-preflight --phase development --config config/diverge_v2_mirage_news.yaml
-```
-
-```bash
-python tools/diverge_v2.py preflight --phase development --config config/diverge_v2_mirage_news.yaml
+python tools/diverge_v2.py repair-diagnostics --phase development --config config/diverge_v2_mirage_news.yaml
 ```
 
 ```bash
 python tools/diverge_v2.py run --phase development --config config/diverge_v2_mirage_news.yaml --resume
 ```
 
-Do not rerun preparation, remove locks, or edit role membership. The explicit
-repair only accepts the original numerical inventory
-`c969bd57d6b3024030111adb4e1c11a7a4a7601bd5278197b65f999443926028`
-and the verified single metadata-line change in `src/diverge_v2/data.py`.
-It refuses changed configuration, other numerical edits, an existing run
-directory, checkpoints, training/evaluation artifacts or a frozen selection.
-It archives the exact original plan/preflight contents and their byte hashes
-in `metadata_repairs/.../intent.json`, publishes the updated source-bound plan,
-and writes a sealed receipt. `data_roles.json` is never rewritten. The old
-preflight is retained until the next actual preflight replaces it; its hardware
-results are not promoted to the new source. An interrupted repair is retryable.
+The repair verifies the exact installed patch against both published source
+inventories, all original protocol/config/role bindings and retained selected
+stage-checkpoint byte hashes. It refuses other numerical edits, corrupt weights,
+changed configuration, completed diagnostic evidence or a frozen/officially
+evaluated protocol. An existing successful production preflight is required;
+its original receipt is preserved. No dataset, role lock, plan, optimizer, RNG,
+checkpoint or threshold is rewritten and no encoder is initialized by repair.
+There is no generic source-mismatch bypass.
 
-This updates the numerical identity to
-`3d7e653739b373332c7e84849af36d40adb2cb44fe748415d895acdd55a62a7c`.
-There is no source-change permission for previously trained checkpoints. A
-refusal requires inspecting the indicated evidence; deleting it is not the
-recovery procedure. New installations with no old plan use the normal Stage A
-commands and do not need `repair-preflight`.
+The full actual execution source changes to
+`450eaabe3dde6e8993646ca1b89a9b1798b8be1868412bd0462d7062d2102751`.
+Original plan/checkpoint bindings remain attributable to their original source.
+The explicit compatibility receipt records both different identities, the exact
+reviewed patch, original source inventory, verified stage hashes and original
+failure contents. It is retained under `source_continuations/` and copied into
+`development/source_continuations/` for portable phase exports. Run completions
+and newly saved checkpoints record their actual execution source separately.
+Other source edits and package/config/data/role changes remain rejected.
+
+If all three stage-completion markers and their selected checkpoints are valid,
+`--resume` skips all completed training stages and retries diagnostics using the
+selected joint `best.pt`. Otherwise it follows the normal compatible
+epoch-boundary resume rules. The progress counter increases only after the
+whole run completes. A transient `failure.json` is excluded from the immutable
+success manifest before the controller retires it; this repair preserves its
+original contents in the continuation receipt.
+
+Keep all locks, checkpoints and prepared data. A repair refusal requires
+inspection of the indicated evidence. Fresh installations use the normal Stage
+A commands and do not need recovery. The older `repair-preflight` action remains
+for pinned reproduction of the metadata-only 57a7347 transition; it is not the
+recovery command for this updated source.
 
 Read `development/selection_summary.{json,csv}` and diagnostic failures. The
 candidate recommendation uses mean across both views/seeds, then worst

@@ -142,12 +142,106 @@ def register(cfg,base,phase,*,persist=True):
                 statistics=cfg['statistics'],retention=cfg['retention'])
     document=sealed(body)
     if persist:
+        if (root/phase/'plan.json').is_file():
+            original=read_sealed(root/phase/'plan.json')
+            if original!=document:
+                ignored={'numerical_sha256','sha256'}
+                if {k:v for k,v in original.items() if k not in ignored}=={k:v for k,v in document.items() if k not in ignored}:
+                    from .provenance import source_continuation
+                    receipt=source_continuation(original['numerical_sha256'],root,source)
+                    if receipt is None or receipt['phase']!=phase:raise ValueError('Diagnostic continuation phase differs')
+                    document=original
         write_immutable(root/phase/'plan.json',document)
         write_immutable(root/'source_manifests'/(source['numerical_sha256']+'.json'),
             {k:source[k] for k in ('mechanism','numerical_sha256','files','legacy_inventory_sha256')})
         print(f'V2 {phase} plan: {len(body["arms"])} declared arms, {len(body["aliases"])} exact aliases, '
               f'{body["run_count"]} unique runs; no encoders initialized or training dispatched',flush=True)
     return document
+
+
+def repair_diagnostics(cfg,base,phase):
+    """Authorize the exact probe hotfix without editing trained evidence/locks.
+
+    Only unfinished development evidence may continue. The model/optimizer/RNG
+    bytes keep their original source binding and get a separate execution-source
+    receipt. No optimizer step, checkpoint rewrite or source-independent load.
+    """
+    import json
+    from .provenance import (writer_lock,regular_path,probe_precision_patch,
+        source_continuation)
+    if phase!='development':raise ValueError('Probe repair is restricted to unfinished development')
+    root=root_of(cfg);current=source_manifest()
+    with writer_lock(root):
+        plan_path=regular_path(root/phase/'plan.json',root);plan=read_sealed(plan_path)
+        candidate=register(cfg,base,phase,persist=False)
+        ignored={'numerical_sha256','sha256'}
+        if {k:v for k,v in plan.items() if k not in ignored}!={k:v for k,v in candidate.items() if k not in ignored}:
+            raise ValueError('Configuration or scientific protocol differs; diagnostic repair refused')
+        expected=plan['numerical_sha256']
+        if expected==current['numerical_sha256']:return {'status':'already_current','files_changed':False}
+        destination=root/'source_continuations'/(expected+'_to_'+current['numerical_sha256']+'.json')
+        portable=root/phase/'source_continuations'/destination.name
+        if destination.exists():
+            record=source_continuation(expected,root,current)
+            write_immutable(portable,record)
+            return record
+        source_path=regular_path(root/'source_manifests'/(expected+'.json'),root)
+        original=json.loads(source_path.read_text(encoding='utf8'))
+        descriptor=probe_precision_patch(original,current)
+        role_path=regular_path(root/'data_roles.json',root);roles=read_sealed(role_path)
+        preflight_path=regular_path(root/phase/'preflight.json',root);preflight=read_sealed(preflight_path)
+        if (preflight['status']!='production_preflight_passed' or
+            preflight['plan_sha256']!=plan['sha256'] or preflight['config_sha256']!=plan['config_sha256'] or
+            preflight['numerical_sha256']!=expected or preflight['roles_sha256']!=roles['sha256'] or
+            roles['settings']!=cfg['roles']):
+            raise ValueError('Original preflight/roles/configuration binding differs')
+        if (root/'selection_lock.json').exists() or any((root/p).exists() for p in ('core','external','official_test_locks')):
+            raise ValueError('Frozen or officially evaluated evidence requires a new research protocol')
+        verified={};failures={}
+        for item in plan['runs']:
+            run=root/phase/item['run_id']
+            if not run.exists():continue
+            print('Verify unfinished probe-repair evidence: '+item['run_id'],flush=True)
+            if (run/'completion.json').exists():raise ValueError('Completed diagnostic evidence cannot be retroactively replaced')
+            effective=json.loads(regular_path(run/'effective_config.json',root).read_text(encoding='utf8'))
+            binding=effective['binding']
+            wanted={'mechanism':'diverge_v2','numerical_sha256':expected,'config_sha256':plan['config_sha256'],
+                'plan_sha256':plan['sha256'],'roles_sha256':roles['sha256'],'run_id':item['run_id'],
+                'variant_sha256':item['numerical_recipe_sha256'],'seed':item['seed'],'phase':phase,'evidence_status':'measured'}
+            if any(binding.get(k)!=v for k,v in wanted.items()):raise ValueError('Unfinished run binding differs')
+            saved_source=json.loads(regular_path(run/'source_manifest.json',root).read_text(encoding='utf8'))
+            if saved_source['numerical_sha256']!=expected or saved_source['files']!=original['files']:
+                raise ValueError('Original run numerical inventory differs')
+            for stage in ('base','evidence','joint'):
+                directory=run if stage=='joint' else run/'stages'/stage
+                marker=directory/'stage_completion.json'
+                if not marker.exists():continue
+                record=read_sealed(marker);checkpoint=regular_path(directory/'best.pt',root)
+                print('Hash retained '+item['run_id']+'/'+stage+'/best.pt',flush=True)
+                if record['binding']!=binding or record['checkpoint_sha256']!=file_hash(checkpoint):
+                    raise ValueError('Selected stage checkpoint or binding differs')
+                verified[marker.relative_to(root).as_posix()]={'marker_sha256':file_hash(marker),
+                    'checkpoint_sha256':record['checkpoint_sha256'],'completed_epochs':record['completed_epochs']}
+            failure=run/'failure.json'
+            if failure.exists():failures[failure.relative_to(root).as_posix()]={
+                'file_sha256':file_hash(failure),'original_utf8':failure.read_bytes().decode('utf8')}
+        record=sealed({'kind':'post_training_probe_precision','phase':phase,'mechanism':'diverge_v2',
+            'status':'approved_explicit_diagnostic_continuation','patch_sha256':descriptor['sha256'],
+            'original_source_sha256':expected,'execution_source_sha256':current['numerical_sha256'],
+            'original_inventory_file_sha256':file_hash(source_path),'original_inventory':original,
+            'patch_descriptor':descriptor,'plan_sha256':plan['sha256'],
+            'roles_sha256':roles['sha256'],'preserved_locks':{p.relative_to(root).as_posix():file_hash(p)
+                for p in (plan_path,role_path,preflight_path)},'verified_stages':verified,'prior_failures':failures,
+            'checkpoint_bytes_modified':False,'optimizer_steps_executed':0,
+            'scope':'FP64 confidence-logit diagnostics; training mechanism and protocol unchanged'})
+        write_immutable(root/'source_manifests'/(current['numerical_sha256']+'.json'),
+            {k:current[k] for k in ('mechanism','numerical_sha256','files','legacy_inventory_sha256')})
+        write_immutable(destination,record)
+        # Phase exports include this self-contained copy, so a portable report
+        # retains the exact old inventory and the approved execution patch.
+        write_immutable(portable,record)
+        print('Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.',flush=True)
+        return record
 
 
 _ROLE_JSON_SOURCE='c969bd57d6b3024030111adb4e1c11a7a4a7601bd5278197b65f999443926028'

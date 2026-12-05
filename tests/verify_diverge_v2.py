@@ -54,7 +54,7 @@ def main():
     destination=ROOT/'docs/verification';destination.mkdir(parents=True,exist_ok=True)
     environment={**os.environ,'CUDA_VISIBLE_DEVICES':'','OMP_NUM_THREADS':'1','PYTHONDONTWRITEBYTECODE':'1'}
     commands=[[sys.executable,'-B','-m','unittest','discover','-s','tests','-p',pattern,'-v'] for pattern in
-        ('test_diverge_v2_mathematics.py','test_diverge_v2_model.py','test_diverge_v2_protocol.py','test_diverge_v2_role_lock.py','test_diverge_v2_reporting.py','test_diverge_v2_hardware.py')]
+        ('test_diverge_v2_mathematics.py','test_diverge_v2_model.py','test_diverge_v2_protocol.py','test_diverge_v2_role_lock.py','test_diverge_v2_probe_precision.py','test_diverge_v2_reporting.py','test_diverge_v2_hardware.py')]
     commands += [[sys.executable,'-B','tools/diverge_v2.py','smoke','--config','config/diverge_v2_'+dataset+'.yaml',
         '--device','cpu','--max-samples','32','--max-steps','10'] for dataset in ('mirage_news','mm_health')]
     commands += [[sys.executable,'-B','tools/diverge_v2.py','--help'],

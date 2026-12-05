@@ -1,0 +1,396 @@
+{
+  "status": "fixture_dispatch"
+}
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-kb63fao1\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-kb63fao1\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-kb63fao1\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-zp3f8mr_\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-zp3f8mr_\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-zp3f8mr_\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-23f8c2gr\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-23f8c2gr\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-23f8c2gr\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-smv0e_jy\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-smv0e_jy\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-smv0e_jy\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+
+test_fit_and_evaluate_saturated_four_observation_baseline (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_fp32_endpoints_are_finite_and_match_intended_fp64_clipping (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_invalid_probabilities_fail_instead_of_being_replaced (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_one_class_and_nonfinite_calibration_contract_is_preserved (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_reproduces_original_fp32_saturation_failure (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_changed_configuration_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_cli_exposes_explicit_diagnostic_repair_only (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_or_frozen_evidence_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_stages_resume_to_diagnostics_with_zero_training_steps (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:30:48,960 | INFO | Phase=DIVERGE V2 development | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=7
+2026-12-05 10:30:48,960 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-05 10:30:48,960 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-05 10:30:48,960 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-05 10:30:48,960 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-05 10:30:52,886 | INFO | Recording package/build/source identity for epoch-boundary resume
+ERROR
+test_corrupt_retained_checkpoint_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:30:53,605 | INFO | text encoder trainable=True
+2026-12-05 10:30:53,605 | INFO | vision encoder trainable=True
+2026-12-05 10:30:53,605 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_extra_numerical_edit_and_role_tampering_are_rejected (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_old_checkpoint_requires_receipt_and_is_never_rewritten (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:30:55,142 | INFO | text encoder trainable=True
+2026-12-05 10:30:55,142 | INFO | vision encoder trainable=True
+2026-12-05 10:30:55,142 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_requires_explicit_repair_and_preserves_all_original_lock_bytes (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+
+======================================================================
+ERROR: test_completed_stages_resume_to_diagnostics_with_zero_training_steps (test_diverge_v2_probe_precision.ProbeContinuationTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Program Files\Python310\lib\shutil.py", line 615, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'D:\\task-November\\BMRGA-Net\\tests\\.v2-probe-zp3f8mr_\\p\\development\\A0__seed_7\\training.log'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python310\lib\tempfile.py", line 816, in onerror
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'D:\\task-November\\BMRGA-Net\\tests\\.v2-probe-zp3f8mr_\\p\\development\\A0__seed_7\\training.log'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python310\lib\tempfile.py", line 846, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Program Files\Python310\lib\tempfile.py", line 828, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "C:\Program Files\Python310\lib\shutil.py", line 739, in rmtree
+    return _rmtree_unsafe(path, onerror)
+  File "C:\Program Files\Python310\lib\shutil.py", line 612, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\Python310\lib\shutil.py", line 612, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\Python310\lib\shutil.py", line 612, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\Python310\lib\shutil.py", line 617, in _rmtree_unsafe
+    onerror(os.unlink, fullname, sys.exc_info())
+  File "C:\Program Files\Python310\lib\tempfile.py", line 819, in onerror
+    cls._rmtree(path, ignore_errors=ignore_errors)
+  File "C:\Program Files\Python310\lib\tempfile.py", line 828, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "C:\Program Files\Python310\lib\shutil.py", line 739, in rmtree
+    return _rmtree_unsafe(path, onerror)
+  File "C:\Program Files\Python310\lib\shutil.py", line 598, in _rmtree_unsafe
+    onerror(os.scandir, path, sys.exc_info())
+  File "C:\Program Files\Python310\lib\shutil.py", line 595, in _rmtree_unsafe
+    with os.scandir(path) as scandir_it:
+NotADirectoryError: [WinError 267] The directory name is invalid: 'D:\\task-November\\BMRGA-Net\\tests\\.v2-probe-zp3f8mr_\\p\\development\\A0__seed_7\\training.log'
+
+----------------------------------------------------------------------
+Ran 13 tests in 11.944s
+
+FAILED (errors=1)
+
+--- Focused verification attempt ---
+{
+  "status": "fixture_dispatch"
+}
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-9phkl32o\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-9phkl32o\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-9phkl32o\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-kaqb6ho3\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-kaqb6ho3\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-kaqb6ho3\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-hey_9s16\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-hey_9s16\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-hey_9s16\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-ec8vu9sl\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-ec8vu9sl\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-ec8vu9sl\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+
+test_fit_and_evaluate_saturated_four_observation_baseline (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_fp32_endpoints_are_finite_and_match_intended_fp64_clipping (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_invalid_probabilities_fail_instead_of_being_replaced (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_one_class_and_nonfinite_calibration_contract_is_preserved (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_reproduces_original_fp32_saturation_failure (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_both_published_origin_inventories_match_only_the_exact_patch (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_changed_configuration_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_cli_exposes_explicit_diagnostic_repair_only (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_or_frozen_evidence_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_stages_resume_to_diagnostics_with_zero_training_steps (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:33:30,292 | INFO | Phase=DIVERGE V2 development | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=7
+2026-12-05 10:33:30,292 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-05 10:33:30,292 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-05 10:33:30,292 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-05 10:33:30,292 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-05 10:33:32,770 | INFO | Recording package/build/source identity for epoch-boundary resume
+ok
+test_corrupt_retained_checkpoint_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:33:33,235 | INFO | text encoder trainable=True
+2026-12-05 10:33:33,235 | INFO | vision encoder trainable=True
+2026-12-05 10:33:33,235 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_extra_numerical_edit_and_role_tampering_are_rejected (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_old_checkpoint_requires_receipt_and_is_never_rewritten (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:33:34,891 | INFO | text encoder trainable=True
+2026-12-05 10:33:34,891 | INFO | vision encoder trainable=True
+2026-12-05 10:33:34,891 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_requires_explicit_repair_and_preserves_all_original_lock_bytes (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 11.096s
+
+OK
+
+--- Final verification including portable proof ---
+{
+  "status": "fixture_dispatch"
+}
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-3h5e2os5\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-3h5e2os5\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-3h5e2os5\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-iliq6d2l\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-iliq6d2l\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-iliq6d2l\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-x92wta7w\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-x92wta7w\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-x92wta7w\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-cd5_lbb8\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-cd5_lbb8\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-cd5_lbb8\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+
+test_fit_and_evaluate_saturated_four_observation_baseline (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_fp32_endpoints_are_finite_and_match_intended_fp64_clipping (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_invalid_probabilities_fail_instead_of_being_replaced (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_one_class_and_nonfinite_calibration_contract_is_preserved (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_reproduces_original_fp32_saturation_failure (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_both_published_origin_inventories_match_only_the_exact_patch (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_changed_configuration_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_cli_exposes_explicit_diagnostic_repair_only (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_or_frozen_evidence_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_stages_resume_to_diagnostics_with_zero_training_steps (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:36:08,511 | INFO | Phase=DIVERGE V2 development | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=7
+2026-12-05 10:36:08,513 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-05 10:36:08,513 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-05 10:36:08,513 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-05 10:36:08,513 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+ERROR
+test_corrupt_retained_checkpoint_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:36:11,539 | INFO | text encoder trainable=True
+2026-12-05 10:36:11,539 | INFO | vision encoder trainable=True
+2026-12-05 10:36:11,539 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_extra_numerical_edit_and_role_tampering_are_rejected (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_old_checkpoint_requires_receipt_and_is_never_rewritten (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:36:13,048 | INFO | text encoder trainable=True
+2026-12-05 10:36:13,049 | INFO | vision encoder trainable=True
+2026-12-05 10:36:13,049 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ERROR
+test_portable_export_contains_self_contained_source_transition_proof (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_requires_explicit_repair_and_preserves_all_original_lock_bytes (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+
+======================================================================
+ERROR: test_completed_stages_resume_to_diagnostics_with_zero_training_steps (test_diverge_v2_probe_precision.ProbeContinuationTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\task-November\BMRGA-Net\tests\test_diverge_v2_probe_precision.py", line 181, in test_completed_stages_resume_to_diagnostics_with_zero_training_steps
+    result=training.train_run(self.cfg,self.base,item,self.plan,{'fit':fit},self.roles,run,resume=True)
+  File "D:\task-November\BMRGA-Net\src\diverge_v2\training.py", line 253, in train_run
+    selected=checkpoint.load(root/'best.pt',model,binding);model.configure_stage('joint')
+  File "D:\task-November\BMRGA-Net\src\diverge_v2\checkpoint.py", line 64, in load
+    saved=inspect(path,binding) if payload is None else payload
+  File "D:\task-November\BMRGA-Net\src\diverge_v2\checkpoint.py", line 54, in inspect
+    source_continuation(saved['binding']['numerical_sha256'],path,current)
+  File "D:\task-November\BMRGA-Net\src\diverge_v2\provenance.py", line 74, in source_continuation
+    original_path=regular_path(root/'source_manifests'/(expected+'.json'),root)
+  File "D:\task-November\BMRGA-Net\tools\diverge_core\common.py", line 55, in regular_path
+    raise FileNotFoundError(f'Required regular artifact is missing: {path}')
+FileNotFoundError: Required regular artifact is missing: D:\task-November\BMRGA-Net\tests\.v2-probe-iliq6d2l\p\development\source_manifests\3d7e653739b373332c7e84849af36d40adb2cb44fe748415d895acdd55a62a7c.json
+
+======================================================================
+ERROR: test_old_checkpoint_requires_receipt_and_is_never_rewritten (test_diverge_v2_probe_precision.ProbeContinuationTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\task-November\BMRGA-Net\tests\test_diverge_v2_probe_precision.py", line 167, in test_old_checkpoint_requires_receipt_and_is_never_rewritten
+    saved=checkpoint.inspect(path,binding)
+  File "D:\task-November\BMRGA-Net\src\diverge_v2\checkpoint.py", line 54, in inspect
+    source_continuation(saved['binding']['numerical_sha256'],path,current)
+  File "D:\task-November\BMRGA-Net\src\diverge_v2\provenance.py", line 74, in source_continuation
+    original_path=regular_path(root/'source_manifests'/(expected+'.json'),root)
+  File "D:\task-November\BMRGA-Net\tools\diverge_core\common.py", line 55, in regular_path
+    raise FileNotFoundError(f'Required regular artifact is missing: {path}')
+FileNotFoundError: Required regular artifact is missing: D:\task-November\BMRGA-Net\tests\.v2-probe-cd5_lbb8\p\development\source_manifests\3d7e653739b373332c7e84849af36d40adb2cb44fe748415d895acdd55a62a7c.json
+
+----------------------------------------------------------------------
+Ran 15 tests in 10.215s
+
+FAILED (errors=2)
+
+--- Final corrected-source verification ---
+{
+  "status": "fixture_dispatch"
+}
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-bbtkh9hp\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-bbtkh9hp\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-bbtkh9hp\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-vmurnu1x\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-vmurnu1x\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-vmurnu1x\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-3neomlsl\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-3neomlsl\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-3neomlsl\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-8ok6ktiu\p\development\A0__seed_7\stages\base\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-8ok6ktiu\p\development\A0__seed_7\stages\evidence\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\tests\.v2-probe-8ok6ktiu\p\development\A0__seed_7\best.pt
+V2 checkpoint saved: best.pt | bytes=24190
+Verify unfinished probe-repair evidence: A0__seed_7
+Hash retained A0__seed_7/base/best.pt
+Hash retained A0__seed_7/evidence/best.pt
+Hash retained A0__seed_7/joint/best.pt
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+Probe precision continuation recorded; original locks/checkpoints unchanged. Resume the registered run.
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+V2 development plan: 12 declared arms, 0 exact aliases, 24 unique runs; no encoders initialized or training dispatched
+
+test_fit_and_evaluate_saturated_four_observation_baseline (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_fp32_endpoints_are_finite_and_match_intended_fp64_clipping (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_invalid_probabilities_fail_instead_of_being_replaced (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_one_class_and_nonfinite_calibration_contract_is_preserved (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_reproduces_original_fp32_saturation_failure (test_diverge_v2_probe_precision.ConfidencePrecisionTests) ... ok
+test_both_published_origin_inventories_match_only_the_exact_patch (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_changed_configuration_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_cli_exposes_explicit_diagnostic_repair_only (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_or_frozen_evidence_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_completed_stages_resume_to_diagnostics_with_zero_training_steps (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:39:15,897 | INFO | Phase=DIVERGE V2 development | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=7
+2026-12-05 10:39:15,897 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-05 10:39:15,898 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-05 10:39:15,898 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-05 10:39:15,898 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+2026-12-05 10:39:18,371 | INFO | Recording package/build/source identity for epoch-boundary resume
+ok
+test_corrupt_retained_checkpoint_refuses_repair (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:39:18,919 | INFO | text encoder trainable=True
+2026-12-05 10:39:18,919 | INFO | vision encoder trainable=True
+2026-12-05 10:39:18,919 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_extra_numerical_edit_and_role_tampering_are_rejected (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_old_checkpoint_requires_receipt_and_is_never_rewritten (test_diverge_v2_probe_precision.ProbeContinuationTests) ... 2026-12-05 10:39:20,484 | INFO | text encoder trainable=True
+2026-12-05 10:39:20,484 | INFO | vision encoder trainable=True
+2026-12-05 10:39:20,484 | INFO | Encoder dimensions text=4 vision=4 shared=8 | fusion=bmrga
+ok
+test_portable_export_contains_self_contained_source_transition_proof (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+test_requires_explicit_repair_and_preserves_all_original_lock_bytes (test_diverge_v2_probe_precision.ProbeContinuationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 10.871s
+
+OK

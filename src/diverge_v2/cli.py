@@ -13,7 +13,7 @@ from .provenance import ROOT,root_of,read_sealed
 
 def parser():
     result=argparse.ArgumentParser(description='DIVERGE v2: isolated development, frozen cohorts and honest reporting')
-    result.add_argument('action',choices=['audit','plan','preflight','repair-preflight','run','run-evaluate','evaluate','summarize','freeze','status','report','export','prune','smoke'])
+    result.add_argument('action',choices=['audit','plan','preflight','repair-preflight','repair-diagnostics','run','run-evaluate','evaluate','summarize','freeze','status','report','export','prune','smoke'])
     result.add_argument('--config',required=True,help='v2 YAML (not a v1 training YAML)')
     result.add_argument('--phase',choices=['development','core','external','combined'],default='development')
     result.add_argument('--run-id',action='append',dest='run_ids',help='Explicit registered run ID; repeatable')
@@ -55,6 +55,9 @@ def main(argv=None):
     elif action=='repair-preflight':
         from .registry import repair_preflight
         result=repair_preflight(cfg,base,phase);code=0
+    elif action=='repair-diagnostics':
+        from .registry import repair_diagnostics
+        result=repair_diagnostics(cfg,base,phase);code=0
     elif action in ('run','run-evaluate','evaluate'):
         result=controller.execute(cfg,base,phase,run_ids=arguments.run_ids,seeds=arguments.seeds,
             resume=arguments.resume,evaluate=action=='evaluate',evaluate_after=action=='run-evaluate');code=1 if any(r['status']=='failed' for r in result['runs']) else 0

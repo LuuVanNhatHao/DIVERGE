@@ -9,7 +9,7 @@ import torch
 
 from bmrga.engine.checkpoint import capture_rng,restore_rng
 from . import CHECKPOINT_VERSION
-from .provenance import source_manifest,digest,file_hash,write_json,sealed,read_sealed,verify_files,numerical_environment
+from .provenance import source_manifest,source_continuation,digest,file_hash,write_json,sealed,read_sealed,verify_files,numerical_environment
 
 
 def main_snapshot(model):
@@ -37,6 +37,7 @@ def save(path,payload):
 
 def state(model,optimizer,scheduler,scaler,aux_optimizers,*,binding,stage,epoch,history,early,threshold,auxiliary,updates):
     return {'format_version':CHECKPOINT_VERSION,'mechanism':'diverge_v2','binding':binding,
+        'execution_source_sha256':source_manifest()['numerical_sha256'],
         'model':model.state_dict(),'optimizer':optimizer.state_dict(),'scheduler':scheduler.state_dict(),
         'scaler':scaler.state_dict(),'aux_optimizers':{k:v.state_dict() for k,v in aux_optimizers.items()},
         'stage':stage,'epoch':epoch,'history':history,'early_stopping':early,'threshold':threshold,
@@ -49,8 +50,9 @@ def inspect(path,binding):
     if (saved.get('format_version')!=CHECKPOINT_VERSION or saved.get('mechanism')!='diverge_v2' or
             saved.get('binding')!=binding or saved.get('resumable') is not True):
         raise ValueError('Checkpoint v2 version/source/config/data/role/recipe binding mismatch')
-    if saved['binding']['numerical_sha256']!=source_manifest()['numerical_sha256']:
-        raise ValueError('V2 numerical source changed; resume is not permitted')
+    current=source_manifest()
+    source_continuation(saved['binding']['numerical_sha256'],path,current)
+    source_continuation(saved.get('execution_source_sha256',saved['binding']['numerical_sha256']),path,current)
     if 'numerical_environment' in saved['binding'] and saved['binding']['numerical_environment']!=numerical_environment():
         raise ValueError('Numerical package versions differ from this checkpoint')
     if any(not torch.isfinite(v).all() for v in saved['model'].values() if isinstance(v,torch.Tensor) and v.is_floating_point()):

@@ -22,7 +22,7 @@ from .loss import teacher_targets,main_numerator,sample_denominator,unchanged_ev
 from .metrics import choose_threshold,score_records
 from .model import DIVERGEv2
 from .provenance import (source_manifest,config_identity,digest,file_hash,write_json,numerical_environment,
-    read_sealed,sealed,write_csv,record_files,verify_files)
+    read_sealed,sealed,write_csv,record_files,verify_files,write_immutable)
 
 
 class UpdateBudget:
@@ -125,11 +125,13 @@ def validate(model,role,cfg,base,seed,epoch,device):
 
 def train_run(cfg,base,item,plan,roles,role_record,run_root,*,model=None,resume=False,smoke=False,budget=None):
     started=time.perf_counter();root=Path(run_root);source=source_manifest();seed=item['seed']
-    if plan['numerical_sha256']!=source['numerical_sha256'] or plan['config_sha256']!=config_identity(cfg,base):
+    if plan['config_sha256']!=config_identity(cfg,base):
         raise ValueError('Training source/config changed after immutable registration')
+    from .provenance import source_continuation,root_of
+    continuation=source_continuation(plan['numerical_sha256'],root_of(cfg),source)
     if smoke and (model is None or sum(len(role) for role in roles.values())>32):
         raise ValueError('Smoke requires a tiny injected encoder and at most 32 total role items')
-    binding={'mechanism':'diverge_v2','numerical_sha256':source['numerical_sha256'],'config_sha256':config_identity(cfg,base),
+    binding={'mechanism':'diverge_v2','numerical_sha256':plan['numerical_sha256'],'config_sha256':config_identity(cfg,base),
              'numerical_environment':numerical_environment(),
              'plan_sha256':plan['sha256'],'roles_sha256':role_record['sha256'],'run_id':item['run_id'],
              'variant_sha256':item['numerical_recipe_sha256'],'seed':seed,'phase':item['phase'],'evidence_status':'smoke' if smoke else 'measured'}
@@ -154,8 +156,13 @@ def train_run(cfg,base,item,plan,roles,role_record,run_root,*,model=None,resume=
     source_path=root/'source_manifest.json'
     if source_path.is_file():
         existing=json.loads(source_path.read_text(encoding='utf8'))
-        if existing['numerical_sha256']!=source['numerical_sha256']:raise ValueError('Existing run numerical inventory differs')
+        if existing['numerical_sha256'] not in (plan['numerical_sha256'],source['numerical_sha256']):
+            raise ValueError('Existing run numerical inventory differs')
+        source_continuation(existing['numerical_sha256'],root_of(cfg),source)
     else:write_json(source_path,source)
+    if continuation is not None:
+        write_immutable(root/'execution_sources'/(source['numerical_sha256']+'.json'),
+            {k:source[k] for k in ('mechanism','numerical_sha256','files','legacy_inventory_sha256')})
     effective={'v2':cfg,'reference':base,'arm':item,'binding':binding,
         'fresh_initial_base_sha256':initial,'encoder_revisions':{m:base['model'][m+'_revision'] for m in ('text','vision')}}
     if (root/'effective_config.json').is_file():
@@ -259,9 +266,12 @@ def train_run(cfg,base,item,plan,roles,role_record,run_root,*,model=None,resume=
         'peak_allocated_bytes':torch.cuda.max_memory_allocated(device) if device.type=='cuda' else None,
         'cuda_measured':device.type=='cuda','flops_status':'pending_hardware_profiler_full_operator_coverage',
         'parameter_counts':parameter_counts})
-    inputs=[p for p in root.rglob('*') if p.is_file() and p.suffix in ('.json','.csv','.npz') and p.name!='completion.json']
+    # A recovered failure is archived by its explicit continuation receipt.
+    # The controller retires the transient failure marker after success.
+    inputs=[p for p in root.rglob('*') if p.is_file() and p.suffix in ('.json','.csv','.npz') and p.name not in ('completion.json','failure.json')]
     return checkpoint.completion(root,binding,inputs,checkpoint_sha256=file_hash(root/'best.pt'),checkpoint_size_bytes=(root/'best.pt').stat().st_size,
         stages=stage_records,threshold=selected['threshold'],threshold_source='train_development_clean_stress',
+        execution_source_sha256=source['numerical_sha256'],source_continuation_sha256=continuation['sha256'] if continuation else None,
         selected_epoch=selected['epoch'],selected_development=read_sealed(root/'stage_completion.json')['score'],
         parameter_counts=parameter_counts,qualified_transfer=selected['auxiliary']['qualified_transfer'] if selected['auxiliary'] else False,
         diagnostics=diagnostic,evidence_status='smoke' if smoke else 'measured',optimizer_updates={'total':budget.total,'by_role':budget.by_role})

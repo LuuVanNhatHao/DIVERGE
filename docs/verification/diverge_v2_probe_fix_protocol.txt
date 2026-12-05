@@ -1,0 +1,58 @@
+
+--- Focused verification attempt ---
+V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\.v2-state-jg2kjse_\last.pt
+V2 checkpoint saved: last.pt | bytes=65249
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\.v2-state-jg2kjse_\last.pt
+V2 checkpoint saved: last.pt | bytes=65313
+Fit post-training development control scales | kind=direct_logit | samples=2 | dimensions=1
+Serialize v2 development_predictions.csv: 2 records
+Development control matching matched | scales=[1.0] | normalized_errors=[0.0]
+Fit post-training development control scales | kind=metric_gate | samples=2 | dimensions=2
+Serialize v2 development_predictions.csv: 2 records
+Development control matching matched | scales=[1.0, 1.0] | normalized_errors=[0.0, 0.0, 0.0, 0.0, 0.0]
+
+test_M14_M23_optimizer_rng_resume_and_source_rejection (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M15_v1_wrapper_exact_path_and_immutable_inventory (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M19_cached_matching_equals_native_strong_heads (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M19_matching_zero_targets_and_unqualified_multicriterion_control (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M20_threshold_roles_ties_and_transition_direction (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M21_exact_counts_aliases_and_no_implicit_training (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M21_locked_run_evaluate_dispatch_and_development_rejection (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M22_paired_statistics_and_fixed_holm_family (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M23_config_rejects_silent_protocol_changes (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M27_calibration_failures_are_explicit_and_no_role_leak (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 10.106s
+
+OK
+
+--- Final corrected-source verification ---
+V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\.v2-state-5jcx9syu\last.pt
+V2 checkpoint saved: last.pt | bytes=65249
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\.v2-state-5jcx9syu\last.pt
+V2 checkpoint saved: last.pt | bytes=65249
+Fit post-training development control scales | kind=direct_logit | samples=2 | dimensions=1
+Serialize v2 development_predictions.csv: 2 records
+Development control matching matched | scales=[1.0] | normalized_errors=[0.0]
+Fit post-training development control scales | kind=metric_gate | samples=2 | dimensions=2
+Serialize v2 development_predictions.csv: 2 records
+Development control matching matched | scales=[1.0, 1.0] | normalized_errors=[0.0, 0.0, 0.0, 0.0, 0.0]
+
+test_M14_M23_optimizer_rng_resume_and_source_rejection (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M15_v1_wrapper_exact_path_and_immutable_inventory (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M19_cached_matching_equals_native_strong_heads (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M19_matching_zero_targets_and_unqualified_multicriterion_control (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M20_threshold_roles_ties_and_transition_direction (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M21_exact_counts_aliases_and_no_implicit_training (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M21_locked_run_evaluate_dispatch_and_development_rejection (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M22_paired_statistics_and_fixed_holm_family (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M23_config_rejects_silent_protocol_changes (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+test_M27_calibration_failures_are_explicit_and_no_role_leak (test_diverge_v2_protocol.V2ProtocolTests) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.645s
+
+OK

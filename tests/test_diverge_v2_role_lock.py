@@ -50,6 +50,11 @@ class RoleLockTests(unittest.TestCase):
         if cls.created_parent and not any(parent.iterdir()):parent.rmdir()
 
     def setUp(self):
+        # Exercise the historical metadata transition against its exact release
+        # target, independent of later separately verified diagnostic patches.
+        target=json.loads((ROOT/'docs/verification/diverge_v2_role_lock_fix.json').read_text(encoding='utf8'))['source']
+        target_patch=patch.object(registry,'source_manifest',return_value=target)
+        target_patch.start();self.addCleanup(target_patch.stop)
         self.cfg,self.base=configuration()
         self.cfg.update(output_root=str(self.root/'o'/digest(self._testMethodName)[:8]),protocol_id='role_lock_fixture')
         self.cfg['roles']['fractions']={'fit':.2,'reliability_fit':.2,'calibration':.4,'development':.2}
