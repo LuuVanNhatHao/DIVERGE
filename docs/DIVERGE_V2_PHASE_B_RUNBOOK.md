@@ -10,6 +10,86 @@ old 22/32-item, seven-update V2 integration harness locally for this handoff.
 The latter requires real measured artifacts, G2–G7 and separate researcher
 evaluation authorization. Phase C is excluded.
 
+## Positional YAML command format
+
+The supported form is `python tools/diverge_v2_phase_b.py FILE.yaml`.
+Passing the model YAML performs a source audit only. Each job YAML below selects
+one explicit action; no YAML silently trains and then opens official test.
+The scientific model config, existing approvals and numerical source identities
+are unchanged. The lower-level CLI examples in later sections remain supported.
+
+After updating `main`, start with these commands on Vast.ai:
+
+```bash
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_mirage_news.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/plan_development.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/preflight_development.yaml
+```
+
+Set `PHASE_A_RESULTS` to the authentic Phase A directory containing
+`data_roles.json` and `development/plan.json`, then run its read-only audits:
+
+```bash
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/audit_phase_a.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/verify_historical_numerics.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_development.yaml
+```
+
+Jobs may reference explicit environment values using `${VARIABLE}`. An unset
+value is rejected before dispatch. Alternatively replace that YAML value with
+its literal path/value. This substitution never invokes a shell. All paths
+relative to the repository keep the existing repository-root convention.
+
+The approval template is **not an approval**. Copy `approve.yaml` to a user-owned
+YAML, set `PHASE_B_REQUEST`, `PHASE_B_RESEARCHER`, `PHASE_B_RATIONALE` (or edit its
+values directly), review the sealed request and explicitly change `accept` to
+`true`. Run that YAML with the same three-part command. Use the resulting printed
+approval file in `PHASE_B_DEVELOPMENT_APPROVAL`, `PHASE_B_REPLAY_APPROVAL`,
+`PHASE_B_SELECTION_APPROVAL` or `PHASE_B_EVALUATION_APPROVAL` as appropriate.
+No shipped YAML accepts a research decision on the user's behalf.
+
+```bash
+# After explicit approval of the selected development recovery scope:
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/train_development.yaml
+# For authentic source-bound replay of the eight non-geometry controls:
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_replay.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/replay_development.yaml
+# Verify new development evidence before choosing the candidate:
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/audit_membership.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/verify_development_numerics.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_selection.yaml
+```
+
+Set `PHASE_B_CANDIDATE` to the researcher's reviewed A6/A7 decision. Approve the
+request from `prepare_selection_candidate.yaml` before invoking `freeze.yaml`.
+
+```bash
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_selection_candidate.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/freeze.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/plan_core.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/preflight_core.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/train_core.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/status_core.yaml
+```
+
+After G5 and a separate approved official evaluation request:
+
+```bash
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_evaluation.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/authorize_evaluation.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/evaluate_core.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/diagnostics_core.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/report_core.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/verify_core.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/export_core.yaml
+```
+
+Use `run_ids` and `seeds` lists inside the relevant job YAML for a restricted
+scope. Empty/duplicate lists, unknown fields, quoted boolean values and Phase C
+actions are rejected. Actual registered identities and approved scope are still
+checked by the existing Phase B engine. These files configure execution only;
+they cannot override scientific model hyperparameters.
+
 ## 1. Deploy the reviewed source and reuse existing storage
 
 For the published GitHub release, update the existing checkout on Vast.ai:

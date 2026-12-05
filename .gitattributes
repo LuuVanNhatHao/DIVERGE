@@ -14,3 +14,5 @@
 /tools/phase_b_handoff.py -text
 /tests/test_diverge_phase_b_*.py -text
 /docs/verification/diverge_v2_phase_b_report_example/** -text
+/tools/diverge_v2_phase_b.py -text
+/config/diverge_v2_phase_b_jobs/** -text

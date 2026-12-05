@@ -1,0 +1,9 @@
+# One explicit action; all existing scientific approval gates still apply.
+schema_version: 1
+mechanism: diverge_v2_phase_b_job
+config: config/diverge_v2_phase_b_mirage_news.yaml
+action: verify-numerics
+phase: development
+options:
+  results: "${PHASE_A_RESULTS}/development"
+  remote_verification: true
