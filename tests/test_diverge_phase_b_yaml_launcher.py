@@ -89,6 +89,7 @@ class YamlLauncherTests(unittest.TestCase):
             'PHASE_B_RESEARCHER','PHASE_B_RATIONALE','PHASE_B_DEVELOPMENT_APPROVAL',
             'PHASE_B_REPLAY_APPROVAL','PHASE_B_SELECTION_APPROVAL','PHASE_B_EVALUATION_APPROVAL')}
         environment['PHASE_B_CANDIDATE']='A7'
+        environment['PHASE_B_CORE_ARCHIVE_ROOT']='fixture_archive'
         with patch.dict('os.environ',environment),patch.object(launcher,'dispatch',side_effect=AssertionError('No execution')):
             paths=list((ROOT/'config/diverge_v2_phase_b_jobs').glob('*.yaml'))
             self.assertGreaterEqual(len(paths),15)

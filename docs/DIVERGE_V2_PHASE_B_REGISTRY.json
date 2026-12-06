@@ -4356,6 +4356,2448 @@
       ],
       "status": "proposed_not_approved"
     },
+    "A7_with_B11_and_exact_A2_reference": {
+      "H2_scope": "unverified_until_controlled_results",
+      "PR_DGO_label_eligible": true,
+      "aliases": {},
+      "arms": {
+        "B0": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "legacy_full",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B1": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "legacy_independent",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B10": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "metric_gate",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B11": {
+          "anchor_mix": 0.5,
+          "coupling": "none",
+          "coupling_maximum": 0.0,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "geometry",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B2": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "static",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B3": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "evidence_only",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "none"
+        },
+        "B4": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "geometry",
+          "nonharm": 0.0,
+          "objective": "affine_class",
+          "transfer": "directed"
+        },
+        "B5": {
+          "anchor_mix": 0.0,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "geometry",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B6": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "geometry",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "none"
+        },
+        "B7": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "geometry",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "fixed"
+        },
+        "B8": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "geometry",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B9": {
+          "anchor_mix": 0.5,
+          "coupling": "conditional",
+          "coupling_maximum": 0.25,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "direct_logit",
+          "nonharm": 0.0,
+          "objective": "anchor",
+          "transfer": "directed"
+        },
+        "B_A2_reference": {
+          "anchor_mix": 0.5,
+          "coupling": "none",
+          "coupling_maximum": 0.0,
+          "degraded": true,
+          "dynamic": "fixed",
+          "kind": "geometry",
+          "nonharm": 0.0,
+          "objective": "affine_class",
+          "transfer": "none"
+        }
+      },
+      "automatic_test_evaluation": false,
+      "candidate_is_frozen": false,
+      "core_amendment": "exact_a2_reference",
+      "dataset": "mirage_news",
+      "development_winner_reference": "B_A2_reference",
+      "official_test_allowed": false,
+      "phase": "core",
+      "primary_estimand": "four_OOD_split_macro_f1_mean",
+      "reference_is_fresh_core_training": true,
+      "reference_reuses_development_weights": false,
+      "run_count": 65,
+      "runs": [
+        {
+          "arm": "B8",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "2d8871859d940dcedeabe15230d3dca21183945a4e173395c84e85849bbba0d3",
+          "phase": "core",
+          "run_id": "B8__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B8",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "2d8871859d940dcedeabe15230d3dca21183945a4e173395c84e85849bbba0d3",
+          "phase": "core",
+          "run_id": "B8__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B8",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "2d8871859d940dcedeabe15230d3dca21183945a4e173395c84e85849bbba0d3",
+          "phase": "core",
+          "run_id": "B8__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B8",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "2d8871859d940dcedeabe15230d3dca21183945a4e173395c84e85849bbba0d3",
+          "phase": "core",
+          "run_id": "B8__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B8",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "2d8871859d940dcedeabe15230d3dca21183945a4e173395c84e85849bbba0d3",
+          "phase": "core",
+          "run_id": "B8__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B0",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "46f066e59103ab65cf6e57dd5c73e5797d96907eeb3c754e3a75362280229ae2",
+          "phase": "core",
+          "run_id": "B0__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_full",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B0",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "46f066e59103ab65cf6e57dd5c73e5797d96907eeb3c754e3a75362280229ae2",
+          "phase": "core",
+          "run_id": "B0__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_full",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B0",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "46f066e59103ab65cf6e57dd5c73e5797d96907eeb3c754e3a75362280229ae2",
+          "phase": "core",
+          "run_id": "B0__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_full",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B0",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "46f066e59103ab65cf6e57dd5c73e5797d96907eeb3c754e3a75362280229ae2",
+          "phase": "core",
+          "run_id": "B0__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_full",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B0",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "46f066e59103ab65cf6e57dd5c73e5797d96907eeb3c754e3a75362280229ae2",
+          "phase": "core",
+          "run_id": "B0__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_full",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B1",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "e170a1875e953ec9ca860ce91f3e0c5bd616e30d9ef93be2959bda6188590d97",
+          "phase": "core",
+          "run_id": "B1__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_independent",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B1",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "e170a1875e953ec9ca860ce91f3e0c5bd616e30d9ef93be2959bda6188590d97",
+          "phase": "core",
+          "run_id": "B1__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_independent",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B1",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "e170a1875e953ec9ca860ce91f3e0c5bd616e30d9ef93be2959bda6188590d97",
+          "phase": "core",
+          "run_id": "B1__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_independent",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B1",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "e170a1875e953ec9ca860ce91f3e0c5bd616e30d9ef93be2959bda6188590d97",
+          "phase": "core",
+          "run_id": "B1__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_independent",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B1",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "e170a1875e953ec9ca860ce91f3e0c5bd616e30d9ef93be2959bda6188590d97",
+          "phase": "core",
+          "run_id": "B1__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "legacy_independent",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B2",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "21aa2b5a04d1bc5e78031a7153df2725737f13fe1a755d196dd4f44a75072ada",
+          "phase": "core",
+          "run_id": "B2__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "static",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B2",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "21aa2b5a04d1bc5e78031a7153df2725737f13fe1a755d196dd4f44a75072ada",
+          "phase": "core",
+          "run_id": "B2__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "static",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B2",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "21aa2b5a04d1bc5e78031a7153df2725737f13fe1a755d196dd4f44a75072ada",
+          "phase": "core",
+          "run_id": "B2__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "static",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B2",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "21aa2b5a04d1bc5e78031a7153df2725737f13fe1a755d196dd4f44a75072ada",
+          "phase": "core",
+          "run_id": "B2__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "static",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B2",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "21aa2b5a04d1bc5e78031a7153df2725737f13fe1a755d196dd4f44a75072ada",
+          "phase": "core",
+          "run_id": "B2__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "static",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B3",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "329687e814775280e5a24d38e5a18e67b908183c00e738e25ac8ea301fc26f73",
+          "phase": "core",
+          "run_id": "B3__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "evidence_only",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B3",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "329687e814775280e5a24d38e5a18e67b908183c00e738e25ac8ea301fc26f73",
+          "phase": "core",
+          "run_id": "B3__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "evidence_only",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B3",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "329687e814775280e5a24d38e5a18e67b908183c00e738e25ac8ea301fc26f73",
+          "phase": "core",
+          "run_id": "B3__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "evidence_only",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B3",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "329687e814775280e5a24d38e5a18e67b908183c00e738e25ac8ea301fc26f73",
+          "phase": "core",
+          "run_id": "B3__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "evidence_only",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B3",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "329687e814775280e5a24d38e5a18e67b908183c00e738e25ac8ea301fc26f73",
+          "phase": "core",
+          "run_id": "B3__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "evidence_only",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B4",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "55110bc02a01a5e3e6730507ea67ec61f9db15c75d948dbad055259f04c8aedf",
+          "phase": "core",
+          "run_id": "B4__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B4",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "55110bc02a01a5e3e6730507ea67ec61f9db15c75d948dbad055259f04c8aedf",
+          "phase": "core",
+          "run_id": "B4__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B4",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "55110bc02a01a5e3e6730507ea67ec61f9db15c75d948dbad055259f04c8aedf",
+          "phase": "core",
+          "run_id": "B4__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B4",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "55110bc02a01a5e3e6730507ea67ec61f9db15c75d948dbad055259f04c8aedf",
+          "phase": "core",
+          "run_id": "B4__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B4",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "55110bc02a01a5e3e6730507ea67ec61f9db15c75d948dbad055259f04c8aedf",
+          "phase": "core",
+          "run_id": "B4__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B5",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "fe49f10a0b08298f1469c83d519873fd1e2ac2341b4511fdfb0b8cc1e2677eea",
+          "phase": "core",
+          "run_id": "B5__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.0,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B5",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "fe49f10a0b08298f1469c83d519873fd1e2ac2341b4511fdfb0b8cc1e2677eea",
+          "phase": "core",
+          "run_id": "B5__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.0,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B5",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "fe49f10a0b08298f1469c83d519873fd1e2ac2341b4511fdfb0b8cc1e2677eea",
+          "phase": "core",
+          "run_id": "B5__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.0,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B5",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "fe49f10a0b08298f1469c83d519873fd1e2ac2341b4511fdfb0b8cc1e2677eea",
+          "phase": "core",
+          "run_id": "B5__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.0,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B5",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "fe49f10a0b08298f1469c83d519873fd1e2ac2341b4511fdfb0b8cc1e2677eea",
+          "phase": "core",
+          "run_id": "B5__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.0,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B6",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "a94028dd8941aace4c1734ba8d99fa9b97028f548e3b2433e4f74c7f9a5a1b7d",
+          "phase": "core",
+          "run_id": "B6__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B6",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "a94028dd8941aace4c1734ba8d99fa9b97028f548e3b2433e4f74c7f9a5a1b7d",
+          "phase": "core",
+          "run_id": "B6__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B6",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "a94028dd8941aace4c1734ba8d99fa9b97028f548e3b2433e4f74c7f9a5a1b7d",
+          "phase": "core",
+          "run_id": "B6__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B6",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "a94028dd8941aace4c1734ba8d99fa9b97028f548e3b2433e4f74c7f9a5a1b7d",
+          "phase": "core",
+          "run_id": "B6__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B6",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "a94028dd8941aace4c1734ba8d99fa9b97028f548e3b2433e4f74c7f9a5a1b7d",
+          "phase": "core",
+          "run_id": "B6__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B7",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "1744b78cbf2a52309d02fa0dfb61b634dd80aebf4c8952526f429ab3a6ae9269",
+          "phase": "core",
+          "run_id": "B7__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "fixed"
+          }
+        },
+        {
+          "arm": "B7",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "1744b78cbf2a52309d02fa0dfb61b634dd80aebf4c8952526f429ab3a6ae9269",
+          "phase": "core",
+          "run_id": "B7__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "fixed"
+          }
+        },
+        {
+          "arm": "B7",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "1744b78cbf2a52309d02fa0dfb61b634dd80aebf4c8952526f429ab3a6ae9269",
+          "phase": "core",
+          "run_id": "B7__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "fixed"
+          }
+        },
+        {
+          "arm": "B7",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "1744b78cbf2a52309d02fa0dfb61b634dd80aebf4c8952526f429ab3a6ae9269",
+          "phase": "core",
+          "run_id": "B7__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "fixed"
+          }
+        },
+        {
+          "arm": "B7",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "1744b78cbf2a52309d02fa0dfb61b634dd80aebf4c8952526f429ab3a6ae9269",
+          "phase": "core",
+          "run_id": "B7__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "fixed"
+          }
+        },
+        {
+          "arm": "B9",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_7"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "884ce9c7d3c57ada83cd7fbd568662fc0aeb9c0d2b02808bc9b55179fbc3dae0",
+          "phase": "core",
+          "run_id": "B9__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "direct_logit",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B9",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_13"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "884ce9c7d3c57ada83cd7fbd568662fc0aeb9c0d2b02808bc9b55179fbc3dae0",
+          "phase": "core",
+          "run_id": "B9__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "direct_logit",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B9",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_42"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "884ce9c7d3c57ada83cd7fbd568662fc0aeb9c0d2b02808bc9b55179fbc3dae0",
+          "phase": "core",
+          "run_id": "B9__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "direct_logit",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B9",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_44"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "884ce9c7d3c57ada83cd7fbd568662fc0aeb9c0d2b02808bc9b55179fbc3dae0",
+          "phase": "core",
+          "run_id": "B9__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "direct_logit",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B9",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_46"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "884ce9c7d3c57ada83cd7fbd568662fc0aeb9c0d2b02808bc9b55179fbc3dae0",
+          "phase": "core",
+          "run_id": "B9__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "direct_logit",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B10",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_7"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "6ae6e5a1222e546860cb557f8f33f41de0d6882d21973ec2a928864f61a42650",
+          "phase": "core",
+          "run_id": "B10__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "metric_gate",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B10",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_13"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "6ae6e5a1222e546860cb557f8f33f41de0d6882d21973ec2a928864f61a42650",
+          "phase": "core",
+          "run_id": "B10__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "metric_gate",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B10",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_42"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "6ae6e5a1222e546860cb557f8f33f41de0d6882d21973ec2a928864f61a42650",
+          "phase": "core",
+          "run_id": "B10__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "metric_gate",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B10",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_44"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "6ae6e5a1222e546860cb557f8f33f41de0d6882d21973ec2a928864f61a42650",
+          "phase": "core",
+          "run_id": "B10__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "metric_gate",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B10",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            },
+            {
+              "blocks_checkpoint_retirement": true,
+              "blocks_native_training": false,
+              "kind": "post_training_development_matching",
+              "reference_run_id": "B8__seed_46"
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "6ae6e5a1222e546860cb557f8f33f41de0d6882d21973ec2a928864f61a42650",
+          "phase": "core",
+          "run_id": "B10__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "conditional",
+            "coupling_maximum": 0.25,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "metric_gate",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B11",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "937a953281301e7893a948b754bdc719a8501b216110c55f739abb34d98a9494",
+          "phase": "core",
+          "run_id": "B11__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B11",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "937a953281301e7893a948b754bdc719a8501b216110c55f739abb34d98a9494",
+          "phase": "core",
+          "run_id": "B11__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B11",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "937a953281301e7893a948b754bdc719a8501b216110c55f739abb34d98a9494",
+          "phase": "core",
+          "run_id": "B11__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B11",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "937a953281301e7893a948b754bdc719a8501b216110c55f739abb34d98a9494",
+          "phase": "core",
+          "run_id": "B11__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B11",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "937a953281301e7893a948b754bdc719a8501b216110c55f739abb34d98a9494",
+          "phase": "core",
+          "run_id": "B11__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "anchor",
+            "transfer": "directed"
+          }
+        },
+        {
+          "arm": "B_A2_reference",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "0380634603672072421f623250d871ec8ff6f363953a980744f66b422410f8e4",
+          "phase": "core",
+          "run_id": "B_A2_reference__seed_7",
+          "seed": 7,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B_A2_reference",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "0380634603672072421f623250d871ec8ff6f363953a980744f66b422410f8e4",
+          "phase": "core",
+          "run_id": "B_A2_reference__seed_13",
+          "seed": 13,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B_A2_reference",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "0380634603672072421f623250d871ec8ff6f363953a980744f66b422410f8e4",
+          "phase": "core",
+          "run_id": "B_A2_reference__seed_42",
+          "seed": 42,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B_A2_reference",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "0380634603672072421f623250d871ec8ff6f363953a980744f66b422410f8e4",
+          "phase": "core",
+          "run_id": "B_A2_reference__seed_44",
+          "seed": 44,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "none"
+          }
+        },
+        {
+          "arm": "B_A2_reference",
+          "dependencies": [
+            {
+              "kind": "official_train_roles",
+              "path": "data_roles.json"
+            },
+            {
+              "kind": "source_bound_preflight",
+              "phase": "core"
+            },
+            {
+              "kind": "researcher_selection_lock",
+              "test_selection": false
+            }
+          ],
+          "mechanism": "diverge_v2",
+          "numerical_recipe_sha256": "0380634603672072421f623250d871ec8ff6f363953a980744f66b422410f8e4",
+          "phase": "core",
+          "run_id": "B_A2_reference__seed_46",
+          "seed": 46,
+          "status": "pending",
+          "variant": {
+            "anchor_mix": 0.5,
+            "coupling": "none",
+            "coupling_maximum": 0.0,
+            "degraded": true,
+            "dynamic": "fixed",
+            "kind": "geometry",
+            "nonharm": 0.0,
+            "objective": "affine_class",
+            "transfer": "none"
+          }
+        }
+      ],
+      "scientific_status": "exploratory_no_empirical_claim",
+      "seed_roster": [
+        7,
+        13,
+        42,
+        44,
+        46
+      ],
+      "status": "proposed_not_approved"
+    },
     "A7_with_proposed_B11": {
       "H2_scope": "unverified_until_controlled_results",
       "PR_DGO_label_eligible": true,
@@ -8691,7 +11133,7 @@
     }
   },
   "researcher_approval": false,
-  "sha256": "d88c34b5b648c3b73fa1aa78752c987fed377f10399084adacbd963a794bb5b7",
+  "sha256": "3c8bf0aecbce44ee47745a1d1cd9d74fc7a7d07d580d91dc04009b28e869b47c",
   "strict_config_schema": {
     "calibration": [
       "minimum_samples",

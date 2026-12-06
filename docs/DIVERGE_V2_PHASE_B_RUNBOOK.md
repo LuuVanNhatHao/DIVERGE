@@ -10,6 +10,13 @@ old 22/32-item, seven-update V2 integration harness locally for this handoff.
 The latter requires real measured artifacts, G2–G7 and separate researcher
 evaluation authorization. Phase C is excluded.
 
+The prospective A7/A6/exact-A2 amendment has a separate, fully annotated
+[65-run runbook](DIVERGE_V2_PHASE_B_65_RUNBOOK.md). It preserves the existing
+24-run development identity, adds `B_A2_reference` through approval rather
+than editing the model YAML, includes an exact evaluation-source continuation
+and supports an approved core-only archive mount. The original 55/60-run
+interfaces below remain available; they do not silently expand to 65 runs.
+
 ## Compact checkpoint storage
 
 For the researcher-approved policy of deleting finished, no-longer-needed

@@ -32,7 +32,7 @@ def development_arms(cfg):
     return arms
 
 
-def core_arms(cfg,candidate,*,approved_b11=None,approved_extras=None):
+def core_arms(cfg,candidate,*,approved_b11=None,approved_extras=None,core_amendment=None):
     arms={
         'B0':{**candidate,'kind':'legacy_full'},
         'B1':{**candidate,'kind':'legacy_independent'},
@@ -50,6 +50,7 @@ def core_arms(cfg,candidate,*,approved_b11=None,approved_extras=None):
         # B11 and optional controls require a prospective approval in the lock.
         settings=cfg['phase_b'];lock=recipe_lock(cfg)
         approval=read_sealed(lock) if lock.is_file() else None
+        amendment=core_amendment if core_amendment is not None else (approval.get('core_amendment') if approval else None)
         include_b11=approval.get('b11_approved',False) if approved_b11 is None and approval else approved_b11
         if include_b11:
             selected=approval['candidate'] if approval else ('A7' if candidate['coupling']=='conditional' else 'A6')
@@ -62,7 +63,13 @@ def core_arms(cfg,candidate,*,approved_b11=None,approved_extras=None):
             elif name=='fixed_budget':arms['B_fixed_budget']={**candidate,'dynamic':'fixed'}
             elif name=='no_utility_loss':arms['B_no_utility_loss']={**candidate,'nonharm':0.}
             else:raise ValueError('Uniform reliability is an inference intervention; a trained CAR-removal architecture is not implemented')
+        if amendment is not None:
+            if amendment!='exact_a2_reference':raise ValueError('Unknown prospective core amendment')
+            if candidate!=development_arms(cfg)['A7'] or not include_b11 or allowed:
+                raise ValueError('The exact-A2 amendment requires A7 principal, A6 as B11 and no unregistered extra controls')
+            arms['B_A2_reference']=development_arms(cfg)['A2']
         return arms
+    if core_amendment is not None:raise ValueError('Core amendments require the separate Phase B protocol')
     if candidate['coupling']!='none' and candidate['coupling_maximum']>0:
         arms['B_no_coupling']={**candidate,'coupling':'none','coupling_maximum':0.}
         arms['B_constant_coupling']={**candidate,'coupling':'constant'}
@@ -84,15 +91,17 @@ def effective_identity(variant):
     return digest(value)
 
 
-def build_plan(cfg,base,phase,*,candidate=None,approved_b11=None,approved_extras=None):
+def build_plan(cfg,base,phase,*,candidate=None,approved_b11=None,approved_extras=None,core_amendment=None):
     if phase not in ('development','core','external'):raise ValueError('Unknown experimental phase')
+    if core_amendment is not None and phase!='core':raise ValueError('A core amendment is restricted to phase core')
     if phase=='development':
+        if core_amendment is not None:raise ValueError('A core amendment cannot expand the completed development plan')
         arms=development_arms(cfg);seeds=cfg['development_seeds']
         if len(arms)*len(seeds)>cfg['execution']['maximum_development_trials']:
             raise ValueError('Explicit development trial budget exceeded; no Cartesian expansion is permitted')
     else:
         if candidate is None:raise ValueError('A researcher-approved, development-bound selection lock is required')
-        arms=core_arms(cfg,candidate,approved_b11=approved_b11,approved_extras=approved_extras);seeds=cfg['seeds']
+        arms=core_arms(cfg,candidate,approved_b11=approved_b11,approved_extras=approved_extras,core_amendment=core_amendment);seeds=cfg['seeds']
         if phase=='external':
             mandatory={'B1','B2','B3','B4','B6','B8','B9'}
             arms={k:v for k,v in arms.items() if k in mandatory or k.startswith('B_')}
@@ -118,13 +127,17 @@ def build_plan(cfg,base,phase,*,candidate=None,approved_b11=None,approved_extras
             item['dependencies'].append({'kind':'post_training_development_matching',
                 'reference_run_id':f'{reference}__seed_{item["seed"]}',
                 'blocks_native_training':False,'blocks_checkpoint_retirement':True})
-    return {'phase':phase,'arms':arms,'aliases':aliases,'runs':definitions,'run_count':len(definitions),
+    result={'phase':phase,'arms':arms,'aliases':aliases,'runs':definitions,'run_count':len(definitions),
             'seed_roster':seeds,'official_test_allowed':phase!='development',
             'automatic_test_evaluation':False,'scientific_status':'exploratory_no_empirical_claim',
             'primary_estimand':'four_OOD_split_macro_f1_mean' if base['data']['dataset']=='mirage_news' else 'test_macro_f1',
             'dataset':base['data']['dataset'],
             'H2_scope':'not_supported_selected_recipe_has_no_directed_transfer' if candidate is not None and candidate['transfer']=='none' else 'unverified_until_controlled_results',
             'PR_DGO_label_eligible':candidate is not None and candidate['kind']=='geometry' and candidate['objective']=='anchor'}
+    if 'B_A2_reference' in arms:
+        result.update(core_amendment='exact_a2_reference',development_winner_reference='B_A2_reference',
+            reference_is_fresh_core_training=True,reference_reuses_development_weights=False)
+    return result
 
 
 def recipe_lock(cfg):
@@ -150,6 +163,9 @@ def register(cfg,base,phase,*,persist=True):
         settings={name:cfg[name] for name in ('geometry','evidence','transfer','dynamic','solver','reference','calibration','degradation')}
         settings['training']={k:v for k,v in cfg['training'].items() if k!='runtime_overrides'}
         if selection['recipe_settings']!=settings:raise ValueError('Locked mechanism/schedule cannot be changed on the external or core benchmark')
+        if selection.get('core_amendment') is not None:
+            from .phase_b import require_core_amendment
+            require_core_amendment(cfg,base,selection)
     source=bound_source(cfg)
     body=build_plan(cfg,base,phase,candidate=selection['selected_variant'] if selection else None)
     body.update(schema_version=2,protocol_id=cfg['protocol_id'],config_sha256=config_identity(cfg,base),

@@ -6,9 +6,11 @@
   "active_model_config": "config/diverge_v2_phase_b_compact_mirage_news.yaml",
   "artifacts": {
     "active_model_config": "config/diverge_v2_phase_b_compact_mirage_news.yaml",
+    "amended_core_runbook": "docs/DIVERGE_V2_PHASE_B_65_RUNBOOK.md",
     "audit": "docs/DIVERGE_V2_PHASE_B_AUDIT.md",
     "compact_model_config": "config/diverge_v2_phase_b_compact_mirage_news.yaml",
-    "pending_report_example": "docs/verification/diverge_v2_phase_b_report_example/2b192296211e9658b0434bf4adc3029e7bfb10dccab704096c66daab0c2a05f0",
+    "evaluation_source_continuation": "docs/verification/diverge_v2_phase_b_65_source_transition.json",
+    "pending_report_example": "docs/verification/diverge_v2_phase_b_report_example/283fb7a9a7b0b996738073a1f4d846fb65da3b1149947b28bb0fbd8f00adf5f2",
     "registry": "docs/DIVERGE_V2_PHASE_B_REGISTRY.json",
     "runbook": "docs/DIVERGE_V2_PHASE_B_RUNBOOK.md",
     "source_inventory": "docs/verification/diverge_v2_phase_b_source.json",
@@ -18,7 +20,9 @@
   },
   "base_git_commit_alone_is_not_delivery": true,
   "candidate_frozen": false,
+  "development_training_identity_preserved": true,
   "expected_planned_unique_runs": {
+    "A7_with_B11_and_exact_A2_if_amendment_approved": 65,
     "B0_to_B10": 55,
     "with_proposed_B11_if_approved": 60
   },
@@ -35,18 +39,20 @@
       "status": "pending"
     },
     "G1": {
-      "elapsed_seconds": 24.92218579999826,
+      "elapsed_seconds": 192.37633199999982,
       "owner": "coding_agent",
-      "passed": 67,
+      "passed": 92,
       "receipt": "docs/verification/diverge_v2_phase_b_local.json",
       "skipped": 1,
       "status": "pass",
-      "tests_run": 68
+      "tests_run": 93
     },
     "G2": {
       "dependencies": [
         "G0"
       ],
+      "exact_registry_storage_continuation": "docs/verification/diverge_v2_phase_b_65_source_transition.json",
+      "existing_completed_development_next_command": "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_core_65.yaml",
       "next_commands": [
         "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_development.yaml",
         "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/audit_membership.yaml",
@@ -61,19 +67,16 @@
       "dependencies": [
         "G2"
       ],
-      "next_command": "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_selection_candidate.yaml",
+      "next_command": "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_core_65.yaml",
       "owner": "researcher",
-      "reason": "No candidate or B11 approval has been supplied; no selection lock created",
-      "required_environment": [
-        "PHASE_B_CANDIDATE"
-      ],
+      "reason": "No researcher 65-run approval supplied to this implementation handoff; no production selection lock created locally",
       "status": "pending"
     },
     "G4": {
       "dependencies": [
         "G3"
       ],
-      "next_command": "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/preflight_core.yaml",
+      "next_command": "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/preflight_core_65.yaml",
       "owner": "researcher_on_Vast_ai",
       "reason": "Actual CUDA/environment, pinned cache, data and cumulative storage preflight",
       "status": "pending"
@@ -83,7 +86,7 @@
         "G3",
         "G4"
       ],
-      "next_command": "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/train_core.yaml",
+      "next_command": "python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/train_core_65.yaml",
       "owner": "researcher_on_Vast_ai",
       "reason": "No measured Phase B training performed; fixed bundles/parity/matching required",
       "status": "pending"
@@ -131,12 +134,14 @@
     "optimizer_steps_per_pipeline": 3,
     "samples_per_fixture": 8
   },
-  "local_test_receipt_sha256": "8e05fac801050a0c0cb0ce3dc49f2f7240023e7797c26c13c7cbba5ea1239f63",
-  "next_action": "Researcher historical audit/recovery on Vast.ai, then reviewed selection; no official inference yet",
+  "local_test_receipt_sha256": "b09e44c75f395185f741859b76d163e8edfb9abe26757ff4be25350024843b5a",
+  "next_action": "On Vast.ai, preserve the completed 24 development runs, preview 65-run storage, export current review metadata, then prepare/review/approve/freeze the amendment before core preflight and training; official inference remains separately authorized",
   "official_test_inference_executed": false,
   "optional_extra_controls": [],
   "pretrained_weights_downloaded": false,
+  "proposed_core_amendment": "exact_a2_reference",
   "protocol_id": "phase_b_core_validation_compact",
+  "reference_arm": "B_A2_reference",
   "schema_version": 1,
   "seed_roster": [
     7,
@@ -145,12 +150,12 @@
     44,
     46
   ],
-  "sha256": "ec56c28819c7d6ed770639073c69c0726f3a85b2705b3089183f228964ddca7a",
+  "sha256": "cdf3d746cb72f332ebf713f70f641f286aa80d03ddc18b441fce8f67ffa6dbe0",
   "source": {
-    "evaluation_sha256": "37de9ace08312c8c545132570da70e14d218076f325171908f135e3bb14a854a",
-    "git_revision": "ac791d6cbcd0908c842a3065a58f3b00319f2932",
+    "evaluation_sha256": "8e2b46438066f83dc35aa9747ef78b9143a2c71325c97eaa465efa4c9947ba3c",
+    "git_revision": "3a7846d5ee05eb02d09b995661a69146438fe376",
     "legacy_inventory_sha256": "0602f968523ef0e8e7410e7c4cf5972f93c2e2f6a933212a63cac56b8a7b31ea",
-    "reporter_sha256": "61e4ca2fcd5a9389de2d1954e6e579847e62fb5b4c5b0c964b0bf48774ab2a8a",
+    "reporter_sha256": "bde4be04208af93c330462621bf1cf16bb97eaf67c36c5c109e693868922232d",
     "training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00"
   },
   "storage_policy": {

@@ -20,18 +20,20 @@ from tools.diverge_core.common import read_yaml,project_path
 JOB_MECHANISM='diverge_v2_phase_b_job'
 OPTIONS={
     'audit':set(), 'audit-phase-a':{'results','remote_verification'},
-    'audit-membership':{'remote_verification'}, 'plan':{'candidate'}, 'preflight':set(),
+    'audit-membership':{'remote_verification'}, 'plan':{'candidate','core_amendment'}, 'preflight':{'core_amendment'},
     'prepare-development':{'run_ids'}, 'prepare-replay':{'run_ids','results'},
     'replay-development':{'run_ids','results','approval','remote_verification'},
-    'prepare-selection':{'candidate'}, 'approve':{'request','researcher','rationale','accept'},
-    'freeze':{'candidate','approval'}, 'train':{'run_ids','seeds','resume','approval'},
+    'prepare-selection':{'candidate','core_amendment','archive_root'}, 'approve':{'request','researcher','rationale','accept'},
+    'freeze':{'candidate','approval','core_amendment'}, 'train':{'run_ids','seeds','resume','approval','core_amendment'},
     'prepare-evaluation':{'run_ids'}, 'authorize-evaluation':{'approval'},
     'evaluate':{'run_ids','seeds','resume'}, 'diagnostics':{'run_ids','seeds','resume'},
     'status':set(), 'verify':{'remote_verification'}, 'report':set(), 'export':set(),
     'verify-numerics':{'results','remote_verification'}, 'smoke':{'device','max_samples','max_steps'},
+    'storage-plan':{'candidate','core_amendment','archive_root'}, 'export-development-review':{'remote_verification'},
+    'approve-core-amendment':{'researcher','rationale','accept'},
 }
 FLAGS={'resume','remote_verification','accept'}
-STRINGS={'candidate','approval','request','researcher','rationale','results','device'}
+STRINGS={'candidate','approval','request','researcher','rationale','results','device','core_amendment','archive_root'}
 
 
 def text_value(value,name):
@@ -64,8 +66,12 @@ def arguments(path):
     if not isinstance(options,dict) or set(options)-OPTIONS[action]:raise ValueError('Unknown or inapplicable job options')
     if action in ('evaluate','diagnostics','prepare-evaluation','authorize-evaluation') and phase!='core':
         raise ValueError('Official evaluation actions require phase core; development never opens official test')
-    if action in ('prepare-development','prepare-replay','replay-development','prepare-selection') and phase!='development':
+    if action in ('prepare-development','prepare-replay','replay-development','prepare-selection','export-development-review') and phase!='development':
         raise ValueError('Development recovery/selection requires phase development')
+    if action=='storage-plan' and phase!='core':raise ValueError('Core storage planning requires phase core')
+    if action=='approve-core-amendment' and phase!='core':raise ValueError('Core-amendment approval requires phase core')
+    if options.get('core_amendment') is not None and action!='prepare-selection' and phase!='core':
+        raise ValueError('A core amendment cannot expand development execution')
     config=project_path(text_value(document['config'],'config'))
     from diverge_v2.config import load
     cfg,_=load(config)

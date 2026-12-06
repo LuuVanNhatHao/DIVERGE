@@ -100,12 +100,12 @@ class StorageTests(unittest.TestCase):
             'stage_bytes':{'base':10,'evidence':5,'joint':10}}
         self.assertGreaterEqual(storage_plan(self.cfg,plan,layout=small)['per_inference_bundle_bytes'],7)
 
-    def completed_fixture(self):
+    def completed_fixture(self,phase='development',run_id='A6__seed_7'):
         tiny,base=configuration();tiny['phase_b']=copy.deepcopy(self.cfg['phase_b'])
         tiny['output_root']=self.cfg['output_root'];tiny['protocol_id']='compact_fixture';cfg=tiny
         model=DIVERGEv2(cfg,base,encoders=encoders(base));model.configure_support([1,1]);model.configure_stage('joint')
-        item={'run_id':'A6__seed_7','phase':'development'};root=root_of(cfg)/'development'/item['run_id']
-        binding={'run_id':item['run_id'],'phase':'development','config_sha256':config_identity(cfg,base),
+        item={'run_id':run_id,'phase':phase};root=root_of(cfg)/phase/item['run_id']
+        binding={'run_id':item['run_id'],'phase':phase,'config_sha256':config_identity(cfg,base),
             'numerical_sha256':bound_source(cfg)['numerical_sha256'],'source_scope':'training'}
         examples=[batch()]
         records=canonical.capture(model,examples,base,torch.device('cpu'),adapt=True,role='development',threshold=.5)
@@ -136,7 +136,8 @@ class StorageTests(unittest.TestCase):
         consent=sealed({'response':{'approved':True},'request':{'config_sha256':binding['config_sha256'],
             'training_sha256':binding['numerical_sha256'],'scope':{'run_ids':[item['run_id']],
             'retention':cfg['phase_b']['retention']}}})
-        approval=root_of(cfg)/'approvals/development_unit_fixture.json';write_json(approval,consent)
+        kind='development' if phase=='development' else 'selection'
+        approval=root_of(cfg)/'approvals'/(kind+'_unit_fixture.json');write_json(approval,consent)
         completion=checkpoint.completion(root,binding,[p for p in root.rglob('*') if p.suffix in ('.csv','.json')],
             threshold=.5,evidence_status='smoke')
         return cfg,base,item,root,binding,completion,paths,approval,restored,examples,records

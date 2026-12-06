@@ -45,6 +45,10 @@ def main(argv=None):
             plan=build_plan(cfg,base,'core',candidate=development_arms(cfg)[candidate],approved_b11=b11,approved_extras=[])
             plan.update(official_test_allowed=False,candidate_is_frozen=False,status='proposed_not_approved')
             proposals[candidate+('_with_proposed_B11' if b11 else '_without_B11')]=plan
+    amended=build_plan(cfg,base,'core',candidate=development_arms(cfg)['A7'],approved_b11=True,
+        approved_extras=[],core_amendment='exact_a2_reference')
+    amended.update(official_test_allowed=False,candidate_is_frozen=False,status='proposed_not_approved')
+    proposals['A7_with_B11_and_exact_A2_reference']=amended
     registry=sealed({'kind':'phase_b_registry_proposals','evidence_status':'unapproved_proposals_only',
         'candidate_frozen':False,'researcher_approval':False,'official_test_authorized':False,
         'training_sha256':source['training_sha256'],'config_sha256':config_identity(cfg,base),
@@ -56,11 +60,11 @@ def main(argv=None):
     from diverge_v2.reporting import report
     with tempfile.TemporaryDirectory(prefix='phase_b_metadata_',dir=scratch) as temporary:
         fixture=copy.deepcopy(cfg);fixture['output_root']=temporary;fixture['protocol_id']='metadata_example'
-        plan=copy.deepcopy(proposals['A7_with_proposed_B11'])
+        plan=copy.deepcopy(proposals['A7_with_B11_and_exact_A2_reference'])
         plan.update(evidence_status='smoke',selection_lock_sha256=None,role_policy=fixture['roles'],
             training_budget=fixture['training'],config_sha256=config_identity(fixture,base),
             numerical_sha256=source['training_sha256'],
-            comparison_families={'primary':cfg['statistics']['primary_core_controls']+['B11'],
+            comparison_families={'primary':cfg['statistics']['primary_core_controls']+['B11','B_A2_reference'],
                 'matched_controls':['B9','B10'],'coupling':['B11']})
         plan=sealed(plan);result=report(fixture,base,'core',fixture_plan=plan)
         if result['consistency']['measured_test_runs']!=0 or result['consistency']['G7_passed']:
@@ -88,17 +92,18 @@ def main(argv=None):
         'G2':{'status':'pending','owner':'researcher_on_Vast_ai','dependencies':['G0'],
             'reason':'24 qualified canonical selection records, both A6/A7 seeds, numerical and membership receipts required',
             'next_commands':[command('prepare_development'),command('audit_membership'),
-                command('verify_development_numerics'),command('prepare_selection')]},
+                command('verify_development_numerics'),command('prepare_selection')],
+            'existing_completed_development_next_command':command('prepare_core_65'),
+            'exact_registry_storage_continuation':'docs/verification/diverge_v2_phase_b_65_source_transition.json'},
         'G3':{'status':'pending','owner':'researcher','dependencies':['G2'],
-            'reason':'No candidate or B11 approval has been supplied; no selection lock created',
-            'required_environment':['PHASE_B_CANDIDATE'],
-            'next_command':command('prepare_selection_candidate')},
+            'reason':'No researcher 65-run approval supplied to this implementation handoff; no production selection lock created locally',
+            'next_command':command('prepare_core_65')},
         'G4':{'status':'pending','owner':'researcher_on_Vast_ai','dependencies':['G3'],
             'reason':'Actual CUDA/environment, pinned cache, data and cumulative storage preflight',
-            'next_command':command('preflight_core')},
+            'next_command':command('preflight_core_65')},
         'G5':{'status':'pending','owner':'researcher_on_Vast_ai','dependencies':['G3','G4'],
             'reason':'No measured Phase B training performed; fixed bundles/parity/matching required',
-            'next_command':command('train_core')},
+            'next_command':command('train_core_65')},
         'G6':{'status':'blocked','owner':'researcher','dependencies':['G2','G3','G4','G5'],
             'reason':'Official inference closed until qualified bundles and explicit researcher authorization',
             'next_command':command('prepare_evaluation')},
@@ -110,7 +115,10 @@ def main(argv=None):
     handoff=sealed({'kind':'DIVERGE_v2_Phase_B_implementation_handoff','schema_version':1,
         'LOCAL_IMPLEMENTATION_READY':True,'REMOTE_EXPERIMENT_VERIFIED':False,'OFFICIAL_EVALUATION_READY':False,
         'candidate_frozen':False,'B11_approved':False,'optional_extra_controls':[],
-        'expected_planned_unique_runs':{'B0_to_B10':55,'with_proposed_B11_if_approved':60},
+        'expected_planned_unique_runs':{'B0_to_B10':55,'with_proposed_B11_if_approved':60,
+            'A7_with_B11_and_exact_A2_if_amendment_approved':65},
+        'proposed_core_amendment':'exact_a2_reference','reference_arm':'B_A2_reference',
+        'development_training_identity_preserved':True,
         'seed_roster':cfg['seeds'],'gates':gates,
         'active_model_config':config_path,'protocol_id':cfg['protocol_id'],
         'job_config_environment':{'PHASE_B_CONFIG':config_path},
@@ -126,6 +134,8 @@ def main(argv=None):
         'official_test_inference_executed':False,'pretrained_weights_downloaded':False,
         'local_limits':{'samples_per_fixture':8,'batch_size':2,'optimizer_steps_per_pipeline':3},
         'artifacts':{'runbook':'docs/DIVERGE_V2_PHASE_B_RUNBOOK.md','audit':'docs/DIVERGE_V2_PHASE_B_AUDIT.md',
+            'amended_core_runbook':'docs/DIVERGE_V2_PHASE_B_65_RUNBOOK.md',
+            'evaluation_source_continuation':'docs/verification/diverge_v2_phase_b_65_source_transition.json',
             'active_model_config':config_path,
             'compact_model_config':'config/diverge_v2_phase_b_compact_mirage_news.yaml',
             'storage_diagnostic':'tools/diverge_v2_storage.py',
@@ -133,7 +143,7 @@ def main(argv=None):
             'source_inventory':'docs/verification/diverge_v2_phase_b_source.json',
             'source_zip':'outputs/phase_b_delivery/phase_b_source.zip',
             'source_zip_receipt':'outputs/phase_b_delivery/source_delivery.json'},
-        'next_action':'Researcher historical audit/recovery on Vast.ai, then reviewed selection; no official inference yet'})
+        'next_action':'On Vast.ai, preserve the completed 24 development runs, preview 65-run storage, export current review metadata, then prepare/review/approve/freeze the amendment before core preflight and training; official inference remains separately authorized'})
     write_json(ROOT/'PHASE_B_HANDOFF.json',handoff)
     # Include the source closure and support files, never datasets, weights,
     # experimental output directories, Git internals or credentials.

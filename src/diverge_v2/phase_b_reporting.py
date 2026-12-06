@@ -102,7 +102,12 @@ def enrich(cfg,base,plan,root,tables,inventory,run_records,raw,effects):
         claims.append({'claim':name,'design_eligible':eligible,'empirically_established':False,
             'claim_status':'not_tested' if not raw else 'unqualified',
             'review_owner':'researcher','interpretation_pending':bool(raw),'limitation':limitation})
-    for name,contrasts in [('overall_competitiveness',['B1','B2']),('geometry_specific_utility',['B4','B9','B10']),
+    competitiveness=['B1','B2']+(['B_A2_reference'] if 'B_A2_reference' in plan['arms'] else [])
+    if 'B_A2_reference' in plan['arms']:
+        tables['S1'].append({'record_type':'prospective_core_reference','arm':'B_A2_reference',
+            'source_development_arm':'A2','planned_core_seeds':plan['seed_roster'],
+            'reuse_development_weights':False,'interpretation':'Exact recipe reference; B4 retains the selected evidence/coupling policy'})
+    for name,contrasts in [('overall_competitiveness',competitiveness),('geometry_specific_utility',['B4','B9','B10']),
         ('learned_anchor_utility',['B5']),('directed_transfer_utility',['B6','B7']),('inference_adaptation_utility',['same_checkpoint_base_full'])]:
         claims.append({'claim':name,'contrasts':contrasts,'claim_status':'not_tested' if not raw else 'unqualified',
             'empirically_established':False,'review_owner':'researcher','interpretation_pending':bool(raw),

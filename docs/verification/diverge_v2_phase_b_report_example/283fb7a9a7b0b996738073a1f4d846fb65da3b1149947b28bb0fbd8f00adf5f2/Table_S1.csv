@@ -1,0 +1,4 @@
+status,evidence_level,reason,dataset,record_type,arm,source_development_arm,planned_core_seeds,reuse_development_weights,interpretation
+pending,none,"Development provenance is in the primary benchmark root, or is not executed",mirage_news,,,,,,
+pending_remote_historical_audit,none,,mirage_news,original_phase_a,,,,,
+,measured_derived,,mirage_news,prospective_core_reference,B_A2_reference,A2,"[7, 13, 42, 44, 46]",False,Exact recipe reference; B4 retains the selected evidence/coupling policy

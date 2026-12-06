@@ -45,6 +45,24 @@ change or larger rank has been introduced.
 
 ## Numerical and execution impact matrix
 
+The prospective `exact_a2_reference` core amendment adds 5 fresh core runs to
+the A7/B11 cohort, giving 13 unique arms and 65 runs. B4 preserves A7's directed
+transfer/conditional coupling; `B_A2_reference` is the exact local/no-coupling
+A2 recipe. A2 remains the development recommendation, and the approval records
+the researcher's A7 decision and twelve primary contrasts before test access.
+No model YAML, training code or completed development identity is changed.
+
+Only registry, approval/CLI and storage files in the evaluation closure change.
+The exact transition descriptor compares original/current inventories and
+protected existing callable hashes. Numerical matching, canonical inference,
+membership and reference-solver code remains unchanged. Old remote receipts
+keep their source IDs, reference failures and coverage limits; the continuation
+is not a rerun and is explicitly bound into the new selection approval.
+Any unknown source, training change, modified input or derivative failure fails
+qualification. The optional core archive path is signed separately from the
+unchanged development retention config. The metadata-only review export reads
+the active protocol and excludes model checkpoints/raw predictions/frozen NPZ.
+
 The subsequent disk fix is an execution/retention change: stage-specific byte
 estimates from cached meta-device architectures, observed-size lower bounds,
 actionable storage errors and a separately named compact profile. Training
@@ -153,7 +171,7 @@ remain visible and cannot support a comparison against itself.
 
 The current executable test receipt is
 `docs/verification/diverge_v2_phase_b_local.json`, with its actual log and source
-closure hashes: 68 tests, 67 passed and one remote-only test skipped. The
+closure hashes: 93 tests, 92 passed and one remote-only test skipped. The
 storage and YAML subsets are indexed in `diverge_v2_phase_b_storage.json` and
 `diverge_v2_phase_b_yaml_launcher.json`; both point to that same executed suite.
 The bounded suite covers canonical reload/decisions and negative
@@ -161,6 +179,17 @@ input/threshold/state cases; 12-arm forward/backward; target-mass derivatives;
 independent tiny FP64 references; role/membership and approval rejection;
 source-only V1 preservation; storage and attempt semantics; two-record raw
 recomputation corruption cases; and the eight-pair pipeline.
+
+Twenty amendment tests additionally cover the exact 65-run registry, unchanged
+24-run development identity, immutable selection and approval scopes, A2/A7
+decision disclosure, twelve primary contrasts, strict source continuation,
+source/input/derivative rejection, phase-specific archival and current metadata
+export. The two-pair core archive test deletes all six redundant resume files
+and reloads the archived full bundle with identical predictions. Its optimizer
+step count is zero. `diverge_v2_phase_b_core_amendment.json` indexes these tests
+within the executed 93-test suite; it does not claim a separate execution.
+Prior-release receipts and logs are preserved under their historical names or
+the `before_65` suffix. They do not qualify new remote experiments.
 
 The pipeline performs one joint, one CAR and one utility optimizer update. It
 checks preprocessing, selected save/reload, optimizer/scheduler restore,

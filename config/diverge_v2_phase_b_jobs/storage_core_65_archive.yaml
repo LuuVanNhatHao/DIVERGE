@@ -1,0 +1,10 @@
+# An existing separate archive mount can reduce the local working set.
+schema_version: 1
+mechanism: diverge_v2_phase_b_job
+config: "${PHASE_B_CONFIG:-config/diverge_v2_phase_b_compact_mirage_news.yaml}"
+action: storage-plan
+phase: core
+options:
+  candidate: A7
+  core_amendment: exact_a2_reference
+  archive_root: "${PHASE_B_CORE_ARCHIVE_ROOT}"

@@ -13,15 +13,17 @@ from .provenance import ROOT,root_of,read_sealed
 
 def parser():
     result=argparse.ArgumentParser(description='DIVERGE v2: isolated development, frozen cohorts and honest reporting')
-    result.add_argument('action',choices=['audit','audit-phase-a','audit-membership','approve','plan','preflight','prepare-development','prepare-replay','prepare-selection',
+    result.add_argument('action',choices=['audit','audit-phase-a','audit-membership','approve','approve-core-amendment','plan','preflight','prepare-development','prepare-replay','prepare-selection',
         'prepare-evaluation','authorize-evaluation','verify-numerics','replay-development','train','diagnostics','verify','repair-preflight','repair-diagnostics',
-        'run','run-evaluate','evaluate','summarize','freeze','status','report','export','prune','smoke'])
+        'run','run-evaluate','evaluate','summarize','freeze','status','report','export','export-development-review','storage-plan','prune','smoke'])
     result.add_argument('--config',required=True,help='v2 YAML (not a v1 training YAML)')
     result.add_argument('--phase',choices=['development','core','external','combined'],default='development')
     result.add_argument('--run-id',action='append',dest='run_ids',help='Explicit registered run ID; repeatable')
     result.add_argument('--seed',type=int,action='append',dest='seeds',help='Explicit registered seed; repeatable')
     result.add_argument('--resume',action='store_true',help='Restore compatible epoch-boundary optimizer/RNG state')
     result.add_argument('--candidate',help='Explicit researcher decision after reading development diagnostics')
+    result.add_argument('--core-amendment',choices=['exact_a2_reference'],help='Explicit prospective A7/A6/exact-A2 65-run cohort')
+    result.add_argument('--archive-root',help='Existing absolute archive mount proposed in the core approval; never changes development config')
     result.add_argument('--approval',help='Researcher response to one sealed Phase B approval request')
     result.add_argument('--request',help='Exact sealed approval request printed by prepare-*')
     result.add_argument('--researcher',help='Researcher explicitly approving the named request')
@@ -109,6 +111,15 @@ def phase_b_main(arguments,cfg,base):
     from .registry import register
     action=arguments.action;phase=arguments.phase;code=0
     if phase in ('external','combined') or arguments.with_external:raise ValueError('Phase C execution is outside Phase B; use its separately frozen historical interface')
+    if arguments.archive_root is not None and action not in ('prepare-selection','storage-plan'):
+        raise ValueError('Archive storage must be proposed before approval, not changed at execution time')
+    if arguments.core_amendment is not None and action not in ('prepare-selection','plan','storage-plan','freeze','preflight','train'):
+        raise ValueError('Core amendment is not applicable to this action')
+    if arguments.core_amendment is not None and action in ('preflight','train'):
+        if phase!='core':raise ValueError('An amended core job cannot execute development')
+        lock=read_sealed(root_of(cfg)/'selection_lock.json')
+        if lock.get('core_amendment')!=arguments.core_amendment:raise ValueError('The requested 65-run core amendment is not frozen')
+        phase_b.require_core_amendment(cfg,base,lock)
     if action=='audit':
         result=controller.audit(cfg,base)
         result['source']={k:v for k,v in result['source'].items() if not k.endswith('files')}
@@ -133,22 +144,34 @@ def phase_b_main(arguments,cfg,base):
         result=replay(cfg,base,arguments.run_ids,arguments.approval,arguments.results)
     elif action=='prepare-development':result=phase_b.prepare_development(cfg,base,arguments.run_ids)
     elif action=='approve':result=phase_b.record_approval(cfg,base,arguments.request,arguments.researcher,arguments.rationale,arguments.accept)
+    elif action=='approve-core-amendment':
+        if phase!='core':raise ValueError('Core-amendment approval requires phase core')
+        result=phase_b.approve_core_amendment(cfg,base,arguments.researcher,arguments.rationale,arguments.accept)
     elif action=='prepare-replay':
         from .phase_b_replay import prepare
         result=prepare(cfg,base,arguments.run_ids,arguments.results)
-    elif action=='prepare-selection':result=phase_b.prepare_selection(cfg,base,arguments.candidate)
+    elif action=='prepare-selection':result=phase_b.prepare_selection(cfg,base,arguments.candidate,arguments.core_amendment,arguments.archive_root)
+    elif action=='storage-plan':
+        if phase!='core':raise ValueError('Prospective amended storage planning requires phase core')
+        result=phase_b.storage_preview(cfg,base,arguments.candidate,arguments.core_amendment,arguments.archive_root)
+    elif action=='export-development-review':
+        if phase!='development' or not arguments.remote_verification:
+            raise ValueError('Full development review export is remote-only; explicitly authorize --remote-verification on Vast.ai')
+        result=phase_b.export_development_review(cfg,base)
     elif action=='plan':
-        result=(phase_b.preview(cfg,base,arguments.candidate) if phase=='core' and not (root_of(cfg)/'selection_lock.json').exists()
+        result=(phase_b.preview(cfg,base,arguments.candidate,arguments.core_amendment) if phase=='core' and not (root_of(cfg)/'selection_lock.json').exists()
                 else register(cfg,base,phase))
+        if arguments.core_amendment is not None and result.get('plan',result).get('core_amendment')!=arguments.core_amendment:
+            raise ValueError('The registered plan is not the requested core amendment')
     elif action=='preflight':result=controller.preflight(cfg,base,phase)
     elif action in ('train','run','evaluate','diagnostics'):
         result=phase_b.execute(cfg,base,phase,run_ids=arguments.run_ids,seeds=arguments.seeds,
-            resume=arguments.resume,evaluate=action in ('evaluate','diagnostics'),approval=arguments.approval)
+            resume=arguments.resume,evaluate=action in ('evaluate','diagnostics'),approval=arguments.approval,core_amendment=arguments.core_amendment)
         code=1 if any(r['status']=='failed' for r in result['runs']) else 0
     elif action=='summarize':result=phase_b.prepare_selection(cfg,base)
     elif action=='freeze':
         if arguments.candidate is None:raise ValueError('Freeze requires the explicitly approved --candidate')
-        result=phase_b.freeze(cfg,base,arguments.candidate,arguments.approval)
+        result=phase_b.freeze(cfg,base,arguments.candidate,arguments.approval,arguments.core_amendment)
     elif action=='prepare-evaluation':result=phase_b.evaluation_request(cfg,base,arguments.run_ids)
     elif action=='authorize-evaluation':result=phase_b.authorize_evaluation(cfg,base,arguments.approval)
     elif action=='verify':

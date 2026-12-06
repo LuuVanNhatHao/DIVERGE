@@ -18,6 +18,25 @@ def available_bundle(root):
     return archive
 
 
+def retention_policy(cfg,plan):
+    """Use only the signed core archive override; development policy is unchanged."""
+    policy=cfg['phase_b']['retention']
+    if plan['phase']!='core':return policy
+    root=root_of(cfg);path=root/'selection_lock.json'
+    if not path.is_file():return policy
+    lock=read_sealed(path)
+    if 'core_storage_policy' not in lock:return policy
+    consent=read_sealed(root/'approvals'/('selection_'+lock['approval_sha256']+'.json'))
+    scope=consent['request']['scope'];proposed=lock['core_storage_policy']
+    if (lock.get('core_amendment')!='exact_a2_reference' or consent['response'].get('approved') is not True or
+        scope.get('core_storage_policy')!=proposed or scope.get('retention')!=policy or
+        consent['request']['config_sha256']!=lock['config_sha256'] or
+        plan.get('config_sha256')!=lock['config_sha256'] or set(proposed)!=set(policy) or
+        {k:v for k,v in proposed.items() if k!='archive_root'}!={k:v for k,v in policy.items() if k!='archive_root'}):
+        raise ValueError('Core storage override is not the exact approved retention policy')
+    return proposed
+
+
 def model_storage_layout(model):
     """Count serialization payloads from shapes, never tensor values or a forward.
 
@@ -94,7 +113,7 @@ def estimate_storage_layout(cfg,base,plan):
             'pretrained_weights_loaded':False,'optimizer_steps':0,'data_samples':0}
 
 
-def storage_plan(cfg,plan,*,layout=None):
+def storage_plan(cfg,plan,*,layout=None,retention=None):
     root=root_of(cfg);root.mkdir(parents=True,exist_ok=True)
     reserve=int(cfg['execution']['minimum_free_gib']*2**30)
     measured_stages={name:[] for name in ('base','evidence','joint')}
@@ -114,7 +133,7 @@ def storage_plan(cfg,plan,*,layout=None):
     pending=[r for r in plan['runs'] if not (root/plan['phase']/r['run_id']/'completion.json').is_file()]
     # Three stages each retain best+last. Allow one atomic checkpoint write
     # and one atomic bundle write in addition to the retained set.
-    retention=cfg['phase_b']['retention'];completed_resume=2*sum(stages.values())
+    retention=retention_policy(cfg,plan) if retention is None else retention;completed_resume=2*sum(stages.values())
     working=completed_resume+full+2*bundle
     growth=len(pending)*(bundle if retention['delete_resume_states'] else completed_resume+bundle)
     archive=retention['archive_root'];archive_free=None;archive_separate=False
@@ -148,7 +167,7 @@ def retire(root,item,cfg,*,require_test):
     complete=read_sealed(root/'completion.json');verify_files(root,complete['files'])
     if complete.get('status')!='complete':raise ValueError('Active or unfinished run cannot retire resume checkpoints')
     if complete['binding']['run_id']!=item['run_id']:raise ValueError('Compaction run identity differs')
-    policy=cfg['phase_b']['retention']
+    policy=retention_policy(cfg,{'phase':complete['binding']['phase'],'config_sha256':complete['binding']['config_sha256']})
     if not policy['delete_resume_states']:
         return {'status':'nondestructive_preservation','run_id':item['run_id'],'deleted_bytes':0,
                 'bundle_preserved':True,'report_and_intervention_dependencies_preserved':True}
@@ -156,7 +175,8 @@ def retire(root,item,cfg,*,require_test):
     consents=[]
     for path in (protocol/'approvals').glob(kind+'_*.json'):
         consent=read_sealed(path);scope=consent['request']['scope']
-        if (consent['response']['approved'] is True and scope.get('retention')==policy and
+        consent_policy=scope.get('core_storage_policy',scope.get('retention')) if phase=='core' else scope.get('retention')
+        if (consent['response']['approved'] is True and consent_policy==policy and
             consent['request']['config_sha256']==complete['binding']['config_sha256'] and
             consent['request']['training_sha256']==complete['binding']['numerical_sha256'] and
             (kind=='selection' or item['run_id'] in scope['run_ids'])):consents.append(consent)
