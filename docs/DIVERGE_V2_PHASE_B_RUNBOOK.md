@@ -94,6 +94,41 @@ approval file in `PHASE_B_DEVELOPMENT_APPROVAL`, `PHASE_B_REPLAY_APPROVAL`,
 `PHASE_B_SELECTION_APPROVAL` or `PHASE_B_EVALUATION_APPROVAL` as appropriate.
 No shipped YAML accepts a research decision on the user's behalf.
 
+When the sixteen geometry runs have completed and the original A0/A1/A10/A11
+checkpoints cannot qualify for historical replay, the separate remaining-control
+jobs request and train exactly those eight IDs (each with seeds 7 and 42):
+
+```bash
+export PHASE_B_CONFIG=config/diverge_v2_phase_b_compact_mirage_news.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_development_remaining.yaml
+```
+
+Review the printed `request_file`, set `PHASE_B_REQUEST` to that path, and use
+the explicit approval job described above with the researcher's identity and a
+rationale for fresh training of these missing controls. Keep the existing
+sixteen-run approval and completed artifacts. The new response uses a different
+request hash; set `PHASE_B_DEVELOPMENT_APPROVAL` to the **new** printed
+`approval_file` under `approval_responses/`. The old geometry approval cannot
+authorize these eight control runs.
+
+```bash
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/train_development_remaining.yaml
+python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/prepare_selection.yaml
+```
+
+Both remaining-control jobs explicitly exclude A2-A9. They keep the same model
+config, protocol, numerical source and retention policy. Existing valid
+membership/numerical receipts remain eligible; `prepare_selection` rechecks
+their source/config/input hashes. These command-only additions do not change
+training or evaluation source identities. Completed runs still skip training
+on resume. A10/A11 use the existing same-seed A6 bundle for matching. G2 still
+requires all 24 qualified records, including matching and transfer qualification;
+core still requires the reviewed candidate freeze and production preflight.
+The 16 metadata-only scope/launcher checks for these jobs are recorded in
+`docs/verification/diverge_v2_phase_b_remaining_jobs.json`; they use zero data
+samples and optimizer steps. The earlier 68-test scientific-source receipt is
+preserved, with unchanged source and existing test-file hashes.
+
 ```bash
 # After explicit approval of the selected development recovery scope:
 python tools/diverge_v2_phase_b.py config/diverge_v2_phase_b_jobs/train_development.yaml

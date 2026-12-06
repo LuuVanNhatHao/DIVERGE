@@ -1,0 +1,11 @@
+# Requires a separate explicit fresh-training approval for these exact IDs.
+# Completed geometry runs A2-A9 are outside this job's scope.
+schema_version: 1
+mechanism: diverge_v2_phase_b_job
+config: "${PHASE_B_CONFIG:-config/diverge_v2_phase_b_mirage_news.yaml}"
+action: train
+phase: development
+options:
+  run_ids: ["A0__seed_7", "A0__seed_42", "A1__seed_7", "A1__seed_42", "A10__seed_7", "A10__seed_42", "A11__seed_7", "A11__seed_42"]
+  approval: "${PHASE_B_DEVELOPMENT_APPROVAL}"
+  resume: true
