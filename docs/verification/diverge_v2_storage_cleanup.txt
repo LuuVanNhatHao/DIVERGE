@@ -1,0 +1,18 @@
+test_acceptance_is_explicit_and_scope_cannot_expand_to_outputs_or_other_paths (test_diverge_v2_cleanup.CleanupTests) ... ok
+test_changed_config_or_manifest_requires_a_new_plan (test_diverge_v2_cleanup.CleanupTests) ... ok
+test_main_blocks_local_application_before_reading_real_data (test_diverge_v2_cleanup.CleanupTests) ... ok
+test_missing_or_wrong_dataset_image_blocks_both_deletions (test_diverge_v2_cleanup.CleanupTests) ... ok
+test_model_or_evidence_inside_health_is_never_deleted (test_diverge_v2_cleanup.CleanupTests) ... ok
+test_no_plan_or_changed_target_cannot_be_deleted (test_diverge_v2_cleanup.CleanupTests) ... ok
+test_plan_is_read_only_and_apply_preserves_every_protected_file (test_diverge_v2_cleanup.CleanupTests) ... Vast cleanup: verifying retained extracted files against ZIP sizes/CRC; no extraction or download
+ok
+test_replanned_already_absent_targets_are_a_safe_noop (test_diverge_v2_cleanup.CleanupTests) ... Vast cleanup: verifying retained extracted files against ZIP sizes/CRC; no extraction or download
+ok
+test_retained_raw_file_crc_failure_blocks_both_deletions (test_diverge_v2_cleanup.CleanupTests) ... Vast cleanup: verifying retained extracted files against ZIP sizes/CRC; no extraction or download
+ok
+test_special_mount_and_link_targets_are_rejected (test_diverge_v2_cleanup.CleanupTests) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.117s
+
+OK
