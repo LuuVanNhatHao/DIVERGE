@@ -174,3 +174,10 @@ historical outputs are preserved. Commit `cc84716` and the compatibility archive
 preserve the original executable source. Old locked runs require that source for
 model execution; the configured source snapshot supplies it without changing
 checkouts manually. Source-hash checks are not disabled to migrate a checkpoint.
+
+The separately source-bound 45-run recipient-geometry study is documented in
+[the Vast execution runbook](docs/DIVERGE_DIRECTION_45_RUNBOOK.md). Start with
+`python tools/diverge_direction.py config/diverge_direction_jobs/plan.yaml`.
+Its bounded local check is
+`python tools/verify_direction_local.py config/diverge_direction_local.yaml`.
+Historical Phase B source identities and result namespaces remain distinct.

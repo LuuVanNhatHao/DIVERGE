@@ -1,0 +1,128 @@
+test_all_policies_and_absolute_recipient_override (test_diverge_direction.DirectionContracts) ... ok
+test_cached_batch_one_keeps_recipe_metadata (test_diverge_direction.DirectionContracts) ... ok
+test_control_matching_cannot_override_recipient_or_fake_qualification (test_diverge_direction.DirectionContracts) ... Fit post-training development control scales | kind=metric_gate | samples=2 | dimensions=2
+Serialize v2 development_predictions.csv: 2 records
+Development control matching outside_tolerance | scales=[3.9999999966563653, 2.0929466633713143] | normalized_errors=[0.0, 9.999984582147283, 0.0, 9.235347740352852, 9.999998083896338]
+ok
+test_direction_policy_composes_with_other_interventions (test_diverge_direction.DirectionContracts) ... ok
+test_evaluation_checks_authorization_before_reading_test (test_diverge_direction.DirectionContracts) ... ok
+test_every_job_parses_and_approval_templates_reject_implicit_acceptance (test_diverge_direction.DirectionContracts) ... ok
+test_exact_registry_roster_and_parent_source_unchanged (test_diverge_direction.DirectionContracts) ... ok
+test_full_local_execution_is_blocked (test_diverge_direction.DirectionContracts) ... ok
+test_metric_verification_checks_calibration_not_only_f1 (test_diverge_direction.DirectionContracts) ... ok
+test_missing_contrasts_stay_in_family (test_diverge_direction.DirectionContracts) ... ok
+test_native_D0_is_exact_parent_algebra (test_diverge_direction.DirectionContracts) ... ok
+test_numerics_applicability_is_35_solver_runs_not_10_gate_runs (test_diverge_direction.DirectionContracts) ... ok
+test_partial_numerical_coverage_cannot_authorize_ood (test_diverge_direction.DirectionContracts) ... ok
+test_raw_metric_verification_rejects_wrong_decisions (test_diverge_direction.DirectionContracts) ... ok
+test_shared_initialization_is_paired_across_recipient_policies (test_diverge_direction.DirectionContracts) ... ok
+test_strict_approvals_freeze_and_extension_drift (test_diverge_direction.DirectionContracts) ... ok
+test_eight_pairs_three_updates_reload_diagnostics_eval_resume_and_tables (test_diverge_direction_pipeline.DirectionBoundedPipelineTests) ... 
+Validate train:   0%|          | 0/8 [00:00<?, ?row/s]
+Validate train: 100%|██████████| 8/8 [00:00<00:00, 222.84row/s]
+V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
+
+V2 joint epoch 1:   0%|          | 0/1 [00:00<?, ?batch/s]
+V2 joint epoch 1: 100%|██████████| 1/1 [00:00<00:00, 45.46batch/s, loss=3.69410, lr=1.00e-05, residual=0.451]
+V2 joint epoch 1: 100%|██████████| 1/1 [00:00<00:00, 40.00batch/s, loss=3.69410, lr=1.00e-05, residual=0.451]
+
+Cache frozen reliability_fit:   0%|          | 0/1 [00:00<?, ?batch/s]
+Cache frozen reliability_fit: 100%|██████████| 1/1 [00:00<00:00, 124.99batch/s]
+
+Cache frozen calibration_A:   0%|          | 0/1 [00:00<?, ?batch/s]
+Cache frozen calibration_A: 100%|██████████| 1/1 [00:00<00:00, 226.94batch/s]
+
+Cache frozen calibration_B:   0%|          | 0/1 [00:00<?, ?batch/s]
+Cache frozen calibration_B: 100%|██████████| 1/1 [00:00<00:00, 166.39batch/s]
+
+Fit CAR on reliability role:   0%|          | 0/1 [00:00<?, ?batch/s]
+Fit CAR on reliability role: 100%|██████████| 1/1 [00:00<00:00, 500.16batch/s]
+
+Fit directed utility on held-out role:   0%|          | 0/1 [00:00<?, ?batch/s]
+Fit directed utility on held-out role: 100%|██████████| 1/1 [00:00<00:00, 499.92batch/s]
+
+Canonical V2 development:   0%|          | 0/2 [00:00<?, ?batch/s]
+Canonical V2 development: 100%|██████████| 2/2 [00:00<00:00, 90.92batch/s]
+
+Fit development clean/stress threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]
+Fit development clean/stress threshold: 100%|██████████| 3/3 [00:00<00:00, 374.05threshold/s]
+
+Canonical V2 development:   0%|          | 0/2 [00:00<?, ?batch/s]
+Canonical V2 development: 100%|██████████| 2/2 [00:00<00:00, 83.31batch/s]
+
+Cache v2 fixed representations development:   0%|          | 0/2 [00:00<?, ?batch/s]
+Cache v2 fixed representations development: 100%|██████████| 2/2 [00:00<00:00, 195.97batch/s]
+
+Cache v2 fixed representations fit:   0%|          | 0/1 [00:00<?, ?batch/s]
+Cache v2 fixed representations fit: 100%|██████████| 1/1 [00:00<00:00, 335.49batch/s]
+
+Cache frozen reliability_fit:   0%|          | 0/1 [00:00<?, ?batch/s]
+Cache frozen reliability_fit: 100%|██████████| 1/1 [00:00<00:00, 123.56batch/s]
+
+Cache frozen calibration_A:   0%|          | 0/1 [00:00<?, ?batch/s]
+Cache frozen calibration_A: 100%|██████████| 1/1 [00:00<00:00, 181.28batch/s]
+
+Fit development clean/stress threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]
+Fit development clean/stress threshold: 100%|██████████| 3/3 [00:00<00:00, 374.97threshold/s]
+
+V2 fixed checkpoint interventions:   0%|          | 0/21 [00:00<?, ?condition/s]
+V2 fixed checkpoint interventions:  38%|███▊      | 8/21 [00:00<00:00, 39.40condition/s]
+V2 fixed checkpoint interventions:  76%|███████▌  | 16/21 [00:00<00:00, 33.35condition/s]
+V2 fixed checkpoint interventions: 100%|██████████| 21/21 [00:00<00:00, 35.82condition/s]
+
+V2 independent FP64 references:   0%|          | 0/1 [00:00<?, ?sample/s]
+V2 independent FP64 references: 100%|██████████| 1/1 [00:00<00:00, 90.19sample/s]
+2026-12-16 08:40:04,626 | INFO | Phase=DIVERGE V2 PHASE B EXPLICIT TEST | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
+2026-12-16 08:40:04,626 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
+2026-12-16 08:40:04,626 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
+2026-12-16 08:40:04,626 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
+2026-12-16 08:40:04,626 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
+
+Authorized Phase B official splits:   0%|          | 0/1 [00:00<?, ?split/s]2026-12-16 08:40:04,779 | INFO | Loading and validating test1_nyt_mj manifest
+2026-12-16 08:40:04,793 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
+
+
+Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s][A
+Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 500.04row/s]
+2026-12-16 08:40:04,805 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+
+Cache v2 fixed representations test:test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s][A
+Cache v2 fixed representations test:test1_nyt_mj: 100%|██████████| 1/1 [00:00<00:00, 250.02batch/s]
+
+
+V2 fixed checkpoint interventions:   0%|          | 0/21 [00:00<?, ?condition/s][A
+
+V2 fixed checkpoint interventions:  48%|████▊     | 10/21 [00:00<00:00, 43.63condition/s][A
+
+V2 fixed checkpoint interventions:  90%|█████████ | 19/21 [00:00<00:00, 43.83condition/s][A
+V2 fixed checkpoint interventions: 100%|██████████| 21/21 [00:00<00:00, 44.18condition/s]
+
+
+V2 independent FP64 references:   0%|          | 0/1 [00:00<?, ?sample/s][A
+V2 independent FP64 references: 100%|██████████| 1/1 [00:00<00:00, 86.85sample/s]
+2026-12-16 08:40:05,979 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+
+Canonical V2 diagnostic:test1_nyt_mj:vision_shift:   0%|          | 0/1 [00:00<?, ?batch/s][A
+Canonical V2 diagnostic:test1_nyt_mj:vision_shift: 100%|██████████| 1/1 [00:00<00:00, 74.41batch/s]
+2026-12-16 08:40:06,007 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+
+Canonical V2 diagnostic:test1_nyt_mj:text_shift:   0%|          | 0/1 [00:00<?, ?batch/s][A
+Canonical V2 diagnostic:test1_nyt_mj:text_shift: 100%|██████████| 1/1 [00:00<00:00, 100.02batch/s]
+2026-12-16 08:40:06,031 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
+
+
+Canonical V2 diagnostic:test1_nyt_mj:both_shift:   0%|          | 0/1 [00:00<?, ?batch/s][A
+Canonical V2 diagnostic:test1_nyt_mj:both_shift: 100%|██████████| 1/1 [00:00<00:00, 83.34batch/s]
+
+Authorized Phase B official splits: 100%|██████████| 1/1 [00:01<00:00,  1.36s/split]
+Authorized Phase B official splits: 100%|██████████| 1/1 [00:01<00:00,  1.36s/split]
+{"evidence_status": "smoke", "unique_synthetic_pairs": 8, "batch_size": 2, "main_updates": 1, "CAR_updates": 1, "utility_updates": 1, "total_optimizer_updates": 3, "test_samples": 2, "test_splits_executed": 1, "actual_pretrained_encoder_validation": false, "full_curriculum_validation": "pending_Vast_ai", "recipient_policy": "vision", "extension": "direction45", "temporary_archives_removed": true}
+ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 12.523s
+
+OK

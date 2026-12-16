@@ -18,3 +18,15 @@
 /config/diverge_v2_phase_b_jobs/** -text
 /tools/diverge_v2_storage.py -text
 /tools/diverge_v2_cleanup.py -text
+# Separately source-bound recipient study; preserve exact bytes across hosts.
+/src/diverge_direction/** -text
+/config/diverge_direction*.yaml -text
+/config/diverge_direction_jobs/** -text
+/tools/diverge_direction.py -text
+/tools/verify_direction_local.py -text
+/tests/test_diverge_direction*.py -text
+/docs/DIVERGE_DIRECTION_45_RUNBOOK.md -text
+/docs/verification/diverge_direction* -text
+/DIRECTION_45_HANDOFF.json -text
+# unittest progress output intentionally contains a trailing space before logs.
+/docs/verification/diverge_direction_local.txt -whitespace

@@ -1,0 +1,5 @@
+schema_version: 1
+model_config: config/diverge_direction_45.yaml
+cohort: recipient_geometry_45_v1
+primary_candidate: D8
+seeds: [7, 13, 42, 44, 46]
