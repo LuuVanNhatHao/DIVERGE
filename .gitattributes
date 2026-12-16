@@ -30,3 +30,6 @@
 /DIRECTION_45_HANDOFF.json -text
 # unittest progress output intentionally contains a trailing space before logs.
 /docs/verification/diverge_direction_local.txt -whitespace
+/tools/cache_pretrained.py -text
+/tests/test_cache_pretrained.py -text
+/docs/verification/pretrained_cache_local.json -text

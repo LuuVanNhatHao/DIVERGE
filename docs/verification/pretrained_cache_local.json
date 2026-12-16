@@ -1,0 +1,17 @@
+{
+  "kind": "pretrained_cache_metadata_unit_tests",
+  "tests_run": 7,
+  "failures": 0,
+  "errors": 0,
+  "network_calls": "mocked",
+  "pretrained_weights_downloaded": false,
+  "model_forward_executed": false,
+  "optimizer_steps": 0,
+  "installed_huggingface_api_signature_checked": true,
+  "direction45_tested_source_unchanged": true,
+  "command": "python -m unittest -v tests/test_cache_pretrained.py",
+  "files": {
+    "tools/cache_pretrained.py": "d158636b4d38ae55dfe0731e0f6182237c12becfdd89cfe21808d702ad9638a4",
+    "tests/test_cache_pretrained.py": "130b5c189d20924b4ae152b4ec767b0adb46b3a38959d17ac7289fae21b6c692"
+  }
+}

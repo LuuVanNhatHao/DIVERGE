@@ -46,6 +46,24 @@ pinned cached encoders. Do not unzip/copy the dataset again. Do not upgrade the
 working environment unnecessarily. Production preflight validates CUDA, cache,
 roles, dataset hashes and the remaining disk budget before training.
 
+On a **fresh** Vast workspace only, install requirements once, acquire raw data
+before preparing Parquet, and explicitly populate the pinned encoder cache:
+
+```bash
+pip install -r requirements.txt
+python data_unzip.py config/data_download.yaml
+python scripts/prepare_data.py config/mirage_news.yaml
+python scripts/check_env.py config/diverge_mirage_news.yaml
+python tools/cache_pretrained.py config/diverge_mirage_news.yaml
+```
+
+Skip acquisition/preparation when the existing prepared dataset is intact.
+The cache command reuses a complete existing cache without network access; if
+files are missing it fetches one supported weight format plus required processor
+metadata at the exact pinned revisions. It initializes no model and does not
+train. Run it on Vast, not on the local development machine. Installing packages
+or populating an empty cache must precede production preflight.
+
 From `/workspace/BMRGA`:
 
 ```bash
