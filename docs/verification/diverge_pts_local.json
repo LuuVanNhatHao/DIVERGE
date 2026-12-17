@@ -1,0 +1,46 @@
+{
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "REMOTE_PTS0_VERIFIED": false,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "tests_run": 9,
+  "failures": 0,
+  "errors": 0,
+  "synthetic_pairs": 2,
+  "view_observations": 4,
+  "maximum_batch_size": 2,
+  "optimizer_steps": 0,
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "source_unchanged": true,
+  "source": {
+    "config/diverge_pts0.yaml": "b8be093858a4a848d9ebfe778b78f0791488721ea85fb58ced9295d9973135a3",
+    "config/diverge_pts_jobs/evaluate.yaml": "4c1ef65212672e012373e1e1711829e4c7682ba7b4b34997d6e036e28edb9f2d",
+    "config/diverge_pts_jobs/export.yaml": "52f27263e8ed858ea39ffd314695b9b8676b4b1f21265d103a4c1803a3ffbeea",
+    "config/diverge_pts_jobs/inventory.yaml": "e7295bb849ed27ee3b11ff4ca0e107851efe2fc2263f8472399e05b8116bd57a",
+    "config/diverge_pts_jobs/plan.yaml": "15f562b00a50024cf48c96e1b292e4a414881e0fb23a4aa88c5cfe8e31455e56",
+    "config/diverge_pts_jobs/report.yaml": "5e537b7c6c05c2f295bf5936a38c7c8101af6a00982497b56932cef1b269a6bf",
+    "config/diverge_pts_jobs/run_all.yaml": "6e4650793a56eef3134c1280d1ee4ad64ed6996d985313e6ff43f3777b853c5f",
+    "config/diverge_pts_jobs/verify.yaml": "c7da47816b06fa7983eaccd8c92095a04b17ebbb10407cc845b7252e55fb4878",
+    "src/diverge_pts/__init__.py": "00706b7d8a9784214e1ffddec9e39dad207b7bfd8d1d08a6d28e15a0c9e1e3ee",
+    "src/diverge_pts/metrics.py": "0cf3c0e4218cc6216cb263613cefb8003ce2b5e07f242cb003442edb9529fb20",
+    "src/diverge_pts/panel.py": "a7d84eec1c5c7e6802532e7fff70ee3670dbc907f7f7e0976344ad322b8b0f95",
+    "src/diverge_pts/protocol.py": "05d88ca77056dd7a3a420dcc096973f0c9e4635a69b6c82388c2ff28881abb08",
+    "src/diverge_pts/reporting.py": "cc65b6085083e0f90600c2c71af3cd732db03e3986681ea8332f8388cf92a3f3",
+    "src/diverge_pts/workflow.py": "66a8950817f8881d28bdd6193dcfdef7aa6b67d0e70b8845ad21f5f3e652d5ac",
+    "tools/diverge_pts.py": "8bbabf37a383cc1157dedbe8812a78b553ed8adf8fe619447be8711187b8c9e8"
+  },
+  "elapsed_seconds": 96.79891190000035,
+  "mocked_pipeline_is_remote_evidence": false,
+  "remote_pending": [
+    "authentic snapshot inventory",
+    "15 strict real bundle loads",
+    "fixed-panel canonical parity",
+    "50 real policy evaluations",
+    "saved raw-output verification"
+  ],
+  "future_not_authorized": [
+    "PTS-1 fresh joint-training pilot",
+    "Phase C",
+    "architecture freeze"
+  ]
+}

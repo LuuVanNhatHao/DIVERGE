@@ -1,0 +1,89 @@
+test_canonical_hook_parity_and_state_are_preserved (test_diverge_pts.PTSContracts) ... ok
+test_common_threshold_is_not_replaced_by_policy_refit (test_diverge_pts.PTSContracts) ... ok
+test_corrupt_decisions_and_metrics_are_detected (test_diverge_pts.PTSContracts) ... ok
+test_inventory_reports_candidates_without_loading_weights (test_diverge_pts.PTSContracts) ... Serialize v2 snapshots.csv: 5 records
+ok
+test_official_loader_rejected_and_hook_removed_on_failure (test_diverge_pts.PTSContracts) ... ok
+test_panel_input_changes_and_missing_views_fail_closed (test_diverge_pts.PTSContracts) ... ok
+test_pts0_pipeline_and_raw_verification_on_four_observations (test_diverge_pts.PTSContracts) ... Serialize v2 base.csv: 4 records
+Serialize v2 D8_native.csv: 4 records
+Serialize v2 anchor_none_10.csv: 4 records
+Serialize v2 anchor_fixed_10.csv: 4 records
+Serialize v2 anchor_none_20.csv: 4 records
+Serialize v2 affine_none_20.csv: 4 records
+Serialize v2 bias_only.csv: 4 records
+Serialize v2 scalar_margin.csv: 4 records
+Serialize v2 metrics.csv: 48 records
+Serialize v2 base.csv: 4 records
+Serialize v2 D8_native.csv: 4 records
+Serialize v2 anchor_none_10.csv: 4 records
+Serialize v2 anchor_fixed_10.csv: 4 records
+Serialize v2 anchor_none_20.csv: 4 records
+Serialize v2 affine_none_20.csv: 4 records
+Serialize v2 bias_only.csv: 4 records
+Serialize v2 scalar_margin.csv: 4 records
+Serialize v2 metrics.csv: 48 records
+Serialize v2 base.csv: 4 records
+Serialize v2 D8_native.csv: 4 records
+Serialize v2 anchor_none_10.csv: 4 records
+Serialize v2 anchor_fixed_10.csv: 4 records
+Serialize v2 anchor_none_20.csv: 4 records
+Serialize v2 affine_none_20.csv: 4 records
+Serialize v2 bias_only.csv: 4 records
+Serialize v2 scalar_margin.csv: 4 records
+Serialize v2 metrics.csv: 48 records
+Serialize v2 base.csv: 4 records
+Serialize v2 D8_native.csv: 4 records
+Serialize v2 anchor_none_10.csv: 4 records
+Serialize v2 anchor_fixed_10.csv: 4 records
+Serialize v2 anchor_none_20.csv: 4 records
+Serialize v2 affine_none_20.csv: 4 records
+Serialize v2 bias_only.csv: 4 records
+Serialize v2 scalar_margin.csv: 4 records
+Serialize v2 metrics.csv: 48 records
+Serialize v2 base.csv: 4 records
+Serialize v2 D8_native.csv: 4 records
+Serialize v2 anchor_none_10.csv: 4 records
+Serialize v2 anchor_fixed_10.csv: 4 records
+Serialize v2 anchor_none_20.csv: 4 records
+Serialize v2 affine_none_20.csv: 4 records
+Serialize v2 bias_only.csv: 4 records
+Serialize v2 scalar_margin.csv: 4 records
+Serialize v2 metrics.csv: 48 records
+Serialize v2 D4_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D4_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D4_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D4_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D4_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D5_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D5_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D5_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D5_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 D5_native.csv: 4 records
+Serialize v2 metrics.csv: 8 records
+Serialize v2 coverage.csv: 50 records
+Serialize v2 all_metrics.csv: 320 records
+Serialize v2 per_seed.csv: 160 records
+Serialize v2 threshold_comparison.csv: 32 records
+Serialize v2 fixed_threshold_contrasts.csv: 14 records
+Serialize v2 all_metrics.csv: 320 records
+Serialize v2 per_seed.csv: 160 records
+Serialize v2 threshold_comparison.csv: 32 records
+Serialize v2 fixed_threshold_contrasts.csv: 14 records
+ok
+test_registry_and_source_closures_preserved (test_diverge_pts.PTSContracts) ... ok
+test_training_phase_c_and_freeze_actions_rejected (test_diverge_pts.PTSContracts) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 84.496s
+
+OK
