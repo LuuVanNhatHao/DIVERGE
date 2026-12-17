@@ -1,0 +1,131 @@
+test_01_old_source_and_numerical_recipe_preserved (test_diverge_closure.ClosureTests) ... ok
+test_02_native_wrapper_exactly_matches_reviewed_models (test_diverge_closure.ClosureTests) ... ok
+test_03_probability_calibration_is_not_threshold_refitting (test_diverge_closure.ClosureTests) ... ok
+test_04_geometry_and_component_audit_do_not_mutate_snapshots (test_diverge_closure.ClosureTests) ... ok
+test_05_matched_cached_and_canonical_readout_parity (test_diverge_closure.ClosureTests) ... D:\task-November\BMRGA-Net\src\diverge_closure\model.py:8: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than tensor.new_tensor(sourceTensor).
+  scale = native['logits'].new_tensor(scales).reshape(-1)
+ok
+test_06_matching_fails_without_relaxing_tolerances_and_rejects_audit (test_diverge_closure.ClosureTests) ... ok
+test_07_three_actual_control_optimizer_updates (test_diverge_closure.ClosureTests) ... V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
+V2 joint optimizer: backbone tensors=3, head tensors=30; auxiliary heads separate
+V2 joint optimizer: backbone tensors=3, head tensors=30; auxiliary heads separate
+ok
+test_08_five_seed_exact_statistics_cannot_manufacture_significance (test_diverge_closure.ClosureTests) ... ok
+test_09_training_requires_specific_explicit_consent (test_diverge_closure.ClosureTests) ... ok
+test_10_mocked_B_verify_report_freeze_export_preserves_matching_failures (test_diverge_closure.ClosureTests) ... Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 native_predictions.csv: 4 records
+Serialize v2 matched_predictions.csv: 4 records
+Serialize v2 metrics.csv: 900 records
+Serialize v2 matching.csv: 25 records
+Serialize v2 scores.csv: 60 records
+Serialize v2 contrasts.csv: 16 records
+Serialize v2 training_registry.csv: 25 records
+Serialize v2 scores.csv: 60 records
+Serialize v2 contrasts.csv: 16 records
+Serialize v2 training_registry.csv: 25 records
+Serialize v2 scores.csv: 60 records
+Serialize v2 contrasts.csv: 16 records
+Serialize v2 training_registry.csv: 25 records
+ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 13.507s
+
+OK

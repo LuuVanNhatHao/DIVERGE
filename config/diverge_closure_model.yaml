@@ -1,0 +1,5 @@
+extends: config/diverge_pts1_model.yaml
+protocol_id: geometric_value_ab_v1
+phase_b:
+  retention:
+    preserve_arms: [PR, AFFINE, FIXED, SCALAR, GATE]
