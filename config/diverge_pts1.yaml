@@ -1,0 +1,20 @@
+schema_version: 1
+model_config: config/diverge_pts1_model.yaml
+pts0_root: outputs/experiments/mirage_news/diverge_v2/pts0_common_threshold_v1
+pts0_verification_sha256: 9450e2f26207f4982c6142e8566e2c448f6872530cc842caa96bb2a824d0984e
+seeds: [7, 42]
+branches: [J0, J1, J2]
+panel_seed: 2026
+panel_epoch: 0
+views: [clean, stress]
+validation:
+  audit_split_seed: 20261218
+  audit_fraction_of_development: 0.5
+probe:
+  C: 1.0
+  max_iterations: 1000
+  random_seed: 2026
+retention:
+  retire_completed_resume_states: true
+  preserve_all_six_inference_bundles: true
+  preserve_small_fork_optimizer_state: true

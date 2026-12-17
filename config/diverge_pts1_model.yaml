@@ -1,0 +1,7 @@
+extends: config/diverge_direction_45.yaml
+protocol_id: pts1_paired_joint_v1
+roles:
+  seed: 20261217
+phase_b:
+  retention:
+    preserve_arms: [J0, J1, J2]
