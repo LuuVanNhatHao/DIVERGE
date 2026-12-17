@@ -1,0 +1,39 @@
+{
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "synthetic_pair_count": 2,
+  "maximum_batch_size": 2,
+  "optimizer_steps": 0,
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "source_unchanged_during_tests": true,
+  "execution_source": {
+    "config/diverge_refinement.yaml": "63398dbf113d9774d3820eb90b2d8b6d4f4aefa98ee29a0ae6c1c583114d2f5f",
+    "config/diverge_refinement_jobs/audit.yaml": "dd89d8da6ea2f126ea27a128a82a60d95352f693ea7464b04d01af37001d0f08",
+    "config/diverge_refinement_jobs/development.yaml": "ed095c9e9e6d261c505649f6107c9592493758a99ecfa5125ae7fd114134cf30",
+    "config/diverge_refinement_jobs/freeze_recipe.yaml": "ff4aa1040393a3a0425b55e9a4826a5f19becfbf1232d363600e980c7204eba5",
+    "config/diverge_refinement_jobs/investigate.yaml": "9be91ad6f22a50c4d55f2543e3315e2643bceca128e38eb61b8592a0feb1245e",
+    "config/diverge_refinement_jobs/matching.yaml": "b6634e7ba21f464049fcb6891f911cc66ccd3f7fa053f58dac79bfebebc28361",
+    "config/diverge_refinement_jobs/numerics.yaml": "8657ac9f5ceeebb9cfd9a950f154b7df30757b74d26591d9833d040f6ba81d97",
+    "config/diverge_refinement_jobs/plan.yaml": "ac0c2cb4d5966980e852aaf18e2e74c3b3c8ef09806d26474d0dc598c56289c3",
+    "config/diverge_refinement_jobs/prepare_recipe.yaml": "dc4a1c7f48fdc685cf6a4bbd54faf549f049939c2a25ead60b059086e7a381cd",
+    "config/diverge_refinement_jobs/report.yaml": "a77ca6de97010d5ca1a11ece9b6d01b1b4acc3f167747d909b57e97ca2ccee11",
+    "src/diverge_refinement/__init__.py": "2c97e4ed24a6fad61389a28c728bd5e3ffd3d8cf716c1995a8d94f664777f93a",
+    "src/diverge_refinement/development.py": "a645c72f4754dd2f522fa3f3d5a4dec462e1d8c810509d6ba7f1e4ee82e7c19d",
+    "src/diverge_refinement/numerics.py": "7e35a7ec3a35ecd50c76fd52618cb7e96d16b2648406d58b99f154699ae6e6b2",
+    "src/diverge_refinement/protocol.py": "de4870ae64ded7122b8a7737064c7e1e05463e432ec5625473ca51c2ae1a9235",
+    "src/diverge_refinement/workflow.py": "88c57c0af4bb72d05f8b8dc815de1edca632ffc4c3938926d3b723569c356591",
+    "tools/diverge_refine.py": "57b86125e949b2440f62f184d3fb0cae968a4e046a1aecb5bbd9a0095a5a1817"
+  },
+  "elapsed_seconds": 7.8894217000001845,
+  "remote_pending": [
+    "210 authentic frozen archives and numerical reference replay",
+    "real CUDA development sweep",
+    "strict matching on retained control bundles",
+    "fresh retraining of any selected recipe",
+    "independent confirmation"
+  ]
+}
