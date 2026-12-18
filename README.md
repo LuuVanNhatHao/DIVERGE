@@ -187,3 +187,10 @@ be locked and a prospective MM-Health protocol prepared using
 [the external protocol runbook](docs/DIVERGE_MM_HEALTH_PROTOCOL_RUNBOOK.md).
 Start with `python tools/diverge_confirmatory.py config/diverge_confirmatory_jobs/plan.yaml`.
 This metadata-only tool does not train or authorize Phase C test inference.
+
+The separate [MM-Health execution runbook](docs/DIVERGE_MM_HEALTH_EXECUTION_RUNBOOK.md)
+implements the fixed 50-model cohort, development-only fitting, independent test
+consent, verification and checkpoint-free reporting. Start with
+`python tools/diverge_external.py config/diverge_external_jobs/plan.yaml`.
+The bounded local check uses
+`python tools/verify_external_local.py config/diverge_external_local.yaml`.

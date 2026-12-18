@@ -1,0 +1,2 @@
+action: verify_training
+specification: config/diverge_external.yaml

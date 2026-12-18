@@ -1,0 +1,25 @@
+{
+  "metadata_and_forward_tests_passed": true,
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "optimizer_steps": 0,
+  "synthetic_pairs": 2,
+  "real_dataset_samples": 0,
+  "tests": [
+    "test_01_external_schema_preserves_the_locked_numerics",
+    "test_02_all_ten_native_heads_equal_the_reviewed_models",
+    "test_03_bounded_cache_score_geometry_and_canonical_matching",
+    "test_04_small_native_archives_qualify_both_legacy_and_v2_derivatives",
+    "test_05_membership_audit_detects_train_and_validation_test_overlap",
+    "test_06_unauthorized_test_stops_before_dataset_or_model_construction",
+    "test_07_raw_probabilities_and_frozen_thresholds_are_verified",
+    "test_08_run_training_never_dispatches_test",
+    "test_09_mocked_complete_report_retains_failed_matches_and_exports_no_weights",
+    "test_10_concrete_approval_rejects_unknown_job_keys",
+    "test_11_qualification_requires_active_calibrators_without_weakening_scalar_control"
+  ],
+  "elapsed_seconds": 31.288496199999827,
+  "prior_three_step_lifecycle_evidence": "docs/verification/diverge_external_local.json",
+  "REMOTE_EXPERIMENT_VERIFIED": false
+}

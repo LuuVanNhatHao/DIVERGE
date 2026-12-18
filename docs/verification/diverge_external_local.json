@@ -1,0 +1,26 @@
+{
+  "synthetic_pairs": 2,
+  "maximum_batch_size": 2,
+  "maximum_optimizer_steps": 3,
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "actual_optimizer_steps": 3,
+  "LOCAL_EXTERNAL_IMPLEMENTATION_READY": true,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "real_MM_HEALTH_execution_performed": false,
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "historical_and_protocol_sources_unchanged": true,
+  "elapsed_seconds": 34.9517993999998,
+  "mocked_50_model_metadata_is_experimental_evidence": false,
+  "remote_pending": [
+    "actual data/source/group membership audit",
+    "concrete training budget approval",
+    "CUDA/cache/storage preflight",
+    "50 fresh target-benchmark trainings",
+    "selection matching and current FP64 qualification",
+    "separate official test approval",
+    "complete test inference/raw verification/reporting"
+  ]
+}

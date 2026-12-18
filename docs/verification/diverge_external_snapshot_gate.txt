@@ -1,0 +1,6 @@
+test_12_training_gate_rejects_mixed_snapshot_metadata (test_diverge_external.ExternalTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.151s
+
+OK
