@@ -1,0 +1,2 @@
+action: verify_protocol
+specification: config/diverge_confirmatory.yaml

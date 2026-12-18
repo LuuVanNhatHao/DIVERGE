@@ -1,0 +1,17 @@
+test_01_full_roster_preserves_stronger_head (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_02_benchmark_label_and_pair_contract (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_03_plan_does_not_require_or_create_recipe_lock (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_04_preparation_requires_authentic_recipe_lock (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_05_changed_request_is_rejected (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_06_no_authorization_or_matching_override (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_07_prepare_verify_export_metadata_only (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_08_tampered_protocol_cannot_be_exported (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_09_missing_inventory_entry_is_rejected (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_10_parent_source_change_blocks_preparation (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_11_unknown_training_action_and_roster_change_rejected (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+test_12_output_namespace_escape_rejected (test_diverge_confirmatory.ConfirmatoryProtocolTests) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 4.240s
+
+OK

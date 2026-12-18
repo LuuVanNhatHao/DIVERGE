@@ -1,0 +1,4 @@
+real_dataset_samples: 0
+pretrained_weights_loaded: false
+optimizer_steps: 0
+scope: metadata_only_protocol_preparation

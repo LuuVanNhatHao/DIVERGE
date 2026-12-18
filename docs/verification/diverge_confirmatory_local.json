@@ -1,0 +1,24 @@
+{
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "optimizer_steps": 0,
+  "scope": "metadata_only_protocol_preparation",
+  "LOCAL_PROTOCOL_PREPARATION_READY": true,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "phase_c_execution_authorized": false,
+  "tests_run": 12,
+  "failures": 0,
+  "errors": 0,
+  "historical_source_files_checked": 44,
+  "historical_source_unchanged": true,
+  "nested_numerical_source_identity_checked": true,
+  "historical_source_sha256": "e193ffc12a66c19a629573163eab2101c8b778a6f3f885bd713bc616490f3be9",
+  "elapsed_seconds": 4.333167600000252,
+  "pending": [
+    "real Vast recipe lock",
+    "prospective protocol/budget review",
+    "MM-Health data membership and leakage audit",
+    "external execution controller validation",
+    "fresh training and separate official test authorization"
+  ]
+}

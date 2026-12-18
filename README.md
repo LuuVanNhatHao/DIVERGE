@@ -181,3 +181,9 @@ The separately source-bound 45-run recipient-geometry study is documented in
 Its bounded local check is
 `python tools/verify_direction_local.py config/diverge_direction_local.yaml`.
 Historical Phase B source identities and result namespaces remain distinct.
+
+After the completed geometric-value A/B study, the reviewed native PR recipe can
+be locked and a prospective MM-Health protocol prepared using
+[the external protocol runbook](docs/DIVERGE_MM_HEALTH_PROTOCOL_RUNBOOK.md).
+Start with `python tools/diverge_confirmatory.py config/diverge_confirmatory_jobs/plan.yaml`.
+This metadata-only tool does not train or authorize Phase C test inference.

@@ -1,0 +1,19 @@
+schema_version: 1
+protocol_id: mm_health_pr_confirmatory_protocol_v1
+output_root: outputs/experiments/mm_health/diverge_v2
+closure_root: outputs/experiments/mirage_news/diverge_v2/geometric_value_ab_v1
+recipe_request_sha256: 848f84fa5cf950b38fc0c28fe9439175796d30919e9a592ab3a606390757a937
+report_sha256: f18ad91210d7e0797fd3bdd0955b4490640ef9bda93eb37fe193ad9f4ab847b0
+registration_sha256: 9ace777b95d02237ae4e17dd3138058a586ac885dc850c12e87786969ddad4a9
+verification_sha256: a473241a9edbf24aa165868629dd692f071b990897f52e80d4573f31d8c505ca
+benchmark_config: config/diverge_mm_health.yaml
+test_exposure:
+  status: not_inspected_declared
+  researcher: luuvannhathao
+  declaration_date: '2026-12-18'
+  statement: Chưa xem kết quả test MM-Health; dùng benchmark này
+seeds: [7, 13, 42, 44, 46]
+required_arms: [PR, V1_INDEPENDENT, STATIC, EVIDENCE_ONLY, AFFINE, LOCAL, DIRECT_LOGIT]
+retained_ab_controls: [FIXED, SCALAR, GATE]
+official_test_authorized: false
+training_authorized: false
