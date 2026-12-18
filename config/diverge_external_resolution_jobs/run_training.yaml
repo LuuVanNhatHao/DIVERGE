@@ -1,0 +1,2 @@
+action: run_training
+specification: config/diverge_external_resolution.yaml

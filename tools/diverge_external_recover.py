@@ -26,8 +26,7 @@ def main(argv=None):
         if path.exists():
             reg = read_sealed(path); current = p.source()
             if reg['source'] != current:
-                from diverge_external.audit_runtime import continuation
-                continuation(root, reg, current, create=True)
+                p.continue_source(root, reg, create=True)
             p.registered(job['specification'], approved=False)
             template = root/'approve_training.yaml'; consent_path = root/'training_approval.json'
             consent = read_sealed(consent_path) if consent_path.exists() else None

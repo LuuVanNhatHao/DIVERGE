@@ -1,0 +1,2 @@
+action: prepare_qualified
+specification: config/diverge_external_resolution.yaml

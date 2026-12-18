@@ -22,7 +22,8 @@ def load(path):
     expected = {'schema_version', 'protocol_id', 'output_root', 'protocol_specification',
         'protocol_sha256', 'recipe_lock_sha256', 'seeds', 'arms', 'panel_seed', 'panel_epoch',
         'views', 'validation', 'retention', 'official_test_after_training'}
-    if set(spec) != expected or type(spec['schema_version']) is not int or spec['schema_version'] != 1:
+    optional = {'membership_resolution'} if 'membership_resolution' in spec else set()
+    if set(spec) != expected | optional or type(spec['schema_version']) is not int or spec['schema_version'] != 1:
         raise ValueError('Complete external execution specification required')
     if (spec['seeds'] != parent.SEEDS or spec['arms'] != parent.REQUIRED+parent.RETAINED
             or spec['panel_seed'] != 2026 or spec['panel_epoch'] != 0 or spec['views'] != ['clean', 'stress']
@@ -37,6 +38,9 @@ def load(path):
     if target == intended or not target.is_relative_to(intended): raise ValueError('Separate MM-Health output namespace required')
     for key in ('protocol_sha256', 'recipe_lock_sha256'):
         if not re.fullmatch('[0-9a-f]{64}', spec[key]): raise ValueError('Reviewed protocol and actual native lock SHAs required')
+    if optional:
+        from .resolution import validate_spec
+        validate_spec(spec)
     return spec
 
 
@@ -46,7 +50,11 @@ def output(spec): return project_path(spec['output_root'])/spec['protocol_id']
 def source():
     from diverge_v2.provenance import source_manifest
     paths = [*ROOT.glob('src/diverge_external/*.py'), ROOT/'tools/diverge_external.py',
-        ROOT/'config/diverge_external.yaml', *ROOT.glob('config/diverge_external_jobs/*.yaml')]
+        ROOT/'config/diverge_external.yaml', *ROOT.glob('config/diverge_external_jobs/*.yaml'),
+        ROOT/'tools/diverge_external_resolution.py', ROOT/'tools/diverge_external_overlap.py',
+        ROOT/'tools/diverge_external_recover.py',
+        ROOT/'config/diverge_external_resolution.yaml', ROOT/'config/diverge_external_modality_clean.yaml',
+        *ROOT.glob('config/diverge_external_resolution_jobs/*.yaml')]
     return {'files': {f.relative_to(ROOT).as_posix(): file_hash(f) for f in sorted(set(paths))},
             'parent_training_sha256': source_manifest()['training_sha256']}
 
@@ -92,7 +100,20 @@ def context(path):
         raise ValueError('Original numerical and derivative criteria must remain exact')
     if root_of(cfg).resolve() != output(spec).resolve() or output(spec).resolve() == parent.output(pspec).resolve():
         raise ValueError('External execution must not modify the protocol or historical result namespace')
+    if 'membership_resolution' in spec:
+        from .resolution import bind
+        doc = bind(spec, cfg, base, doc)
     return spec, cfg, base, doc
+
+
+def continue_source(root, registration, *, create=False):
+    current = source()
+    original = read_sealed(ROOT/'docs/verification/diverge_external_audit_patch.json')
+    if registration['source'] == original['original_source'] and current == original['execution_source']:
+        from .audit_runtime import continuation
+        return continuation(root, registration, current, create=create)
+    from .resolution import continue_source as extension
+    return extension(root, registration, current, create=create)
 
 
 def save_receipt(folder, reg, **payload):
@@ -117,7 +138,7 @@ def prepare(path):
     _, roles = prepare_roles(cfg, base, spec)
     audit = audit_membership(cfg, base, roles)
     runs = copy.deepcopy(doc['runs'])
-    reg = sealed({'kind': 'mm_health_locked_external_registration', 'specification': spec,
+    payload = {'kind': 'mm_health_locked_external_registration', 'specification': spec,
         'protocol_sha256': doc['sha256'], 'recipe_lock_sha256': doc['parent_recipe_lock_sha256'],
         'source': source(), 'config_sha256': config_identity(cfg, base),
         'config': cfg, 'reference': base, 'numerical_environment': numerical_environment(),
@@ -129,9 +150,11 @@ def prepare(path):
         'subdivision_scope': 'same PTS1/J1 selection/audit split within train development; official validation remains separate',
         'test_authorized': False, 'automatic_test_evaluation': False, 'capacity_matching_claimed': False,
         'numerical_gate': 'current coverage and zero derivative failures required; unqualified references retained as reference-claim limits',
-        'roster_scope': 'one external fixed-recipe cohort, no outcome-driven additional runs'})
+        'roster_scope': 'one external fixed-recipe cohort, no outcome-driven additional runs'}
+    if 'membership_resolution' in doc: payload['membership_resolution'] = doc['membership_resolution']
+    reg = sealed(payload)
     root = output(spec); write_immutable(root/'registration.json', reg)
-    job = {'action': 'approve_training', 'specification': 'config/diverge_external.yaml',
+    job = {'action': 'approve_training', 'specification': str(path),
         'request_sha256': reg['sha256'], 'accept': False,
         'researcher': 'luuvannhathao', 'rationale': 'Approve the locked 50-model MM-Health cohort, unchanged native recipe, source/group audit and resume-state retention; no test access.'}
     target = root/'approve_training.yaml'
@@ -146,14 +169,14 @@ def registered(path, *, approved=True):
     reg = read_sealed(output(spec)/'registration.json')
     current = source()
     if reg['source'] != current:
-        from .audit_runtime import continuation
-        continuation(output(spec), reg, current)
+        continue_source(output(spec), reg)
     if (reg['specification'] != spec or reg['protocol_sha256'] != doc['sha256']
             or reg['config_sha256'] != config_identity(cfg, base) or reg['config'] != cfg or reg['reference'] != base
             or reg['numerical_environment'] != numerical_environment() or reg['runs'] != doc['runs']
             or reg['arms'] != doc['arms'] or reg['seeds'] != doc['seeds']
             or reg['statistics'] != doc['statistics'] or reg['matching'] != doc['matching']
-            or reg['parent_qualification_limits'] != doc['parent_qualification_limits']):
+            or reg['parent_qualification_limits'] != doc['parent_qualification_limits']
+            or reg.get('membership_resolution') != doc.get('membership_resolution')):
         raise ValueError('External execution source/config/environment differs from immutable registration')
     from .data import validate_audit
     validate_audit(cfg, base, reg)

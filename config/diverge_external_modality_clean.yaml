@@ -1,0 +1,18 @@
+schema_version: 1
+protocol_id: mm_health_pr_external_modality_clean_v2
+output_root: outputs/experiments/mm_health/diverge_v2
+protocol_specification: config/diverge_confirmatory.yaml
+protocol_sha256: 871ece74edee195cb7bf5cf773fc052e0900b3d2c565ed7f43067023a61285c2
+recipe_lock_sha256: a8d79c02c2595237005f5e52b13f5ae643620a87b89694302352b37f297a746c
+seeds: [7, 13, 42, 44, 46]
+arms: [PR, V1_INDEPENDENT, STATIC, EVIDENCE_ONLY, AFFINE, LOCAL, DIRECT_LOGIT, FIXED, SCALAR, GATE]
+panel_seed: 2026
+panel_epoch: 0
+views: [clean, stress]
+validation: {audit_split_seed: 20261218, audit_fraction_of_development: 0.5}
+retention:
+  delete_completed_resume_states: true
+  preserve_inference_bundles_until_verified_final_report: true
+  preserve_final_candidate: true
+official_test_after_training: false
+membership_resolution: config/diverge_external_resolution.yaml

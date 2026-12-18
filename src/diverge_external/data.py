@@ -7,8 +7,18 @@ import json
 
 from tools.diverge_core.common import project_path, read_sealed, sealed, write_immutable, write_json, file_hash
 from diverge_v2.provenance import root_of, write_csv, config_identity
-from diverge_v2.data import official_dataset, build_roles, _image_signature
+from diverge_v2.data import official_dataset as parent_dataset, build_roles, _image_signature
 from diverge_pts1.data import split_development
+
+
+def official_dataset(base, split, tokenizer, processor):
+    # Full authentic parent manifests still pass their original cleaning/schema
+    # validation before an explicitly approved cohort subset is applied.
+    dataset = parent_dataset(base, split, tokenizer, processor)
+    if base['project'].get('mm_health_membership_view'):
+        from .resolution import filter_dataset
+        return filter_dataset(dataset, base)
+    return dataset
 
 
 def prepare_roles(cfg, base, spec, *, processors=False):
@@ -67,6 +77,8 @@ def audit_membership(cfg, base, roles):
     if not raw.is_file() or file_hash(raw) != clean.get('source_metadata', {}).get('sha256'):
         raise ValueError('Prepared MM-Health must retain the authentic raw metadata/cleaning provenance')
     paths.append(raw)
+    from .resolution import input_paths
+    paths.extend(input_paths(base))
     folder = root_of(cfg)/'membership'
     identity = [{k: v for k, v in r.items() if k not in ('normalized_text', 'phash')} for r in records]
     write_json(folder/'inputs.json', sealed({'records': identity, 'roles_sha256': roles['sha256']}))

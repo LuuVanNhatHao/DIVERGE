@@ -111,3 +111,9 @@ Send the printed summary for review. Shared image or text alone is not proof of
 an identical multimodal pair; actual findings still require review under the
 unchanged registered acceptance rules. The diagnosis does not resolve overlap,
 authorize exclusions or turn a failed audit into a passed audit.
+
+For the completed 3,200-finding MM-Health audit, the prospective reviewed
+membership-view workflow is documented in
+[DIVERGE_MM_HEALTH_MEMBERSHIP_RESOLUTION.md](DIVERGE_MM_HEALTH_MEMBERSHIP_RESOLUTION.md).
+It keeps every original test ID and requires an exact exclusion consent and
+fresh passing audit in a separate namespace before the fixed 50-model cohort.
