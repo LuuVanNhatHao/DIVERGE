@@ -18,7 +18,12 @@ def prepare_roles(cfg, base, spec, *, processors=False):
         local = copy.deepcopy(base); local['model']['local_files_only'] = True
         tokenizer, processor = load_processors(local)
     dataset = official_dataset(base, 'train', tokenizer, processor)
-    roles, allocation = build_roles(dataset, cfg, base, root_of(cfg)/'role_allocation.json')
+    allocation_path = root_of(cfg)/'role_allocation.json'
+    if allocation_path.exists():
+        from .audit_runtime import cached_roles
+        roles, allocation = cached_roles(dataset, cfg, base, allocation_path)
+    else:
+        roles, allocation = build_roles(dataset, cfg, base, allocation_path)
     roles, allocation = split_development(dataset, roles, allocation, spec['validation'])
     write_immutable(root_of(cfg)/'data_roles.json', allocation)
     return roles, allocation
@@ -40,40 +45,9 @@ def input_records(datasets, cfg, base):
     return records
 
 
-def inspect(records, roles, settings):
-    from diverge_v2.phase_b_membership import inspect_membership
-    original = inspect_membership(records, roles, settings)
-    # Also check validation/test overlap; the original routine checks train vs
-    # other roles. Nothing is removed or relabeled when a new audit fails.
-    seen = defaultdict(list); buckets = defaultdict(list); previous = []; extra = []; truncated = 0
-    fields = ['text_sha256', 'image_sha256', *['source:'+k for k in settings['source_id_fields']]]
-    for row in records:
-        for key in fields:
-            value = row.get(key)
-            if not value: continue
-            for other in seen[key, value]:
-                if {row['split'], other['split']} == {'validation', 'test'}:
-                    extra.append({'kind': key, 'left_split': other['split'], 'left_id': other['id'],
-                        'right_split': row['split'], 'right_id': row['id'], 'labels_used': False})
-            seen[key, value].append(row)
-        if row['split'] == 'train': continue
-        candidates = set(); phash = row['phash']
-        for band in range(4): candidates.update(buckets[band, (phash>>(16*band))&65535])
-        if len(candidates) > settings['near_duplicate_bucket_limit']:
-            truncated += 1; candidates = set(sorted(candidates)[:settings['near_duplicate_bucket_limit']])
-        for index in sorted(candidates):
-            other = previous[index]
-            if (row['split'] != other['split'] and (phash^other['phash']).bit_count() <= settings['near_duplicate_image_hamming']
-                    and SequenceMatcher(None, row['normalized_text'], other['normalized_text'], autojunk=False).ratio() >= settings['near_duplicate_text_similarity']):
-                extra.append({'kind': 'bounded_near_duplicate', 'left_split': other['split'], 'left_id': other['id'],
-                    'right_split': row['split'], 'right_id': row['id'], 'labels_used': False})
-        for band in range(4): buckets[band, (phash>>(16*band))&65535].append(len(previous))
-        previous.append(row)
-    findings = original.pop('findings')+extra
-    missing = sum(not r.get('source:source_id') for r in records)
-    return {**original, 'findings': findings, 'material_overlap_count': len(findings),
-        'source_ids_missing': missing, 'validation_test_additional_near_candidate_rows_truncated': truncated,
-        'status': 'failed_material_overlap' if findings or original['cross_role_group_count'] or missing else 'passed_with_coverage_limitations'}
+def inspect(records, roles, settings, **runtime):
+    from .audit_runtime import inspect as checked_inspect
+    return checked_inspect(records, roles, settings, **runtime)
 
 
 def audit_membership(cfg, base, roles):
@@ -83,7 +57,10 @@ def audit_membership(cfg, base, roles):
     remote_only()
     clean = validate_clean_preparation(base)
     datasets = {s: official_dataset(base, s, None, None) for s in ('train', 'validation', 'test')}
-    records = input_records(datasets, cfg, base); checked = inspect(records, roles, cfg['roles'])
+    from .audit_runtime import workers_for
+    records = input_records(datasets, cfg, base)
+    checked = inspect(records, roles, cfg['roles'], workers=workers_for(base), base=base,
+        cache_dir=root_of(cfg)/'runtime_audit_cache')
     prepared = project_path(base['data']['prepared_dir'])
     paths = [prepared/(s+'.jsonl') for s in datasets]+[prepared/'preparation_config.yaml', prepared/'cleaning_report.yaml']
     raw = project_path(base['data']['raw_json'])

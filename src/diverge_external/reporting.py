@@ -272,6 +272,12 @@ def export(path, *, summary_only=False):
         for name in ('completion.json', 'evaluation_bundle.json', 'selected_development.json', 'efficiency.json', 'prediction_parity.json'):
             files['provenance/'+item['run_id']+'/'+name] = run/name
     for name in reg['source']['files']: files['source/'+name] = ROOT/name
+    continuations = root/'source_continuations'
+    if continuations.exists():
+        for file in continuations.glob('cpu_audit_*.json'):
+            files['provenance/source_continuations/'+file.name] = file
+        files['source_runtime/audit_patch.json'] = ROOT/'docs/verification/diverge_external_audit_patch.json'
+        for name in p.source()['files']: files['source/'+name] = ROOT/name
     pspec = p.parent.load(spec['protocol_specification'])
     _, inherited_files = p.parent.parent_evidence(pspec)
     for name in inherited_files: files['source/'+name] = ROOT/name

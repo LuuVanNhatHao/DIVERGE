@@ -7,6 +7,11 @@ its actual approved PR lock is
 Both are checked at every execution entry. Historical A/B, PTS and preparation
 code/config/job files are unchanged. Their completed experiments are not rerun.
 
+If a preparation audit was interrupted, use the
+[CPU audit recovery procedure](DIVERGE_MM_HEALTH_RECOVERY.md). It preserves the
+completed role allocation and records the exact runtime-only source continuation
+when an older external registration already exists.
+
 ## Fixed design and scope
 
 Exactly 50 fresh MM-Health models: ten arms × seeds `[7,13,42,44,46]`.

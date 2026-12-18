@@ -1,0 +1,99 @@
+{
+  "changes": {
+    "src/diverge_external/audit_runtime.py": {
+      "after": "67d6fbb000c773bf37ad2ae543e3e88dc38df99bc79adf7b184010f5e98673c8",
+      "before": null
+    },
+    "src/diverge_external/data.py": {
+      "after": "706c5c866fc40accdabea4d73c354b6e4ac4fef1191ad39fa4af072d5149ee82",
+      "before": "de4ef9a905d87c63233a0fafda4d96f218884a718786efd138d70410a478b063"
+    },
+    "src/diverge_external/protocol.py": {
+      "after": "352cd0fd567a27b4ca50ef0ece2737ec1b822c019168fa9aaa8397dc5851f77f",
+      "before": "3223d04479bddaa654b3ebb607e1df5e12854fcd7d0158a2122592015bb80e3a"
+    },
+    "src/diverge_external/reporting.py": {
+      "after": "fbebe0de8e76776fd3c446de527f6d3aa8af7d97cf19855e5f36bf56c6498473",
+      "before": "faee2d841ecae7b373f4b6476ee04c557a589e33e30997dc1074c4c79cf0d123"
+    }
+  },
+  "execution_source": {
+    "files": {
+      "config/diverge_external.yaml": "9c5660beff530f9b6b8339f6e7d202e8e379a6dcffe50fb25698b3d1d0520ce4",
+      "config/diverge_external_jobs/bootstrap.yaml": "4d2e172f30213eea4d0fecac11e1410cd9c57aef88f629641b9a7ccecf571cbe",
+      "config/diverge_external_jobs/diagnose_validation.yaml": "2f84051db95078e71ede96e4f3fcf847f2299da9ea9513d84918ca1466b84fa6",
+      "config/diverge_external_jobs/evaluate.yaml": "afcb6e048963d5e2ba7dd921ff8a9effba933c4a452e1bd9820c7819a54ae150",
+      "config/diverge_external_jobs/export_results.yaml": "ba4a955a7cc65c2edfdf07fd2dc48d3567839aa023b8fdfe1a4d4cdee650373e",
+      "config/diverge_external_jobs/export_summary.yaml": "6623e7bd199f47b002dc0d9795642b0729f9cddd48bc0b7b9929690e26d1fe1e",
+      "config/diverge_external_jobs/fit_development.yaml": "98b4544ae164013ae03ae9fc0761e0d1bf7657f340424d59b2b9a48acf54eb37",
+      "config/diverge_external_jobs/plan.yaml": "c8f5e25d876029ac75298e5e15739ffc3194f376e8b224915fd39ec3b0ac10da",
+      "config/diverge_external_jobs/preflight.yaml": "8f291d27ebab5d11db157014639cff8e8d5913102e8558dbc5b4c1d831abb097",
+      "config/diverge_external_jobs/prepare.yaml": "89282d48dff927599246c6a6a9356d8daaaa6d31a2dda921da909323dd317e7d",
+      "config/diverge_external_jobs/prepare_evaluation.yaml": "dbd05a937cb6577d37ce1464436cbeb9823999ccc51ac1b3458486620f123caa",
+      "config/diverge_external_jobs/report.yaml": "3486196e3bc98bd442854219fd4e591fabeaef571d9ced9709491378d4dde50c",
+      "config/diverge_external_jobs/retire_controls.yaml": "edd6ff6034d531cffbbb5b8c5961a661dacbcbe134e797164b5e3420c7573636",
+      "config/diverge_external_jobs/run_evaluation.yaml": "1c65a895aae4717dd1affad9aeb0e2e0f7add5f0b31f01fd82eb120f43ad4647",
+      "config/diverge_external_jobs/run_training.yaml": "ad731c2720ce46415d257e94b09adbf5d33ec0140e7606d8d04e42306de5d468",
+      "config/diverge_external_jobs/train.yaml": "be0525d9a0a1f84d870a304fb3553ad69af9d1db127a6e5f771425eb2dfdb621",
+      "config/diverge_external_jobs/verify.yaml": "18896054be96da7108b598a2c469c515ccb2431d280d297d8ae3b32e5ef21387",
+      "config/diverge_external_jobs/verify_numerics.yaml": "43b3290b6e1bbe440687dfb681e9a30985ddec10170a86052ee81fa3beb53f5d",
+      "config/diverge_external_jobs/verify_training.yaml": "80314a0bbe39412faf5432543f3384516c7f8c05823597760e6a8b2f3d5853f1",
+      "src/diverge_external/__init__.py": "53213472f49137e7b1c8e71263af3fb5e1768db707e183a4554cbe21659c156c",
+      "src/diverge_external/audit_runtime.py": "67d6fbb000c773bf37ad2ae543e3e88dc38df99bc79adf7b184010f5e98673c8",
+      "src/diverge_external/cache.py": "9352cab90ce1f3a80f02bbae037417038f4d23f93bbdc6c2011a83236d26ff41",
+      "src/diverge_external/data.py": "706c5c866fc40accdabea4d73c354b6e4ac4fef1191ad39fa4af072d5149ee82",
+      "src/diverge_external/evaluation.py": "8b38ccd7b361d76f0e84c79a3b4aec65e357e7e0a5b768e3f110cee395e61479",
+      "src/diverge_external/metrics.py": "660343a7aae4e0b834c9c7e2401caa8964154043edda66ab7b41ce1ccaceec66",
+      "src/diverge_external/model.py": "40d8ece9fd6315cfa0d871c19175e95ed6762fe49873db88ad410438f4054afb",
+      "src/diverge_external/numerics.py": "a2e66a7e3988bc0836182b50759786ea5245f73dcdcc80257186e0653a891632",
+      "src/diverge_external/protocol.py": "352cd0fd567a27b4ca50ef0ece2737ec1b822c019168fa9aaa8397dc5851f77f",
+      "src/diverge_external/reporting.py": "fbebe0de8e76776fd3c446de527f6d3aa8af7d97cf19855e5f36bf56c6498473",
+      "src/diverge_external/training.py": "2863bbf43a1e6524a371e80992c3e63f5a825b02cf03aae892c8a9b0d6ca7f5b",
+      "tools/diverge_external.py": "a1f75dfcb8d12b259679eca1d3445ae0c732f2b709f933b14f43053dcf086b2e"
+    },
+    "parent_training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00"
+  },
+  "existing_registry_never_rewritten": true,
+  "explicit_recovery_receipt_required_for_existing_old_registry": true,
+  "kind": "mm_health_cpu_audit_runtime_only_patch",
+  "no_training_or_test_permission_granted": true,
+  "original_commit": "0c7ecd2aeb9e4c4f762c19e49a77ff99912b71b7",
+  "original_source": {
+    "files": {
+      "config/diverge_external.yaml": "9c5660beff530f9b6b8339f6e7d202e8e379a6dcffe50fb25698b3d1d0520ce4",
+      "config/diverge_external_jobs/bootstrap.yaml": "4d2e172f30213eea4d0fecac11e1410cd9c57aef88f629641b9a7ccecf571cbe",
+      "config/diverge_external_jobs/diagnose_validation.yaml": "2f84051db95078e71ede96e4f3fcf847f2299da9ea9513d84918ca1466b84fa6",
+      "config/diverge_external_jobs/evaluate.yaml": "afcb6e048963d5e2ba7dd921ff8a9effba933c4a452e1bd9820c7819a54ae150",
+      "config/diverge_external_jobs/export_results.yaml": "ba4a955a7cc65c2edfdf07fd2dc48d3567839aa023b8fdfe1a4d4cdee650373e",
+      "config/diverge_external_jobs/export_summary.yaml": "6623e7bd199f47b002dc0d9795642b0729f9cddd48bc0b7b9929690e26d1fe1e",
+      "config/diverge_external_jobs/fit_development.yaml": "98b4544ae164013ae03ae9fc0761e0d1bf7657f340424d59b2b9a48acf54eb37",
+      "config/diverge_external_jobs/plan.yaml": "c8f5e25d876029ac75298e5e15739ffc3194f376e8b224915fd39ec3b0ac10da",
+      "config/diverge_external_jobs/preflight.yaml": "8f291d27ebab5d11db157014639cff8e8d5913102e8558dbc5b4c1d831abb097",
+      "config/diverge_external_jobs/prepare.yaml": "89282d48dff927599246c6a6a9356d8daaaa6d31a2dda921da909323dd317e7d",
+      "config/diverge_external_jobs/prepare_evaluation.yaml": "dbd05a937cb6577d37ce1464436cbeb9823999ccc51ac1b3458486620f123caa",
+      "config/diverge_external_jobs/report.yaml": "3486196e3bc98bd442854219fd4e591fabeaef571d9ced9709491378d4dde50c",
+      "config/diverge_external_jobs/retire_controls.yaml": "edd6ff6034d531cffbbb5b8c5961a661dacbcbe134e797164b5e3420c7573636",
+      "config/diverge_external_jobs/run_evaluation.yaml": "1c65a895aae4717dd1affad9aeb0e2e0f7add5f0b31f01fd82eb120f43ad4647",
+      "config/diverge_external_jobs/run_training.yaml": "ad731c2720ce46415d257e94b09adbf5d33ec0140e7606d8d04e42306de5d468",
+      "config/diverge_external_jobs/train.yaml": "be0525d9a0a1f84d870a304fb3553ad69af9d1db127a6e5f771425eb2dfdb621",
+      "config/diverge_external_jobs/verify.yaml": "18896054be96da7108b598a2c469c515ccb2431d280d297d8ae3b32e5ef21387",
+      "config/diverge_external_jobs/verify_numerics.yaml": "43b3290b6e1bbe440687dfb681e9a30985ddec10170a86052ee81fa3beb53f5d",
+      "config/diverge_external_jobs/verify_training.yaml": "80314a0bbe39412faf5432543f3384516c7f8c05823597760e6a8b2f3d5853f1",
+      "src/diverge_external/__init__.py": "53213472f49137e7b1c8e71263af3fb5e1768db707e183a4554cbe21659c156c",
+      "src/diverge_external/cache.py": "9352cab90ce1f3a80f02bbae037417038f4d23f93bbdc6c2011a83236d26ff41",
+      "src/diverge_external/data.py": "de4ef9a905d87c63233a0fafda4d96f218884a718786efd138d70410a478b063",
+      "src/diverge_external/evaluation.py": "8b38ccd7b361d76f0e84c79a3b4aec65e357e7e0a5b768e3f110cee395e61479",
+      "src/diverge_external/metrics.py": "660343a7aae4e0b834c9c7e2401caa8964154043edda66ab7b41ce1ccaceec66",
+      "src/diverge_external/model.py": "40d8ece9fd6315cfa0d871c19175e95ed6762fe49873db88ad410438f4054afb",
+      "src/diverge_external/numerics.py": "a2e66a7e3988bc0836182b50759786ea5245f73dcdcc80257186e0653a891632",
+      "src/diverge_external/protocol.py": "3223d04479bddaa654b3ebb607e1df5e12854fcd7d0158a2122592015bb80e3a",
+      "src/diverge_external/reporting.py": "faee2d841ecae7b373f4b6476ee04c557a589e33e30997dc1074c4c79cf0d123",
+      "src/diverge_external/training.py": "2863bbf43a1e6524a371e80992c3e63f5a825b02cf03aae892c8a9b0d6ca7f5b",
+      "tools/diverge_external.py": "a1f75dfcb8d12b259679eca1d3445ae0c732f2b709f933b14f43053dcf086b2e"
+    },
+    "parent_training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00"
+  },
+  "scientific_thresholds_and_candidate_caps_unchanged": true,
+  "sha256": "a154978a7e33f69ffb2b1019a514a9769006ad8bc73d8cd25cee3d19a368466d",
+  "training_and_model_code_unchanged": true
+}

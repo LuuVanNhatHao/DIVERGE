@@ -1,0 +1,5 @@
+synthetic_records: 6
+maximum_cpu_workers: 2
+optimizer_steps: 0
+real_dataset_samples: 0
+pretrained_weights_loaded: false

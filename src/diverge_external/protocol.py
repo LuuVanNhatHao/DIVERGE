@@ -144,7 +144,11 @@ def registered(path, *, approved=True):
     spec, cfg, base, doc = context(path)
     from diverge_v2.provenance import config_identity, numerical_environment
     reg = read_sealed(output(spec)/'registration.json')
-    if (reg['source'] != source() or reg['specification'] != spec or reg['protocol_sha256'] != doc['sha256']
+    current = source()
+    if reg['source'] != current:
+        from .audit_runtime import continuation
+        continuation(output(spec), reg, current)
+    if (reg['specification'] != spec or reg['protocol_sha256'] != doc['sha256']
             or reg['config_sha256'] != config_identity(cfg, base) or reg['config'] != cfg or reg['reference'] != base
             or reg['numerical_environment'] != numerical_environment() or reg['runs'] != doc['runs']
             or reg['arms'] != doc['arms'] or reg['seeds'] != doc['seeds']
