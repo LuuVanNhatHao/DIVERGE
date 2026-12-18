@@ -1,0 +1,22 @@
+{
+  "synthetic_pairs": 2,
+  "synthetic_metadata_records": 6,
+  "maximum_batch_size": 2,
+  "maximum_optimizer_steps": 0,
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "actual_optimizer_steps": 0,
+  "LOCAL_MATCHING_REPAIR_READY": true,
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "REMOTE_MATCHING_REPAIR_VERIFIED": false,
+  "historical_training_and_protocol_sources_unchanged": true,
+  "parent_training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00",
+  "patch_sha256": "470a01e06b6d5fbe83cd7237113382ca40576510452377c066b9d89bcc078cde",
+  "elapsed_seconds": 4.406932699999743,
+  "real_fifty_model_replay_not_executed_locally": true,
+  "mocked_fifty_bundle_metadata_is_experimental_evidence": false,
+  "command": "python tools/verify_external_matching_local.py config/diverge_external_matching_local.yaml"
+}

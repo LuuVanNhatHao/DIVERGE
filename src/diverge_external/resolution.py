@@ -153,7 +153,10 @@ def bind(spec, cfg, base, doc):
     from . import protocol as p
     path = spec['membership_resolution']; request, approval = consent(path); root = folder(spec)
     view = read_sealed(root/'view.json')
-    if (request['execution_source'] != p.source() or request['policy'] != POLICY or view['policy'] != POLICY
+    if request['execution_source'] != p.source():
+        from .matching_runtime import require
+        require(root.parent, request['execution_source'], p.source())
+    if (request['policy'] != POLICY or view['policy'] != POLICY
             or view['request_sha256'] != request['sha256'] or view['approval_sha256'] != approval['sha256']
             or request['recipe_lock_sha256'] != spec['recipe_lock_sha256']
             or request['parent_protocol_sha256'] != spec['protocol_sha256']

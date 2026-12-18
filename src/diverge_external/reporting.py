@@ -287,6 +287,8 @@ def export(path, *, summary_only=False):
         files['source_runtime/audit_patch.json'] = ROOT/'docs/verification/diverge_external_audit_patch.json'
         extension = ROOT/'docs/verification/diverge_external_membership_extension.json'
         if extension.exists(): files['source_runtime/membership_extension.json'] = extension
+        matching = ROOT/'docs/verification/diverge_external_matching_patch.json'
+        if matching.exists(): files['source_runtime/matching_patch.json'] = matching
         for name in p.source()['files']: files['source/'+name] = ROOT/name
     if 'membership_resolution' in reg:
         request = read_sealed(root/'data_resolution/request.json')

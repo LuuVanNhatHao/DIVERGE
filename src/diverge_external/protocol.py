@@ -53,6 +53,7 @@ def source():
         ROOT/'config/diverge_external.yaml', *ROOT.glob('config/diverge_external_jobs/*.yaml'),
         ROOT/'tools/diverge_external_resolution.py', ROOT/'tools/diverge_external_overlap.py',
         ROOT/'tools/diverge_external_recover.py',
+        ROOT/'tools/diverge_external_matching_recover.py', ROOT/'config/diverge_external_matching_recover.yaml',
         ROOT/'config/diverge_external_resolution.yaml', ROOT/'config/diverge_external_modality_clean.yaml',
         *ROOT.glob('config/diverge_external_resolution_jobs/*.yaml')]
     return {'files': {f.relative_to(ROOT).as_posix(): file_hash(f) for f in sorted(set(paths))},
@@ -108,6 +109,12 @@ def context(path):
 
 def continue_source(root, registration, *, create=False):
     current = source()
+    matching = ROOT/'docs/verification/diverge_external_matching_patch.json'
+    if matching.exists():
+        repair = read_sealed(matching)
+        if registration['source'] == repair['original_source'] and current == repair['execution_source']:
+            from .matching_runtime import require
+            return require(root, registration['source'], current, create=create)
     original = read_sealed(ROOT/'docs/verification/diverge_external_audit_patch.json')
     if registration['source'] == original['original_source'] and current == original['execution_source']:
         from .audit_runtime import continuation

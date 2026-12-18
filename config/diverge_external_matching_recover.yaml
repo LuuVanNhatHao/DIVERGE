@@ -1,0 +1,3 @@
+action: resume_posttraining
+specification: config/diverge_external_modality_clean.yaml
+expected_registration_sha256: 6acfa4b437f124faeb1201f3a3ed94a0b03e11f1f192ad3ed5e075afcbfad442

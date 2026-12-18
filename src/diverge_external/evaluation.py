@@ -9,7 +9,7 @@ import torch
 from bmrga.utils.runtime import progress
 from diverge_v2.canonical import capture, parity, state_hash
 from diverge_v2.data import role_loader
-from diverge_v2.matching import fit_scales
+from .matching import fit_scales
 from diverge_v2.metrics import choose_threshold
 from diverge_pts1.data import input_panel
 from diverge_v2.provenance import (root_of, sealed, read_sealed, read_csv, write_csv, write_json, write_immutable, digest)

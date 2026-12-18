@@ -1,0 +1,6 @@
+synthetic_pairs: 2
+synthetic_metadata_records: 6
+maximum_batch_size: 2
+maximum_optimizer_steps: 0
+real_dataset_samples: 0
+pretrained_weights_loaded: false

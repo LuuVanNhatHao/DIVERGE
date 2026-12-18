@@ -110,10 +110,10 @@ class ResolutionTests(unittest.TestCase):
         descriptor = read_sealed(ROOT/'docs/verification/diverge_external_membership_extension.json')
         origin = next(iter(descriptor['origins'].values()))
         registration = sealed({'source': origin, 'specification': {}, 'roles_sha256': 'r', 'config_sha256': 'c', 'data_audit_sha256': 'a'})
-        result = r.continue_source(self.root, registration, p.source(), create=True)
+        result = r.continue_source(self.root, registration, descriptor['execution_source'], create=True)
         self.assertTrue(result['old_membership_and_recipe_unchanged'])
-        self.assertEqual(r.continue_source(self.root, registration, p.source()), result)
-        changed = copy.deepcopy(p.source()); changed['files']['src/diverge_external/model.py'] = '0'*64
+        self.assertEqual(r.continue_source(self.root, registration, descriptor['execution_source']), result)
+        changed = copy.deepcopy(descriptor['execution_source']); changed['files']['src/diverge_external/model.py'] = '0'*64
         with self.assertRaisesRegex(ValueError, 'outside the exact'): r.continue_source(self.root, registration, changed)
 
     def test_07_results_export_includes_exact_exclusions_consent_and_original_failed_audit(self):

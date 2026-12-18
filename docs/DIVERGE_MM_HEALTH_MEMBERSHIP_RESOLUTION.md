@@ -120,6 +120,10 @@ explicit membership amendment, not an additional model/recipe sweep.
 For live sklearn precision/recall/F1/support tables without interrupting an active
 cohort, use the separate [read-only validation monitor](DIVERGE_VALIDATION_MONITOR.md).
 
+If post-training matching stops with `Finite nonnegative scales required`, use
+the [matching recovery runbook](DIVERGE_MM_HEALTH_MATCHING_RECOVERY.md). It verifies
+and resumes the existing native cohort without retraining or repeating approvals.
+
 Stage best/last states retire only after verified completed inference-bundle
 parity. Bundles remain until their matching/test/report dependencies complete.
 The source-bound checkpoint retention and scientific qualification gates are
