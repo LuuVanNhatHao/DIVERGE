@@ -84,3 +84,30 @@ They compare complete results with the authentic pre-patch source, including
 threshold/cap variations and asymmetric text order; verify checkpoint reuse,
 input-change rejection, role-cache invariants, strict continuation scope and
 results-only provenance export. Full real-corpus execution remains on Vast.
+
+## If preparation stops on material overlap
+
+Do not approve training or remove rows to bypass the gate. The number printed
+by `Serialize v2 overlap.csv` counts finding rows, not unique pairs or samples.
+One pair can be found by text, image, source ID and near-duplicate checks.
+The existing clean-exact-pairs preparation removes only its declared exact
+text/image-pair overlaps; it does not guarantee separate text or image disjointness.
+
+Summarize the completed audit without repeating image/text comparisons:
+
+```bash
+git pull origin main &&
+python tools/diverge_external_overlap.py config/diverge_external_overlap.yaml
+```
+
+This reads only `membership/audit.json`, `inputs.json` and `overlap.csv`, verifies
+their sealed input bindings and exact witnesses, and exports digest-bound
+`summary.json` plus one-row-per-pair `pairs.csv` under `membership_review/<sha>/`.
+It reports finding kinds, unique affected samples, split combinations and whether
+the saved normalized text, decoded images or source IDs coincide. It opens no
+image, dataset text, labels, model or predictions, and grants no training consent.
+
+Send the printed summary for review. Shared image or text alone is not proof of
+an identical multimodal pair; actual findings still require review under the
+unchanged registered acceptance rules. The diagnosis does not resolve overlap,
+authorize exclusions or turn a failed audit into a passed audit.

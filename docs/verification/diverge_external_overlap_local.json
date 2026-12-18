@@ -1,0 +1,16 @@
+{
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "tests_run": 4,
+  "failures": 0,
+  "errors": 0,
+  "synthetic_records": 6,
+  "real_dataset_samples": 0,
+  "optimizer_steps": 0,
+  "pretrained_weights_loaded": false,
+  "frozen_external_execution_source_unchanged": true,
+  "REMOTE_OVERLAP_DIAGNOSIS_EXECUTED": false,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "elapsed_seconds": 0.37911609999900975,
+  "command": "python -m unittest discover -s tests -p test_diverge_external_overlap.py -v",
+  "tool_sha256": "1e106ed58d32ecc6d33896d02d6e37447a32855bd61a2d4f776436f6d0da975d"
+}
