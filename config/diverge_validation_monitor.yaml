@@ -1,0 +1,4 @@
+action: watch
+specification: config/diverge_external_modality_clean.yaml
+poll_seconds: 5
+digits: 4

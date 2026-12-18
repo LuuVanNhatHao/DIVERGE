@@ -117,6 +117,9 @@ current numerical qualification and validation diagnostics, then stops before
 official test inference. It is the originally intended external cohort with an
 explicit membership amendment, not an additional model/recipe sweep.
 
+For live sklearn precision/recall/F1/support tables without interrupting an active
+cohort, use the separate [read-only validation monitor](DIVERGE_VALIDATION_MONITOR.md).
+
 Stage best/last states retire only after verified completed inference-bundle
 parity. Bundles remain until their matching/test/report dependencies complete.
 The source-bound checkpoint retention and scientific qualification gates are

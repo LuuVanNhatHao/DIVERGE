@@ -1,0 +1,18 @@
+{
+  "LOCAL_REPORT_MONITOR_READY": true,
+  "tests_run": 4,
+  "errors": 0,
+  "failures": 0,
+  "synthetic_prediction_rows": 4,
+  "unique_synthetic_samples": 2,
+  "optimizer_steps": 0,
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "inference_executed": false,
+  "frozen_cohort_source_unchanged": true,
+  "existing_registration_and_approvals_modified": false,
+  "REMOTE_REPORT_MONITOR_OBSERVED": false,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "elapsed_seconds": 5.8038839000000735,
+  "command": "python -m unittest discover -s tests -p test_diverge_validation_monitor.py -v"
+}
