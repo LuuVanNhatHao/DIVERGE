@@ -1,0 +1,2 @@
+action: restore_data
+specification: config/diverge_mirage_final.yaml

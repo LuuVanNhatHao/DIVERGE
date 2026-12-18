@@ -1,0 +1,19 @@
+{
+  "synthetic_pairs": 2,
+  "maximum_batch_size": 2,
+  "optimizer_steps": 0,
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "tests_run": 10,
+  "errors": 0,
+  "failures": 0,
+  "actual_optimizer_steps": 0,
+  "frozen_source_unchanged": true,
+  "original_AB_dependency_files_checked_from_available_metadata": 44,
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "real_Mirage_restoration_training_evaluation_executed_locally": false,
+  "mocked_25_snapshot_reporting_is_experimental_evidence": false,
+  "elapsed_seconds": 2.6503864000005706,
+  "command": "python tools/verify_mirage_final_local.py config/diverge_mirage_final_local.yaml"
+}
