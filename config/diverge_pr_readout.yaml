@@ -1,0 +1,7 @@
+action: compare_readouts
+specification: config/diverge_external_modality_clean.yaml
+analysis_id: pr_same_checkpoint_readout_v1
+roles: [development, validation_audit]
+views: [clean, stress]
+seeds: [7, 13, 42, 44, 46]
+print_classification_reports: true

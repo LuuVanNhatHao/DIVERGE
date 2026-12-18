@@ -1,0 +1,18 @@
+{
+  "synthetic_pairs": 2,
+  "maximum_batch_size": 2,
+  "optimizer_steps": 0,
+  "real_dataset_samples": 0,
+  "pretrained_weights_loaded": false,
+  "LOCAL_READOUT_DIAGNOSTIC_READY": true,
+  "tests_run": 6,
+  "failures": 0,
+  "errors": 0,
+  "actual_optimizer_steps": 0,
+  "frozen_cohort_execution_source_unchanged": true,
+  "REMOTE_READOUT_DIAGNOSTIC_COMPLETE": false,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "mocked_five_checkpoint_metadata_is_experimental_evidence": false,
+  "elapsed_seconds": 15.817323199999919,
+  "command": "python tools/verify_pr_readout_local.py config/diverge_pr_readout_local.yaml"
+}
