@@ -1,0 +1,81 @@
+test_01_plan_roster_and_frozen_parent_bytes (test_diverge_meme.MemeTests) ... ok
+test_02_archive_normalization_safety_and_no_overwrite (test_diverge_meme.MemeTests) ... ok
+test_03_hateful_original_schema_ids_and_pinned_guard (test_diverge_meme.MemeTests) ... ok
+test_04_mami_task_A_join_by_ID_and_text_not_description (test_diverge_meme.MemeTests) ... ok
+test_05_component_sharing_and_exact_pair_gate (test_diverge_meme.MemeTests) ... ok
+test_06_task_metric_and_test_role_rejection (test_diverge_meme.MemeTests) ... ok
+test_07_one_real_joint_update_epoch_resume_bundle_and_retention (test_diverge_meme.MemeTests) ... V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
+=== mami development clean classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+        real     0.0000    0.0000    0.0000         1
+        fake     0.5000    1.0000    0.6667         1
+
+    accuracy                         0.5000         2
+   macro avg     0.2500    0.5000    0.3333         2
+weighted avg     0.2500    0.5000    0.3333         2
+
+=== mami development stress classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+        real     0.0000    0.0000    0.0000         1
+        fake     0.5000    1.0000    0.6667         1
+
+    accuracy                         0.5000         2
+   macro avg     0.2500    0.5000    0.3333         2
+weighted avg     0.2500    0.5000    0.3333         2
+
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpvla6ehq1\stage_run\stages\joint\last.pt
+V2 checkpoint saved: last.pt | bytes=71263
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpvla6ehq1\stage_run\stages\joint\best.pt
+V2 checkpoint saved: best.pt | bytes=71263
+Serialize v2 development_predictions.csv: 4 records
+EXTERNAL mami PR__seed_7 joint 1/1 | macro_f1=0.333333 | best epoch=1
+V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpvla6ehq1\stage_run\evaluation_bundle.pt
+V2 checkpoint saved: evaluation_bundle.pt | bytes=25083
+ok
+test_08_explicit_approval_and_changed_request_rejection (test_diverge_meme.MemeTests) ... ok
+test_09_numerical_failures_block_test_before_loader (test_diverge_meme.MemeTests) ... ok
+test_10_seed_statistics_and_percentage_format (test_diverge_meme.MemeTests) ... ok
+test_11_results_only_export_and_control_retirement (test_diverge_meme.MemeTests) ... Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 predictions.csv: 4 records
+Serialize v2 metrics.csv: 120 records
+Serialize v2 summary.csv: 15 records
+Serialize v2 paired_contrasts.csv: 2 records
+Serialize v2 training_registry.csv: 15 records
+ok
+test_12_zero_argument_new_bundle_and_explicit_legacy_bundle (test_diverge_meme.MemeTests) ... ok
+test_13_yaml_dispatch_stops_before_test_and_exports_before_retirement (test_diverge_meme.MemeTests) ... ok
+test_14_whole_bundle_extracts_only_selected_members (test_diverge_meme.MemeTests) ... Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 171.44file/s]
+ok
+test_15_four_tiny_frozen_references_and_independent_derivatives (test_diverge_meme.MemeTests) ... Serialize v2 references.csv: 2 records
+Serialize v2 references.csv: 2 records
+Serialize v2 references.csv: 4 records
+ok
+test_differing_existing_data_is_preserved_before_any_new_extraction (test_data_acquisition.DataAcquisitionTests) ... ok
+test_download_failure_and_unsafe_settings_fail_explicitly (test_data_acquisition.DataAcquisitionTests) ... ok
+test_duplicate_and_file_parent_collisions_are_rejected (test_data_acquisition.DataAcquisitionTests) ... ok
+test_existing_zip_extracts_offline_and_reuses_only_identical_files (test_data_acquisition.DataAcquisitionTests) ... ok
+test_explicit_download_uses_configured_resume_and_output (test_data_acquisition.DataAcquisitionTests) ... ok
+test_unsafe_members_never_write_outside_data_roots (test_data_acquisition.DataAcquisitionTests) ... ok
+test_zero_argument_entrypoint_is_import_safe_and_cwd_independent (test_data_acquisition.DataAcquisitionTests) ... ok
+test_zip_symlink_and_invalid_archive_are_rejected (test_data_acquisition.DataAcquisitionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 8.368s
+
+OK

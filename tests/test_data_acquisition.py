@@ -43,7 +43,7 @@ class DataAcquisitionTests(unittest.TestCase):
         self.assertFalse(list(self.root.rglob('*.extracting')))
 
     def test_zero_argument_entrypoint_is_import_safe_and_cwd_independent(self):
-        with patch('bmrga.data.acquisition.acquire_bundle') as acquire:
+        with patch('diverge_meme.acquisition.acquire') as acquire:
             runpy.run_path(str(ROOT/'data_unzip.py'));acquire.assert_not_called()
             before=Path.cwd()
             try:
@@ -52,8 +52,8 @@ class DataAcquisitionTests(unittest.TestCase):
                     runpy.run_path(str(ROOT/'data_unzip.py'),run_name='__main__')
             finally:os.chdir(before)
         self.assertEqual(acquire.call_count,1)
-        self.assertEqual(acquire.call_args.args[0]['download']['google_drive_file_id'],
-            '1A91f9_Ne2sP7B5f-u7B5uQ5xcUwDdBsy')
+        self.assertEqual(acquire.call_args.args[0]['google_drive_file_id'],
+            '1YGP0LQXVG4TG5RM4W76tEW2bOo7DjbPC')
 
     def test_explicit_download_uses_configured_resume_and_output(self):
         def download(**kwargs):self.archive();return kwargs['output']

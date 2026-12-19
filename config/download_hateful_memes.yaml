@@ -1,0 +1,6 @@
+# Acquisition only. Original annotations, exactly their 12,140 referenced images.
+dataset: hateful_memes
+destination: /mnt/d/task-November/data/Hateful-Memes
+workers: 8
+timeout_seconds: 60
+retries: 6

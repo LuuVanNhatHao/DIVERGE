@@ -12,6 +12,17 @@ solver minimizes a convex CE surrogate; final predictions recompute exact
 prototype logits. Geometry runs in FP32, with supported encoder mixed precision.
 No graph/GNN or generative model is part of this implementation.
 
+## Small external meme studies
+
+Hateful Memes and MAMI Task A use **PR, AFFINE, EVIDENCE_ONLY × five seeds**
+per benchmark (30 fresh models total), with separate training/test approvals,
+bounded local checks and results-only exports. The zero-argument
+`python data_unzip.py` now acquires/extracts their shared Drive bundle;
+`python data_unzip.py config/data_download.yaml` preserves the original bundle.
+Follow [the Vast runbook](docs/DIVERGE_MEME_EXTERNAL_RUNBOOK.md) for cleanup,
+preparation, exact YAML commands, retention and label-provenance limitations.
+This external process does not reopen the Mirage core cohort or implement V3.
+
 ## Core mechanism validation cohort
 
 The dedicated v1 follow-up cohort uses **seven configurations x five seeds =

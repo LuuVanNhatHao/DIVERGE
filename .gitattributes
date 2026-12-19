@@ -33,3 +33,12 @@
 /tools/cache_pretrained.py -text
 /tests/test_cache_pretrained.py -text
 /docs/verification/pretrained_cache_local.json -text
+# Small external meme studies also bind source bytes across Windows and Linux.
+/src/diverge_meme/** -text
+/config/diverge_meme*.yaml -text
+/config/diverge_meme_jobs/** -text
+/tools/diverge_meme.py -text
+/tools/verify_meme_local.py -text
+/tests/test_diverge_meme.py -text
+/docs/verification/diverge_meme_local* -text
+/docs/verification/diverge_meme_local.txt -whitespace
