@@ -22,6 +22,9 @@ bounded local checks and results-only exports. The zero-argument
 Follow [the Vast runbook](docs/DIVERGE_MEME_EXTERNAL_RUNBOOK.md) for cleanup,
 preparation, exact YAML commands, retention and label-provenance limitations.
 This external process does not reopen the Mirage core cohort or implement V3.
+For an explicitly approved early diagnostic of completed PR seed 7, see the
+[first-run test guide](docs/DIVERGE_MEME_FIRST_RUN_TEST.md). Its sidecar preserves
+the frozen cohort source and the full-cohort evaluation gates.
 
 ## Core mechanism validation cohort
 

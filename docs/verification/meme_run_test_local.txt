@@ -1,0 +1,36 @@
+test_01_cohort_source_is_byte_identical_and_only_first_run_configured (test_meme_run_test.EarlyRunTests) ... ok
+test_02_prepare_has_separate_scope_and_never_opens_test (test_meme_run_test.EarlyRunTests) ... ok
+test_03_active_calibration_and_numerical_gates_cannot_be_relaxed (test_meme_run_test.EarlyRunTests) ... ok
+test_04_missing_approval_blocks_test_before_processors_or_model (test_meme_run_test.EarlyRunTests) ... ok
+test_05_two_row_test_uses_frozen_threshold_and_resumes_without_inference (test_meme_run_test.EarlyRunTests) ... === EARLY PR_adapted classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+ not_hateful     1.0000    1.0000    1.0000         1
+     hateful     1.0000    1.0000    1.0000         1
+
+    accuracy                         1.0000         2
+   macro avg     1.0000    1.0000    1.0000         2
+weighted avg     1.0000    1.0000    1.0000         2
+
+=== EARLY PR_base_same_checkpoint classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+ not_hateful     1.0000    1.0000    1.0000         1
+     hateful     1.0000    1.0000    1.0000         1
+
+    accuracy                         1.0000         2
+   macro avg     1.0000    1.0000    1.0000         2
+weighted avg     1.0000    1.0000    1.0000         2
+
+Serialize v2 predictions.csv: 2 records
+ok
+test_06_completion_is_required_after_all_three_stages (test_meme_run_test.EarlyRunTests) ... ok
+test_07_exact_named_approval_is_required (test_meme_run_test.EarlyRunTests) ... ok
+test_08_two_tiny_reference_problems_use_existing_derivative_criteria (test_meme_run_test.EarlyRunTests) ... Serialize v2 references.csv: 2 records
+ok
+test_09_threshold_or_helper_source_changes_invalidate_early_request (test_meme_run_test.EarlyRunTests) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.395s
+
+OK
