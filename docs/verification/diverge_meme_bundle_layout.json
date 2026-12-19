@@ -1,0 +1,31 @@
+{
+  "kind": "external_meme_nested_bundle_metadata_review",
+  "google_drive_file_id": "1YGP0LQXVG4TG5RM4W76tEW2bOo7DjbPC",
+  "outer_filename": "data_diverge.zip",
+  "outer_bytes": 6104440673,
+  "nested_archives": [
+    {
+      "name": "data_diverge/Hateful-Memes.zip",
+      "bytes": 4202560990,
+      "compression": "ZIP_STORED",
+      "files": 12157,
+      "selected_files": 12148,
+      "direct_seek_metadata_read_succeeded": true
+    },
+    {
+      "name": "data_diverge/MAMI.zip",
+      "bytes": 1901879081,
+      "compression": "ZIP_STORED",
+      "files": 5,
+      "selected_files": 4,
+      "direct_seek_metadata_read_succeeded": true
+    }
+  ],
+  "metadata_bytes_received": 1327453,
+  "images_decoded": 0,
+  "dataset_samples_processed": 0,
+  "pretrained_weights_downloaded": false,
+  "full_archive_downloaded_locally": false,
+  "full_extraction_executed_locally": false,
+  "real_Vast_extraction_verified": false
+}

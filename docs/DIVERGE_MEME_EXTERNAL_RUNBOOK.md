@@ -68,6 +68,18 @@ python tools/cache_pretrained.py config/diverge_mirage_news.yaml
 
 `data_unzip.py` chỉ lấy thành phần dataset đã khai báo; bỏ cache và `.download_rejected`. File có sẵn chỉ được tái sử dụng nếu bytes trùng, không overwrite dữ liệu khác. Outer ZIP tải xuống nằm trong `outputs/downloads/meme_external/` và được xóa sau khi cả hai bộ đã giải nén/xác minh xong. Inner MAMI ZIP giữ làm source provenance. Gọi lại lệnh sẽ kiểm tra receipts/file hashes và tái sử dụng dữ liệu đã hoàn tất. Không chạy `scripts/prepare_data.py config/mirage_news.yaml` cho hai bộ mới.
 
+Archive Drive thực tế có hai lớp đóng gói: `data_diverge/Hateful-Memes.zip` và `data_diverge/MAMI.zip`. Extractor hỗ trợ cả cấu trúc này và các thư mục dataset trực tiếp. Hai ZIP con trong bundle hiện tại dùng ZIP_STORED nên được đọc tại vị trí gốc trong outer ZIP, không tạo thêm bản sao 4,2 GB/1,9 GB trên disk. Với wrapper ZIP được nén lại, extractor dùng file tạm riêng, kiểm tra disk/readback và dọn file tạm khi hoàn tất hoặc lỗi. Mọi thành phần được kiểm tra trước khi cài vào dataset; giữ nguyên các gate pinned annotations, MAMI archive hash, path safety, CRC và không overwrite dữ liệu khác.
+
+Nếu bản cũ báo `Bundle lacks ...; no extraction performed`, giữ ZIP đã tải và chạy:
+
+```bash
+git pull origin main && \
+python data_unzip.py config/data_download_external_memes.yaml && \
+ls -lh data/Hateful-Memes/train.jsonl
+```
+
+Sau khi giải nén thành công mới chạy `prepare.yaml`, approval và training. Dùng `&&` để dừng chuỗi khi có lỗi; không xóa outer ZIP để thử tải lại.
+
 Bundle Mirage/Health cũ vẫn có thể gọi rõ bằng `python data_unzip.py config/data_download.yaml`; lệnh không đối số hiện trỏ đến hai meme datasets theo yêu cầu mới.
 
 ## 3. Hateful Memes — 15 model

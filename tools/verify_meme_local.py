@@ -25,7 +25,8 @@ def main(argv=None):
     before = source(); started = time.perf_counter()
     log = ROOT/'docs/verification/diverge_meme_local.txt'; log.parent.mkdir(parents=True, exist_ok=True)
     with log.open('w', encoding='utf8') as stream, contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
-        suite = unittest.defaultTestLoader.loadTestsFromNames(['test_diverge_meme', 'test_data_acquisition'])
+        suite = unittest.defaultTestLoader.loadTestsFromNames([
+            'test_diverge_meme', 'test_data_acquisition', 'test_meme_acquisition_nested'])
         result = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
     log.write_bytes(log.read_bytes().replace(b'\r\n', b'\n'))
     import test_diverge_meme as tests

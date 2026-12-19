@@ -1,6 +1,6 @@
 {
   "kind": "diverge_v2_small_external_handoff",
-  "base_git_revision": "2af9992d6a54bf1cac64d76329b162f2e4ef0873",
+  "base_git_revision": "f1a945fba968c2a1d6ef17b8530b7099491c5a10",
   "LOCAL_IMPLEMENTATION_READY": true,
   "REMOTE_EXPERIMENT_VERIFIED": false,
   "REMOTE_NATIVE_OUTPUTS_VERIFIED": false,
@@ -79,7 +79,7 @@
       "src/diverge_direction/protocol.py": "ea453260eef55e64ba5eac412f86d63cdb81525981fe53d74babedcfac46aae5",
       "src/diverge_direction/reporting.py": "f8bac2adab208b197a959e0db327d4c81f12a968e53428212479c95e0316122d",
       "src/diverge_meme/__init__.py": "9e9062720958b140d3b5ffa90da9f2314faf84e441f2738323bcea408bc6d9ec",
-      "src/diverge_meme/acquisition.py": "45dc62f5ad66d43bb2627bf559c3992a7d0ac8588cd2d8751756e19afcc916da",
+      "src/diverge_meme/acquisition.py": "76cbe79e4eeeda44f61b80f9ac1c6dfb570e72125748b1720604e41d5d658327",
       "src/diverge_meme/data.py": "09de84c10ecee8d99e1f72a50c2f5775f6a715a3dee84341db5b158527fb84b0",
       "src/diverge_meme/evaluation.py": "8648a669e00d10476dea28773590d811fcdb40b8a0ba115af1761f8abfa160f8",
       "src/diverge_meme/protocol.py": "7adb861447667a1cac2f18c155f227da292c74e6f84aab7901fd71e8d66416e4",
@@ -99,9 +99,9 @@
     },
     "parent_evaluation_sha256": "8e2b46438066f83dc35aa9747ef78b9143a2c71325c97eaa465efa4c9947ba3c",
     "parent_training_sha256": "8379f0675555613b49b61cd4de493ec343c0a5b326aa6eb1f416e2d1c6695c00",
-    "sha256": "bfc066ab08d6d666037c11d80d6a122ca19ad7b1a7caf17f5801de761ab28cc0"
+    "sha256": "311887aa7550107da7056778864d46fb8d57b874daea1057cb02ce8f564b98ce"
   },
-  "local_tests_run": 23,
+  "local_tests_run": 34,
   "local_smoke": {
     "synthetic_tensor_pairs": 2,
     "maximum_batch_size": 2,
@@ -125,5 +125,11 @@
     "retain_PR_bundles_per_benchmark": 5
   },
   "V3_implemented": false,
-  "independent_confirmatory_authorized": false
+  "independent_confirmatory_authorized": false,
+  "nested_bundle_support": {
+    "layout_review": "docs/verification/diverge_meme_bundle_layout.json",
+    "stored_wrapper_temporary_copies": 0,
+    "compressed_wrapper_owned_temporary_files_cleaned": true,
+    "real_Vast_extraction_pending": true
+  }
 }

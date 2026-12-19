@@ -8,8 +8,8 @@ test_07_one_real_joint_update_epoch_resume_bundle_and_retention (test_diverge_me
 === mami development clean classification_report | threshold=0.50000000 ===
               precision    recall  f1-score   support
 
-        real     0.0000    0.0000    0.0000         1
-        fake     0.5000    1.0000    0.6667         1
+        real     0.5000    1.0000    0.6667         1
+        fake     0.0000    0.0000    0.0000         1
 
     accuracy                         0.5000         2
    macro avg     0.2500    0.5000    0.3333         2
@@ -18,21 +18,21 @@ weighted avg     0.2500    0.5000    0.3333         2
 === mami development stress classification_report | threshold=0.50000000 ===
               precision    recall  f1-score   support
 
-        real     0.0000    0.0000    0.0000         1
-        fake     0.5000    1.0000    0.6667         1
+        real     0.5000    1.0000    0.6667         1
+        fake     0.0000    0.0000    0.0000         1
 
     accuracy                         0.5000         2
    macro avg     0.2500    0.5000    0.3333         2
 weighted avg     0.2500    0.5000    0.3333         2
 
-Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpvla6ehq1\stage_run\stages\joint\last.pt
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpzkacns8x\stage_run\stages\joint\last.pt
 V2 checkpoint saved: last.pt | bytes=71263
-Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpvla6ehq1\stage_run\stages\joint\best.pt
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpzkacns8x\stage_run\stages\joint\best.pt
 V2 checkpoint saved: best.pt | bytes=71263
 Serialize v2 development_predictions.csv: 4 records
 EXTERNAL mami PR__seed_7 joint 1/1 | macro_f1=0.333333 | best epoch=1
 V2 joint optimizer: backbone tensors=3, head tensors=26; auxiliary heads separate
-Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpvla6ehq1\stage_run\evaluation_bundle.pt
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_meme_external\tmpzkacns8x\stage_run\evaluation_bundle.pt
 V2 checkpoint saved: evaluation_bundle.pt | bytes=25083
 ok
 test_08_explicit_approval_and_changed_request_rejection (test_diverge_meme.MemeTests) ... ok
@@ -60,7 +60,7 @@ Serialize v2 training_registry.csv: 15 records
 ok
 test_12_zero_argument_new_bundle_and_explicit_legacy_bundle (test_diverge_meme.MemeTests) ... ok
 test_13_yaml_dispatch_stops_before_test_and_exports_before_retirement (test_diverge_meme.MemeTests) ... ok
-test_14_whole_bundle_extracts_only_selected_members (test_diverge_meme.MemeTests) ... Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 171.44file/s]
+test_14_whole_bundle_extracts_only_selected_members (test_diverge_meme.MemeTests) ... Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 160.89file/s]
 ok
 test_15_four_tiny_frozen_references_and_independent_derivatives (test_diverge_meme.MemeTests) ... Serialize v2 references.csv: 2 records
 Serialize v2 references.csv: 2 records
@@ -74,8 +74,45 @@ test_explicit_download_uses_configured_resume_and_output (test_data_acquisition.
 test_unsafe_members_never_write_outside_data_roots (test_data_acquisition.DataAcquisitionTests) ... ok
 test_zero_argument_entrypoint_is_import_safe_and_cwd_independent (test_data_acquisition.DataAcquisitionTests) ... ok
 test_zip_symlink_and_invalid_archive_are_rejected (test_data_acquisition.DataAcquisitionTests) ... ok
+test_compressed_wrappers_stage_and_clean_owned_files (test_meme_acquisition_nested.NestedAcquisitionTests) ... Stage compressed nested ZIP temporarily: data_diverge/Hateful-Memes.zip
+Stage compressed nested ZIP temporarily: data_diverge/MAMI.zip
+Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 76.74file/s]
+ok
+test_duplicate_destinations_across_layouts_are_rejected (test_meme_acquisition_nested.NestedAcquisitionTests) ... Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+ok
+test_flat_inner_archives_get_their_dataset_from_wrapper_name (test_meme_acquisition_nested.NestedAcquisitionTests) ... Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 157.19file/s]
+ok
+test_inner_member_crc_is_checked_before_installation (test_meme_acquisition_nested.NestedAcquisitionTests) ... Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]
+ok
+test_missing_inputs_name_the_exact_path_and_do_not_extract (test_meme_acquisition_nested.NestedAcquisitionTests) ... Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+ok
+test_nested_traversal_is_rejected_before_dataset_writes (test_meme_acquisition_nested.NestedAcquisitionTests) ... Stage compressed nested ZIP temporarily: data_diverge/Hateful-Memes.zip
+ok
+test_resume_keeps_differing_existing_data_and_original_bundle (test_meme_acquisition_nested.NestedAcquisitionTests) ... Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 188.28file/s]
+Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]
+ok
+test_small_zip64_local_headers_are_supported (test_meme_acquisition_nested.NestedAcquisitionTests) ... Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 184.14file/s]
+ok
+test_stored_dataset_zips_use_direct_views (test_meme_acquisition_nested.NestedAcquisitionTests) ... Open nested ZIP without temporary copy: data_diverge/Hateful-Memes.zip
+Open nested ZIP without temporary copy: data_diverge/MAMI.zip
+Extract external meme bundle:   0%|          | 0/7 [00:00<?, ?file/s]Extract external meme bundle: 100%|██████████| 7/7 [00:00<00:00, 181.44file/s]
+ok
+test_symlink_wrapper_cannot_be_opened_as_a_dataset (test_meme_acquisition_nested.NestedAcquisitionTests) ... ok
+test_view_bounds_and_parent_lifetime (test_meme_acquisition_nested.NestedAcquisitionTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 23 tests in 8.368s
+Ran 34 tests in 11.205s
 
 OK
