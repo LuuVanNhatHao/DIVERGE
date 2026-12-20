@@ -208,3 +208,13 @@ consent, verification and checkpoint-free reporting. Start with
 `python tools/diverge_external.py config/diverge_external_jobs/plan.yaml`.
 The bounded local check uses
 `python tools/verify_external_local.py config/diverge_external_local.yaml`.
+
+The final V2.5 mechanistic study uses a separate source/registry namespace and
+fresh common-warmup training on Mirage and MM-Health: 10 paired seeds, six joint
+policies, 120 final models and 20 shared warmups. Start with
+`python tools/diverge_v25.py config/v25_jobs/plan.yaml` and follow the
+[end-to-end Vast runbook](docs/DIVERGE_V25_RUNBOOK.md), including raw-data
+restoration, explicit membership/training/access approvals and streaming
+checkpoint retention. The [protocol](docs/DIVERGE_V25_PROTOCOL.md) separates
+retrospective mechanism evidence from independent confirmation. Its bounded
+local check is `python tools/verify_v25_local.py config/v25/local.yaml`.

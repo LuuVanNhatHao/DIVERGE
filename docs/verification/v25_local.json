@@ -1,0 +1,34 @@
+{
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "actual_optimizer_steps": 2,
+  "actual_tiny_fp64_cases": 2,
+  "errors": 0,
+  "failures": 0,
+  "local_budget": {
+    "maximum_batch_size": 2,
+    "maximum_fixture_records": 8,
+    "maximum_optimizer_steps": 2,
+    "pretrained_weights_loaded": false,
+    "real_dataset_samples": 0,
+    "synthetic_pairs": 2,
+    "tiny_fp64_cases": 2
+  },
+  "log_file": "docs\\verification\\v25_local.txt",
+  "meme_cohort_source_unchanged": true,
+  "mocked_or_synthetic_tests_are_not_remote_experimental_evidence": true,
+  "optimizer_step_budget_enforced_before_update": true,
+  "parent_training_source_unchanged": true,
+  "remote_pending": [
+    "raw acquisition/preparation and membership review",
+    "pinned cache/CUDA preflight",
+    "20 shared warmups and 120 final models",
+    "real reference/parity/auxiliary qualification",
+    "locked-policy retrospective inference",
+    "full-cohort matching/statistics/report/export"
+  ],
+  "sha256": "77d3adefc934ead3d45f710fa591939c5482791e8010a2e6edb78fbd66d186e8",
+  "source_sha256": "41cb25d56530a9eb4fcd5bb845fcad67b65cd6c6e5a3ab7976543b1471c31312",
+  "status": "passed",
+  "tests_run": 25
+}

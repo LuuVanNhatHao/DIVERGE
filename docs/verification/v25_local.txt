@@ -1,0 +1,81 @@
+test_01_plan_and_unmodified_J1_contract (test_diverge_v25.V25Tests) ... ok
+test_02_local_full_execution_guard (test_diverge_v25.V25Tests) ... ok
+test_03_membership_priority_does_not_alter_test (test_diverge_v25.V25Tests) ... ok
+test_04_attention_mask_protects_boundaries_and_cues (test_diverge_v25.V25Tests) ... ok
+test_05_exact_groups_are_label_blind (test_diverge_v25.V25Tests) ... ok
+test_06_warmup_transplant_preserves_child_recipe (test_diverge_v25.V25Tests) ... ok
+test_07_native_helper_parity_and_feasible_amplitude (test_diverge_v25.V25Tests) ... ok
+test_08_donor_message_only_and_no_transfer_invariance (test_diverge_v25.V25Tests) ... ok
+test_09_common_control_fit_two_updates_and_model_unchanged (test_diverge_v25.V25Tests) ... Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_v25_local\tmpviq3_yej\heads\heads.pt
+V2 checkpoint saved: heads.pt | bytes=6285
+ok
+test_10_evidence_geometry_plugin_has_valid_trained_state_schema (test_diverge_v25.V25Tests) ... ok
+test_11_operating_points_fit_only_selection (test_diverge_v25.V25Tests) ... ok
+test_12_undefined_error_denominator_is_NA (test_diverge_v25.V25Tests) ... ok
+test_13_exact_seed_inference_and_missing_contrast_holm (test_diverge_v25.V25Tests) ... ok
+test_14_two_tiny_fp64_cases_original_tolerances (test_diverge_v25.V25Tests) ... ok
+test_15_conditional_access_blocks_incomplete_models (test_diverge_v25.V25Tests) ... ok
+test_16_prediction_parquet_is_immutable (test_diverge_v25.V25Tests) ... ok
+test_17_retirement_requires_completed_export (test_diverge_v25.V25Tests) ... ok
+test_18_power_sensitivity_does_not_fabricate_power (test_diverge_v25.V25Tests) ... ok
+test_19_warmup_bundle_and_joint_handoff_end_to_end_without_training (test_diverge_v25.V25Tests) ... Serialize v2 development_predictions.csv: 4 records
+Serialize v2 development_predictions.csv: 4 records
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_v25_local\tmpviq3_yej\handoff\mirage_news\runs\WARMUP__seed_7\evaluation_bundle.pt
+V2 checkpoint saved: evaluation_bundle.pt | bytes=25403
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_v25_local\tmpviq3_yej\handoff\mirage_news\runs\WARMUP__seed_7\fork_auxiliary.pt
+V2 checkpoint saved: fork_auxiliary.pt | bytes=16233
+=== V2.5 WARMUP__seed_7 selected clean classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+        real     0.5000    1.0000    0.6667         1
+        fake     0.0000    0.0000    0.0000         1
+
+    accuracy                         0.5000         2
+   macro avg     0.2500    0.5000    0.3333         2
+weighted avg     0.2500    0.5000    0.3333         2
+
+=== V2.5 WARMUP__seed_7 selected stress classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+        real     0.5000    1.0000    0.6667         1
+        fake     0.0000    0.0000    0.0000         1
+
+    accuracy                         0.5000         2
+   macro avg     0.2500    0.5000    0.3333         2
+weighted avg     0.2500    0.5000    0.3333         2
+
+Serialize v2 development_predictions.csv: 4 records
+Save atomic v2 checkpoint: D:\task-November\BMRGA-Net\outputs\tmp_v25_local\tmpviq3_yej\handoff\mirage_news\runs\PR__seed_7\evaluation_bundle.pt
+V2 checkpoint saved: evaluation_bundle.pt | bytes=25403
+=== V2.5 PR__seed_7 selected clean classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+        real     0.5000    1.0000    0.6667         1
+        fake     0.0000    0.0000    0.0000         1
+
+    accuracy                         0.5000         2
+   macro avg     0.2500    0.5000    0.3333         2
+weighted avg     0.2500    0.5000    0.3333         2
+
+=== V2.5 PR__seed_7 selected stress classification_report | threshold=0.50000000 ===
+              precision    recall  f1-score   support
+
+        real     0.5000    1.0000    0.6667         1
+        fake     0.0000    0.0000    0.0000         1
+
+    accuracy                         0.5000         2
+   macro avg     0.2500    0.5000    0.3333         2
+weighted avg     0.2500    0.5000    0.3333         2
+
+ok
+test_20_retirement_resumes_after_crash_without_touching_PR (test_diverge_v25.V25Tests) ... ok
+test_21_fast_token_offsets_protect_entities_numbers_and_negation (test_diverge_v25.V25Tests) ... ok
+test_22_development_roles_are_group_disjoint_and_cover_eight_rows (test_diverge_v25.V25Tests) ... ok
+test_23_calibration_saturation_does_not_fake_ranking_change (test_diverge_v25.V25Tests) ... ok
+test_24_schema_rejects_silent_criterion_changes (test_diverge_v25.V25Tests) ... ok
+test_25_significance_does_not_override_unqualified_numerics (test_diverge_v25.V25Tests) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 12.656s
+
+OK
