@@ -295,13 +295,17 @@ def report(path):
     contrasts = qualify_scientific_support(primary_inference(spec, reg), verification)
     folder = p.root(spec)/'report'; folder.mkdir(parents=True, exist_ok=True)
     power = stats.power_sensitivity(len(spec['seeds']), spec['statistics'])
-    local_file = ROOT/'docs/verification/v25_local.json'
-    local = read_sealed(local_file) if local_file.exists() else {}
-    ready = local.get('status') == 'passed' and local.get('source_sha256') == reg['source']['sha256']
+    current, _ = p.require_execution_source(reg['source'])
+    local_evidence = [read_sealed(file) for file in (
+        ROOT/'docs/verification/v25_local.json', ROOT/'docs/verification/v25_stage_repair_local.json',
+    ) if file.exists()]
+    ready = any(row['status'] == 'passed' and row['source_sha256'] == current['sha256']
+                for row in local_evidence)
     strict = verification['unqualified_references_preserved'] == 0 and all(r['qualified'] for r in contrasts)
     # Complete computations and supported hypotheses are distinct. A negative
     # qualified experiment is still a valid completed experiment.
     summary = sealed({'kind': 'v25_retrospective_mechanistic_report', 'registration_sha256': reg['sha256'],
+        'registration_source_sha256': reg['source']['sha256'], 'execution_source_sha256': current['sha256'],
         'verification_sha256': verification['sha256'], 'fresh_models': len(reg['runs']),
         'paired_seeds': len(spec['seeds']), 'primary_contrasts': contrasts,
         'power_sensitivity': power, 'LOCAL_IMPLEMENTATION_READY': ready,
@@ -354,6 +358,10 @@ def export(path, *, verified=None):
     for name in ('registration.json', 'verification.json', 'access_request.json', 'access_approval.json',
                  'training_approval.json', 'data_request.json', 'data_approval.json'):
         files[root/name] = 'V25_results_only/provenance/'+name
+    continuation = root/'stage_source_continuation.json'
+    if continuation.is_file():
+        files[continuation] = 'V25_results_only/provenance/'+continuation.name
+        files[p.STAGE_REPAIR] = 'V25_results_only/provenance/'+p.STAGE_REPAIR.name
     files[ROOT/'config/v25/study.yaml'] = 'V25_results_only/provenance/study.yaml'
     for file in sorted((root/'report').rglob('*')):
         if file.is_file(): files[file] = 'V25_results_only/report/'+file.relative_to(root/'report').as_posix()

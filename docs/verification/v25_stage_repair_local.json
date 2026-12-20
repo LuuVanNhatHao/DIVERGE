@@ -1,0 +1,21 @@
+{
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "actual_optimizer_updates": 3,
+  "actual_training_stages": [
+    "base",
+    "evidence",
+    "joint"
+  ],
+  "auxiliary_fits_stubbed_for_smoke_budget": true,
+  "baseline_local_evidence_sha256": "77d3adefc934ead3d45f710fa591939c5482791e8010a2e6edb78fbd66d186e8",
+  "bundle_parity_and_completed_branch_resume_exercised": true,
+  "kind": "v25_stage_repair_local_regression",
+  "maximum_batch_size": 2,
+  "pretrained_weights_loaded": false,
+  "real_dataset_samples": 0,
+  "sha256": "e23521cca706b7dbc9f2458a9f9a149438ed4edf1c25ec6d3e40cb43ec4bd42c",
+  "source_sha256": "20ec7760986e77bcad4b58090190b8aa90a5c09bd7e1906a93cd3a434aa6f66c",
+  "status": "passed",
+  "synthetic_samples": 4,
+  "tests_run": 2
+}

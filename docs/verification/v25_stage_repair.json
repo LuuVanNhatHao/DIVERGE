@@ -1,0 +1,13 @@
+{
+  "description": "Use the existing PilotModel in its default J1 mode and record the exact source continuation.",
+  "execution_source_sha256": "20ec7760986e77bcad4b58090190b8aa90a5c09bd7e1906a93cd3a434aa6f66c",
+  "kind": "v25_paired_stage_model_adapter",
+  "original_file_hashes": {
+    "src/diverge_v25/evaluation.py": "2434599067d65c4d9c6d51b81668476a67e2e470760eb435e2372b00e0fa3e7f",
+    "src/diverge_v25/model.py": "b3f7f55f34c3143737f0ccd510b6c6ad04d48cab34285ef8f5c568303ed75c59",
+    "src/diverge_v25/protocol.py": "584e6a54329f822c3372d423869528d0c43a23b012549d29317c775a60cceff9",
+    "src/diverge_v25/reporting.py": "b416597bb34f00c6a5f53cfbb403dab26523d68f09f1480f5feb91e087c0f7a6"
+  },
+  "registration_source_sha256": "41cb25d56530a9eb4fcd5bb845fcad67b65cd6c6e5a3ab7976543b1471c31312",
+  "sha256": "b7db1f13eebc16cb832f0b971b569fec18429af0e680c3004d92980b115b1f2d"
+}

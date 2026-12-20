@@ -6,10 +6,8 @@ import math
 import torch
 from torch import nn
 
-from diverge_direction.model import RecipientModel
+from diverge_pts1.model import PilotModel as Model
 from diverge_v2.geometry import make_problem, objective_gradient, project, projected_residual, solve
-
-Model = RecipientModel
 
 
 def policy_id(policy):

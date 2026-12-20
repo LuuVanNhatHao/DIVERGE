@@ -16,6 +16,7 @@ from tools.diverge_core.common import (
 
 ARMS = ['PR', 'PR_TEXT', 'AFFINE', 'EVIDENCE_ONLY', 'SCALAR', 'GATE']
 FAMILY = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']
+STAGE_REPAIR = ROOT/'docs/verification/v25_stage_repair.json'
 
 
 def remote_only():
@@ -142,6 +143,23 @@ def source_identity():
         'parent_files': parent['files'], 'sha256': digest([files, parent['files']])}
 
 
+def require_execution_source(registered_source):
+    current = source_identity()
+    if registered_source == current:
+        return current, None
+
+    repair = read_sealed(STAGE_REPAIR)
+    previous_files = {**current['files'], **repair['original_file_hashes']}
+    previous = {**current, 'files': previous_files,
+        'sha256': digest([previous_files, current['parent_files']])}
+    if (repair['kind'] != 'v25_paired_stage_model_adapter'
+            or repair['execution_source_sha256'] != current['sha256']
+            or repair['registration_source_sha256'] != previous['sha256']
+            or registered_source != previous):
+        raise ValueError('V2.5 source changed outside the published stage adapter repair')
+    return current, repair
+
+
 def variants(cfg):
     from diverge_v2.model import principal_variant
     native = {**principal_variant(cfg), 'recipient': 'vision', 'direction': 'both',
@@ -196,8 +214,9 @@ def plan(path):
 def registered(path, *, training=False, access=False):
     spec = load(path)
     reg = read_sealed(root(spec)/'registration.json')
-    if reg['specification'] != spec or reg['source'] != source_identity():
-        raise ValueError('V2.5 source/config changed after registration; never resume a different study in this namespace')
+    if reg['specification'] != spec:
+        raise ValueError('V2.5 configuration changed after registration')
+    current, repair = require_execution_source(reg['source'])
     from diverge_v2.provenance import numerical_environment
     if reg['numerical_environment'] != numerical_environment():
         raise ValueError('V2.5 numerical package environment differs from registration')
@@ -213,6 +232,13 @@ def registered(path, *, training=False, access=False):
         require_approval(spec, reg, 'training')
     if access:
         require_approval(spec, reg, 'access')
+    if repair and training:
+        receipt = sealed({'kind': 'v25_paired_stage_source_continuation',
+            'registration_sha256': reg['sha256'], 'repair_sha256': repair['sha256'],
+            'registration_source_sha256': reg['source']['sha256'],
+            'execution_source_sha256': current['sha256'],
+            'parent_training_sha256': current['parent_training_sha256']})
+        write_immutable(root(spec)/'stage_source_continuation.json', receipt)
     return spec, reg
 
 

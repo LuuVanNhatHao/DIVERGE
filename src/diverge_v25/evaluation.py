@@ -196,7 +196,8 @@ def _prepare_policy_lock(spec, reg, dataset, cfg, base, roles, seed, folder):
 
 def require_test_gate(spec, reg, dataset, cfg, base, seed, lock, numerical):
     approval = p.require_approval(spec, reg, 'access')
-    if p.source_identity() != reg['source'] or lock['source_sha256'] != reg['source']['sha256']:
+    p.require_execution_source(reg['source'])
+    if lock['source_sha256'] != reg['source']['sha256']:
         raise ValueError('Source changed before conditional test access')
     models = {}
     for arm in p.ARMS:
