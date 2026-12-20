@@ -23,6 +23,11 @@ from tools.diverge_core.common import digest, read_sealed
 OPTIMIZER_UPDATES = []
 
 
+def predecessor(source, repair):
+    files = {**source['files'], **repair['original_file_hashes']}
+    return {**source, 'files': files, 'sha256': digest([files, source['parent_files']])}
+
+
 class TinyInputPairs:
     split = 'train'
 
@@ -103,17 +108,19 @@ class StageRepairTests(unittest.TestCase):
 
     def test_source_continuation_only_accepts_exact_approved_and_repaired_source(self):
         current = protocol.source_identity()
-        patch_info = read_sealed(protocol.STAGE_REPAIR)
-        original_files = {**current['files'], **patch_info['original_file_hashes']}
-        original = {**current, 'files': original_files,
-                    'sha256': digest([original_files, current['parent_files']])}
-        self.assertEqual(protocol.require_execution_source(original), (current, patch_info))
-        self.assertEqual(protocol.require_execution_source(current), (current, None))
-        with self.assertRaisesRegex(ValueError, 'outside the published stage adapter'):
+        stage = read_sealed(protocol.STAGE_REPAIR)
+        panel = read_sealed(protocol.PANEL_REPAIR)
+        staged_source = predecessor(current, panel)
+        original = predecessor(staged_source, stage)
+        self.assertEqual(protocol.require_execution_source(original),
+                         (current, [(protocol.STAGE_REPAIR, stage), (protocol.PANEL_REPAIR, panel)]))
+        self.assertEqual(protocol.require_execution_source(staged_source), (current, [(protocol.PANEL_REPAIR, panel)]))
+        self.assertEqual(protocol.require_execution_source(current), (current, []))
+        with self.assertRaisesRegex(ValueError, 'outside the published repairs'):
             protocol.require_execution_source({**original, 'sha256': 'wrong'})
         edited = copy.deepcopy(current)
         edited['files']['config/v25/study.yaml'] = 'edited'
         edited['sha256'] = digest([edited['files'], edited['parent_files']])
         with patch.object(protocol, 'source_identity', return_value=edited):
-            with self.assertRaisesRegex(ValueError, 'outside the published stage adapter'):
+            with self.assertRaisesRegex(ValueError, 'outside the published repairs'):
                 protocol.require_execution_source(original)

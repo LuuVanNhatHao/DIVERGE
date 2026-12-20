@@ -298,6 +298,7 @@ def report(path):
     current, _ = p.require_execution_source(reg['source'])
     local_evidence = [read_sealed(file) for file in (
         ROOT/'docs/verification/v25_local.json', ROOT/'docs/verification/v25_stage_repair_local.json',
+        ROOT/'docs/verification/v25_panel_repair_local.json',
     ) if file.exists()]
     ready = any(row['status'] == 'passed' and row['source_sha256'] == current['sha256']
                 for row in local_evidence)
@@ -358,10 +359,11 @@ def export(path, *, verified=None):
     for name in ('registration.json', 'verification.json', 'access_request.json', 'access_approval.json',
                  'training_approval.json', 'data_request.json', 'data_approval.json'):
         files[root/name] = 'V25_results_only/provenance/'+name
-    continuation = root/'stage_source_continuation.json'
-    if continuation.is_file():
-        files[continuation] = 'V25_results_only/provenance/'+continuation.name
-        files[p.STAGE_REPAIR] = 'V25_results_only/provenance/'+p.STAGE_REPAIR.name
+    for manifest, (_, filename, _) in p.SOURCE_REPAIRS.items():
+        continuation = root/filename
+        if continuation.is_file():
+            files[continuation] = 'V25_results_only/provenance/'+filename
+            files[manifest] = 'V25_results_only/provenance/'+manifest.name
     files[ROOT/'config/v25/study.yaml'] = 'V25_results_only/provenance/study.yaml'
     for file in sorted((root/'report').rglob('*')):
         if file.is_file(): files[file] = 'V25_results_only/report/'+file.relative_to(root/'report').as_posix()

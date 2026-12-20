@@ -1,0 +1,22 @@
+{
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "actual_optimizer_updates": 0,
+  "covered": [
+    "Different locked combined severities across seeds write distinct manifests",
+    "Legacy manifest and already written predictions survive interrupted evaluation",
+    "An input mismatch within the same locked panel still fails",
+    "Completed evaluations reuse their existing receipts",
+    "Original and stage-repaired approvals validate through exact source continuations"
+  ],
+  "kind": "v25_combined_panel_local_regression",
+  "maximum_batch_size": 2,
+  "pretrained_weights_loaded": false,
+  "previous_local_evidence_sha256": "e23521cca706b7dbc9f2458a9f9a149438ed4edf1c25ec6d3e40cb43ec4bd42c",
+  "real_dataset_samples": 0,
+  "sha256": "fb0d0426032f91d864f5429363bb85c1d045095d27d93dc4740a50ec7ae3e15c",
+  "source_sha256": "e82a05c11480469370bf5663f19ae5867f6d7941f9e6a6217ea976da554fb7c5",
+  "status": "passed",
+  "synthetic_samples": 2,
+  "tests_run": 3
+}

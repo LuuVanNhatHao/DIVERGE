@@ -41,11 +41,19 @@ def _predict(panel, model, runtime, device, policy, heads, spec, *, donor=None):
         permutation_seed=spec['panel_seed'])[0]
 
 
-def _panel_manifest(spec, dataset, panel):
-    value = sealed({'role': panel.rows[0]['role'], 'view': panel.rows[0]['view'],
+def _panel_manifest(spec, dataset, panel, *, shift=None):
+    role = panel.rows[0]['role']
+    view = panel.rows[0]['view']
+    value = sealed({'role': role, 'view': view,
         'samples': len(panel.rows), 'input_panel_sha256': digest([(r['id'], r['input_sha256']) for r in panel.rows])})
-    role = panel.rows[0]['role'].replace(':', '_')
-    target = p.root(spec)/dataset/'panels'/(role+'__'+panel.rows[0]['view']+'.json')
+    filename = f"{role.replace(':', '_')}__{view}"
+    if view == 'both_shift':
+        if shift is None:
+            raise ValueError('Combined panel identity requires its locked text and image severities')
+        # Seeds can select different pairs under the same view label. Keep the
+        # record payload stable so existing partition hashes remain valid.
+        filename += f"__text_{shift['text_index']:d}__vision_{shift['image_index']:d}"
+    target = p.root(spec)/dataset/'panels'/(filename+'.json')
     write_immutable(target, value)
     return value
 
@@ -262,7 +270,7 @@ def _evaluate_arm_role(spec, reg, dataset, cfg, base, roles, seed, arm, role_nam
             if shutil.disk_usage(p.root(spec)).free < spec['execution']['minimum_free_gib']*2**30:
                 raise RuntimeError('V2.5 reached the disk reserve before the next inference partition; no bundle retired early')
             panel = panels.encode(model, loader(role, cfg, spec, runtime, view, lock['shift']), runtime, device, role=role_name)
-            panel_identity = _panel_manifest(spec, dataset, panel)
+            panel_identity = _panel_manifest(spec, dataset, panel, shift=lock['shift'])
             policies = _policies_for_view(spec, arm, view, lock)
             pool = panels.donor_pool(panel, model, runtime, device) if any('donor_mode' in q for q in policies.values()) else None
             for name, policy in progress(list(policies.items()), runtime,

@@ -17,6 +17,11 @@ from tools.diverge_core.common import (
 ARMS = ['PR', 'PR_TEXT', 'AFFINE', 'EVIDENCE_ONLY', 'SCALAR', 'GATE']
 FAMILY = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']
 STAGE_REPAIR = ROOT/'docs/verification/v25_stage_repair.json'
+PANEL_REPAIR = ROOT/'docs/verification/v25_panel_repair.json'
+SOURCE_REPAIRS = {
+    STAGE_REPAIR: ('v25_paired_stage_model_adapter', 'stage_source_continuation.json', 'v25_paired_stage_source_continuation'),
+    PANEL_REPAIR: ('v25_locked_panel_manifest', 'panel_source_continuation.json', 'v25_panel_source_continuation'),
+}
 
 
 def remote_only():
@@ -146,18 +151,24 @@ def source_identity():
 def require_execution_source(registered_source):
     current = source_identity()
     if registered_source == current:
-        return current, None
+        return current, []
 
-    repair = read_sealed(STAGE_REPAIR)
-    previous_files = {**current['files'], **repair['original_file_hashes']}
-    previous = {**current, 'files': previous_files,
-        'sha256': digest([previous_files, current['parent_files']])}
-    if (repair['kind'] != 'v25_paired_stage_model_adapter'
-            or repair['execution_source_sha256'] != current['sha256']
-            or repair['registration_source_sha256'] != previous['sha256']
-            or registered_source != previous):
-        raise ValueError('V2.5 source changed outside the published stage adapter repair')
-    return current, repair
+    # Reconstruct exact previous fingerprints from the published repairs, so
+    # approvals stay attached to the source the researcher originally reviewed.
+    previous = current
+    repairs = []
+    for manifest, (kind, _, _) in reversed(SOURCE_REPAIRS.items()):
+        repair = read_sealed(manifest)
+        if repair['execution_source_sha256'] != previous['sha256']:
+            continue
+        files = {**previous['files'], **repair['original_file_hashes']}
+        previous = {**previous, 'files': files, 'sha256': digest([files, previous['parent_files']])}
+        if repair['kind'] != kind or repair['registration_source_sha256'] != previous['sha256']:
+            raise ValueError('V2.5 published source repair does not match its predecessor')
+        repairs.append((manifest, repair))
+        if registered_source == previous:
+            return current, list(reversed(repairs))
+    raise ValueError('V2.5 source changed outside the published repairs')
 
 
 def variants(cfg):
@@ -216,7 +227,7 @@ def registered(path, *, training=False, access=False):
     reg = read_sealed(root(spec)/'registration.json')
     if reg['specification'] != spec:
         raise ValueError('V2.5 configuration changed after registration')
-    current, repair = require_execution_source(reg['source'])
+    current, repairs = require_execution_source(reg['source'])
     from diverge_v2.provenance import numerical_environment
     if reg['numerical_environment'] != numerical_environment():
         raise ValueError('V2.5 numerical package environment differs from registration')
@@ -232,13 +243,15 @@ def registered(path, *, training=False, access=False):
         require_approval(spec, reg, 'training')
     if access:
         require_approval(spec, reg, 'access')
-    if repair and training:
-        receipt = sealed({'kind': 'v25_paired_stage_source_continuation',
-            'registration_sha256': reg['sha256'], 'repair_sha256': repair['sha256'],
-            'registration_source_sha256': reg['source']['sha256'],
-            'execution_source_sha256': current['sha256'],
-            'parent_training_sha256': current['parent_training_sha256']})
-        write_immutable(root(spec)/'stage_source_continuation.json', receipt)
+    if training:
+        for manifest, repair in repairs:
+            _, filename, kind = SOURCE_REPAIRS[manifest]
+            receipt = sealed({'kind': kind,
+                'registration_sha256': reg['sha256'], 'repair_sha256': repair['sha256'],
+                'registration_source_sha256': reg['source']['sha256'],
+                'execution_source_sha256': repair['execution_source_sha256'],
+                'parent_training_sha256': current['parent_training_sha256']})
+            write_immutable(root(spec)/filename, receipt)
     return spec, reg
 
 

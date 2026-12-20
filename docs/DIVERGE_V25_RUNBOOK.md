@@ -148,6 +148,8 @@ Checkpoint resume ở epoch boundary. Warm-up và completed branches có binding
 
 Nếu lần chạy trước dừng ở `RecipientModel` thiếu `frozen_representation`, cập nhật `main` rồi chạy lại `run_all.yaml` bằng launcher trên. V2.5 dùng `PilotModel` với mặc định J1 để khớp giao diện `run_stage`. Pipeline đối chiếu đúng cặp phiên bản nguồn trong manifest bản sửa, ghi `stage_source_continuation.json` và dùng lại registry, approvals và preflight đã qua. File này đi cùng provenance của bản export.
 
+Nếu đánh giá dừng ở `Immutable cohort record differs` cho `validation_audit__both_shift.json`, cập nhật `main` và chạy lại cùng `run_all.yaml`. Mỗi manifest `both_shift` được ghi theo hai mức nhiễu đã khóa cho seed. Pipeline giữ các manifest cũ, dùng lại checkpoint đã hoàn tất và đối chiếu các partition đã ghi khi tiếp tục đánh giá dở. Receipt `panel_source_continuation.json` liên kết bản sửa với registry và approvals hiện có.
+
 Resume best/last được xóa sau inference bundle + reload parity + completion. Warm-up/fork auxiliary state được giữ tới khi sáu nhánh hoàn tất. Control bundles chỉ được xóa sau mọi dependent inference, numerical checks, per-seed report và ZIP read-back verification. PR bundles và common-snapshot control heads được giữ để replay các phân tích chính. Retirement có intent record để tiếp tục sau crash, không xóa PR hoặc datasets.
 
 Một matching failure có thể dẫn tới primary contrast `inconclusive`; đây là kết quả được giữ. Một runtime failure/missing partition thì là `incomplete` và phải sửa/resume, không ghi thành kết quả khoa học âm. Không tự thêm seed sau khi xem p-value.
