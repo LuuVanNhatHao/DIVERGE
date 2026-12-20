@@ -96,9 +96,11 @@ python tools/diverge_v25.py outputs/DIVERGE_V25/mechanistic_final_v25_1/approve_
 sed -i 's/accept: false/accept: true/' outputs/DIVERGE_V25/mechanistic_final_v25_1/approve_access.yaml
 python tools/diverge_v25.py outputs/DIVERGE_V25/mechanistic_final_v25_1/approve_access.yaml
 
-# CUDA, pinned cache và peak/cumulative storage estimate; không tự dọn artifacts cũ.
-python tools/diverge_v25.py config/v25_jobs/preflight.yaml
+# Kiểm tra CUDA, pinned cache và dung lượng cần thiết.
+python tools/diverge_v25_vast.py config/v25_jobs/preflight.yaml
 ```
+
+`diverge_v25_vast.py` dùng compiler TorchScript của PyTorch đang cài để import DeBERTa khi API `torch.jit.script` đã bị gỡ. Launcher kiểm tra hàm position bucketing đã được biên dịch và chạy đúng trên một tensor nhỏ, sau đó gọi preflight chuẩn với registry và approvals hiện có. Dùng launcher này cho `preflight` và `run_all` trên PyTorch 2.16 với Transformers 4.57.6.
 
 Conditional access được review trước cohort để có thể stream theo seed trong disk hữu hạn. Nó ràng buộc source, roster, inputs và các gate bắt buộc; không giả định model đã qualified. Trước test của mỗi seed, `test_access.json` mới ràng buộc sáu completion hashes thực tế, policy lock và numerical receipt. Test dataset/forward của seed chỉ được tạo sau bước này.
 
@@ -112,7 +114,7 @@ Nên chạy trong tmux hiện có. Chạy một controller, không mở hai lệ
 # Shared warm-up → 6 joint branches → fit/lock policies → references/gates
 # → audit + authorized tests → seed report/ZIP → retire expired controls → next seed.
 # Sau đủ 20 seed units: verify → six-contrast statistics → figures/report → final ZIP.
-python tools/diverge_v25.py config/v25_jobs/run_all.yaml
+python tools/diverge_v25_vast.py config/v25_jobs/run_all.yaml
 ```
 
 Thứ tự dataset là Mirage rồi Health. Có tqdm ở training/auxiliary fitting, encoder panels, readouts, numerical references, shared-group bootstrap và verification. Classification reports được in cho selected clean/stress validation của từng stage/output bundle; epoch logs của J1 hiện hữu vẫn giữ nguyên.
@@ -139,7 +141,7 @@ python tools/diverge_v25.py config/v25_jobs/status.yaml
 ```bash
 cd /workspace/DIVERGE
 export DIVERGE_REMOTE_EXECUTION=vast
-python tools/diverge_v25.py config/v25_jobs/run_all.yaml
+python tools/diverge_v25_vast.py config/v25_jobs/run_all.yaml
 ```
 
 Checkpoint resume ở epoch boundary. Warm-up và completed branches có binding đúng được tái dùng; seed đã export/verify được bỏ qua. Source/config/data/environment thay đổi sẽ bị chặn. Nếu đổi environment hoặc recipe, cần protocol/consent mới thay vì sửa receipt cũ.
