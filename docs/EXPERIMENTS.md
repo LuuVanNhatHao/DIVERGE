@@ -15,7 +15,7 @@ The procedure locks checkpoint and readout settings on train-derived development
 
 ## Native performance
 
-Recorded V2.5 Macro-F1 mean ± sample standard deviation over ten seeds. Each arm uses its registered decision threshold.
+Recorded Macro-F1 mean ± sample standard deviation over ten seeds. Each arm uses its registered decision threshold.
 
 | Arm | MiRAGeNews clean OOD | MiRAGeNews stress OOD | MM-Health clean | MM-Health stress |
 | --- | ---: | ---: | ---: | ---: |
@@ -28,7 +28,7 @@ Recorded V2.5 Macro-F1 mean ± sample standard deviation over ten seeds. Each ar
 
 At the original threshold and on the same PR checkpoint, correction increased clean Macro-F1 over the uncorrected base by **5.54 percentage points** on MiRAGeNews and **2.88 points** on MM-Health. All ten seeds improved in each benchmark. EVIDENCE_ONLY had the highest native average on MM-Health. On MiRAGeNews, fitting thresholds under the same readout protocol gave **89.23%** for evidence-only and **87.06%** for the PR geometry readout.
 
-The V2.5 report covers 120 completed model runs across 20 seed evaluation units. The reported result scope is retrospective. In the registered mechanism comparisons, five contrasts remained inconclusive at the matching or shift-strength checks. The MM-Health geometry plug-in changed Macro-F1 by **−1.05 points**, with a hierarchical 95% interval of **[−2.39, 0.02] points**. The numerical study retained 18 unqualified references among 3,520 cases.
+The report covers 120 completed model runs across 20 seed evaluation units. The reported result scope is retrospective. In the registered mechanism comparisons, five contrasts remained inconclusive at the matching or shift-strength checks. The MM-Health geometry plug-in changed Macro-F1 by **−1.05 points**, with a hierarchical 95% interval of **[−2.39, 0.02] points**. The numerical study retained 18 unqualified references among 3,520 cases.
 
 ## Metrics and paired comparisons
 
@@ -47,4 +47,6 @@ Controlled comparisons record shift strength and output-dose support on policy-s
 
 The pilot reuses all 20 retained PR checkpoints. Evidence, fixed PR and confidence selection provide references for the utility policy. The affine, scalar and metric-gate comparisons share its action levels and fitting procedure. The audit reports Macro-F1, repair, harm, preservation, coverage and observed dose support on held-out train-derived panels. An independent evaluation requires its own locked protocol and dataset. [Study configuration](../config/study.yaml)
 
-The [reproduction guide](ENCODER_COMPATIBILITY.md) lists the commands for running the studies and locating their result archives.
+In the completed pilot, the learned utility policy and the confidence policy selected the evidence action on every audit observation. The PR utility coverage was **0.00%** across 20 checkpoints. Positive output-displacement matching qualified in **0/60** selection comparisons and **0/120** audit comparisons. The pilot characterizes policy behavior on the registered development panels.
+
+The [reproduction guide](REPRODUCTION.md) lists the commands for running both stages and locating their result archives.

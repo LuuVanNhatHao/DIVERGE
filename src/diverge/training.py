@@ -1,4 +1,4 @@
-"""Common base/evidence warmup and source-bound J1 branches, streamed by seed."""
+"""Shared warm-up and paired joint training, streamed by seed."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -10,16 +10,16 @@ import time
 
 import torch
 
-from bmrga.engine.checkpoint import restore_rng
-from bmrga.utils.runtime import init_runtime, resolve_device
-from diverge_pts1 import training as stages
-from diverge_v2 import checkpoint
-from diverge_v2.canonical import capture, load_bundle, parity, state_hash, write_bundle
-from diverge_v2.provenance import config_identity, read_csv
-from tools.diverge_core.common import digest, file_hash, read_sealed, regular_path, sealed, write_immutable
-from . import protocol as p
-from .artifacts import receipt, seed_directory
-from .model import Model, common_state, transplant_warmup
+from diverge.core.rng import restore_rng
+from diverge.execution import init_runtime, resolve_device
+from diverge.core import stages
+from diverge.core import checkpoint
+from diverge.core.canonical import capture, load_bundle, parity, state_hash, write_bundle
+from diverge.core.provenance import config_identity, read_csv
+from diverge.records import digest, file_hash, read_sealed, regular_path, sealed, write_immutable
+from diverge import protocol as p
+from diverge.artifacts import receipt, seed_directory
+from diverge.model import Model, common_state, transplant_warmup
 
 
 def run_root(spec, dataset, seed, arm):
@@ -28,13 +28,13 @@ def run_root(spec, dataset, seed, arm):
 
 def binding(spec, reg, dataset, cfg, base, seed, arm):
     variant = p.variants(cfg)['PR' if arm == 'WARMUP' else arm]
-    return {'mechanism': 'diverge_v2', 'source_scope': 'training',
+    return {'mechanism': 'diverge', 'source_scope': 'training',
         'numerical_sha256': reg['source']['parent_training_sha256'],
-        'v25_source_sha256': reg['source']['sha256'], 'v25_registration_sha256': reg['sha256'],
+        'study_source_sha256': reg['source']['sha256'], 'study_registration_sha256': reg['sha256'],
         'config_sha256': config_identity(cfg, base), 'numerical_environment': reg['numerical_environment'],
         'roles_sha256': reg['datasets'][dataset]['roles_sha256'], 'seed': seed,
         'run_id': f'{arm}__seed_{seed}', 'variant_sha256': digest(variant),
-        'phase': 'v25_fresh_mechanistic', 'evidence_status': 'measured'}
+        'phase': 'mechanistic_fresh_mechanistic', 'evidence_status': 'measured'}
 
 
 def completed(spec, reg, dataset, cfg, base, seed, arm, *, allow_retired=False):
@@ -44,13 +44,13 @@ def completed(spec, reg, dataset, cfg, base, seed, arm, *, allow_retired=False):
         return None
     record = read_sealed(path)
     if record['binding'] != binding(spec, reg, dataset, cfg, base, seed, arm) or record['status'] != 'complete':
-        raise ValueError('Training completion belongs to another V2.5 experiment')
+        raise ValueError('Training completion belongs to another mechanistic study experiment')
     retired = None
     retirement_path = root/'bundle_retirement.json'
     intent_path = root/'retirement_intent.json'
     if retirement_path.exists() or intent_path.exists():
         if not allow_retired:
-            raise ValueError('Required V2.5 inference state was retired after its completed dependencies')
+            raise ValueError('Required mechanistic study inference state was retired after its completed dependencies')
         retired = read_sealed(retirement_path if retirement_path.exists() else intent_path)
         if retired['completion_sha256'] != record['sha256'] or retired['registration_sha256'] != reg['sha256']:
             raise ValueError('Bundle retirement differs from original verified completion')
@@ -75,20 +75,20 @@ def completed(spec, reg, dataset, cfg, base, seed, arm, *, allow_retired=False):
 def _runtime(base, run, seed):
     runtime = copy.deepcopy(base)
     runtime['project'].update(seed=seed, output_dir=str(run.parent), run_name=run.name)
-    init_runtime(runtime, 'V2.5 '+run.name)
+    init_runtime(runtime, 'mechanistic study '+run.name)
     device = resolve_device(runtime)
     if device.type != 'cuda':
-        raise RuntimeError('V2.5 full training/inference requires CUDA on Vast')
+        raise RuntimeError('mechanistic study full training/inference requires CUDA on Vast')
     return runtime, device
 
 
 def _show_validation(run, labels):
-    from diverge_v2.metrics import score_records
+    from diverge.core.metrics import score_records
     rows = read_csv(run/'development_predictions.csv')
     selected = json.loads((run/'selected_development.json').read_text(encoding='utf-8'))
     for view in ('clean', 'stress'):
         score_records([r for r in rows if r['view'] == view], labels, selected['threshold'],
-            print_report=True, title='V2.5 '+run.name+' selected '+view)
+            print_report=True, title='mechanistic study '+run.name+' selected '+view)
 
 
 def _complete(run, bind, model, selected, records, **extra):
@@ -128,13 +128,13 @@ def warmup(spec, reg, dataset, cfg, base, roles, seed):
     runtime['training'].update(selected['resolved_runtime']['training'])
     write_bundle(run, model, selected, selection, cfg, runtime, configuration_base=base)
     load_bundle(run, model, expected_binding=bind, cfg=cfg, base=base)
-    # Original J1 evidence-stage selection already enables geometry at inference.
+    # Evidence-stage selection already enables geometry at inference.
     # Pre-joint describes the learned parameter state, not adaptation=False.
     model.configure_stage('evidence')
-    from diverge_v2.data import role_loader
+    from diverge.datasets.roles import role_loader
     actual = capture(model, role_loader(roles['development'], cfg, runtime, spec['panel_seed'], 0,
         views=['clean', 'stress']), runtime, device, adapt=True, role='development', threshold=selection['threshold'])
-    check = parity(read_csv(run/'development_predictions.csv'), actual, cfg['phase_b']['parity'],
+    check = parity(read_csv(run/'development_predictions.csv'), actual, cfg['checks']['parity'],
                    precision=runtime['training']['precision'])
     if check['status'] != 'passed':
         raise ValueError('Common warmup reload parity failed')
@@ -148,7 +148,7 @@ def warmup(spec, reg, dataset, cfg, base, roles, seed):
         'shared_by_final_models': len(p.ARMS), 'includes_checkpoint_and_reload_parity': True}))
     result = _complete(run, bind, model, selected, records, shared_base_evidence=True,
         official_test_used=False, common_state_sha256=state_hash(common_state(model.state_dict())),
-        warmup_selection_recipe='PR_geometry_readout_as_in_original_J1_evidence_selection')
+        warmup_selection_recipe='PR_geometry_readout_as_in_warmup_selection')
     del model, selected, opts
     gc.collect(); torch.cuda.empty_cache()
     return result
@@ -160,7 +160,7 @@ def train_branch(spec, reg, dataset, cfg, base, roles, seed, arm):
     if existing is not None:
         return existing
     if shutil.disk_usage(p.root(spec)).free < spec['execution']['minimum_free_gib']*2**30:
-        raise RuntimeError('V2.5 reached the registered disk reserve; no next branch dispatched')
+        raise RuntimeError('mechanistic study reached the registered disk reserve; no next branch dispatched')
     parent = run_root(spec, dataset, seed, 'WARMUP')
     origin = completed(spec, reg, dataset, cfg, base, seed, 'WARMUP')
     if origin is None:
@@ -208,7 +208,7 @@ def train_branch(spec, reg, dataset, cfg, base, roles, seed, arm):
         'capacity_matched': False, 'same_common_warmup': True,
         'matched_batch_plan_sha256': digest(selected['resolved_runtime'])}))
     result = _complete(run, bind, model, selected, {'joint': stage}, shared_warmup_completion_sha256=origin['sha256'],
-        common_state_sha256=shared_hash, original_J1_joint_schedule_and_loss=True,
+        common_state_sha256=shared_hash, registered_joint_schedule_and_loss=True,
         shared_warmup_selection_recipe='PR', independently_selected_V2_warmup_claimed=False, official_test_used=False)
     del model, selected, opts, fork
     gc.collect(); torch.cuda.empty_cache()
@@ -223,7 +223,7 @@ def qualify(meta, arm):
     # qualified trained CAR/utility state, even though its native readout does not use it.
     transfer_required = arm != 'SCALAR'
     if not class_ok or transfer_required and aux.get('qualified_transfer') is not True:
-        raise ValueError('Unqualified active auxiliary state; native fallback is not the locked V2.5 method: '+arm)
+        raise ValueError('Unqualified active auxiliary state; native fallback is not the locked mechanistic study method: '+arm)
     return {'local_class_qualified': class_ok, 'transfer_required': transfer_required,
         'qualified_transfer': aux.get('qualified_transfer') is True}
 
@@ -232,16 +232,16 @@ def qualify(meta, arm):
 def loaded(spec, reg, dataset, cfg, base, seed, arm, folder):
     complete = completed(spec, reg, dataset, cfg, base, seed, arm)
     if complete is None:
-        raise ValueError('V2.5 model is not trained: '+arm)
+        raise ValueError('mechanistic study model is not trained: '+arm)
     run = run_root(spec, dataset, seed, arm)
     meta = read_sealed(run/'evaluation_bundle.json')
     runtime = copy.deepcopy(base)
     runtime['training'].update(precision=meta['precision'], eval_batch_size=meta['eval_batch_size'])
     runtime['project'].update(seed=seed, output_dir=str(folder/'runtime'), run_name=arm)
-    init_runtime(runtime, 'V2.5 EVALUATE '+arm)
+    init_runtime(runtime, 'mechanistic study EVALUATE '+arm)
     device = resolve_device(runtime)
     if device.type != 'cuda':
-        raise RuntimeError('Full V2.5 inference requires CUDA on Vast')
+        raise RuntimeError('Full mechanistic study inference requires CUDA on Vast')
     model = Model(cfg, runtime, p.variants(cfg)[arm]).to(device)
     load_bundle(run, model, expected_binding=complete['binding'], cfg=cfg, base=base)
     qualify(meta, arm)
@@ -250,7 +250,7 @@ def loaded(spec, reg, dataset, cfg, base, seed, arm, folder):
         yield model, runtime, device, meta
     finally:
         if state_hash(model.state_dict()) != before:
-            raise ValueError('V2.5 inference/frozen head fitting changed the native model state')
+            raise ValueError('mechanistic study inference/frozen head fitting changed the native model state')
         del model
         gc.collect(); torch.cuda.empty_cache()
 

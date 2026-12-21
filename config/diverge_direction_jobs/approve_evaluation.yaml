@@ -1,7 +1,0 @@
-# Copy this job into outputs/ before setting accept: true.
-action: approve_evaluation
-study: config/diverge_direction_45_study.yaml
-accept: false
-researcher: luuvannhathao
-rationale: Approve official evaluation of all 45 completed, verified recipient-study
-  runs; no test fitting; exploratory Mirage-news results.

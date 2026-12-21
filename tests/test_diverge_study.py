@@ -8,20 +8,19 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
-import numpy as np
 import torch
 
-from diverge_v2_helpers import configuration, encoders
-from diverge_v2.canonical import state_hash
-from diverge_v2 import checkpoint
-from diverge_v2.canonical import capture
-from diverge_v2.provenance import numerical_environment, source_manifest, write_csv, write_json
-from bmrga.engine.checkpoint import capture_rng
-from diverge_v2_helpers import batch
-from diverge_v2.config import load as model_load
-from diverge_v2.reference import numpy_problem, solve_reference
-from diverge_v2.phase_b_verification import independent_derivatives
-from tools.diverge_core.common import ROOT, digest, file_hash, read_sealed, read_yaml, sealed, write_immutable
+from study_fixtures import configuration, encoders
+from diverge.core.canonical import state_hash
+from diverge.core import checkpoint
+from diverge.core.canonical import capture
+from diverge.core.provenance import numerical_environment, source_manifest, write_csv
+from diverge.records import write_json
+from diverge.core.rng import capture_rng
+from study_fixtures import batch
+from diverge.core.reference import numpy_problem, solve_reference
+from diverge.core.verification import independent_derivatives
+from diverge.records import ROOT, digest, file_hash, read_yaml, sealed, write_immutable
 from diverge import controls, data, dose, evaluation, metrics, model, panels, protocol, statistics, training
 from diverge import mechanistic as workflow
 from diverge.artifacts import save_receipt, seed_directory
@@ -32,8 +31,6 @@ TINY_FP64_CASES = 0
 
 def tiny_model(arm='PR'):
     cfg, base = configuration()
-    full, _ = model_load('config/diverge_v2_phase_b_compact_mirage_news.yaml')
-    cfg['phase_b'] = full['phase_b']
     cfg['solver']['steps'] = 10
     torch.manual_seed(250)
     native = model.Model(cfg, base, protocol.variants(cfg)[arm], encoders=encoders(base))
@@ -81,8 +78,8 @@ class StudyTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def test_01_plan_and_unmodified_J1_contract(self):
-        with patch('bmrga.models.encoders.load_processors', side_effect=AssertionError('No pretrained access')):
+    def test_01_plan_and_paired_training_contract(self):
+        with patch('diverge.encoders.load_processors', side_effect=AssertionError('No pretrained access')):
             plan = protocol.plan('config/study.yaml')
             self.assertEqual(plan['fresh_final_models'], 120)
             self.assertEqual(plan['shared_base_evidence_warmups'], 20)
@@ -90,8 +87,8 @@ class StudyTests(unittest.TestCase):
         for dataset in self.spec['datasets']:
             cfg, base = protocol.model_context(self.spec, dataset)
             self.assertEqual([s['epochs'] for s in cfg['training']['stages'].values()], [4, 2, 6])
-            self.assertTrue(cfg['phase_b']['literal_target_mass'])
-            self.assertEqual(cfg['phase_b']['verification']['gradient_atol'], 1e-6)
+            self.assertTrue(cfg['checks']['literal_target_mass'])
+            self.assertEqual(cfg['checks']['verification']['gradient_atol'], 1e-6)
             self.assertTrue(base['model']['local_files_only'])
 
     def test_02_local_full_execution_guard(self):
@@ -126,7 +123,7 @@ class StudyTests(unittest.TestCase):
     def test_06_warmup_transplant_preserves_child_recipe(self):
         parent, _, _ = tiny_model('PR'); child, _, _ = tiny_model('PR_TEXT')
         recipe = child._direction_recipe.clone()
-        with self.assertRaisesRegex(ValueError, 'policy differs'):
+        with self.assertRaisesRegex(ValueError, 'differs from the model'):
             child.load_state_dict(parent.state_dict())
         model.transplant_warmup(child, parent.state_dict())
         self.assertTrue(torch.equal(recipe, child._direction_recipe))
@@ -141,12 +138,12 @@ class StudyTests(unittest.TestCase):
             zero = model.amplitude(native, declared, 0.)
             torch.testing.assert_close(zero['logits'], zero['base_logits'], atol=1e-6, rtol=1e-5)
             with self.assertRaises(ValueError): model.amplitude(native, declared, 1.1)
-            from diverge_v2.diagnostics import displacement
-            legacy = displacement(direct)
             rows, _ = panels.predict(panel, native, runtime, torch.device('cpu'), model.primary_policies()['pr'])
             for i, row in enumerate(rows):
-                self.assertAlmostEqual(row['legacy_anchor_l2_vision'], float(legacy['anchor_l2'][i, 1]), places=6)
-                self.assertAlmostEqual(row['legacy_weight_mae_vision'], float(legacy['weight_mae'][i, 1]), places=6)
+                metric_change = direct['delta'][i, 1]
+                anchor_change = direct['coefficients'][1]['q'][i] @ metric_change
+                self.assertAlmostEqual(row['anchor_l2_vision'], float(anchor_change.norm()), places=6)
+                self.assertAlmostEqual(row['weight_mae_vision'], float(metric_change.abs().mean()), places=6)
 
     def test_08_donor_message_only_and_no_transfer_invariance(self):
         native, _, _ = tiny_model(); panel = tiny_panel()
@@ -225,7 +222,7 @@ class StudyTests(unittest.TestCase):
         for i in range(2):
             problem = numpy_problem(output['problem'], i)
             ref = solve_reference(problem, cfg['reference'])
-            checked = independent_derivatives(problem, ref['delta'], cfg['phase_b']['verification'])
+            checked = independent_derivatives(problem, ref['delta'], cfg['checks']['verification'])
             self.assertTrue(ref['qualified']); self.assertTrue(checked['derivatives_qualified'])
             TINY_FP64_CASES += 1
 
@@ -288,8 +285,8 @@ class StudyTests(unittest.TestCase):
              patch.object(training, '_runtime', return_value=(runtime, torch.device('cpu'))), \
              patch.object(training, 'Model', side_effect=make_model), \
              patch.object(training.stages, 'run_stage', side_effect=no_training_stage), \
-             patch('diverge_v2.data.role_loader', side_effect=role_loader), \
-             patch('diverge_pts1.training.role_loader', side_effect=role_loader), \
+             patch('diverge.datasets.roles.role_loader', side_effect=role_loader), \
+             patch('diverge.core.stages.role_loader', side_effect=role_loader), \
              patch('torch.cuda.reset_peak_memory_stats'), patch('torch.cuda.max_memory_allocated', return_value=0), \
              patch('shutil.disk_usage', return_value=SimpleNamespace(free=10**12)):
             parent = training.warmup(self.spec, reg, 'mirage_news', cfg, runtime, roles, 7)
@@ -344,7 +341,7 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(masked.tolist(), [1, 1, 1, 0, 1, 1, 0, 0])
 
     def test_22_development_roles_are_group_disjoint_and_cover_eight_rows(self):
-        from bmrga.data.partition import TrainingRole
+        from diverge.datasets.partition import TrainingRole
         class MetadataOnly:
             rows = [{'id': str(i), 'label': i % 2} for i in range(8)]
             split = 'train'
@@ -401,8 +398,8 @@ class StudyTests(unittest.TestCase):
 
         path = 'config/study.yaml'
         with patch.dict(os.environ, {'DIVERGE_REMOTE_EXECUTION': ''}), \
-                patch('tools.diverge_core.common.writer_lock', side_effect=AssertionError('Unexpected writer')), \
-                patch('bmrga.models.encoders.load_processors', side_effect=AssertionError('Unexpected encoder')):
+                patch('diverge.records.writer_lock', side_effect=AssertionError('Unexpected writer')), \
+                patch('diverge.encoders.load_processors', side_effect=AssertionError('Unexpected encoder')):
             for study, field, expected in (
                 ('mechanistic', 'fresh_final_models', 120), ('correction', 'pr_checkpoints', 20),
             ):

@@ -3,21 +3,37 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from bmrga.utils.config import dataset_path
-from bmrga.utils.runtime import progress
-from diverge_v2.provenance import config_identity, numerical_environment, write_csv
-from tools.diverge_core.common import ROOT, digest, file_hash, project_path, read_sealed, regular_path, sealed, write_immutable
-from . import controls, data, evaluation, metrics, model, panels, statistics, training
-from . import correction as policy, correction_protocol as protocol, protocol as parent_protocol
-from .artifacts import checked_file, implementation_ready, receipt, save_receipt, seed_directory, write_results_zip
-from .runtime import import_deberta, remote_only
+from diverge.config import dataset_path
+from diverge.execution import progress
+from diverge.core.provenance import config_identity, numerical_environment, write_csv
+from diverge.records import (
+    ROOT,
+    digest,
+    file_hash,
+    project_path,
+    read_sealed,
+    regular_path,
+    sealed,
+    write_immutable,
+)
+from diverge import controls, data, evaluation, metrics, model, panels, statistics, training
+from diverge import correction as policy, correction_protocol as protocol, protocol as parent_protocol
+from diverge.artifacts import (
+    checked_file,
+    implementation_ready,
+    receipt,
+    save_receipt,
+    seed_directory,
+    write_results_zip,
+)
+from diverge.runtime import import_deberta, remote_only
 
 
 def _train_roles(parent, parent_reg, dataset):
     cfg, base = parent_protocol.model_context(parent, dataset)
     record = parent_reg['datasets'][dataset]
     if config_identity(cfg, base) != record['model_context_sha256']:
-        raise ValueError('The V2.5 runtime differs from the registered checkpoint configuration')
+        raise ValueError('The mechanistic study runtime differs from the registered checkpoint configuration')
     prepared = dataset_path(base, base['data']['prepared_dir'])
     folder = parent_protocol.root(parent)/dataset
     inputs = [prepared/'train.jsonl', *[folder/name for name in (
@@ -25,10 +41,10 @@ def _train_roles(parent, parent_reg, dataset):
     registered = {project_path(name): expected for name, expected in parent_reg['input_files'].items()}
     for path in inputs:
         if file_hash(regular_path(path, ROOT)) != registered.get(path.absolute()):
-            raise ValueError('V3 training-role input differs from V2.5: '+str(path))
+            raise ValueError('selective correction training-role input differs from mechanistic study: '+str(path))
     roles, allocation = data.roles(parent, dataset, cfg, base, processors=True)
     if allocation['sha256'] != record['roles_sha256']:
-        raise ValueError('V2.5 fit and audit membership differ from their registered groups')
+        raise ValueError('mechanistic study fit and audit membership differ from their registered groups')
     return cfg, base, roles
 
 
@@ -44,7 +60,7 @@ def _archived_readouts(role, view):
                 'pr_0.5': f'{pr}/pr_k10_a0.5.parquet', 'affine_1': f'{pr}/affine.parquet',
                 'scalar_1': f'{pr}/scalar.parquet', 'gate_1': f'{pr}/gate.parquet',
                 'strong_evidence': f'{base}/EVIDENCE_ONLY/{view}/native.parquet'}
-    raise ValueError('The V3 pilot cannot materialize this role or view')
+    raise ValueError('The selective correction pilot cannot materialize this role or view')
 
 
 def candidate_tables(spec, parent, cfg, roles, role, view, model_state, heads, parent_folder, receipt):
@@ -55,7 +71,7 @@ def candidate_tables(spec, parent, cfg, roles, role, view, model_state, heads, p
     batches = evaluation.loader(roles[role], cfg, parent, runtime, view)
     panel = panels.encode(network, batches, runtime, device, role=role)
     if policy.identities(panel.rows) != policy.identities(values['evidence']):
-        raise ValueError('V3 replayed tensor inputs or labels differ from the sealed V2.5 evidence panel')
+        raise ValueError('selective correction replayed tensor inputs or labels differ from the sealed mechanistic study evidence panel')
     policies = model.primary_policies()
     for family, names in policy.actions(spec).items():
         for name, alpha in zip(names, spec['amplitudes']):
@@ -82,7 +98,7 @@ def _parent_seed(parent, unit):
     receipt = read_sealed(folder/'receipt.json')
     lock = read_sealed(folder/'policy_lock.json')
     if receipt['sha256'] != unit['parent_seed_sha256'] or lock['sha256'] != unit['policy_sha256']:
-        raise ValueError('Registered parent seed/policy changed during the V3 run')
+        raise ValueError('Registered parent seed/policy changed during the selective correction run')
     return folder, receipt, {arm: lock['arms'][arm]['native_threshold'] for arm in ('PR', 'EVIDENCE_ONLY')}
 
 
@@ -97,8 +113,8 @@ def run_seed(spec, reg, parent, parent_reg, unit, roles, cfg, base):
         if lock_path.exists():
             lock = read_sealed(lock_path)
             if lock['binding'] != binding:
-                raise ValueError('V3 policy lock belongs to another seed or registry')
-            print('Reuse locked V3 development policy', flush=True)
+                raise ValueError('selective correction policy lock belongs to another seed or registry')
+            print('Reuse locked selective correction development policy', flush=True)
         else:
             tables = candidate_tables(spec, parent, cfg, roles, policy.FIT_ROLE, 'clean', state, heads,
                                       parent_folder, parent_receipt)
@@ -140,7 +156,7 @@ def _checked_audit(folder, reg, unit):
     if (lock['binding'] != expected or report['binding'] != expected or report['sha256'] != proof['audit_sha256']
             or report['policy_sha256'] != lock['sha256'] or proof['policy_sha256'] != lock['sha256']
             or report['official_test_inference_executed'] is not False):
-        raise ValueError('V3 seed artifacts differ from the registered development-only scope')
+        raise ValueError('selective correction seed artifacts differ from the registered development-only scope')
     return report
 
 
@@ -172,7 +188,7 @@ def _export(root, reg, summary):
     if record_path.exists():
         record = read_sealed(record_path)
         if record['summary_sha256'] != summary['sha256'] or file_hash(target) != record['sha256_zip']:
-            raise ValueError('V3 export no longer matches its summary and zip receipt')
+            raise ValueError('selective correction export no longer matches its summary and zip receipt')
         return record
     files = {'registration.json', 'approval.json', 'report/summary.json', 'report/report.md',
              'report/paired.csv', 'report/metrics.csv', 'report/dose_matching.csv'}
@@ -184,7 +200,7 @@ def _export(root, reg, summary):
     write_results_zip(target, {root/name: 'selective_correction_results_only/'+name for name in sorted(files)}, root)
     record = sealed({'zip': str(target), 'sha256_zip': file_hash(target), 'bytes': target.stat().st_size,
         'summary_sha256': summary['sha256'], 'files': len(files), 'checkpoints_included': False,
-        'official_test_inference_executed': False, 'phase_c_authorized': False})
+        'official_test_inference_executed': False, 'independent_test_authorized': False})
     write_immutable(record_path, record)
     return record
 
@@ -199,12 +215,12 @@ def verify(spec, reg):
     write_csv(dest/'metrics.csv', rows)
     write_csv(dest/'dose_matching.csv', matching)
     write_csv(dest/'paired.csv', paired)
-    result = sealed({'kind': 'v3_development_pilot_report', 'registration_sha256': reg['sha256'],
-        'parent_v25_report_sha256': reg['parent_report_sha256'], 'pr_checkpoints': len(reports),
+    result = sealed({'kind': 'correction_development_pilot_report', 'registration_sha256': reg['sha256'],
+        'parent_mechanistic_report_sha256': reg['parent_report_sha256'], 'pr_checkpoints': len(reports),
         'LOCAL_IMPLEMENTATION_READY': implementation_ready('correction', reg['source']['sha256']),
         'REMOTE_DEVELOPMENT_PILOT_COMPLETE': True, 'REMOTE_EXPERIMENT_VERIFIED': False,
         'independent_confirmation_verified': False, 'official_test_inference_executed': False,
-        'phase_c_authorized': False, 'new_cohort_dispatched': False, 'candidate_automatically_frozen': False,
+        'independent_test_authorized': False, 'new_cohort_dispatched': False, 'candidate_automatically_frozen': False,
         'same_policy_class_for_geometry_and_controls': True,
         'geometry_specific_superiority_claimed': False, 'paired_macro_f1': paired})
     write_immutable(dest/'summary.json', result)
@@ -226,7 +242,7 @@ def verify(spec, reg):
 def run_all(spec, parent, parent_reg, reg):
     remote_only()
     if parent_reg['numerical_environment'] != numerical_environment():
-        raise ValueError('Use the same numerical Python environment that produced V2.5')
+        raise ValueError('Use the same numerical Python environment that produced mechanistic study')
     root = protocol.root(spec)
     pending = []
     for unit in reg['runs']:
@@ -238,14 +254,14 @@ def run_all(spec, parent, parent_reg, reg):
     if pending:
         protocol.check_capacity(spec, parent)
         _, compiler = import_deberta()
-        print(f'V3 preflight passed | DeBERTa TorchScript={compiler} | {len(pending)} pending PR checkpoints', flush=True)
+        print(f'selective correction preflight passed | DeBERTa TorchScript={compiler} | {len(pending)} pending PR checkpoints', flush=True)
     for dataset in parent['datasets']:
         units = [run for run in pending if run['dataset'] == dataset]
         if not units:
             continue
         cfg, base, roles = _train_roles(parent, parent_reg, dataset)
-        for unit in progress(units, base, desc='V3 '+dataset+' development pilot', unit='seed'):
+        for unit in progress(units, base, desc='selective correction '+dataset+' development pilot', unit='seed'):
             protocol.check_capacity(spec, parent)
-            print(f"V3 {dataset} seed {unit['seed']} | lock policy then run held-out audit", flush=True)
+            print(f"selective correction {dataset} seed {unit['seed']} | lock policy then run held-out audit", flush=True)
             run_seed(spec, reg, parent, parent_reg, unit, roles, cfg, base)
     return verify(spec, reg)

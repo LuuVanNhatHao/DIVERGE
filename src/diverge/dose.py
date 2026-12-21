@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .metrics import summarize
+from diverge.metrics import summarize
 
 
 def common_support(left, right, settings):

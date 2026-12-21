@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 import torch
 
-from diverge_v2_helpers import ROOT, batch, configuration, encoders
-from diverge_v2.provenance import config_identity, numerical_environment
+from study_fixtures import ROOT, batch, configuration, encoders
+from diverge.core.provenance import config_identity, numerical_environment
 from diverge import evaluation, panels, protocol as p, training
-from tools.diverge_core.common import file_hash, read_sealed, sealed, write_immutable
+from diverge.records import file_hash, read_sealed, sealed, write_immutable
 
 
 class PairedPanelTests(unittest.TestCase):
@@ -118,9 +118,9 @@ class PairedPanelTests(unittest.TestCase):
             request = sealed({'registration_sha256': reg['sha256']})
             write_immutable(self.root/'access_request.json', request)
             for kind, scope in [('training', reg), ('access', request)]:
-                write_immutable(self.root/(kind+'_approval.json'), sealed({'kind': 'v25_'+kind+'_consent',
+                write_immutable(self.root/(kind+'_approval.json'), sealed({'kind': 'mechanistic_'+kind+'_consent',
                     'registration_sha256': reg['sha256'], 'request_sha256': scope['sha256'],
-                    'approved': True, 'phase_c_authorized': False}))
+                    'approved': True, 'independent_test_authorized': False}))
             existing = {item: file_hash(item) for item in self.root.iterdir()}
 
             self.assertEqual(p.registered(path, training=True, access=True), (self.spec, reg))

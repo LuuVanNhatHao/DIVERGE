@@ -1,9 +1,0 @@
-# Metadata/diagnostic summaries from the current configured protocol only.
-# No checkpoint, raw prediction CSV or frozen reference tensor is packaged.
-schema_version: 1
-mechanism: diverge_v2_phase_b_job
-config: "${PHASE_B_CONFIG:-config/diverge_v2_phase_b_compact_mirage_news.yaml}"
-action: export-development-review
-phase: development
-options:
-  remote_verification: true

@@ -5,12 +5,20 @@ import copy
 import shutil
 import sys
 
-from tools.diverge_core.common import (
-    ROOT, file_hash, project_path, read_sealed, read_yaml, regular_path, sealed, write_immutable, write_json,
+from diverge.records import (
+    ROOT,
+    file_hash,
+    project_path,
+    read_sealed,
+    read_yaml,
+    regular_path,
+    sealed,
+    write_immutable,
+    write_json,
 )
-from . import protocol as p
-from .artifacts import receipt, seed_directory
-from .runtime import import_deberta, remote_only
+from diverge import protocol as p
+from diverge.artifacts import receipt, seed_directory
+from diverge.runtime import import_deberta, remote_only
 
 
 def status(path):
@@ -45,7 +53,7 @@ def bootstrap(path):
     remote_only()
     if not sys.platform.startswith('linux'):
         raise RuntimeError('Pinned pretrained downloads are Vast/Linux only')
-    from tools.cache_pretrained import populate
+    from diverge.cache import populate
     spec = p.load(path)
     _, base = p.model_context(spec, 'mirage_news')
     return populate(base)
@@ -53,15 +61,15 @@ def bootstrap(path):
 
 def prepare(path):
     remote_only()
-    from . import data
-    from diverge_v2.provenance import numerical_environment, source_manifest
-    from diverge_v2.provenance import config_identity
-    from .statistics import power_sensitivity
+    from diverge import data
+    from diverge.core.provenance import numerical_environment, source_manifest
+    from diverge.core.provenance import config_identity
+    from diverge.statistics import power_sensitivity
     spec = p.load(path); root = p.root(spec)
     request = read_sealed(root/'data_request.json'); approval = read_sealed(root/'data_approval.json')
     if (request['specification'] != spec or request['source_sha256'] != p.source_identity()['sha256']
             or approval['request_sha256'] != request['sha256'] or approval['approved'] is not True):
-        raise ValueError('Current reviewed data views are required before V2.5 registration')
+        raise ValueError('Current reviewed data views are required before mechanistic study registration')
     inputs = {}; datasets = {}
     for dataset in spec['datasets']:
         cfg, base = p.model_context(spec, dataset)
@@ -80,7 +88,7 @@ def prepare(path):
             'reference_data_config': base['data'], 'reference_model_config': base['model'],
             'reference_training_config': base['training']}
         preview = []
-        from bmrga.models.encoders import load_processors
+        from diverge.encoders import load_processors
         tokenizer, _ = load_processors(base)
         cue_ids = set(tokenizer.all_special_ids)
         for word in spec['shift']['protected_words']:
@@ -104,22 +112,22 @@ def prepare(path):
         write_immutable(root/dataset/'perturbation_review.json', sealed({'examples': preview,
             'shift': spec['shift'], 'selection_uses_test_labels': False,
             'semantic_preservation_is_an_assumption': True}))
-    reg = sealed({'kind': 'v25_fresh_mechanistic_registry', 'specification': spec,
+    reg = sealed({'kind': 'mechanistic_fresh_mechanistic_registry', 'specification': spec,
         'registration_git_revision': source_manifest()['git_revision'],
         'source': p.source_identity(), 'numerical_environment': numerical_environment(),
         'data_request_sha256': request['sha256'], 'data_approval_sha256': approval['sha256'],
         'input_files': inputs, 'datasets': datasets, 'runs': p.roster(spec),
         'fresh_final_models': len(p.roster(spec)), 'shared_warmups': len(spec['datasets'])*len(spec['seeds']),
         'same_snapshot_controls_require_additional_small_head_fits': True,
-        'warmup_selection_recipe': 'PR_geometry_readout_as_in_original_J1_evidence_selection',
+        'warmup_selection_recipe': 'PR_geometry_readout_as_in_warmup_selection',
         'training_readout_design': 'paired_common_warmup_then_joint_policy_factorial',
         'independently_selected_V2_warmup_claimed': False,
         'power_sensitivity': power_sensitivity(len(spec['seeds']), spec['statistics']),
-        'primary_family': p.FAMILY, 'test_fitting': False, 'phase_c_authorized': False,
+        'primary_family': p.FAMILY, 'test_fitting': False, 'independent_test_authorized': False,
         'new_hypotheses_on_observed_test_data_are_retrospective': True,
         'automatic_success_or_superiority_claim': False})
     write_immutable(root/'registration.json', reg)
-    access = sealed({'kind': 'v25_conditional_retrospective_access_request', 'registration_sha256': reg['sha256'],
+    access = sealed({'kind': 'mechanistic_conditional_retrospective_access_request', 'registration_sha256': reg['sha256'],
         'test_inputs': {d: spec['datasets'][d]['test_splits'] for d in spec['datasets']},
         'streaming_unit': 'dataset/paired-seed',
         'required_before_each_first_test_forward': [
@@ -128,14 +136,14 @@ def prepare(path):
             'complete_16_case_reference_coverage_per_geometry_policy',
             'zero_derivative_failures', 'zero_negative_reference_objective_gaps', 'unchanged_registered_inputs'],
         'unqualified_references_preserved_and_block_strict_claims': True,
-        'no_test_fitting_or_recipe_change': True, 'phase_c_authorized': False,
+        'no_test_fitting_or_recipe_change': True, 'independent_test_authorized': False,
         'seed_streaming_avoids_retaining_all_120_bundles': True})
     write_immutable(root/'access_request.json', access)
     return {'registration_sha256': reg['sha256'], 'fresh_final_models': reg['fresh_final_models'],
         'shared_base_evidence_warmups': reg['shared_warmups'], 'datasets': datasets,
         'training_approval_yaml': p.approval_template(spec, reg, 'training', path),
         'access_approval_yaml': p.approval_template(spec, access, 'access', path),
-        'official_test_opened': False, 'phase_c_authorized': False}
+        'official_test_opened': False, 'independent_test_authorized': False}
 
 
 def release_download(path):
@@ -149,7 +157,7 @@ def release_download(path):
         for name, expected in view['input_files'].items():
             if file_hash(project_path(name)) != expected:
                 raise ValueError('Do not release acquisition archive before successful canonical preparation')
-    download = read_yaml(ROOT/'config/data_download_study.yaml')['download']
+    download = read_yaml(ROOT/'config/download.yaml')['download']
     archive = regular_path(project_path(download['archive_path']), ROOT/'outputs/downloads', exists=False)
     if not archive.exists():
         return {'released_bytes': 0, 'already_absent': True}
@@ -164,30 +172,29 @@ def preflight(path):
     remote_only()
     spec, reg = p.registered(path, training=True)
     import_deberta()
-    from bmrga.utils.runtime import init_runtime, resolve_device
-    from diverge_v2.phase_b_preflight import cached_encoders
-    from diverge_v2.phase_b_retention import estimate_storage_layout
-    from bmrga.utils.environment import inspect_environment
+    from diverge.execution import init_runtime, resolve_device
+    from diverge.cache import cached_encoders
+    from diverge.core.storage import estimate_storage_layout
+    from diverge.environment import inspect_environment
     from importlib.metadata import version
     from packaging.version import Version
     plot_version = version('matplotlib')
     if not Version('3.9') <= Version(plot_version) < Version('4'):
-        raise RuntimeError('Install requirements-study.txt before study preflight and reporting')
+        raise RuntimeError('Install requirements.txt before study preflight and reporting')
     root = p.root(spec); layouts = {}; cache = None; environment = None
     for dataset in spec['datasets']:
         cfg, base = p.model_context(spec, dataset)
         runtime = copy.deepcopy(base)
         runtime['project'].update(output_dir=str(root/dataset/'preflight_runtime'), run_name='preflight')
-        init_runtime(runtime, 'V2.5 PREFLIGHT')
+        init_runtime(runtime, 'mechanistic study PREFLIGHT')
         if resolve_device(runtime).type != 'cuda':
-            raise RuntimeError('V2.5 cannot fall back to CPU')
+            raise RuntimeError('mechanistic study cannot fall back to CPU')
         if cache is None:
             environment = inspect_environment(base, probe=True)
             if environment['problems']:
-                raise RuntimeError('Resolve dependency/CUDA problems before V2.5: '+str(environment['problems']))
+                raise RuntimeError('Resolve dependency/CUDA problems before mechanistic study: '+str(environment['problems']))
             cache = cached_encoders(base)
-        plan = {'arms': {name: {k: v for k, v in variant.items() if k not in ('recipient', 'direction')}
-            for name, variant in p.variants(cfg).items()}}
+        plan = {'arms': p.variants(cfg)}
         layout = estimate_storage_layout(cfg, base, plan)
         if layout['status'] != 'estimated_from_cached_meta_shapes':
             raise RuntimeError('Cannot make a reliable storage estimate from the pinned cache: '+str(layout))
@@ -211,7 +218,7 @@ def preflight(path):
         'pretrained_forward_pending_first_researcher_run': True, 'automatic_deletion': False})
     write_json(root/'preflight.json', value)
     if value['status'] != 'passed':
-        raise RuntimeError(f'V2.5 needs {required/2**30:.1f} GiB free, available {free/2**30:.1f}; inspect preflight.json; no historical artifacts deleted')
+        raise RuntimeError(f'mechanistic study needs {required/2**30:.1f} GiB free, available {free/2**30:.1f}; inspect preflight.json; no historical artifacts deleted')
     return value
 
 
@@ -220,10 +227,10 @@ def run_all(path):
     spec, reg = p.registered(path, training=True, access=True)
     pre = read_sealed(p.root(spec)/'preflight.json')
     if pre['registration_sha256'] != reg['sha256'] or pre['status'] != 'passed':
-        raise ValueError('Current passed V2.5 CUDA/cache/storage preflight required')
+        raise ValueError('Current passed mechanistic study CUDA/cache/storage preflight required')
     import_deberta()
-    from bmrga.utils.runtime import progress
-    from . import data, evaluation, training
+    from diverge.execution import progress
+    from diverge import data, evaluation, training
     results = []
     for dataset in spec['datasets']:
         cfg, base = p.model_context(spec, dataset)
@@ -233,7 +240,7 @@ def run_all(path):
         roles, allocation = data.roles(spec, dataset, cfg, base, processors=True)
         if allocation['sha256'] != reg['datasets'][dataset]['roles_sha256']:
             raise ValueError('Frozen train role identities changed')
-        for seed in progress(spec['seeds'], base, desc='V2.5 '+dataset+' paired seeds', unit='seed'):
+        for seed in progress(spec['seeds'], base, desc='mechanistic study '+dataset+' paired seeds', unit='seed'):
             folder = seed_directory(p.root(spec), dataset, seed)
             if (folder/'receipt.json').exists():
                 done = receipt(folder, reg)
@@ -248,5 +255,5 @@ def run_all(path):
             done = evaluation.run_seed(spec, reg, dataset, cfg, base, roles, seed)
             training.retire_seed(spec, reg, dataset, cfg, base, seed, done)
             results.append({'dataset': dataset, 'seed': seed, 'status': 'verified_seed_exported'})
-    from .reporting import report
+    from diverge.reporting import report
     return {'seeds': results, 'report': report(path)}

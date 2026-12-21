@@ -1,6 +1,0 @@
-action: freeze_recipe
-specification: config/diverge_refinement.yaml
-accept: false
-request_sha256: REPLACE_WITH_PRINTED_RECIPE_REQUEST_SHA256
-researcher: luuvannhathao
-rationale: Lock the reviewed development-only investigational recipe for a future fresh-training design; no official test authorization.

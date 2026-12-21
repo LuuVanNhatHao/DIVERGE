@@ -4,17 +4,12 @@ from __future__ import annotations
 import argparse
 from contextlib import nullcontext
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_COMMANDS = {
-    'acquire-data': 'data_unzip.py',
-    'prepare-data': 'scripts/prepare_data.py',
-    'cache-encoders': 'tools/cache_pretrained.py',
-}
+DATA_COMMANDS = ('acquire-data', 'prepare-data', 'cache-encoders')
 READ_ACTIONS = ('plan', 'status')
 APPROVALS = {'approve_data': 'mechanistic', 'approve_training': 'mechanistic',
              'approve_access': 'mechanistic', 'approve': 'correction'}
@@ -63,7 +58,7 @@ def correction_action(action, path, job, spec, parent):
 def run_study(study, action, path, job):
     from diverge import protocol
     from diverge.runtime import remote_only
-    from tools.diverge_core.common import writer_lock
+    from diverge.records import writer_lock
 
     if study == 'correction':
         from diverge import correction_protocol
@@ -81,6 +76,22 @@ def run_study(study, action, path, job):
         return mechanistic_action(action, path, job)
 
 
+def data_action(action, path):
+    if action == 'acquire-data':
+        from diverge.datasets.acquisition import acquire_bundle
+        from diverge.records import project_path, read_yaml
+        from diverge.runtime import remote_only
+
+        remote_only()
+        return acquire_bundle(read_yaml(project_path(path)))
+    if action == 'cache-encoders':
+        from diverge.cache import cache_benchmark
+        return cache_benchmark(path)
+    from diverge.config import read_config
+    from diverge.datasets.prepare import prepare_benchmark
+    return prepare_benchmark(read_config(path))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -93,17 +104,17 @@ def main(argv: list[str] | None = None) -> int:
     if len(words) == 2 and words[0] in DATA_COMMANDS:
         words = [words[1], words[0]]
     args = parser.parse_args(words)
+    sys.path[:0] = [str(ROOT), str(ROOT/'src')]
     if args.study in DATA_COMMANDS:
         if args.action:
             parser.error('Dataset and cache commands take only their YAML')
-        script = ROOT/DATA_COMMANDS[args.study]
-        return subprocess.run([sys.executable, '-B', str(script), args.yaml_file], cwd=ROOT).returncode
+        print(json.dumps(data_action(args.study, args.yaml_file), indent=2, ensure_ascii=False, allow_nan=False))
+        return 0
 
-    sys.path[:0] = [str(ROOT), str(ROOT/'src')]
     study, action, path = args.study, args.action, args.yaml_file
     job = None
     if study is None:
-        from tools.diverge_core.common import project_path, read_yaml, regular_path
+        from diverge.records import project_path, read_yaml, regular_path
         job = read_yaml(regular_path(project_path(path), ROOT))
         action, path = job.get('action'), job.get('specification')
         if not isinstance(action, str) or action not in APPROVALS or not isinstance(path, str) or not path.strip():

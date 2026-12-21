@@ -1,4 +1,0 @@
-synthetic_pairs: 2
-view_observations: 4
-maximum_batch_size: 2
-optimizer_steps: 0

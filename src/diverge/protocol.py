@@ -5,11 +5,18 @@ import copy
 import math
 import re
 
-from tools.diverge_core.common import (
-    ROOT, digest, file_hash, project_path, read_sealed, read_yaml, regular_path,
-    sealed, write_immutable,
+from diverge.records import (
+    ROOT,
+    digest,
+    file_hash,
+    project_path,
+    read_sealed,
+    read_yaml,
+    regular_path,
+    sealed,
+    write_immutable,
 )
-from .artifacts import approval_details, write_approval_yaml
+from diverge.artifacts import approval_details, write_approval_yaml
 
 ARMS = ['PR', 'PR_TEXT', 'AFFINE', 'EVIDENCE_ONLY', 'SCALAR', 'GATE']
 FAMILY = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']
@@ -17,26 +24,30 @@ FAMILY = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']
 
 def study_settings(path, section):
     study = read_yaml(regular_path(project_path(path), ROOT))
-    if (set(study) != {'schema_version', 'output_root', 'mechanistic', 'correction'}
+    if (set(study) != {'schema_version', 'output_root', 'model', 'mechanistic', 'correction'}
             or type(study['schema_version']) is not int or study['schema_version'] != 1):
         raise ValueError('Expected the DIVERGE study schema')
     settings = study[section]
-    if not isinstance(settings, dict) or {'schema_version', 'output_root'} & settings.keys():
+    if not isinstance(settings, dict) or {'schema_version', 'output_root', 'model'} & settings.keys():
         raise ValueError(f'Invalid study section {section}')
-    return {'schema_version': study['schema_version'], 'output_root': study['output_root'], **settings}
+    values = {'schema_version': study['schema_version'], 'output_root': study['output_root'], **settings}
+    if section == 'mechanistic':
+        values['model'] = study['model']
+    return values
 
 
 def load(path):
     spec = study_settings(path, 'mechanistic')
-    fields = {'schema_version', 'protocol_id', 'output_root', 'parent_model_config', 'datasets',
+    fields = {'schema_version', 'protocol_id', 'output_root', 'model', 'datasets',
         'seeds', 'arms', 'panel_seed', 'role_seed', 'development_fractions', 'shift', 'dose',
         'controls', 'statistics', 'execution', 'retention'}
     if set(spec) != fields or type(spec['schema_version']) is not int or spec['schema_version'] != 1:
-        raise ValueError('Complete explicit V2.5 specification required')
+        raise ValueError('Complete explicit mechanistic study specification required')
     if not re.fullmatch(r'[a-z][a-z0-9_]*', spec['protocol_id']):
-        raise ValueError('Unsafe V2.5 protocol ID')
-    if spec['arms'] != ARMS or list(spec['datasets']) != ['mirage_news', 'mm_health']:
-        raise ValueError('Use the declared two-benchmark six-arm V2.5 roster')
+        raise ValueError('Unsafe mechanistic study protocol ID')
+    if (spec['arms'] != ARMS or not isinstance(spec['datasets'], dict)
+            or list(spec['datasets']) != ['mirage_news', 'mm_health']):
+        raise ValueError('Use the declared two-benchmark six-arm mechanistic study roster')
     nested = {
         'shift': {'text_fractions', 'image_blur_radii', 'protected_words', 'semantic_status',
             'principal_selection', 'minimum_degradation', 'strength_gap_tolerance'},
@@ -46,15 +57,23 @@ def load(path):
         'statistics': {'primary_family', 'confidence', 'alpha', 'test', 'multiplicity', 'bootstrap_iterations',
             'bootstrap_seed', 'sesoi_mf1', 'sesoi_ecr', 'target_power', 'calibration_bins'},
         'execution': {'require_cuda', 'seed_streaming', 'minimum_free_gib', 'raw_artifact_budget_gib',
-            'max_workers', 'max_cpu_threads', 'numerical_samples', 'test_exposure', 'phase_c_authorized'},
+            'max_workers', 'max_cpu_threads', 'numerical_samples', 'test_exposure', 'independent_test_authorized'},
         'retention': {'delete_completed_resume_states', 'preserve_pr_bundles',
             'retire_controls_after_seed_report', 'keep_warmup_until_all_forks_complete'}}
     for key, fields in nested.items():
         if not isinstance(spec[key], dict) or set(spec[key]) != fields:
-            raise ValueError('Unknown/incomplete V2.5 fields: '+key)
-    for dataset, settings in spec['datasets'].items():
-        if set(settings) != {'reference_config', 'test_splits', 'ood_splits', 'membership_resolution'}:
+            raise ValueError('Unknown/incomplete mechanistic study fields: '+key)
+    from diverge.config import read_config
+    for dataset, path in spec['datasets'].items():
+        profile_path = regular_path(project_path(path), ROOT)
+        profile = read_config(profile_path)
+        declared = profile.get('study')
+        if (profile['data']['dataset'] != dataset or not isinstance(declared, dict)
+                or set(declared) != {'ood_splits', 'membership_resolution'}):
             raise ValueError('Incomplete benchmark contract')
+        settings = {'reference_config': profile_path.relative_to(ROOT).as_posix(),
+                    'test_splits': profile['data']['test_splits'], **declared}
+        spec['datasets'][dataset] = settings
         if (not settings['test_splits'] or len(set(settings['test_splits'])) != len(settings['test_splits'])
                 or not settings['ood_splits'] or not set(settings['ood_splits']) <= set(settings['test_splits'])):
             raise ValueError('Explicit unique benchmark test/OOD splits required')
@@ -92,7 +111,7 @@ def load(path):
         raise ValueError('Use three bounded predeclared shift levels and review cue/label assumptions')
     seeds = spec['seeds']
     if len(seeds) < 10 or len(set(seeds)) != len(seeds) or any(type(s) is not int or s < 0 for s in seeds):
-        raise ValueError('V2.5 final study requires at least ten distinct predeclared paired seeds')
+        raise ValueError('mechanistic study final study requires at least ten distinct predeclared paired seeds')
     if (spec['statistics']['primary_family'] != FAMILY or spec['statistics']['test'] != 'exact_two_sided_sign_flip'
             or spec['statistics']['multiplicity'] != 'holm' or spec['statistics']['alpha'] != .05
             or spec['statistics']['confidence'] != .95):
@@ -110,13 +129,13 @@ def load(path):
             or dose['amplitudes'] != sorted(set(dose['amplitudes']))
             or any(isinstance(a, bool) or not isinstance(a, (int, float)) or not 0 <= a <= 1 for a in dose['amplitudes'])):
         raise ValueError('Use the bounded feasible dose protocol and original matching tolerance')
-    if (spec['execution']['phase_c_authorized'] is not False
+    if (spec['execution']['independent_test_authorized'] is not False
             or spec['execution']['test_exposure'] != 'retrospective_previously_inspected_benchmarks'
             or spec['execution']['require_cuda'] is not True or spec['execution']['seed_streaming'] is not True
             or spec['execution']['numerical_samples'] != 16):
-        raise ValueError('V2.5 cannot authorize Phase C, relabel observed test data, or reduce numerical coverage')
+        raise ValueError('mechanistic study cannot authorize independent evaluation, relabel observed test data, or reduce numerical coverage')
     if any(value is not True for value in spec['retention'].values()):
-        raise ValueError('Preserve the declared dependency-aware V2.5 retention policy')
+        raise ValueError('Preserve the declared dependency-aware mechanistic study retention policy')
     validate_output(spec)
     # Reject NaN/inf even in currently unused nested fields.
     digest(spec)
@@ -136,20 +155,13 @@ def validate_output(spec):
 
 
 def source_identity(*, correction=False):
-    from diverge_v2.provenance import source_manifest
+    from diverge.core.provenance import source_manifest
     parent = source_manifest()
-    modules = sorted((ROOT/'src/diverge').glob('*.py'))
-    paths = [path for path in modules if correction or not path.stem.startswith('correction')]
-    paths.extend([
-        ROOT/'tools/diverge.py', ROOT/'config/data_download_study.yaml',
-        ROOT/'data_unzip.py', ROOT/'scripts/prepare_data.py', ROOT/'tools/cache_pretrained.py',
-        ROOT/'requirements-study.txt', *ROOT.glob('config/diverge_v2*.yaml'),
-        ROOT/'config/benchmark_defaults.yaml', ROOT/'config/diverge_mirage_news.yaml',
-        ROOT/'config/diverge_mm_health.yaml',
-    ])
-    for package in ('diverge_direction', 'diverge_pts1', 'diverge_closure', 'diverge_external', 'diverge_refinement'):
-        paths.extend(ROOT.glob('src/'+package+'/*.py'))
-    files = {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(set(paths)) if p.is_file()}
+    paths = [ROOT/'tools/diverge.py', ROOT/'data_unzip.py', ROOT/'requirements.txt',
+             *sorted((ROOT/'config').glob('*.yaml'))]
+    if correction:
+        paths.extend(sorted((ROOT/'src/diverge').glob('correction*.py')))
+    files = {path.relative_to(ROOT).as_posix(): file_hash(path) for path in paths}
     return {'files': files, 'parent_training_sha256': parent['training_sha256'],
         'parent_files': parent['files'], 'sha256': digest([files, parent['files']])}
 
@@ -162,7 +174,7 @@ def require_execution_source(registered_source):
 
 
 def variants(cfg):
-    from diverge_v2.model import principal_variant
+    from diverge.core.model import principal_variant
     native = {**principal_variant(cfg), 'recipient': 'vision', 'direction': 'both',
         'coupling': 'none', 'coupling_maximum': 0., 'dynamic': 'fixed'}
     return {'PR': native, 'PR_TEXT': {**native, 'recipient': 'text'},
@@ -172,25 +184,19 @@ def variants(cfg):
 
 
 def model_context(spec, dataset):
-    from bmrga.utils.config import read_config
-    from diverge_v2.config import load as parent_load, validate
-    cfg, _ = parent_load(spec['parent_model_config'])
-    cfg = copy.deepcopy(cfg)
-    cfg['reference_config'] = spec['datasets'][dataset]['reference_config']
-    base = read_config(cfg['reference_config'])
-    cfg.update(protocol_id='v25_'+spec['protocol_id'], output_root='outputs/experiments/'+dataset+'/diverge_v2')
+    from diverge.config import read_config
+    from diverge.model_config import validate
+    cfg = copy.deepcopy(spec['model'])
+    benchmark = spec['datasets'][dataset]
+    base = read_config(benchmark['reference_config'])
+    if base['data']['dataset'] != dataset or base['data']['test_splits'] != benchmark['test_splits']:
+        raise ValueError('Benchmark profile differs from the registered dataset and splits')
     cfg['roles'].update(seed=spec['role_seed'], source_ids_authoritative=dataset == 'mm_health')
-    cfg['training']['runtime_overrides'] = {'max_workers': spec['execution']['max_workers'],
-        'max_cpu_threads': spec['execution']['max_cpu_threads']}
-    base['training'].update(cfg['training']['runtime_overrides'])
-    compatibility = cfg.pop('phase_b')
+    base['training'].update(max_workers=spec['execution']['max_workers'],
+                            max_cpu_threads=spec['execution']['max_cpu_threads'])
     validate(cfg, base)
-    cfg['phase_b'] = {key: copy.deepcopy(compatibility[key]) for key in
-        ('literal_target_mass', 'parity', 'verification', 'numerical_sampling', 'retention')}
-    if not cfg['phase_b']['literal_target_mass']:
-        raise ValueError('The original literal CE derivative contract is mandatory')
     base['model']['local_files_only'] = True
-    base['project'].update(output_dir=str(root(spec)/dataset), data_lock_file=str(root(spec)/dataset/'data_lock.yaml'))
+    base['project']['output_dir'] = str(root(spec)/dataset)
     return cfg, base
 
 
@@ -206,33 +212,33 @@ def roster(spec):
 
 def plan(path):
     spec = load(path)
-    return {'kind': 'v25_fresh_study_plan', 'protocol_id': spec['protocol_id'],
+    return {'kind': 'mechanistic_fresh_study_plan', 'protocol_id': spec['protocol_id'],
         'datasets': list(spec['datasets']), 'seeds': spec['seeds'], 'arms': ARMS,
         'fresh_final_models': len(roster(spec)), 'shared_base_evidence_warmups': len(spec['datasets'])*len(spec['seeds']),
         'warmup_epochs_max': 6, 'joint_epochs_max_per_model': 6,
         'common_snapshot_controls_are_additional_small_head_fits': True,
         'primary_family': FAMILY, 'output_root': str(root(spec)),
         'seed_streaming': True, 'official_test_opened': False,
-        'phase_c_authorized': False, 'new_training_dispatched': False}
+        'independent_test_authorized': False, 'new_training_dispatched': False}
 
 
 def registered(path, *, training=False, access=False):
     spec = load(path)
     reg = read_sealed(root(spec)/'registration.json')
     if reg['specification'] != spec:
-        raise ValueError('V2.5 configuration changed after registration')
+        raise ValueError('mechanistic study configuration changed after registration')
     require_execution_source(reg['source'])
-    from diverge_v2.provenance import numerical_environment
+    from diverge.core.provenance import numerical_environment
     if reg['numerical_environment'] != numerical_environment():
-        raise ValueError('V2.5 numerical package environment differs from registration')
-    from diverge_v2.provenance import config_identity
+        raise ValueError('mechanistic study numerical package environment differs from registration')
+    from diverge.core.provenance import config_identity
     for dataset in spec['datasets']:
         cfg, base = model_context(spec, dataset)
         if config_identity(cfg, base) != reg['datasets'][dataset]['model_context_sha256']:
-            raise ValueError('Expanded parent model/data/runtime changed after V2.5 registration')
+            raise ValueError('Expanded parent model/data/runtime changed after mechanistic study registration')
     for name, expected in reg['input_files'].items():
         if file_hash(regular_path(project_path(name), ROOT)) != expected:
-            raise ValueError('Registered V2.5 input changed: '+name)
+            raise ValueError('Registered mechanistic study input changed: '+name)
     if training:
         require_approval(spec, reg, 'training')
     if access:
@@ -252,8 +258,8 @@ def approve(path, job, kind):
     spec, reg = registered(path)
     request = reg if kind == 'training' else read_sealed(root(spec)/'access_request.json')
     details = approval_details(job, 'request_sha256', request['sha256'])
-    value = sealed({'kind': 'v25_'+kind+'_consent', 'registration_sha256': reg['sha256'],
-        'request_sha256': request['sha256'], 'approved': True, **details, 'phase_c_authorized': False,
+    value = sealed({'kind': 'mechanistic_'+kind+'_consent', 'registration_sha256': reg['sha256'],
+        'request_sha256': request['sha256'], 'approved': True, **details, 'independent_test_authorized': False,
         'official_test_conditional_authorization': kind == 'access'})
     write_immutable(root(spec)/(kind+'_approval.json'), value)
     return {'approval_sha256': value['sha256'], 'kind': kind, 'official_test_opened': False}
@@ -262,8 +268,8 @@ def approve(path, job, kind):
 def require_approval(spec, reg, kind):
     value = read_sealed(root(spec)/(kind+'_approval.json'))
     request = reg if kind == 'training' else read_sealed(root(spec)/'access_request.json')
-    if (value['kind'] != 'v25_'+kind+'_consent' or value['registration_sha256'] != reg['sha256']
+    if (value['kind'] != 'mechanistic_'+kind+'_consent' or value['registration_sha256'] != reg['sha256']
             or value['request_sha256'] != request['sha256'] or value['approved'] is not True
-            or value['phase_c_authorized'] is not False):
-        raise ValueError('Explicit current V2.5 '+kind+' approval required')
+            or value['independent_test_authorized'] is not False):
+        raise ValueError('Explicit current mechanistic study '+kind+' approval required')
     return value

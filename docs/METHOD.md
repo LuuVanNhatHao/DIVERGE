@@ -11,7 +11,7 @@ M_m(w_m) = \frac{d}{r}\sum_{i=1}^{r} w_{m,i} u_{m,i}u_{m,i}^{\top}+\epsilon I,
 \qquad w_{m,i}\geq 0,\quad \epsilon>0.
 $$
 
-The squared distance to each prototype is affine in $w_m$. With $w_m=w_m^0+\delta_m$, the anchor logits are $a_m^0+J_m\delta_m$. The readout aggregates the anchor scores within each class by log-sum-exp, then sums the class logits across modalities. The model uses width 256, metric rank 16 and three prototypes per class in the registered V2.5 study. [Model configuration](../config/diverge_v2_phase_b_compact_mirage_news.yaml)
+The squared distance to each prototype is affine in $w_m$. With $w_m=w_m^0+\delta_m$, the anchor logits are $a_m^0+J_m\delta_m$. The readout aggregates the anchor scores within each class by log-sum-exp, then sums the class logits across modalities. The registered model uses width 256, metric rank 16 and three prototypes per class. [Study configuration](../config/study.yaml)
 
 ## Evidence and constrained updates
 
@@ -29,7 +29,7 @@ $$
 + \frac{\lambda_m}{2}\|\delta_m\|_2^2\right].
 $$
 
-The feasible set $\mathcal C_R$ applies the original per-coordinate trust bounds and fixes $\delta_m=0$ for modalities outside the designated recipient set $R$. The V2.5 PR branch uses vision as recipient and ten projected solver steps. It evaluates the exact prototype readout at the resulting metric weights. The inner objective is convex with frozen targets and geometry. The finite-step solver returns an approximate solution. [Solver and objective](../src/diverge_v2/geometry.py) · [Recipient constraint](../src/diverge_direction/model.py)
+The feasible set $\mathcal C_R$ applies per-coordinate trust bounds and fixes $\delta_m=0$ for modalities outside the designated recipient set $R$. The PR branch uses vision as recipient and ten projected solver steps. It evaluates the exact prototype readout at the resulting metric weights. The inner objective is convex with frozen targets and geometry. The finite-step solver returns an approximate solution. [Solver and objective](../src/diverge/core/geometry.py) · [Recipient constraint](../src/diverge/core/model.py)
 
 The anchor loss separates into class-marginal cross-entropy and a class-weighted within-class prototype term. The affine-class control isolates the objective on a comparable metric update. Evidence-only reads out the calibrated class evidence. Scalar and metric-gate controls provide direct logit and feed-forward metric changes, respectively. [Policy definitions](../src/diverge/model.py)
 

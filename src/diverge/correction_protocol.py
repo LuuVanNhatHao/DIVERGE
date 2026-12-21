@@ -5,12 +5,10 @@ import math
 import re
 import shutil
 
-from tools.diverge_core.common import (
-    read_sealed, regular_path, sealed, write_immutable,
-)
-from . import protocol as parent_protocol
-from .artifacts import approval_details, seed_directory, write_approval_yaml
-from .protocol import root, seed_units, study_settings, validate_output
+from diverge.records import read_sealed, regular_path, sealed, write_immutable
+from diverge import protocol as parent_protocol
+from diverge.artifacts import approval_details, seed_directory, write_approval_yaml
+from diverge.protocol import root, seed_units, study_settings, validate_output
 
 
 def load(path):
@@ -18,9 +16,9 @@ def load(path):
     fields = {'schema_version', 'protocol_id', 'output_root', 'recipient', 'solver_steps',
               'amplitudes', 'comparators', 'split_seed', 'ridge_alpha', 'harm_weight', 'audit_views'}
     if set(spec) != fields or type(spec['schema_version']) is not int or spec['schema_version'] != 1:
-        raise ValueError('Complete V3 pilot specification required')
+        raise ValueError('Complete selective correction pilot specification required')
     if not isinstance(spec['protocol_id'], str) or not re.fullmatch('[a-z][a-z0-9_]*', spec['protocol_id']):
-        raise ValueError('Invalid V3 output namespace')
+        raise ValueError('Invalid selective correction output namespace')
     parent = parent_protocol.load(path)
     if spec['protocol_id'] == parent['protocol_id']:
         raise ValueError('Mechanistic and correction studies require distinct cohort directories')
@@ -40,9 +38,9 @@ def plan(spec, parent):
     return {'protocol_id': spec['protocol_id'], 'parent_protocol_id': parent['protocol_id'],
             'pr_checkpoints': len(runs), 'runs': runs, 'actions': ['evidence', 'half', 'full'],
             'recipient': spec['recipient'], 'solver_steps': spec['solver_steps'],
-            'policy_fit_input': 'group-disjoint subdivisions of V2.5 policy_selection',
+            'policy_fit_input': 'group-disjoint subdivisions of mechanistic study policy_selection',
             'evaluation_role': 'validation_audit', 'retains_parent_bundles': True,
-            'fresh_encoder_training': False, 'official_test_authorized': False, 'phase_c_authorized': False}
+            'fresh_encoder_training': False, 'official_test_authorized': False, 'independent_test_authorized': False}
 
 
 def status(spec, parent):
@@ -53,7 +51,7 @@ def status(spec, parent):
         'completed_seed_units': sum((seed_directory(folder, unit['dataset'], unit['seed'])/'receipt.json').is_file() for unit in units),
         'REMOTE_DEVELOPMENT_PILOT_COMPLETE': (folder/'report/summary.json').is_file()
             and (folder/'exports/export.json').is_file(),
-        'official_test_authorized': False, 'phase_c_authorized': False}
+        'official_test_authorized': False, 'independent_test_authorized': False}
 
 
 def source_identity():
@@ -71,10 +69,10 @@ def parent_context(parent):
             or report['registration_sha256'] != reg['sha256'] or report['verification_sha256'] != verification['sha256']
             or verification['REMOTE_EXECUTION_COMPLETE'] is not True or verification['native_outputs_verified'] is not True
             or verification['native_models'] != len(runs)):
-        raise ValueError('The completed V2.5 registration, verification and report must agree')
+        raise ValueError('The completed mechanistic study registration, verification and report must agree')
     current = parent_protocol.require_execution_source(reg['source'])
     if report['execution_source_sha256'] != current['sha256']:
-        raise ValueError('V3 expects the V2.5 execution source that produced the verified parent report')
+        raise ValueError('selective correction expects the mechanistic study execution source that produced the verified parent report')
     return reg, verification, report
 
 
@@ -92,7 +90,7 @@ def seed_binding(parent, reg, unit, expected_receipt):
              'policy': read_sealed(folder/'policy_lock.json')}
     regular_path(run/'evaluation_bundle.pt', run)
     regular_path(folder/'controls/heads.pt', folder)
-    if (cover['completion']['binding']['v25_registration_sha256'] != reg['sha256']
+    if (cover['completion']['binding']['study_registration_sha256'] != reg['sha256']
             or cover['heads']['binding']['registration_sha256'] != reg['sha256']
             or cover['heads']['binding']['native_state_sha256'] != cover['bundle']['state_sha256']
             or cover['policy']['sha256'] != done['policy_lock_sha256']
@@ -109,22 +107,22 @@ def inventory(spec, parent):
     if len(verification['seeds']) != len(units) or set(seeds) != {(run['dataset'], run['seed']) for run in units}:
         raise ValueError('Parent verification must cover the complete registered seed roster')
     runs = [seed_binding(parent, reg, run, seeds[run['dataset'], run['seed']]) for run in units]
-    return reg, sealed({'kind': 'v3_evidence_correction_pilot_registration', 'specification': spec,
+    return reg, sealed({'kind': 'correction_evidence_correction_pilot_registration', 'specification': spec,
         'source': source_identity(), 'parent_registration_sha256': reg['sha256'],
         'parent_report_sha256': report['sha256'], 'parent_verification_sha256': verification['sha256'],
         'parent_mechanistic_gates_verified': report['REMOTE_MECHANISTIC_GATES_VERIFIED'],
         'parent_unqualified_references': verification['unqualified_references_preserved'],
         'runs': runs, 'dose_settings': parent['dose'], 'fresh_encoder_training': False,
-        'official_test_authorized': False, 'phase_c_authorized': False})
+        'official_test_authorized': False, 'independent_test_authorized': False})
 
 
 def check_capacity(spec, parent):
     import torch
     if not torch.cuda.is_available():
-        raise RuntimeError('The V3 pilot uses the retained PR encoders on Vast CUDA')
+        raise RuntimeError('The selective correction pilot uses the retained PR encoders on Vast CUDA')
     free = shutil.disk_usage(root(spec)).free
     if free < parent['execution']['minimum_free_gib'] * 2**30:
-        raise RuntimeError('Available disk is below the original V2.5 reserve')
+        raise RuntimeError('Available disk is below the original mechanistic study reserve')
 
 
 def prepare(spec, parent, specification):
@@ -141,12 +139,12 @@ def approved_registration(spec, parent, *, require_approval=True):
     parent_reg, current = inventory(spec, parent)
     registered = read_sealed(root(spec)/'registration.json')
     if current != registered:
-        raise ValueError('The V3 source, specification or parent artifacts differ from registration')
+        raise ValueError('The selective correction source, specification or parent artifacts differ from registration')
     if require_approval:
         approval = read_sealed(root(spec)/'approval.json')
-        if (approval['kind'] != 'v3_development_pilot_approval'
+        if (approval['kind'] != 'correction_development_pilot_approval'
                 or approval['registration_sha256'] != registered['sha256'] or approval['approved'] is not True
-                or approval['official_test_authorized'] is not False or approval['phase_c_authorized'] is not False):
+                or approval['official_test_authorized'] is not False or approval['independent_test_authorized'] is not False):
             raise ValueError('Receipt must authorize this exact development-only pilot')
     return parent_reg, registered
 
@@ -154,7 +152,7 @@ def approved_registration(spec, parent, *, require_approval=True):
 def approve(spec, parent, job):
     _, reg = approved_registration(spec, parent, require_approval=False)
     details = approval_details(job, 'registration_sha256', reg['sha256'])
-    approval = sealed({'kind': 'v3_development_pilot_approval', 'registration_sha256': reg['sha256'],
-        **details, 'approved': True, 'official_test_authorized': False, 'phase_c_authorized': False})
+    approval = sealed({'kind': 'correction_development_pilot_approval', 'registration_sha256': reg['sha256'],
+        **details, 'approved': True, 'official_test_authorized': False, 'independent_test_authorized': False})
     write_immutable(root(spec)/'approval.json', approval)
     return {'approval_sha256': approval['sha256'], 'official_test_authorized': False}

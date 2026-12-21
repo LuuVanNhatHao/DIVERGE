@@ -1,6 +1,0 @@
-# New bundle only. The historical bundle is still config/data_download.yaml.
-external_meme_bundle:
-  google_drive_file_id: 1YGP0LQXVG4TG5RM4W76tEW2bOo7DjbPC
-  archive_path: outputs/downloads/meme_external/data_diverge.zip
-  destination: data
-  delete_download_archive_after_verified_extraction: true

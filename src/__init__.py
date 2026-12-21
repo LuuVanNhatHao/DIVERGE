@@ -1,1 +1,0 @@
-"""BMRGA package: .."""

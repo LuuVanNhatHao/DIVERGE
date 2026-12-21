@@ -18,15 +18,12 @@ for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__); parser.add_argument('yaml_file')
-    args = parser.parse_args(argv)
-    from tools.diverge_core.common import project_path, read_yaml, sealed, write_json
+    argparse.ArgumentParser(description=__doc__).parse_args(argv)
+    from diverge.records import sealed, write_json
     from diverge import correction_protocol, protocol
     expected = {'synthetic_pairs': 2, 'maximum_fixture_records': 8, 'maximum_batch_size': 2,
         'maximum_optimizer_steps': 2, 'tiny_fp64_cases': 2, 'real_dataset_samples': 0,
         'pretrained_weights_loaded': False}
-    if read_yaml(project_path(args.yaml_file)) != expected:
-        raise ValueError('Use the declared study test budgets')
     sources = {'mechanistic': protocol.source_identity()['sha256'],
                'correction': correction_protocol.source_identity()['sha256']}
     folder = ROOT/'outputs/verification'
@@ -39,6 +36,7 @@ def main(argv=None):
         'test_diverge_study',
         'test_diverge_correction',
         'test_study_panels',
+        'test_cache_pretrained',
         'test_study_stages.StageRepairTests.test_registration_requires_the_exact_execution_source',
     ])
     updates = {'total': 0}
@@ -46,7 +44,7 @@ def main(argv=None):
 
     def bounded_step(optimizer, *arguments, **options):
         if updates['total'] >= expected['maximum_optimizer_steps']:
-            raise RuntimeError('Hard local V2.5 optimizer-step budget exhausted before update')
+            raise RuntimeError('Local optimizer-step budget exhausted before update')
         result = original_step(optimizer, *arguments, **options)
         updates['total'] += 1
         return result

@@ -10,12 +10,12 @@ import time
 import numpy as np
 import torch
 
-from bmrga.utils.runtime import progress
-from diverge_v2.auxiliary import move
-from diverge_v2.canonical import input_hashes
-from diverge_v2.loss import unchanged_eval
-from tools.diverge_core.common import digest, regular_path
-from .model import evaluate_encoded
+from diverge.execution import progress
+from diverge.core.auxiliary import move
+from diverge.core.canonical import input_hashes
+from diverge.core.loss import unchanged_eval
+from diverge.records import digest, regular_path
+from diverge.model import evaluate_encoded
 
 
 @dataclass
@@ -35,7 +35,7 @@ def encode(model, loader, runtime, device, *, role):
     if device.type == 'cuda': torch.cuda.synchronize(device)
     started = time.perf_counter()
     with unchanged_eval(model), torch.no_grad():
-        for original in progress(loader, runtime, desc='V2.5 encode '+role, unit='batch'):
+        for original in progress(loader, runtime, desc='mechanistic study encode '+role, unit='batch'):
             hashes = input_hashes(original)
             batch = move(original, device, runtime['training']['non_blocking_transfer'])
             output = model.encode_modalities(**{k: batch[k] for k in ('input_ids', 'attention_mask', 'pixel_values')})
@@ -101,10 +101,10 @@ def predict(panel, model, runtime, device, policy, *, head=None, donor=None, per
             center = center-center.mean(-1, keepdim=True)
             tensors = {'centered_logit_delta_l2': center.norm(dim=-1),
                 'delta_w_text_l2': delta[:, 0].norm(dim=-1), 'delta_w_vision_l2': delta[:, 1].norm(dim=-1),
-                'legacy_weight_mae_text': delta[:, 0].abs().mean(-1),
-                'legacy_weight_mae_vision': delta[:, 1].abs().mean(-1),
+                'weight_mae_text': delta[:, 0].abs().mean(-1),
+                'weight_mae_vision': delta[:, 1].abs().mean(-1),
                 'delta_anchor_l2': anchor.norm(dim=-1),
-                'legacy_anchor_l2_text': anchor[:, 0], 'legacy_anchor_l2_vision': anchor[:, 1],
+                'anchor_l2_text': anchor[:, 0], 'anchor_l2_vision': anchor[:, 1],
                 'anchor_logit_delta_l2': anchor_logits.flatten(1).norm(dim=-1),
                 'objective': output['solver']['objective'], 'projected_residual': output['solver']['residual'],
                 'gradient_norm': output['solver']['gradient_norm'],
@@ -112,11 +112,11 @@ def predict(panel, model, runtime, device, policy, *, head=None, donor=None, per
                     (delta-output['problem']['upper']).clamp_min(0).flatten(1).amax(-1))}
             numeric = {k: v.detach().float().cpu().numpy() for k, v in tensors.items()}
             if not all(np.isfinite(v).all() for v in numeric.values()) or not torch.isfinite(logits).all():
-                raise FloatingPointError('Nonfinite V2.5 prediction/diagnostic')
+                raise FloatingPointError('Nonfinite mechanistic study prediction/diagnostic')
             for i, row in enumerate(panel.rows[start:stop]):
                 record = {**row, **{k: float(v[i]) for k, v in numeric.items()},
-                    'raw_schema_version': 'v25_predictions_v1',
-                    'geometry_schema': 'v25_l2_and_legacy_mae_v1',
+                    'raw_schema_version': 'diverge_predictions',
+                    'geometry_schema': 'geometry_displacements',
                     'geometry_explains_logits': bool(output['geometry_explains_logits']),
                     'solver_steps': policy.get('steps', output['solver'].get('steps', 0)),
                     'solver_step': policy.get('steps', output['solver'].get('steps', 0)),
@@ -129,14 +129,14 @@ def predict(panel, model, runtime, device, policy, *, head=None, donor=None, per
                 record['original_training_objective'] = model.variant['objective']
                 record['current_readout_objective'] = policy.get('objective', model.variant['objective'])
                 if not output['geometry_explains_logits']:
-                    for name in ('delta_w_text_l2', 'delta_w_vision_l2', 'legacy_weight_mae_text',
-                                 'legacy_weight_mae_vision', 'delta_anchor_l2', 'objective', 'projected_residual',
-                                 'gradient_norm', 'box_violation', 'metric_delta', 'legacy_anchor_l2_text',
-                                 'legacy_anchor_l2_vision', 'anchor_logit_delta_l2'):
+                    for name in ('delta_w_text_l2', 'delta_w_vision_l2', 'weight_mae_text',
+                                 'weight_mae_vision', 'delta_anchor_l2', 'objective', 'projected_residual',
+                                 'gradient_norm', 'box_violation', 'metric_delta', 'anchor_l2_text',
+                                 'anchor_l2_vision', 'anchor_logit_delta_l2'):
                         record[name] = None
                     record['not_applicable_reason'] = 'score/evidence readout has no latent geometric displacement'
                 elif record['box_violation'] > model.cfg['reference']['box_tolerance']:
-                    raise FloatingPointError('V2.5 geometric correction violates the original trust box')
+                    raise FloatingPointError('mechanistic study geometric correction violates the original trust box')
                 for c in (0, 1):
                     record.update({f'logit_{c}': float(logits[i, c]), f'prob_{c}': float(probability[i, c]),
                         f'base_logit_{c}': float(base[i, c]), f'base_prob_{c}': float(baseline[i, c]),

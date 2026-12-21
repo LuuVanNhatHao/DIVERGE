@@ -1,7 +1,0 @@
-synthetic_pairs: 2
-maximum_fixture_records: 8
-maximum_batch_size: 2
-maximum_optimizer_steps: 2
-tiny_fp64_cases: 2
-real_dataset_samples: 0
-pretrained_weights_loaded: false

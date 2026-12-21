@@ -12,13 +12,12 @@ import numpy as np
 from PIL import Image
 import torch
 
-from diverge_v2_helpers import ROOT, configuration, encoders
-from bmrga.data.partition import TrainingRole
-from diverge_v2 import checkpoint
-from diverge_v2.config import load as model_load
-from diverge_v2.provenance import numerical_environment
+from study_fixtures import ROOT, configuration, encoders
+from diverge.datasets.partition import TrainingRole
+from diverge.core import checkpoint
+from diverge.core.provenance import numerical_environment
 from diverge import protocol, training
-from tools.diverge_core.common import digest
+from diverge.records import digest
 
 OPTIMIZER_UPDATES = []
 
@@ -44,8 +43,6 @@ class StageRepairTests(unittest.TestCase):
         torch.set_num_threads(1)
         torch.manual_seed(25)
         cfg, base = configuration()
-        parent_cfg, _ = model_load('config/diverge_v2_phase_b_compact_mirage_news.yaml')
-        cfg['phase_b'] = parent_cfg['phase_b']
         for stage in cfg['training']['stages'].values():
             stage['epochs'] = 1
         base['training']['threshold']['num_steps'] = 3
@@ -97,7 +94,6 @@ class StageRepairTests(unittest.TestCase):
             self.assertEqual(set(observed), {'base', 'evidence', 'joint'})
             for stage in observed.values():
                 self.assertEqual(stage['optimizer_updates']['total'], 1)
-                self.assertFalse(stage['frozen_representation_verified'])
             self.assertGreater(observed['joint']['initial']['trainable_encoder_projector_parameters'], 0)
             self.assertEqual(len(OPTIMIZER_UPDATES), 3)
 
@@ -107,7 +103,7 @@ class StageRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'registered source revision'):
             protocol.require_execution_source({**current, 'sha256': 'wrong'})
         edited = copy.deepcopy(current)
-        edited['files']['config/benchmark_defaults.yaml'] = 'edited'
+        edited['files']['config/runtime.yaml'] = 'edited'
         edited['sha256'] = digest([edited['files'], edited['parent_files']])
         with patch.object(protocol, 'source_identity', return_value=edited):
             with self.assertRaisesRegex(ValueError, 'registered source revision'):

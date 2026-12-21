@@ -9,20 +9,18 @@ from PIL import ImageFilter
 import torch
 from torch.utils.data import Dataset
 
-from bmrga.data.loader import loader_from_dataset
-from bmrga.data.partition import TrainingRole
-from diverge_v2.data import build_roles, official_dataset, sample_seed
-from diverge_v2.provenance import write_csv
-from tools.diverge_core.common import (
-    ROOT, digest, file_hash, project_path, read_sealed, sealed, write_immutable,
-)
-from . import protocol as p
-from .artifacts import approval_details, write_approval_yaml
-from .runtime import remote_only
+from diverge.datasets.loader import loader_from_dataset
+from diverge.datasets.partition import TrainingRole
+from diverge.datasets.roles import build_roles, official_dataset, sample_seed
+from diverge.core.provenance import write_csv
+from diverge.records import ROOT, digest, file_hash, project_path, read_sealed, sealed, write_immutable
+from diverge import protocol as p
+from diverge.artifacts import approval_details, write_approval_yaml
+from diverge.runtime import remote_only
 
 
 def _audit(records, cfg, base, folder, allocation=None):
-    from diverge_external.audit_runtime import inspect, workers_for
+    from diverge.datasets.audit import inspect, workers_for
     if allocation is None:
         train = [r for r in records if r['split'] == 'train']
         allocation = {'samples': [{**{k: r[k] for k in ('id', 'image_sha256', 'text_sha256')},
@@ -65,13 +63,12 @@ def prepare_raw(path):
     """Remote CPU work only; never load an encoder or dispatch training."""
     remote_only()
     spec = p.load(path)
-    from runpy import run_path
-    from diverge_external.data import input_records
+    from diverge.datasets.membership import input_records
+    from diverge.datasets.prepare import prepare_benchmark
     results = {}
     for dataset, settings in spec['datasets'].items():
         cfg, base = p.model_context(spec, dataset)
-        # The canonical preparer is resumable and validates existing preparation.
-        run_path(str(ROOT/'scripts/prepare_data.py'))['main'](settings['reference_config'])
+        prepare_benchmark(base)
         datasets = {s: official_dataset(base, s, None, None) for s in base['data']['required_splits']}
         records = input_records(datasets, cfg, base)
         folder = p.root(spec)/dataset/'membership'
@@ -86,7 +83,7 @@ def prepare_raw(path):
         if base['data'].get('raw_json'):
             paths.append(project_path(base['data']['raw_json']))
         identity = [{k: v for k, v in r.items() if k not in ('normalized_text', 'phash')} for r in records]
-        value = sealed({'kind': 'v25_label_blind_membership_proposal', 'dataset': dataset,
+        value = sealed({'kind': 'mechanistic_label_blind_membership_proposal', 'dataset': dataset,
             'source_sha256': p.source_identity()['sha256'], 'original_ids': original, 'retained_ids': retained,
             'exclusions': removed, 'original_counts': {s: len(v) for s, v in original.items()},
             'retained_counts': {s: len(v) for s, v in retained.items()},
@@ -98,7 +95,7 @@ def prepare_raw(path):
         write_immutable(folder/'proposal.json', value)
         results[dataset] = {'proposal_sha256': value['sha256'], 'original_counts': value['original_counts'],
             'retained_counts': value['retained_counts'], 'excluded': len(removed)}
-    request = sealed({'kind': 'v25_data_review_request', 'specification': spec,
+    request = sealed({'kind': 'mechanistic_data_review_request', 'specification': spec,
         'source_sha256': p.source_identity()['sha256'], 'datasets': results, 'training_authorized': False,
         'test_inference_authorized': False})
     write_immutable(p.root(spec)/'data_request.json', request)
@@ -141,7 +138,7 @@ def view_dataset(spec, dataset, base, split, tokenizer=None, processor=None):
         raise ValueError('Membership view must preserve original order')
     signatures = [r for r in view['input_records'] if r['split'] == split and r['id'] in allowed]
     value.group_by_id = exact_groups(signatures)
-    value.v25_image_hashes = {r['id']: r['image_sha256'] for r in signatures}
+    value.registered_image_hashes = {r['id']: r['image_sha256'] for r in signatures}
     return value
 
 
@@ -191,7 +188,7 @@ def split_roles(dataset, cfg, base, allocation, roles, spec):
             if whole[j] == 0:
                 donor = int(whole.argmax())
                 if whole[donor] <= 1:
-                    raise ValueError('Infeasible V2.5 development role allocation')
+                    raise ValueError('Infeasible mechanistic study development role allocation')
                 whole[j] += 1; whole[donor] -= 1
         cursor = 0
         for name, size in zip(names, whole):
@@ -205,12 +202,12 @@ def split_roles(dataset, cfg, base, allocation, roles, spec):
         role.group_by_id = {r['id']: by_id[r['id']]['group_id'] for r in role.rows}
         current = set(role.group_by_id.values())
         if current & claimed or set(r['label'] for r in role.rows) != {0, 1}:
-            raise ValueError('V2.5 roles need disjoint groups and both classes')
+            raise ValueError('mechanistic study roles need disjoint groups and both classes')
         claimed.update(current); all_indices.extend(role.indices)
         counts[name] = {'samples': len(role), 'groups': len(current)}
     if sorted(all_indices) != list(range(len(dataset))):
-        raise ValueError('V2.5 roles must partition the reviewed official train exactly once')
-    value = sealed({'kind': 'v25_official_train_roles', 'parent_allocation_sha256': allocation['sha256'],
+        raise ValueError('mechanistic study roles must partition the reviewed official train exactly once')
+    value = sealed({'kind': 'mechanistic_official_train_roles', 'parent_allocation_sha256': allocation['sha256'],
         'roles': {n: [r['id'] for r in role.rows] for n, role in result.items()}, 'counts': counts,
         'samples': allocation['samples'], 'source_grouping_status': allocation['source_grouping_status'],
         'audit_used_for_fit_or_selection': False, 'official_train_only': True})
@@ -220,13 +217,13 @@ def split_roles(dataset, cfg, base, allocation, roles, spec):
 def roles(spec, dataset, cfg, base, *, processors=False):
     tokenizer = processor = None
     if processors:
-        from bmrga.models.encoders import load_processors
+        from diverge.encoders import load_processors
         tokenizer, processor = load_processors(base)
     ds = view_dataset(spec, dataset, base, 'train', tokenizer, processor)
     folder = p.root(spec)/dataset
     target = folder/'role_allocation.json'
     if target.exists():
-        from diverge_external.audit_runtime import cached_roles
+        from diverge.datasets.audit import cached_roles
         allocated, allocation = cached_roles(ds, cfg, base, target)
     else:
         allocated, allocation = build_roles(ds, cfg, base, target)
@@ -236,7 +233,7 @@ def roles(spec, dataset, cfg, base, *, processors=False):
 
 
 def audit_reviewed(spec, dataset, cfg, base, allocation):
-    from diverge_external.data import input_records
+    from diverge.datasets.membership import input_records
     datasets = {s: view_dataset(spec, dataset, base, s) for s in base['data']['required_splits']}
     records = input_records(datasets, cfg, base)
     folder = p.root(spec)/dataset/'membership'
@@ -251,7 +248,7 @@ def audit_reviewed(spec, dataset, cfg, base, allocation):
 
 def validate_images(spec, dataset, cfg, base):
     """Remote, once per process/dataset; all current pixels bound before training."""
-    from diverge_external.data import input_records
+    from diverge.datasets.membership import input_records
     view = read_sealed(p.root(spec)/dataset/'membership/proposal.json')
     datasets = {s: view_dataset(spec, dataset, base, s) for s in base['data']['required_splits']}
     actual = input_records(datasets, cfg, base)
@@ -259,7 +256,7 @@ def validate_images(spec, dataset, cfg, base):
     expected = [r for r in view['input_records'] if (r['split'], r['id']) in selected]
     measured = [{k: v for k, v in r.items() if k not in ('normalized_text', 'phash')} for r in actual]
     if measured != expected:
-        raise ValueError('Frozen image/text/source inventory changed before V2.5 training')
+        raise ValueError('Frozen image/text/source inventory changed before mechanistic study training')
     return {'status': 'passed', 'samples': len(actual), 'input_inventory_sha256': digest(measured)}
 
 
@@ -319,7 +316,7 @@ class ShiftViews(Dataset):
         node = self.dataset
         while hasattr(node, 'dataset'):
             node = node.dataset
-        expected = getattr(node, 'v25_image_hashes', {}).get(self.rows[index]['id'])
+        expected = getattr(node, 'registered_image_hashes', {}).get(self.rows[index]['id'])
         def transform(image):
             if expected is not None:
                 import hashlib

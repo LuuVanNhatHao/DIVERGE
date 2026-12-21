@@ -1,4 +1,4 @@
-"""Group-separated fitting and evidence-relative correction for the V3 pilot."""
+"""Group-separated fitting and evidence-relative correction for the selective correction pilot."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -8,9 +8,9 @@ import numpy as np
 from scipy.special import expit
 from sklearn.linear_model import Ridge
 
-from diverge_v2.metrics import score_records, transitions
-from tools.diverge_core.common import digest
-from . import dose, metrics
+from diverge.core.metrics import score_records, transitions
+from diverge.records import digest
+from diverge import dose, metrics
 
 
 FIT_ROLE = 'policy_selection'
@@ -31,16 +31,16 @@ def identities(rows):
 
 def validate_panel(tables, spec, role, view):
     if role not in (FIT_ROLE, AUDIT_ROLE) or view not in ('clean', 'stress') or role == FIT_ROLE and view != 'clean':
-        raise ValueError('V3 may only use clean policy selection and the declared validation audit views')
+        raise ValueError('selective correction may only use clean policy selection and the declared validation audit views')
     names = {'evidence', 'strong_evidence', *(key for keys in actions(spec).values() for key in keys)}
     if set(tables) != names:
-        raise ValueError('Missing or undeclared V3 candidate readout')
+        raise ValueError('Missing or undeclared selective correction candidate readout')
     rows = tables['evidence']
     keys = identities(rows)
     if (not keys or len({r['id'] for r in rows}) != len(rows)
             or any(r['role'] != role or r['view'] != view for r in rows)
             or {r['target'] for r in rows} != {0, 1}):
-        raise ValueError('A V3 panel requires complete same-role inputs with both classes')
+        raise ValueError('A selective correction panel requires complete same-role inputs with both classes')
     for name, values in tables.items():
         if identities(values) != keys or not np.isfinite(raw_margin(values)).all():
             raise ValueError('Mismatched input, target or nonfinite margin for '+name)
@@ -97,7 +97,7 @@ def features(rows, evidence_margin):
         r['reliability_vision'], abs(r['evidence_text_margin']-r['evidence_vision_margin']), r['g_t_to_v']]
         for r, m in zip(rows, evidence_margin)], dtype=float)
     if not np.isfinite(values).all():
-        raise ValueError('V3 policy features must be finite and available before solving')
+        raise ValueError('selective correction policy features must be finite and available before solving')
     return values
 
 
@@ -250,7 +250,7 @@ def _measure(out, baseline, truth, threshold, baseline_threshold, choices, label
 def evaluate(tables, locked, spec, settings, labels, view, parent_thresholds):
     rows = validate_panel(tables, spec, AUDIT_ROLE, view)
     if {r['group_id'] for r in rows} & {group for groups in locked['group_roles'].values() for group in groups}:
-        raise ValueError('Validation audit groups overlap the fitted V3 policy')
+        raise ValueError('Validation audit groups overlap the fitted selective correction policy')
     z = margins(tables, locked['calibration'], spec)
     base, threshold = z['evidence'], locked['threshold']
     y = _labels(rows)

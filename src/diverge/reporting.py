@@ -5,12 +5,12 @@ from collections import defaultdict
 
 import numpy as np
 
-from bmrga.utils.runtime import progress
-from diverge_v2.provenance import write_csv
-from tools.diverge_core.common import ROOT, file_hash, project_path, read_sealed, sealed, write_immutable, write_json
-from . import metrics, panels, protocol as p, statistics as stats, training
-from .artifacts import implementation_ready, receipt, seed_directory, write_results_zip
-from .runtime import remote_only
+from diverge.execution import progress
+from diverge.core.provenance import write_csv
+from diverge.records import ROOT, file_hash, project_path, read_sealed, sealed, write_immutable, write_json
+from diverge import metrics, panels, protocol as p, statistics as stats, training
+from diverge.artifacts import implementation_ready, receipt, seed_directory, write_results_zip
+from diverge.runtime import remote_only
 
 
 def verify(path):
@@ -19,11 +19,11 @@ def verify(path):
     summaries = []; native_models = 0; reference_cases = 0; unqualified = 0
     for dataset in spec['datasets']:
         cfg, base = p.model_context(spec, dataset)
-        for seed in progress(spec['seeds'], base, desc='Verify V2.5 '+dataset, unit='seed'):
+        for seed in progress(spec['seeds'], base, desc='Verify mechanistic study '+dataset, unit='seed'):
             folder = seed_directory(p.root(spec), dataset, seed)
             done = receipt(folder, reg)
             if not done['all_seed_jobs_complete'] or not done['results_only_export_verified']:
-                raise ValueError('Incomplete V2.5 seed dependencies')
+                raise ValueError('Incomplete mechanistic study seed dependencies')
             export = done['results_export']
             if file_hash(folder/export['file']) != export['sha256']:
                 raise ValueError('Results-only seed export changed')
@@ -48,13 +48,13 @@ def verify(path):
             summaries.append({'dataset': dataset, 'seed': seed, 'receipt_sha256': done['sha256'],
                 'reference_cases': numerical['cases'], 'unqualified_references': numerical['unqualified_references_preserved']})
     if native_models != len(reg['runs']):
-        raise ValueError('V2.5 model coverage differs from its full registry')
+        raise ValueError('mechanistic study model coverage differs from its full registry')
     value = sealed({'registration_sha256': reg['sha256'], 'native_models': native_models,
         'required_native_models': len(reg['runs']), 'seeds': summaries, 'reference_cases': reference_cases,
         'unqualified_references_preserved': unqualified,
         'native_outputs_verified': True, 'REMOTE_EXECUTION_COMPLETE': True,
         'strict_claim_qualification_requires_matching_and_statistical_review': True,
-        'independent_confirmatory_test_verified': False, 'phase_c_authorized': False})
+        'independent_confirmatory_test_verified': False, 'independent_test_authorized': False})
     write_immutable(p.root(spec)/'verification.json', value)
     return value
 
@@ -299,7 +299,7 @@ def report(path):
     strict = verification['unqualified_references_preserved'] == 0 and all(r['qualified'] for r in contrasts)
     # Complete computations and supported hypotheses are distinct. A negative
     # qualified experiment is still a valid completed experiment.
-    summary = sealed({'kind': 'v25_retrospective_mechanistic_report', 'registration_sha256': reg['sha256'],
+    summary = sealed({'kind': 'mechanistic_retrospective_mechanistic_report', 'registration_sha256': reg['sha256'],
         'registration_source_sha256': reg['source']['sha256'], 'execution_source_sha256': current['sha256'],
         'verification_sha256': verification['sha256'], 'fresh_models': len(reg['runs']),
         'paired_seeds': len(spec['seeds']), 'primary_contrasts': contrasts,
@@ -309,7 +309,7 @@ def report(path):
         'remote_verification_scope': 'registered_retrospective_mechanistic_experiment_only',
         'strict_verification_pending': [] if strict else ['numerical_matching_or_strength_gate_unqualified'],
         'confirmation_pending': ['independent_uninspected_test', 'validated_variance_and_original_power_target'],
-        'INDEPENDENT_CONFIRMATORY_VERIFIED': False, 'phase_c_authorized': False,
+        'INDEPENDENT_CONFIRMATORY_VERIFIED': False, 'independent_test_authorized': False,
         'test_fitting': False, 'historical_results_modified': False,
         'scientific_superiority_automatic': False,
         'retrospective_significance_does_not_create_independent_confirmation': True})
@@ -334,7 +334,7 @@ def report(path):
         'Incomplete matching/strength coverage remains inconclusive; no favorable subset substitutes for the full cohort. Output-dose matching is not latent-geometry or per-example signed-margin matching.', '',
         'The training × readout table uses valid trained state and the same policy-selection threshold fitting budget for all four cells. Original native thresholds are also retained.', '',
         'Corruptions have a reviewed label-preservation assumption; they are distinct from natural OOD. Observable source/content groups do not establish exhaustive source independence.', '',
-        'Ten seeds do not prove the registered power target. The power sensitivity is a planning approximation; independent confirmation and Phase C remain unauthorized.', '',
+        'Ten seeds do not prove the registered power target. The power sensitivity is a planning approximation; independent confirmation and independent evaluation remain unauthorized.', '',
         'Native execution completion, numerical/matching qualification and scientific support are reported separately. Historical failures and unqualified references remain preserved.']
     (folder/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     _figures(folder, spec, native, all_metrics)
@@ -347,7 +347,7 @@ def export(path, *, verified=None):
     verification = verified or verify(path)
     root = p.root(spec); summary = read_sealed(root/'report/summary.json')
     if summary['registration_sha256'] != reg['sha256']:
-        raise ValueError('Report belongs to another V2.5 registry')
+        raise ValueError('Report belongs to another mechanistic study registry')
     folder = root/'exports'; folder.mkdir(parents=True, exist_ok=True)
     target = folder/'mechanistic_results_only.zip'
     prefix = 'mechanistic_results_only/'
@@ -369,7 +369,7 @@ def export(path, *, verified=None):
                         and 'runtime' not in str(file.relative_to(seed_root))):
                     files[file] = prefix+file.relative_to(root).as_posix()
     write_results_zip(target, files, ROOT)
-    result = sealed({'kind': 'v25_results_only_export', 'zip': str(target),
+    result = sealed({'kind': 'mechanistic_results_only_export', 'zip': str(target),
         'bytes': target.stat().st_size, 'sha256_zip': file_hash(target), 'files': len(files),
         'checkpoints_included': False, 'training_directories_included': False,
         'raw_predictions_included': True, 'report_sha256': summary['sha256'],

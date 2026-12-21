@@ -7,14 +7,14 @@ import shutil
 import numpy as np
 import torch
 
-from bmrga.utils.runtime import progress
-from diverge_v2.canonical import parity
-from diverge_v2.data import role_loader
-from diverge_v2.provenance import write_csv
-from tools.diverge_core.common import digest, file_hash, read_sealed, sealed, write_immutable
-from . import controls, data, dose, metrics, numerics, panels, protocol as p, training
-from .artifacts import receipt, save_receipt, seed_directory, write_results_zip
-from .model import intervention_policies, policy_id, primary_policies
+from diverge.execution import progress
+from diverge.core.canonical import parity
+from diverge.datasets.roles import role_loader
+from diverge.core.provenance import write_csv
+from diverge.records import digest, file_hash, read_sealed, sealed, write_immutable
+from diverge import controls, data, dose, metrics, numerics, panels, protocol as p, training
+from diverge.artifacts import receipt, save_receipt, seed_directory, write_results_zip
+from diverge.model import intervention_policies, policy_id, primary_policies
 
 
 def loader(role, cfg, spec, runtime, view, shift=None):
@@ -29,7 +29,7 @@ def loader(role, cfg, spec, runtime, view, shift=None):
             raise ValueError('The principal shift must be selected before paired both-shift inference')
         return data.shift_loader(role, spec, runtime, view, text_index=shift['text_index'], image_index=shift['image_index'])
     if view != 'clean':
-        raise ValueError('Unknown V2.5 panel view')
+        raise ValueError('Unknown mechanistic study panel view')
     return data.shift_loader(role, spec, runtime, view)
 
 
@@ -97,7 +97,7 @@ def _prepare_policy_lock(spec, reg, dataset, cfg, base, roles, seed, folder):
             raise ValueError('Policy lock belongs to another registry')
         return result
     locked = {}; shift = None; operating = {}; common_heads = None
-    for arm in progress(p.ARMS, base, desc='V2.5 lock selection policies', unit='model'):
+    for arm in progress(p.ARMS, base, desc='mechanistic study lock selection policies', unit='model'):
         with training.loaded(spec, reg, dataset, cfg, base, seed, arm, folder/'policy_runtime'/arm) as (model, runtime, device, meta):
             if arm == 'PR':
                 fit = panels.encode(model, data.shift_loader(roles['fit'], spec, runtime), runtime, device, role='fit')
@@ -134,9 +134,9 @@ def _prepare_policy_lock(spec, reg, dataset, cfg, base, roles, seed, folder):
                     for r in predictions['native']]
                 actual = [{**r, 'threshold': meta['threshold'], 'prediction': int(r['prob_1'] >= meta['threshold'])}
                     for r in predictions['pr']]
-                check = parity(expected, actual, cfg['phase_b']['parity'], precision=runtime['training']['precision'])
+                check = parity(expected, actual, cfg['checks']['parity'], precision=runtime['training']['precision'])
                 if check['status'] != 'passed':
-                    raise ValueError('V2.5 PR intervention helper does not reproduce native logits')
+                    raise ValueError('mechanistic study PR intervention helper does not reproduce native logits')
                 write_immutable(folder/'common_native_parity.json', sealed(check))
                 unimodal = {}
                 views = ['clean']+[f'text_shift_{i}' for i in range(3)]+[f'vision_shift_{i}' for i in range(3)]
@@ -155,7 +155,7 @@ def _prepare_policy_lock(spec, reg, dataset, cfg, base, roles, seed, folder):
                 def evaluate(policy):
                     return _predict(selected, model, runtime, device, policy, heads, spec)
                 for target in progress(spec['dose']['preservation_targets'], runtime,
-                        desc='V2.5 selection-only dose/preservation targets', unit='target'):
+                        desc='mechanistic study selection-only dose/preservation targets', unit='target'):
                     tag = f'{target:.2f}'
                     for name in ('affine', 'scalar', 'gate', 'fixed'):
                         operating[tag+'_'+name] = dose.choose_operating_pair(principal['pr'], principal[name],
@@ -225,7 +225,7 @@ def require_test_gate(spec, reg, dataset, cfg, base, seed, lock, numerical):
         'dataset': dataset, 'seed': seed, 'training_completions': models,
         'policy_lock_sha256': lock['sha256'], 'numerical_sha256': numerical['sha256'],
         'unqualified_references_preserved': numerical['unqualified_references_preserved'],
-        'phase_c_authorized': False, 'test_fitting': False})
+        'independent_test_authorized': False, 'test_fitting': False})
 
 
 def _policies_for_view(spec, arm, view, lock):
@@ -257,22 +257,22 @@ def _evaluate_arm_role(spec, reg, dataset, cfg, base, roles, seed, arm, role_nam
             role = roles[role_name]
         else:
             # This branch is reached only after require_test_gate and marker publication.
-            from bmrga.models.encoders import load_processors
+            from diverge.encoders import load_processors
             tokenizer, processor = load_processors(base)
             role = data.view_dataset(spec, dataset, base, role_name.removeprefix('test:'), tokenizer, processor)
         heads = controls.load_heads(folder/'controls', model, device, spec, reg) if arm == 'PR' else {}
         views = ['clean', 'stress']
         if arm in ('PR', 'PR_TEXT'):
             views += [f'text_shift_{i}' for i in range(3)]+[f'vision_shift_{i}' for i in range(3)]+['both_shift']
-        for view in progress(views, runtime, desc='V2.5 '+role_name+' '+arm, unit='view'):
+        for view in progress(views, runtime, desc='mechanistic study '+role_name+' '+arm, unit='view'):
             if shutil.disk_usage(p.root(spec)).free < spec['execution']['minimum_free_gib']*2**30:
-                raise RuntimeError('V2.5 reached the disk reserve before the next inference partition; no bundle retired early')
+                raise RuntimeError('mechanistic study reached the disk reserve before the next inference partition; no bundle retired early')
             panel = panels.encode(model, loader(role, cfg, spec, runtime, view, lock['shift']), runtime, device, role=role_name)
             panel_identity = _panel_manifest(spec, dataset, panel, shift=lock['shift'])
             policies = _policies_for_view(spec, arm, view, lock)
             pool = panels.donor_pool(panel, model, runtime, device) if any('donor_mode' in q for q in policies.values()) else None
             for name, policy in progress(list(policies.items()), runtime,
-                    desc='V2.5 '+view+' readouts', unit='policy', leave=False):
+                    desc='mechanistic study '+view+' readouts', unit='policy', leave=False):
                 rows, timing = panels.predict(panel, model, runtime, device, policy,
                     head=heads.get(policy.get('readout')), donor=pool, permutation_seed=spec['panel_seed'])
                 identity = {'registration_sha256': reg['sha256'], 'dataset': dataset, 'seed': seed,
@@ -357,7 +357,7 @@ def run_seed(spec, reg, dataset, cfg, base, roles, seed):
             for arm in p.ARMS}, 'full_cohort_statistics_complete': False,
         'statistical_superiority_claimed': False})
     write_immutable(folder/'seed_summary.json', seed_report)
-    lines = ['# V2.5 seed result', '', f'{dataset}; seed {seed}. Full-cohort statistics are pending.', '',
+    lines = ['# mechanistic study seed result', '', f'{dataset}; seed {seed}. Full-cohort statistics are pending.', '',
         '| Arm | Clean OOD/test Macro-F1 |', '| --- | --- |']
     for arm, value in seed_report['native_clean_domain_means'].items():
         lines.append(f'| {arm} | {metrics.formatted_percent(value)} |')
@@ -369,4 +369,4 @@ def run_seed(spec, reg, dataset, cfg, base, roles, seed):
         all_seed_jobs_complete=True, results_only_export_verified=True,
         results_export=export, role_arm_receipts=receipts,
         all_references_qualified=numerical['all_references_qualified'],
-        official_test_inference_executed=True, test_fitting=False, phase_c_authorized=False)
+        official_test_inference_executed=True, test_fitting=False, independent_test_authorized=False)

@@ -5,7 +5,7 @@ torch>=2.6,<3
 # Declared floor targets the configured SigLIP 2 FixRes (siglip) checkpoint.
 # Native siglip2/NaFlex requires Transformers >=4.50 and is outside this adapter's contract.
 # Transformers 5 is outside the declared 4.x adapter contract.
-# See docs/ENCODER_COMPATIBILITY.md; not every release in the range was tested.
+# See docs/REPRODUCTION.md for the recorded numerical environment.
 transformers>=4.49,<5
 safetensors>=0.4.5
 # SentencePiece 0.2.3 generates protobuf 7.36.1 code, outside our protobuf<7 contract.
@@ -25,3 +25,4 @@ accelerate>=1.0,<2
 packaging>=23
 # Explicit raw-bundle acquisition only; training never downloads this bundle.
 gdown>=5,<6
+matplotlib>=3.9,<4

@@ -1,16 +1,16 @@
-"""Inference interventions around unchanged V2 kernels; training recipe never mutates."""
+"""Inference interventions around unchanged DIVERGE kernels; training recipe never mutates."""
 from __future__ import annotations
 
 import math
 import torch
 from torch import nn
 
-from diverge_pts1.model import PilotModel as Model
-from diverge_v2.geometry import make_problem, objective_gradient, project, projected_residual, solve
+from diverge.core.model import RecipientClassifier as Model
+from diverge.core.geometry import make_problem, objective_gradient, project, projected_residual, solve
 
 
 def policy_id(policy):
-    from tools.diverge_core.common import digest
+    from diverge.records import digest
     return digest(policy)
 
 
@@ -20,7 +20,7 @@ def common_state(state):
 
 
 def transplant_warmup(model, parent_state):
-    from diverge_v2.canonical import state_hash
+    from diverge.core.canonical import state_hash
     native = model.state_dict()
     shared = common_state(parent_state)
     expected = common_state(native)
@@ -53,7 +53,7 @@ def remake_problem(model, output, objective):
         output['present'].to(output['base_logits'].dtype)*model.cfg['geometry']['omega'],
         output['proximal'], output['radius'], output['gamma'], objective=objective,
         normalization_floor=model.cfg['geometry']['coupling_normalization_floor'],
-        exact_target_mass=model.cfg['phase_b']['literal_target_mass'])
+        exact_target_mass=model.cfg['checks']['literal_target_mass'])
 
 
 def geometry_output(model, output, problem, delta, state=None):
@@ -71,7 +71,7 @@ def geometry_output(model, output, problem, delta, state=None):
 
 def amplitude(model, output, alpha):
     if not isinstance(alpha, (int, float)) or not math.isfinite(alpha) or not 0 <= alpha <= 1:
-        raise ValueError('V2.5 primary amplitude must be finite and in [0,1]')
+        raise ValueError('mechanistic study primary amplitude must be finite and in [0,1]')
     if alpha == 1:
         return output
     if output['geometry_explains_logits']:

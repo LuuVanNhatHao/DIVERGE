@@ -1,3 +1,0 @@
-action: diagnose_existing_audit
-specification: config/diverge_external.yaml
-maximum_examples: 8

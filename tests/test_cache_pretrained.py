@@ -5,10 +5,10 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock,patch
+from unittest.mock import Mock, patch
 
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'src')]
-from tools.cache_pretrained import selected_weights,populate,main
+from diverge.cache import cache_benchmark, populate, selected_weights
 
 
 class CachePreparationTests(unittest.TestCase):
@@ -34,7 +34,8 @@ class CachePreparationTests(unittest.TestCase):
     def test_missing_weights_are_an_error(self):
         with self.assertRaises(FileNotFoundError):selected_weights({'config.json'},lambda _:None,Mock())
     def test_local_download_is_blocked(self):
-        with patch('tools.cache_pretrained.sys.platform','win32'),self.assertRaises(RuntimeError):main(['config/mirage_news.yaml'])
+        with patch('diverge.cache.sys.platform','win32'),self.assertRaises(RuntimeError):
+            cache_benchmark('config/mirage_news.yaml')
     def test_population_uses_pins_and_whitelists_only_one_format(self):
         check=Mock(side_effect=[FileNotFoundError('empty cache'),{'status':'cached'}]);snap=Mock()
         api=Mock();api.list_repo_files.return_value=['config.json','tokenizer.json','model.safetensors','pytorch_model.bin','tf_model.h5']

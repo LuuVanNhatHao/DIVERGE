@@ -31,7 +31,7 @@ assert isinstance(deberta.make_log_bucket_position, torch._C.ScriptFunction)
 
 from transformers import AutoConfig, AutoModel, DebertaV2Config, SiglipVisionConfig
 from diverge import protocol
-from diverge_v2.phase_b_retention import estimate_storage_layout
+from diverge.core.storage import estimate_storage_layout
 
 text = DebertaV2Config(vocab_size=32, hidden_size=8, num_hidden_layers=1, num_attention_heads=2,
     intermediate_size=16, max_position_embeddings=32, max_relative_positions=32,
@@ -40,8 +40,7 @@ vision = SiglipVisionConfig(hidden_size=8, intermediate_size=16, num_hidden_laye
     num_attention_heads=2, image_size=8, patch_size=4)
 spec = protocol.load('config/study.yaml')
 cfg, base = protocol.model_context(spec, 'mirage_news')
-plan = {'arms': {name: {k: v for k, v in variant.items() if k not in ('recipient', 'direction')}
-    for name, variant in protocol.variants(cfg).items()}}
+plan = {'arms': protocol.variants(cfg)}
 
 def cached_config(repo, **options):
     assert options['local_files_only'] is True

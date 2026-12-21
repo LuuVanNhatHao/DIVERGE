@@ -8,7 +8,7 @@ import zipfile
 
 import yaml
 
-from tools.diverge_core.common import ROOT, file_hash, read_sealed, regular_path, sealed, write_immutable
+from diverge.records import ROOT, file_hash, read_sealed, regular_path, sealed, write_immutable
 
 
 def seed_directory(root, dataset, seed):

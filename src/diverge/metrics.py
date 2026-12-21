@@ -6,7 +6,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import expit
 
-from diverge_v2.metrics import score_records
+from diverge.core.metrics import score_records
 
 
 def transitions(rows, threshold):
@@ -42,7 +42,7 @@ def choose_policy_threshold(rows, settings):
 
 def summarize(rows, labels, threshold, quantiles=(.1, .25, .5, .75, .9)):
     if not rows:
-        raise ValueError('Cannot score an empty V2.5 panel')
+        raise ValueError('Cannot score an empty mechanistic study panel')
     metrics = score_records(rows, labels, threshold)[0]
     doses = np.array([float(r['centered_logit_delta_l2']) for r in rows])
     from sklearn.metrics import roc_auc_score
@@ -60,7 +60,7 @@ def summarize(rows, labels, threshold, quantiles=(.1, .25, .5, .75, .9)):
 
 def fit_probability_calibration(rows, *, role):
     if role != 'policy_selection' or any(r['role'] != role for r in rows):
-        raise ValueError('V2.5 probability calibration only fits the declared policy-selection role')
+        raise ValueError('mechanistic study probability calibration only fits the declared policy-selection role')
     margin = np.array([float(r['logit_1'])-float(r['logit_0']) for r in rows])
     y = np.array([int(r['target']) for r in rows])
     if len(set(y)) != 2 or not np.isfinite(margin).all():

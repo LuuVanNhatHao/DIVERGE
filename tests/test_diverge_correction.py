@@ -10,11 +10,11 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from diverge_v2_helpers import ROOT, batch, configuration, encoders
+from study_fixtures import ROOT, batch, configuration, encoders
 from diverge import model, panels, protocol as parent_protocol, training
 from diverge import correction as policy, correction_protocol as protocol, correction_workflow as workflow
 from diverge.artifacts import seed_directory
-from tools.diverge_core.common import file_hash, read_sealed, sealed, write_immutable
+from diverge.records import file_hash, read_sealed, sealed, write_immutable
 
 
 def synthetic_tables(spec, role, view='clean'):
@@ -94,7 +94,6 @@ class CorrectionTests(unittest.TestCase):
         torch.set_num_threads(1)
         torch.manual_seed(7)
         cfg, runtime = configuration()
-        cfg['phase_b'] = {'literal_target_mass': True}
         network = training.Model(cfg, runtime, parent_protocol.variants(cfg)['PR'], encoders=encoders(runtime))
         network.configure_stage('joint')
         examples = {**batch(), 'view': ['clean', 'clean']}

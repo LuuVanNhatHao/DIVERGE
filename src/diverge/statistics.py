@@ -99,7 +99,7 @@ def bootstrap(cases, settings):
     conditional = []; hierarchical = []
     rng = np.random.default_rng(settings['bootstrap_seed'])
     from tqdm.auto import tqdm
-    for _ in tqdm(range(settings['bootstrap_iterations']), desc='V2.5 shared-group/seed bootstrap',
+    for _ in tqdm(range(settings['bootstrap_iterations']), desc='mechanistic study shared-group/seed bootstrap',
                   unit='replicate', disable=settings['bootstrap_iterations'] <= 32):
         sample = rng.integers(0, len(group_names), size=len(group_names))
         counts = np.bincount(sample, minlength=len(group_names))
@@ -131,7 +131,7 @@ def power_sensitivity(n, settings):
         required = math.ceil(((critical+target)/ratio)**2)
         rows.append({'SESOI_divided_by_paired_SD': ratio, 'normal_approximation_power': power,
             'normal_approximation_required_seeds': required})
-    return {'kind': 'v25_prospective_power_sensitivity', 'paired_seeds': n,
+    return {'kind': 'mechanistic_prospective_power_sensitivity', 'paired_seeds': n,
         'family_size': family, 'conservative_per_contrast_alpha': alpha,
         'target_power': settings['target_power'], 'curves': rows,
         'variance_source': 'sensitivity_assumptions_not_fabricated_empirical_variance',

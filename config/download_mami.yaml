@@ -1,6 +1,0 @@
-# Acquisition only. Raw archive plus test-label mirror; no generated descriptions as inputs.
-dataset: mami
-destination: /mnt/d/task-November/data/MAMI
-workers: 3
-timeout_seconds: 60
-retries: 6

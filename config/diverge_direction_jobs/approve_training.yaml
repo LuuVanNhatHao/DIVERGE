@@ -1,7 +1,0 @@
-# Copy this job into outputs/ before setting accept: true.
-action: approve_training
-study: config/diverge_direction_45_study.yaml
-accept: false
-researcher: luuvannhathao
-rationale: Approve the new 45-run recipient study and completed best/last compaction;
-  no official test inference.

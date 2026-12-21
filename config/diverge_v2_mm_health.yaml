@@ -1,9 +1,0 @@
-# One mechanism and execution framework; only the benchmark contract changes.
-extends: config/diverge_v2_mirage_news.yaml
-reference_config: config/diverge_mm_health.yaml
-output_root: outputs/experiments/mm_health/diverge_v2
-historical_v1_report: null
-roles:
-  source_ids_authoritative: true
-selection:
-  external_recipe_lock: outputs/experiments/mirage_news/diverge_v2/prototype_resolved_initial/selection_lock.json

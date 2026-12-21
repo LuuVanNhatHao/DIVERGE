@@ -1,9 +1,0 @@
-# Running this job is explicit acceptance of this one reviewed native PR request.
-# Outside diverge_closure_jobs so the historical A/B source inventory stays intact.
-action: freeze_recipe
-specification: config/diverge_closure.yaml
-request_sha256: 848f84fa5cf950b38fc0c28fe9439175796d30919e9a592ab3a606390757a937
-candidate: PR
-accept: true
-researcher: luuvannhathao
-rationale: Lock the reviewed native PR candidate after the completed A/B analysis and the researcher instruction to proceed. Preserve all failed matches and scientific limits; no new training or official test authorization.

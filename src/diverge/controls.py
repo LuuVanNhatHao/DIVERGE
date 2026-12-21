@@ -5,13 +5,13 @@ from contextlib import contextmanager
 import torch
 from torch.nn import functional as F
 
-from bmrga.utils.runtime import progress
-from diverge_v2 import checkpoint
-from diverge_v2.canonical import state_hash
-from diverge_v2.loss import unchanged_eval
-from diverge_v2.metrics import choose_threshold
-from tools.diverge_core.common import digest, file_hash, read_sealed, sealed, write_immutable
-from .model import evaluate_encoded, make_head
+from diverge.execution import progress
+from diverge.core import checkpoint
+from diverge.core.canonical import state_hash
+from diverge.core.loss import unchanged_eval
+from diverge.core.metrics import choose_threshold
+from diverge.records import digest, file_hash, read_sealed, sealed, write_immutable
+from diverge.model import evaluate_encoded, make_head
 
 
 def load_heads(folder, model, device, spec, reg):
@@ -83,7 +83,7 @@ def fit_heads(panel, model, runtime, device, spec, folder, reg, seed, *, selecti
                 lr=spec['controls']['head_learning_rate'], weight_decay=spec['controls']['head_weight_decay'])
             updates[name] = 0; history = []; best = None; best_state = None; selected_epoch = None; selected_threshold = None
             generator = torch.Generator().manual_seed(seed+250001)
-            for epoch in progress(range(spec['controls']['head_epochs']), runtime, desc='V2.5 fit '+name, unit='epoch'):
+            for epoch in progress(range(spec['controls']['head_epochs']), runtime, desc='mechanistic study fit '+name, unit='epoch'):
                 order = torch.randperm(len(panel.rows), generator=generator)
                 total = 0.
                 for begin in range(0, len(order), spec['controls']['head_batch_size']):
@@ -100,7 +100,7 @@ def fit_heads(panel, model, runtime, device, spec, folder, reg, seed, *, selecti
                     torch.nn.utils.clip_grad_norm_(head.parameters(), 1., error_if_nonfinite=True)
                     optimizer.step(); updates[name] += 1
                     total += float(loss.detach())*len(labels)
-                from .panels import predict
+                from diverge.panels import predict
                 head.eval()
                 observed, _ = predict(selection_panel, model, runtime, device,
                     {'readout': name, 'transfer': 'directed', 'recipient': 'vision'}, head=head)
@@ -119,10 +119,10 @@ def fit_heads(panel, model, runtime, device, spec, folder, reg, seed, *, selecti
     if state_hash(model.state_dict()) != before:
         raise ValueError('Common control fitting changed PR parameters or buffers')
     checkpoint.save(weights, {name: head.state_dict() for name, head in heads.items()})
-    result = sealed({'kind': 'v25_common_snapshot_controls', 'binding': binding,
+    result = sealed({'kind': 'mechanistic_common_snapshot_controls', 'binding': binding,
         'feature_dim': int(dimension), 'weights_sha256': file_hash(weights),
         'optimizer_updates': updates, 'history': histories, 'encoder_frozen': True,
-        'selected_heads': selections, 'class_weights_source': 'same_fit_role_policy_as_native_J1',
+        'selected_heads': selections, 'class_weights_source': 'registered_fit_role_policy',
         'head_parameters': {name: sum(v.numel() for v in head.parameters()) for name, head in heads.items()},
         'same_full_information_features': True, 'capacity_matched': False,
         'additional_head_training_not_inference_only': True, 'test_used': False})
