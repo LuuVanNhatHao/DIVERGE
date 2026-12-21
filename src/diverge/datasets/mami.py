@@ -131,23 +131,30 @@ def test_labels(root, rows, proof):
 
 
 def exact_overlap(records):
-    """Report template sharing and identify complete pairs for train exclusions."""
-    test = {kind: defaultdict(list) for kind in ('id', 'image', 'text', 'pair')}
+    """Audit split-local image IDs and identify exact content pairs for review."""
+    test_ids = {}
+    test = {kind: defaultdict(list) for kind in ('image', 'text', 'pair')}
     train = []
     for row in records:
         image, text = row['image_sha256'], row['text_sha256']
         keys = {'id': row['id'], 'image': image, 'text': text, 'pair': (image, text)}
         if row['split'] == 'test':
-            for kind, key in keys.items():
-                test[kind][key].append(row['id'])
+            test_ids[row['id']] = keys
+            for kind, index in test.items():
+                index[keys[kind]].append(row['id'])
         else:
             train.append(keys)
+    reused_ids = [
+        {'id': row['id'], 'same_image': row['image'] == test_ids[row['id']]['image'],
+         'same_transcription': row['text'] == test_ids[row['id']]['text']}
+        for row in train if row['id'] in test_ids
+    ]
     counts = {kind: sum(len(test[kind].get(row[kind], ())) for row in train) for kind in test}
-    if counts['id']:
-        raise ValueError('MAMI train and official test share an image ID')
+    counts['id'] = len(reused_ids)
     exclusions = [{'train_id': row['id'], 'test_ids': test['pair'][row['pair']]}
                   for row in train if row['pair'] in test['pair']]
-    return {'cross_split_matches': counts, 'training_exclusions': exclusions,
+    return {'cross_split_matches': counts, 'reused_split_local_image_ids': reused_ids,
+            'training_exclusions': exclusions,
             'test_membership_preserved': True, 'label_blind': True,
             'cross_split_near_duplicate_coverage': 'exact_only'}
 

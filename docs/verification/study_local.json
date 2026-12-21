@@ -1,7 +1,7 @@
 {
   "LOCAL_IMPLEMENTATION_READY": true,
   "REMOTE_EXPERIMENT_VERIFIED": false,
-  "actual_optimizer_steps": 0,
+  "actual_optimizer_steps": 2,
   "actual_tiny_fp64_cases": 2,
   "errors": 0,
   "failures": 0,
@@ -15,19 +15,12 @@
     "tiny_fp64_cases": 2
   },
   "optimizer_step_budget_enforced_before_update": true,
-  "prior_optimizer_check": {
-    "actual_optimizer_steps": 2,
-    "passed": true,
-    "reason": "The subsequent update changed the external archive source and acquisition configuration.",
-    "test": "test_diverge_study.StudyTests.test_09_common_control_fit_two_updates_and_model_unchanged",
-    "verification_sha256": "6146df5e02f08fae600f7528f42a3dc46d454ca4dc9e27ba189cc72dc164484f"
-  },
-  "scope": "bounded synthetic model, dataset, acquisition, registration, approval, retention and export checks",
-  "sha256": "2496829dd11783879ee6f262ac482cc7951f512f49aa85906b2bbb2e8fd7921d",
+  "scope": "synthetic fixtures, checkpoint and policy reuse, configuration and artifact validation",
+  "sha256": "b1c80efea531cb371c6edf2c882065df7ef00c156f9ec36c24441fd1eaf88788",
   "sources": {
-    "correction": "33913d9a071f901d41d408b72ff2b75c0bb136df81b08c949706ec5d6eecaedb",
-    "mechanistic": "833e882de3be2c93771d172ca86bfc35318653ec7caa77d36030ad90393c3bf8"
+    "correction": "78327190c2d8c9e749d202cad2f829e5fab6b591f245b22a983f8d619e645821",
+    "mechanistic": "af7faa2f1022ce21d90c407abd5036a9a627b07a4cd281cbca87c30f532cbaaa"
   },
   "status": "passed",
-  "tests_run": 43
+  "tests_run": 44
 }

@@ -10,7 +10,7 @@ import zipfile
 
 from diverge import external
 from diverge.datasets import mami
-from diverge.records import ROOT, sealed, write_immutable
+from diverge.records import ROOT, read_sealed, sealed, write_immutable
 
 
 class MamiExternalTests(unittest.TestCase):
@@ -31,14 +31,14 @@ class MamiExternalTests(unittest.TestCase):
             archive.writestr('MAMI/training/training.csv',
                 'file_name\tText Transcription\tmisogynous\n1.png\tNeutral example\t0\n2.png\tSecond example\t1\n')
             archive.writestr('MAMI/test/Test.csv',
-                'file_name\tText Transcription\n4.png\tFourth example\n3.png\tThird example\n')
-            for folder, names in [('training', ('1', '2')), ('test', ('3', '4'))]:
+                'file_name\tText Transcription\n4.png\tFourth example\n1.png\tTest example\n')
+            for folder, names in [('training', ('1', '2')), ('test', ('1', '4'))]:
                 for identity in names:
                     archive.writestr(f'MAMI/{folder}/{identity}.png', picture.getvalue())
         middle = io.BytesIO()
         with zipfile.ZipFile(middle, 'w') as archive:
             archive.writestr('MAMI/MAMI_data.zip', inner.getvalue())
-            archive.writestr('MAMI/test_labels.txt', '3.png\t0\n4.png\t1\n')
+            archive.writestr('MAMI/test_labels.txt', '1.png\t1\n4.png\t0\n')
         outer = self.root/'bundle.zip'
         with zipfile.ZipFile(outer, 'w') as archive:
             archive.writestr('data/MM-Health/dummy.png', picture.getvalue())
@@ -47,14 +47,14 @@ class MamiExternalTests(unittest.TestCase):
         self.assertEqual(mami.extract_source(outer, extracted), 7)
         self.assertEqual(mami.extract_source(outer, extracted), 7)
         self.assertEqual(sorted(p.relative_to(extracted).as_posix() for p in extracted.rglob('*.png')),
-            ['test/3.png', 'test/4.png', 'training/1.png', 'training/2.png'])
+            ['test/1.png', 'test/4.png', 'training/1.png', 'training/2.png'])
         self.assertEqual([row['label'] for row in mami.source_rows(extracted, 'train', expected=2)], [0, 1])
         blind = mami.source_rows(extracted, 'test', expected=2)
         self.assertEqual([row['label'] for row in blind], [None, None])
         proof = mami.gold_artifact(extracted)
         labelled = mami.test_labels(extracted, blind, proof)
-        self.assertEqual([(row['id'], row['label']) for row in labelled], [('4', 1), ('3', 0)])
-        (extracted/mami.ANSWER_KEY).write_text('3.png\t1\n4.png\t0\n', encoding='utf-8')
+        self.assertEqual([(row['id'], row['label']) for row in labelled], [('4', 0), ('1', 1)])
+        (extracted/mami.ANSWER_KEY).write_text('1.png\t0\n4.png\t1\n', encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'changed after registration'):
             mami.test_labels(extracted, blind, proof)
 
@@ -62,11 +62,37 @@ class MamiExternalTests(unittest.TestCase):
         def record(identity, split, image, text):
             return {'id': identity, 'split': split, 'image_sha256': image, 'text_sha256': text}
 
-        result = mami.exact_overlap([record('1', 'train', 'a', 'x'), record('2', 'train', 'b', 'x'),
-                                     record('3', 'test', 'a', 'x'), record('4', 'test', 'c', 'z')])
-        self.assertEqual(result['cross_split_matches'], {'id': 0, 'image': 1, 'text': 2, 'pair': 1})
-        self.assertEqual(result['training_exclusions'], [{'train_id': '1', 'test_ids': ['3']}])
+        signatures = [
+            record('1', 'train', 'a', 'x'), record('2', 'train', 'b', 'x'),
+            record('3', 'train', 'd', 'w'), record('3', 'test', 'd', 'w'),
+            record('2', 'test', 'c', 'z'), record('4', 'test', 'a', 'x'),
+        ]
+        result = mami.exact_overlap(signatures)
+        self.assertEqual(result['cross_split_matches'], {'id': 2, 'image': 2, 'text': 3, 'pair': 2})
+        self.assertEqual(result['reused_split_local_image_ids'], [
+            {'id': '2', 'same_image': False, 'same_transcription': False},
+            {'id': '3', 'same_image': True, 'same_transcription': True},
+        ])
+        self.assertEqual(result['training_exclusions'], [
+            {'train_id': '1', 'test_ids': ['4']},
+            {'train_id': '3', 'test_ids': ['3']},
+        ])
         self.assertTrue(result['test_membership_preserved'])
+
+        spec, cfg, base = external.load('config/mami.yaml')
+        spec['output_root'] = str(self.root)
+        role_proof = sealed({'counts': {'fit': 1}})
+        with patch.object(external, '_inputs', return_value={'train': 'fixture', 'test': 'fixture'}), \
+                patch.object(external, '_source_inventory', return_value=({}, signatures)), \
+                patch.object(mami, 'gold_artifact', return_value={'source': 'fixture'}), \
+                patch.object(external, '_roles', return_value=({}, role_proof)):
+            prepared = external.prepare(spec, cfg, base)
+        self.assertEqual(prepared['cross_split_matches'], result['cross_split_matches'])
+        self.assertEqual(prepared['excluded_training_pairs'], 2)
+        self.assertFalse(prepared['official_test_opened'])
+        self.assertTrue(Path(prepared['approval_yaml']).is_file())
+        self.assertEqual(read_sealed(self.root/spec['protocol_id']/'membership.json')['training_exclusions'],
+                         result['training_exclusions'])
 
     def test_plan_and_missing_test_approval(self):
         spec, cfg, base = external.load('config/mami.yaml')

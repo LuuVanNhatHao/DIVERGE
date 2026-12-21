@@ -113,15 +113,20 @@ def prepare(spec, cfg, base):
         membership = sealed({**mami.exact_overlap(signatures), 'records': signatures,
                              'original_counts': mami.COUNTS})
         write_immutable(root/'membership.json', membership)
+        counts = membership['cross_split_matches']
+        print(f'MAMI membership | reused numeric IDs: {counts["id"]} | exact image-text pairs: {counts["pair"]}',
+              flush=True)
         _, roles = _roles(spec, cfg, base, rows, membership)
         reg = sealed({**plan(spec, cfg, base), 'specification_sha256': digest(spec),
             'source': protocol.source_identity(), 'numerical_environment': numerical_environment(),
             'model_context_sha256': config_identity(cfg, base), 'annotations': tables, 'test_answers': gold,
+            'cross_split_matches': counts,
             'membership_sha256': membership['sha256'], 'excluded_training_pairs': len(membership['training_exclusions']),
             'datasets': {DATASET: {'roles_sha256': roles['sha256'], 'role_counts': roles['counts']}},
             'test_labels_used_for_registration': False})
         write_immutable(root/'registration.json', reg)
     return {'registration_sha256': reg['sha256'], 'models': reg['final_models'],
+            'cross_split_matches': reg['cross_split_matches'],
             'excluded_training_pairs': reg['excluded_training_pairs'], 'test_answers': reg['test_answers']['source'],
             'approval_yaml': _training_template(spec, reg), 'official_test_opened': False}
 
