@@ -129,6 +129,14 @@ python -B tools/diverge.py config/mami.yaml external verify
 
 Use `python -B tools/diverge.py config/mami.yaml external status` to check progress. The same training and evaluation actions resume from verified stage and seed receipts. The results archive is `outputs/DIVERGE/mami_task_a/exports/mami_task_a_results_only.zip`.
 
+Open a second terminal for live validation reports.
+
+```bash
+python -B tools/watch_validation.py config/mami.yaml
+```
+
+The monitor displays the latest completed clean development epoch, followed by each newly recorded epoch. It reads the saved class metrics and the epoch's threshold. Use `--once` for a snapshot or `config/study.yaml` for the mechanistic cohort.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.
