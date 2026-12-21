@@ -1,9 +1,0 @@
-test_01_reports_are_sklearn_tables_at_the_saved_threshold_with_no_file_writes (test_diverge_validation_monitor.ValidationMonitorTests) ... ok
-test_02_unchanged_snapshots_are_not_printed_repeatedly (test_diverge_validation_monitor.ValidationMonitorTests) ... ok
-test_03_partial_or_stale_csv_cannot_be_mislabelled_as_the_selected_epoch (test_diverge_validation_monitor.ValidationMonitorTests) ... ok
-test_04_incorrect_saved_predictions_are_rejected_without_changing_inputs (test_diverge_validation_monitor.ValidationMonitorTests) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 5.295s
-
-OK

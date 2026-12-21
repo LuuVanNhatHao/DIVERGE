@@ -1,37 +1,0 @@
-test_actual_heads_matching_native_shapes_backward_and_validation_guards (test_discriminative_matching.DiscriminativeMatchingTests) ... Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 323.06batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 323.43batch/s]
-Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 301.92batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 333.09batch/s]
-Match gate displacement on validation only:   0%|          | 0/1 [00:00<?, ?batch/s]Match gate displacement on validation only: 100%|██████████| 1/1 [00:00<00:00, 47.39batch/s]
-Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 333.36batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 249.47batch/s]
-Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 333.20batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 333.33batch/s]
-Match gate displacement on validation only:   0%|          | 0/1 [00:00<?, ?batch/s]Match gate displacement on validation only: 100%|██████████| 1/1 [00:00<00:00, 43.35batch/s]
-ok
-test_failed_receipts_remain_measured_but_not_matched_claims (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-test_full_and_controls_retain_pre_update_state_and_predictions (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-test_full_and_historical_protocol_have_no_startup_calibration (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-test_initial_matching_precedes_update_and_resume_restores_scale (test_discriminative_matching.DiscriminativeMatchingTests) ... Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 256.42batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 332.91batch/s]
-Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 333.49batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 500.04batch/s]
-Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 333.20batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 250.03batch/s]
-Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 333.57batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 333.01batch/s]
-WARNING:root:Validation displacement matching outside_tolerance | scale=0.00107150071 | target=[0.000143274665, 0.00011232495200000001] | achieved=[0.00017158687114715576, 9.013712406158447e-05] | normalized error=1.9747
-ok
-test_matching_preserves_global_loader_rng_and_training_mode (test_discriminative_matching.DiscriminativeMatchingTests) ... Cache validation matching directions:   0%|          | 0/1 [00:00<?, ?batch/s]Cache validation matching directions: 100%|██████████| 1/1 [00:00<00:00, 142.89batch/s]
-Verify selected validation scale through native head:   0%|          | 0/1 [00:00<?, ?batch/s]Verify selected validation scale through native head: 100%|██████████| 1/1 [00:00<00:00, 333.36batch/s]
-ok
-test_tiny_positive_linear_target_against_closed_form (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-test_two_component_minimax_against_analytic_infeasible_solution (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-test_two_tiny_targets_feasible_box_profile (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-test_zero_direction_remains_positive_and_unattainable (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-test_zero_target_and_invalid_values_fail_explicitly (test_discriminative_matching.DiscriminativeMatchingTests) ... ok
-
-----------------------------------------------------------------------
-Ran 11 tests in 3.458s
-
-OK

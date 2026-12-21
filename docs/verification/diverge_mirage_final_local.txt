@@ -1,31 +1,0 @@
-test_01_plan_exactly_25_fixed_models_without_data_or_encoders (test_diverge_mirage_final.MirageFinalTests) ... ok
-test_02_consent_requires_exact_request_and_explicit_acceptance (test_diverge_mirage_final.MirageFinalTests) ... ok
-test_03_missing_test_consent_stops_before_dataset_or_model (test_diverge_mirage_final.MirageFinalTests) ... ok
-test_04_numerical_coverage_and_original_derivative_gate_cannot_be_bypassed (test_diverge_mirage_final.MirageFinalTests) ... ok
-test_05_two_sample_real_PR_native_matched_parity_no_test_fit_and_resume (test_diverge_mirage_final.MirageFinalTests) ... Serialize v2 development_predictions.csv: 4 records
-Serialize v2 native_predictions.csv: 4 records
-Serialize v2 matched_predictions.csv: 4 records
-Serialize v2 native_predictions.csv: 4 records
-Serialize v2 matched_predictions.csv: 4 records
-ok
-test_06_four_OOD_splits_exclude_ID_and_require_all_seeds (test_diverge_mirage_final.MirageFinalTests) ... ok
-test_07_restore_only_Mirage_preserves_Health_and_existing_files (test_diverge_mirage_final.MirageFinalTests) ... Restore Mirage only:   0%|          | 0/1 [00:00<?, ?file/s]Restore Mirage only: 100%|██████████| 1/1 [00:00<00:00, 403.07file/s]
-Restore Mirage only:   0%|          | 0/1 [00:00<?, ?file/s]Restore Mirage only: 100%|██████████| 1/1 [00:00<00:00, 499.98file/s]
-Restore Mirage only:   0%|          | 0/1 [00:00<?, ?file/s]Restore Mirage only:   0%|          | 0/1 [00:00<?, ?file/s]
-ok
-test_08_export_whitelist_excludes_training_weights_and_runtime (test_diverge_mirage_final.MirageFinalTests) ... ok
-test_09_mocked_25_snapshot_reporting_retains_failure_flags_and_exports (test_diverge_mirage_final.MirageFinalTests) ... Serialize v2 metrics.csv: 4725 records
-Serialize v2 matching.csv: 25 records
-Serialize v2 scores.csv: 240 records
-Serialize v2 contrasts.csv: 8 records
-Serialize v2 metrics.csv: 4725 records
-Serialize v2 matching.csv: 25 records
-Serialize v2 scores.csv: 240 records
-Serialize v2 contrasts.csv: 8 records
-ok
-test_10_original_workspace_setting_is_installed_before_CUDA_preflight (test_diverge_mirage_final.MirageFinalTests) ... ok
-
-----------------------------------------------------------------------
-Ran 10 tests in 2.242s
-
-OK

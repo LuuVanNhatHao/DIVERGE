@@ -1,6 +1,0 @@
-test_real_catalog_appends_only_registered_contrasts_and_preserves_base_bytes (test_scientific_orchestration.ScientificOrchestrationTests) ... ok
-
-----------------------------------------------------------------------
-Ran 1 test in 569.422s
-
-OK

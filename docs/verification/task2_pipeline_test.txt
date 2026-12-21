@@ -1,7 +1,0 @@
-test_raw_preparation_training_resume_and_single_evaluation_are_connected (test_pipeline_integration.PipelineIntegrationTests) ... Connected pipeline PASS: raw Parquet -> preparation -> real loader/DualEncoders/BMRGANet/geometry -> one epoch/one update -> validation threshold/checkpoint -> no-op resume -> one five-split evaluation -> summary.csv; two examples per split; test-only backbones, no pretrained/benchmark validation
-ok
-
-----------------------------------------------------------------------
-Ran 1 test in 5.582s
-
-OK

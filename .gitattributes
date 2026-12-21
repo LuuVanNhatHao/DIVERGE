@@ -1,39 +1,27 @@
-# V2 source identities and verification receipts hash exact file bytes.
-# Preserve these bytes on Windows/Linux without changing v1 checkout rules.
-/DIVERGE_V2_MAJOR_UPDATE.md -text
+# File bytes used by registered studies and verification records.
 /src/diverge_v2/** -text
 /config/diverge_v2_*.yaml -text
 /tools/diverge_v2.py -text
 /tests/*diverge_v2*.py -text
-/docs/DIVERGE_V2_* -text
 /docs/verification/diverge_v2_* -text
-/docs/verification/diverge_v2_report_example/** -text
-/DIVERGE_V2_PHASE_B_EXECUTION.md -text
-/PHASE_B_HANDOFF.json -text
 /tools/verify_phase_b_local.py -text
-/tools/phase_b_handoff.py -text
 /tests/test_diverge_phase_b_*.py -text
-/docs/verification/diverge_v2_phase_b_report_example/** -text
 /tools/diverge_v2_phase_b.py -text
 /config/diverge_v2_phase_b_jobs/** -text
 /tools/diverge_v2_storage.py -text
 /tools/diverge_v2_cleanup.py -text
-# Separately source-bound recipient study; preserve exact bytes across hosts.
+# Recipient study source and configuration.
 /src/diverge_direction/** -text
 /config/diverge_direction*.yaml -text
 /config/diverge_direction_jobs/** -text
 /tools/diverge_direction.py -text
 /tools/verify_direction_local.py -text
 /tests/test_diverge_direction*.py -text
-/docs/DIVERGE_DIRECTION_45_RUNBOOK.md -text
 /docs/verification/diverge_direction* -text
-/DIRECTION_45_HANDOFF.json -text
-# unittest progress output intentionally contains a trailing space before logs.
-/docs/verification/diverge_direction_local.txt -whitespace
 /tools/cache_pretrained.py -text
 /tests/test_cache_pretrained.py -text
 /docs/verification/pretrained_cache_local.json -text
-# Small external meme studies also bind source bytes across Windows and Linux.
+# External benchmark source and configuration.
 /src/diverge_meme/** -text
 /config/diverge_meme*.yaml -text
 /config/diverge_meme_jobs/** -text
@@ -41,8 +29,7 @@
 /tools/verify_meme_local.py -text
 /tests/test_diverge_meme.py -text
 /docs/verification/diverge_meme_local* -text
-/docs/verification/diverge_meme_local.txt -whitespace
-# V2.5 source/config identities must also survive Windows/Linux checkouts.
+# Paired mechanistic study source and configuration.
 /src/diverge_v25/** -text
 /config/v25/** -text
 /config/v25_jobs/** -text
@@ -51,15 +38,11 @@
 /tools/verify_v25_local.py -text
 /tests/test_diverge_v25.py -text
 /requirements-v25.txt -text
-/docs/DIVERGE_V25* -text
 /docs/verification/v25_local* -text
-/docs/verification/v25_local.txt -whitespace
-/DIVERGE_V25_HANDOFF.json -text
-# V3 locks and local evidence identify the same source bytes on Windows and Vast.
+# Selective correction pilot source and configuration.
 /src/diverge_v3/** -text
 /tools/diverge_v3.py -text
 /config/v3/** -text
 /config/v3_jobs/** -text
 /tests/test_diverge_v3.py -text
-/docs/DIVERGE_V3_MASTER_SPECIFICATION.md -text
 /docs/verification/v3_pilot_local.json -text

@@ -1,8 +1,0 @@
-test_P01_P02_P10_P11_only_35_keys_report_recovery_and_dependency_failure (test_diverge_core_controller.CoreControllerTests) ... ok
-test_P22_blocked_preflight_has_exact_disjoint_counts_and_no_dispatch (test_diverge_core_controller.CoreControllerTests) ... ok
-test_P22_storage_estimate_uses_measured_bytes_without_inventing_profiles (test_diverge_core_controller.CoreControllerTests) ... ok
-
-----------------------------------------------------------------------
-Ran 3 tests in 5.725s
-
-OK

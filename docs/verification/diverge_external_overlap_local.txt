@@ -1,9 +1,0 @@
-test_label_bearing_input_is_not_used (test_diverge_external_overlap.OverlapDiagnosisTests) ... ok
-test_multiple_findings_are_five_pairs_and_preserve_the_failed_gate (test_diverge_external_overlap.OverlapDiagnosisTests) ... ok
-test_no_overlap_sentinel_does_not_create_fake_pair (test_diverge_external_overlap.OverlapDiagnosisTests) ... ok
-test_tampered_inventory_count_and_exact_witness_are_rejected (test_diverge_external_overlap.OverlapDiagnosisTests) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 0.261s
-
-OK

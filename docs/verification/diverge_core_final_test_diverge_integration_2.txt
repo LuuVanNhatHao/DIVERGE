@@ -1,455 +1,0 @@
-test_one_epoch_resume_all_test_splits_and_diagnostics (test_diverge_integration.DivergeIntegrationTests) ... 2026-12-04 01:27:18,763 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
-2026-12-04 01:27:18,763 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
-2026-12-04 01:27:18,763 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
-2026-12-04 01:27:18,763 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
-2026-12-04 01:27:18,763 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
-2026-12-04 01:27:18,763 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
-2026-12-04 01:27:18,764 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
-2026-12-04 01:27:18,764 | INFO | Recording package/build/source identity for epoch-boundary resume
-2026-12-04 01:27:18,824 | INFO | Loading configured pretrained processors/models; training will open train and validation only
-2026-12-04 01:27:18,830 | INFO | Loading and validating train manifest
-2026-12-04 01:27:18,848 | INFO | Validating train: 4 records, labels, identities and full image decode
-Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 53.59row/s]
-2026-12-04 01:27:18,928 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:18,935 | INFO | Loading and validating validation manifest
-2026-12-04 01:27:18,958 | INFO | Validating validation: 2 records, labels, identities and full image decode
-Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 47.76row/s]
-2026-12-04 01:27:19,000 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 798.92row/s]
-Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 998.41row/s]
-Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 630.75sample/s]
-2026-12-04 01:27:19,026 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:19,029 | INFO | Train samples=2 | validation samples=2 | no test data opened
-2026-12-04 01:27:19,044 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
-2026-12-04 01:27:19,049 | INFO | Using configured train microbatch=2 | accumulation=1
-2026-12-04 01:27:19,049 | INFO | Using configured evaluation microbatch=2
-2026-12-04 01:27:19,051 | INFO | Runtime batch plan | train=2 x accumulation=1 | validation=2 | effective=2 | precision=fp32
-2026-12-04 01:27:19,052 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
-2026-12-04 01:27:21,809 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:21,816 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
-2026-12-04 01:27:21,877 | INFO | Measured trainable parameters=735; frozen backbones=none
-Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00,  2.10batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00,  2.10batch/s, PG=0.0418, box=0, dT=0.11, dV=0.158, loss=3.98692, lr=2.00e-05]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00,  2.10batch/s, PG=0.0418, box=0, dT=0.11, dV=0.158, loss=3.98692, lr=0.00e+00]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00,  1.99batch/s, PG=0.0418, box=0, dT=0.11, dV=0.158, loss=3.98692, lr=0.00e+00]
-2026-12-04 01:27:22,413 | INFO | CAR-only recalibration on held-out official-train role; base and JDE frozen
-Epoch 1/1 train:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 66.26batch/s, PG=0.617, box=0, dT=0, dV=0, loss=1.39539, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 62.14batch/s, PG=0.617, box=0, dT=0, dV=0, loss=1.39539, lr=3.00e-04]Epoch 1/1 train: 100%|██████████| 1/1 [00:00<00:00, 62.14batch/s, PG=0.617, box=0, dT=0, dV=0, loss=1.39539, lr=3.00e-04]
-Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s]Epoch 1 validation:   0%|          | 0/1 [00:00<?, ?batch/s, PG=0.0229, box=0, dT=0.117, dV=0.16, loss=3.68922, lr=0.00e+00]Epoch 1 validation: 100%|██████████| 1/1 [00:00<00:00, 59.16batch/s, PG=0.0229, box=0, dT=0.117, dV=0.16, loss=3.68922, lr=0.00e+00]
-2026-12-04 01:27:22,454 | INFO | Selecting binary threshold from validation predictions only: objective=macro_f1, candidates=3
-Tune validation threshold:   0%|          | 0/3 [00:00<?, ?threshold/s]Tune validation threshold: 100%|██████████| 3/3 [00:00<00:00, 208.80threshold/s]
-2026-12-04 01:27:22,469 | INFO | Validation threshold selected 0.5 | objective 0.33333333 | tie_break=closest_to_0.5
-2026-12-04 01:27:22,549 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.diverge-integration-ce0uwyde\runs\full__seed_42\last.pt | epoch=1 | validation threshold=0.500000
-2026-12-04 01:27:22,563 | INFO | Saved checkpoint D:\task-November\BMRGA-Net\outputs\.diverge-integration-ce0uwyde\runs\full__seed_42\best.pt | epoch=1 | validation threshold=0.500000
-Hash best.pt for retained evidence:   0%|          | 0.00/66.0k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 66.0k/66.0k [00:00<00:00, 66.5MB/s]
-Retain best validation predictions:   0%|          | 0/2 [00:00<?, ?sample/s]Retain best validation predictions: 100%|██████████| 2/2 [00:00<?, ?sample/s]
-Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<?, ?B/s]
-2026-12-04 01:27:22,628 | INFO | Retained validation evidence bound to best.pt: D:\task-November\BMRGA-Net\outputs\.diverge-integration-ce0uwyde\runs\full__seed_42\validation_predictions.csv
-2026-12-04 01:27:22,629 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.diverge-integration-ce0uwyde\runs\full__seed_42\history.json
-2026-12-04 01:27:22,631 | INFO | Epoch 1 | train loss 3.986917 | validation loss 3.689224 | macro_f1 0.333333 | threshold 0.500000 | best epoch 1 | updates 2 | skipped 0
-2026-12-04 01:27:22,631 | INFO | Training completed; selection and thresholds used validation only. Test evaluation is a separate command.
-2026-12-04 01:27:22,684 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
-2026-12-04 01:27:22,697 | INFO | Phase=TRAIN | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
-2026-12-04 01:27:22,697 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
-2026-12-04 01:27:22,697 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
-2026-12-04 01:27:22,697 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
-2026-12-04 01:27:22,697 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
-2026-12-04 01:27:22,698 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
-2026-12-04 01:27:22,698 | INFO | Discriminative stage=joint | eta_base=0.5 | eta_modality=0.25 | evidence/CAR/utility={'eta_evidence': 1.0, 'eta_correctness': 1.0, 'eta_utility': 0.0}
-2026-12-04 01:27:22,698 | INFO | Recording package/build/source identity for epoch-boundary resume
-2026-12-04 01:27:22,739 | INFO | Loading configured pretrained processors/models; training will open train and validation only
-2026-12-04 01:27:22,744 | INFO | Loading and validating train manifest
-2026-12-04 01:27:22,746 | INFO | Validating train: 4 records, labels, identities and full image decode
-Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 430.25row/s]
-2026-12-04 01:27:22,756 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:22,762 | INFO | Loading and validating validation manifest
-2026-12-04 01:27:22,764 | INFO | Validating validation: 2 records, labels, identities and full image decode
-Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 399.17row/s]
-2026-12-04 01:27:22,769 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-Fingerprint train records/images:   0%|          | 0/4 [00:00<?, ?row/s]Fingerprint train records/images: 100%|██████████| 4/4 [00:00<00:00, 723.19row/s]
-Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 1012.99row/s]
-Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 490.17sample/s]
-2026-12-04 01:27:22,816 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:22,831 | INFO | Train samples=2 | validation samples=2 | no test data opened
-2026-12-04 01:27:22,833 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
-2026-12-04 01:27:22,834 | INFO | Restored batch plan from checkpoint; no batch recalibration on resume
-2026-12-04 01:27:22,834 | INFO | Optimizer backbone/main-head/CAR tensors=3/14/4
-2026-12-04 01:27:22,834 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:22,835 | INFO | Training label counts=[1, 1] | class weights=[1.0, 1.0]
-2026-12-04 01:27:22,835 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
-2026-12-04 01:27:22,848 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
-Hash best.pt for retained evidence:   0%|          | 0.00/66.0k [00:00<?, ?B/s]Hash best.pt for retained evidence: 100%|██████████| 66.0k/66.0k [00:00<00:00, 66.5MB/s]
-Hash validation_predictions.csv for retained evidence:   0%|          | 0.00/1.07k [00:00<?, ?B/s]Hash validation_predictions.csv for retained evidence: 100%|██████████| 1.07k/1.07k [00:00<00:00, 1.07MB/s]
-2026-12-04 01:27:22,946 | INFO | Saving retained training history through epoch 1: D:\task-November\BMRGA-Net\outputs\.diverge-integration-ce0uwyde\runs\full__seed_42\history.json
-2026-12-04 01:27:22,950 | INFO | Resumed completed epoch 1 | successful optimizer updates=2
-2026-12-04 01:27:22,954 | INFO | Measured trainable parameters=735; frozen backbones=none
-2026-12-04 01:27:22,957 | INFO | Checkpoint already completed or early-stopped; loaded state without executing another epoch
-Hash selected checkpoint:   0%|          | 0.00/66.0k [00:00<?, ?B/s]Hash selected checkpoint: 100%|██████████| 66.0k/66.0k [00:00<00:00, 67.0MB/s]
-2026-12-04 01:27:22,967 | INFO | Validating checkpoint model, optimizer, scheduler, scaler and history numerical state
-2026-12-04 01:27:22,974 | INFO | Phase=TEST | PyTorch=2.8.0+cpu | torch CUDA=None | selected device=cpu | seed=42
-2026-12-04 01:27:22,975 | INFO | Encoder precision requested=fp32 resolved=fp32 | geometric optimization=fp32
-2026-12-04 01:27:22,975 | INFO | CPU threads=1 | deterministic algorithms=False | TF32=False
-2026-12-04 01:27:22,975 | INFO | CPU affinity capacity=20 | workers/loader=0 | concurrent pool budget=3
-2026-12-04 01:27:22,975 | INFO | No CUDA device selected; running explicit CPU fallback in FP32. This is not GPU execution.
-2026-12-04 01:27:22,975 | WARNING | Startup dependency/hardware preflight explicitly disabled in YAML; no compatibility certification is made
-2026-12-04 01:27:22,975 | INFO | Recording package/build/source identity for epoch-boundary resume
-2026-12-04 01:27:23,038 | INFO | Loading exactly D:\task-November\BMRGA-Net\outputs\.diverge-integration-ce0uwyde\runs\full__seed_42\best.pt with its validation threshold 0.5; no test tuning
-2026-12-04 01:27:23,039 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
-2026-12-04 01:27:23,041 | INFO | Using configured evaluation microbatch=2
-2026-12-04 01:27:23,337 | INFO | Loading and validating train manifest
-2026-12-04 01:27:23,339 | INFO | Validating train: 4 records, labels, identities and full image decode
-Validate train:   0%|          | 0/4 [00:00<?, ?row/s]Validate train: 100%|██████████| 4/4 [00:00<00:00, 506.22row/s]
-2026-12-04 01:27:23,348 | INFO | DataLoader train | samples=4 | workers=0 | pin=False | prefetch=None | persistent=False
-Bind train calibration roles:   0%|          | 0/4 [00:00<?, ?sample/s]Bind train calibration roles: 100%|██████████| 4/4 [00:00<00:00, 445.05sample/s]
-2026-12-04 01:27:23,361 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-Frozen auxiliary features: fit:   0%|          | 0/1 [00:00<?, ?batch/s]Frozen auxiliary features: fit: 100%|██████████| 1/1 [00:00<00:00, 83.28batch/s]
-2026-12-04 01:27:23,374 | INFO | DataLoader train | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-Frozen auxiliary features: calibration:   0%|          | 0/1 [00:00<?, ?batch/s]Frozen auxiliary features: calibration: 100%|██████████| 1/1 [00:00<00:00, 73.42batch/s]
-2026-12-04 01:27:23,388 | INFO | Correctness estimators text | probe=unavailable_single_fit_class | probe calibration=unavailable_probe | scalar confidence=unavailable_single_fit_class; official-train only
-2026-12-04 01:27:23,416 | INFO | Correctness estimators vision | probe=unavailable_single_fit_class | probe calibration=unavailable_probe | scalar confidence=unavailable_single_fit_class; official-train only
-2026-12-04 01:27:23,465 | INFO | Recording package/build/source identity for epoch-boundary resume
-2026-12-04 01:27:23,512 | INFO | Loading and validating validation manifest
-2026-12-04 01:27:23,514 | INFO | Validating validation: 2 records, labels, identities and full image decode
-Validate validation:   0%|          | 0/2 [00:00<?, ?row/s]Validate validation: 100%|██████████| 2/2 [00:00<00:00, 499.95row/s]
-2026-12-04 01:27:23,518 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:23,519 | INFO | DataLoader validation | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-Fingerprint validation records/images:   0%|          | 0/2 [00:00<?, ?row/s]Fingerprint validation records/images: 100%|██████████| 2/2 [00:00<00:00, 953.68row/s]
-Capture fixed representations: validation:   0%|          | 0/1 [00:00<?, ?batch/s]Capture fixed representations: validation: 100%|██████████| 1/1 [00:00<00:00, 76.30batch/s]
-Fixed-threshold utility: validation:   0%|          | 0/39 [00:00<?, ?condition/s]Fixed-threshold utility: validation:  26%|██▌       | 10/39 [00:00<00:00, 45.58condition/s]Fixed-threshold utility: validation:  51%|█████▏    | 20/39 [00:00<00:00, 29.45condition/s]Fixed-threshold utility: validation:  74%|███████▍  | 29/39 [00:00<00:00, 33.92condition/s]Fixed-threshold utility: validation: 100%|██████████| 39/39 [00:01<00:00, 37.98condition/s]Fixed-threshold utility: validation: 100%|██████████| 39/39 [00:01<00:00, 36.37condition/s]
-Fit evidence magnitude on validation only:   0%|          | 0/3 [00:00<?, ?condition/s]Fit evidence magnitude on validation only: 100%|██████████| 3/3 [00:00<00:00, 333.28condition/s]
-Apply fixed evidence magnitude: validation:   0%|          | 0/3 [00:00<?, ?condition/s]Apply fixed evidence magnitude: validation: 100%|██████████| 3/3 [00:00<00:00, 500.14condition/s]
-Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s]Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 23.67budget/s]Profile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 14.95budget/s]
-Serialize discriminative evidence:   0%|          | 0/10 [00:00<?, ?file/s]
-utility.csv:   0%|          | 0/42 [00:00<?, ?row/s][Autility.csv: 100%|██████████| 42/42 [00:00<?, ?row/s]
-
-predictions.csv:   0%|          | 0/84 [00:00<?, ?row/s][Apredictions.csv: 100%|██████████| 84/84 [00:00<?, ?row/s]
-
-geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-solver_reference.csv:   0%|          | 0/3 [00:00<?, ?row/s][Asolver_reference.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
-
-correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
-
-solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
-Serialize discriminative evidence:  70%|███████   | 7/10 [00:00<00:00, 27.57file/s]
-correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
-
-correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
-Serialize discriminative evidence: 100%|██████████| 10/10 [00:00<00:00, 34.01file/s]
-Compute test metrics/reports:   0%|          | 0/5 [00:00<?, ?split/s]2026-12-04 01:27:25,636 | INFO | Loading and validating test1_nyt_mj manifest
-2026-12-04 01:27:25,652 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
-
-Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 76.85row/s]
-2026-12-04 01:27:25,679 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-
-Fingerprint test1_nyt_mj records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test1_nyt_mj records/images: 100%|██████████| 2/2 [00:00<00:00, 988.99row/s]
-
-Capture fixed representations: test1_nyt_mj:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test1_nyt_mj: 100%|██████████| 1/1 [00:00<00:00, 66.65batch/s]
-
-Fixed-threshold utility: test1_nyt_mj:   0%|          | 0/35 [00:00<?, ?condition/s][A
-Fixed-threshold utility: test1_nyt_mj:  20%|██        | 7/35 [00:00<00:01, 27.98condition/s][A
-Fixed-threshold utility: test1_nyt_mj:  46%|████▌     | 16/35 [00:00<00:00, 36.08condition/s][A
-Fixed-threshold utility: test1_nyt_mj:  69%|██████▊   | 24/35 [00:00<00:00, 29.09condition/s][A
-Fixed-threshold utility: test1_nyt_mj:  97%|█████████▋| 34/35 [00:01<00:00, 35.54condition/s][AFixed-threshold utility: test1_nyt_mj: 100%|██████████| 35/35 [00:01<00:00, 34.11condition/s]
-
-Apply fixed evidence magnitude: test1_nyt_mj:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test1_nyt_mj: 100%|██████████| 3/3 [00:00<00:00, 1515.10condition/s]
-
-Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
-Profile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 19.32budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 19.32budget/s]
-
-Serialize discriminative evidence:   0%|          | 0/10 [00:00<?, ?file/s][A
-
-utility.csv:   0%|          | 0/38 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 38/38 [00:00<?, ?row/s]
-
-
-predictions.csv:   0%|          | 0/76 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 76/76 [00:00<?, ?row/s]
-
-
-geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
-
-
-solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
-
-Serialize discriminative evidence:  70%|███████   | 7/10 [00:00<00:00, 33.97file/s][A
-
-correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
-
-
-correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
-Serialize discriminative evidence: 100%|██████████| 10/10 [00:00<00:00, 39.91file/s]
-2026-12-04 01:27:27,433 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-2026-12-04 01:27:27,478 | INFO | TEST test1_nyt_mj | samples=2 | loss=3.635796 | macro F1=0.333333
-Compute test metrics/reports:  20%|██        | 1/5 [00:01<00:07,  1.85s/split]2026-12-04 01:27:27,482 | INFO | Loading and validating test2_bbc_dalle manifest
-2026-12-04 01:27:27,502 | INFO | Validating test2_bbc_dalle: 2 records, labels, identities and full image decode
-
-Validate test2_bbc_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test2_bbc_dalle: 100%|██████████| 2/2 [00:00<00:00, 42.54row/s]
-2026-12-04 01:27:27,549 | INFO | DataLoader test2_bbc_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-
-Fingerprint test2_bbc_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test2_bbc_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 500.90row/s]
-
-Capture fixed representations: test2_bbc_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test2_bbc_dalle: 100%|██████████| 1/1 [00:00<00:00, 48.27batch/s]
-
-Fixed-threshold utility: test2_bbc_dalle:   0%|          | 0/35 [00:00<?, ?condition/s][A
-Fixed-threshold utility: test2_bbc_dalle:  26%|██▌       | 9/35 [00:00<00:00, 43.70condition/s][A
-Fixed-threshold utility: test2_bbc_dalle:  51%|█████▏    | 18/35 [00:00<00:00, 43.94condition/s][A
-Fixed-threshold utility: test2_bbc_dalle:  77%|███████▋  | 27/35 [00:00<00:00, 33.45condition/s][AFixed-threshold utility: test2_bbc_dalle: 100%|██████████| 35/35 [00:00<00:00, 37.74condition/s]
-
-Apply fixed evidence magnitude: test2_bbc_dalle:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test2_bbc_dalle: 100%|██████████| 3/3 [00:00<00:00, 1499.75condition/s]
-
-Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
-Profile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 19.99budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 19.99budget/s]
-
-Serialize discriminative evidence:   0%|          | 0/10 [00:00<?, ?file/s][A
-
-utility.csv:   0%|          | 0/38 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 38/38 [00:00<?, ?row/s]
-
-
-predictions.csv:   0%|          | 0/76 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 76/76 [00:00<?, ?row/s]
-
-
-geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
-
-
-solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<00:00, 403932.97row/s]
-
-Serialize discriminative evidence:  70%|███████   | 7/10 [00:00<00:00, 30.70file/s][A
-
-correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<00:00, 4002.20row/s]
-
-
-correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
-Serialize discriminative evidence: 100%|██████████| 10/10 [00:00<00:00, 35.52file/s]
-2026-12-04 01:27:29,266 | INFO | TEST test2_bbc_dalle | samples=2 | loss=3.682747 | macro F1=0.333333
-Compute test metrics/reports:  40%|████      | 2/5 [00:03<00:05,  1.81s/split]2026-12-04 01:27:29,271 | INFO | Loading and validating test3_cnn_dalle manifest
-2026-12-04 01:27:29,289 | INFO | Validating test3_cnn_dalle: 2 records, labels, identities and full image decode
-
-Validate test3_cnn_dalle:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test3_cnn_dalle: 100%|██████████| 2/2 [00:00<00:00, 62.51row/s]
-2026-12-04 01:27:29,322 | INFO | DataLoader test3_cnn_dalle | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-
-Fingerprint test3_cnn_dalle records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test3_cnn_dalle records/images: 100%|██████████| 2/2 [00:00<00:00, 999.83row/s]
-
-Capture fixed representations: test3_cnn_dalle:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test3_cnn_dalle: 100%|██████████| 1/1 [00:00<00:00, 71.44batch/s]
-
-Fixed-threshold utility: test3_cnn_dalle:   0%|          | 0/35 [00:00<?, ?condition/s][A
-Fixed-threshold utility: test3_cnn_dalle:  29%|██▊       | 10/35 [00:00<00:00, 47.34condition/s][A
-Fixed-threshold utility: test3_cnn_dalle:  57%|█████▋    | 20/35 [00:00<00:00, 29.14condition/s][A
-Fixed-threshold utility: test3_cnn_dalle:  80%|████████  | 28/35 [00:00<00:00, 30.68condition/s][AFixed-threshold utility: test3_cnn_dalle: 100%|██████████| 35/35 [00:01<00:00, 32.74condition/s]
-
-Apply fixed evidence magnitude: test3_cnn_dalle:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test3_cnn_dalle: 100%|██████████| 3/3 [00:00<00:00, 928.35condition/s]
-
-Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
-Profile DGO budgets:  83%|████████▎ | 5/6 [00:00<00:00, 20.65budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 13.19budget/s]
-
-Serialize discriminative evidence:   0%|          | 0/10 [00:00<?, ?file/s][A
-
-utility.csv:   0%|          | 0/38 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 38/38 [00:00<?, ?row/s]
-
-
-predictions.csv:   0%|          | 0/76 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 76/76 [00:00<?, ?row/s]
-
-
-geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
-
-
-solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
-
-Serialize discriminative evidence:  70%|███████   | 7/10 [00:00<00:00, 25.11file/s][A
-
-correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
-
-
-correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
-Serialize discriminative evidence: 100%|██████████| 10/10 [00:00<00:00, 30.27file/s]
-2026-12-04 01:27:31,372 | INFO | TEST test3_cnn_dalle | samples=2 | loss=3.213995 | macro F1=0.333333
-Compute test metrics/reports:  60%|██████    | 3/5 [00:05<00:03,  1.95s/split]2026-12-04 01:27:31,377 | INFO | Loading and validating test4_bbc_sdxl manifest
-2026-12-04 01:27:31,390 | INFO | Validating test4_bbc_sdxl: 2 records, labels, identities and full image decode
-
-Validate test4_bbc_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test4_bbc_sdxl: 100%|██████████| 2/2 [00:00<00:00, 55.54row/s]
-2026-12-04 01:27:31,427 | INFO | DataLoader test4_bbc_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-
-Fingerprint test4_bbc_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test4_bbc_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 993.20row/s]
-
-Capture fixed representations: test4_bbc_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test4_bbc_sdxl: 100%|██████████| 1/1 [00:00<00:00, 76.92batch/s]
-
-Fixed-threshold utility: test4_bbc_sdxl:   0%|          | 0/35 [00:00<?, ?condition/s][A
-Fixed-threshold utility: test4_bbc_sdxl:  29%|██▊       | 10/35 [00:00<00:00, 45.13condition/s][A
-Fixed-threshold utility: test4_bbc_sdxl:  57%|█████▋    | 20/35 [00:00<00:00, 28.92condition/s][A
-Fixed-threshold utility: test4_bbc_sdxl:  83%|████████▎ | 29/35 [00:00<00:00, 34.18condition/s][AFixed-threshold utility: test4_bbc_sdxl: 100%|██████████| 35/35 [00:00<00:00, 35.47condition/s]
-
-Apply fixed evidence magnitude: test4_bbc_sdxl:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test4_bbc_sdxl: 100%|██████████| 3/3 [00:00<00:00, 1499.22condition/s]
-
-Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
-Profile DGO budgets:  67%|██████▋   | 4/6 [00:00<00:00, 18.86budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 11.05budget/s]
-
-Serialize discriminative evidence:   0%|          | 0/10 [00:00<?, ?file/s][A
-
-utility.csv:   0%|          | 0/38 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 38/38 [00:00<?, ?row/s]
-
-
-predictions.csv:   0%|          | 0/76 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 76/76 [00:00<?, ?row/s]
-
-
-geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
-
-
-solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
-
-Serialize discriminative evidence:  70%|███████   | 7/10 [00:00<00:00, 26.15file/s][A
-
-correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
-
-
-correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<00:00, 1954.48row/s]
-
-
-solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
-Serialize discriminative evidence: 100%|██████████| 10/10 [00:00<00:00, 31.18file/s]
-2026-12-04 01:27:33,504 | INFO | TEST test4_bbc_sdxl | samples=2 | loss=3.582020 | macro F1=0.333333
-Compute test metrics/reports:  80%|████████  | 4/5 [00:07<00:02,  2.02s/split]2026-12-04 01:27:33,517 | INFO | Loading and validating test5_cnn_sdxl manifest
-2026-12-04 01:27:33,534 | INFO | Validating test5_cnn_sdxl: 2 records, labels, identities and full image decode
-
-Validate test5_cnn_sdxl:   0%|          | 0/2 [00:00<?, ?row/s][AValidate test5_cnn_sdxl: 100%|██████████| 2/2 [00:00<00:00, 66.67row/s]
-2026-12-04 01:27:33,565 | INFO | DataLoader test5_cnn_sdxl | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-
-Fingerprint test5_cnn_sdxl records/images:   0%|          | 0/2 [00:00<?, ?row/s][AFingerprint test5_cnn_sdxl records/images: 100%|██████████| 2/2 [00:00<00:00, 666.71row/s]
-
-Capture fixed representations: test5_cnn_sdxl:   0%|          | 0/1 [00:00<?, ?batch/s][ACapture fixed representations: test5_cnn_sdxl: 100%|██████████| 1/1 [00:00<00:00, 74.01batch/s]
-
-Fixed-threshold utility: test5_cnn_sdxl:   0%|          | 0/35 [00:00<?, ?condition/s][A
-Fixed-threshold utility: test5_cnn_sdxl:  29%|██▊       | 10/35 [00:00<00:00, 44.59condition/s][A
-Fixed-threshold utility: test5_cnn_sdxl:  54%|█████▍    | 19/35 [00:00<00:00, 38.73condition/s][A
-Fixed-threshold utility: test5_cnn_sdxl:  77%|███████▋  | 27/35 [00:00<00:00, 33.88condition/s][AFixed-threshold utility: test5_cnn_sdxl: 100%|██████████| 35/35 [00:00<00:00, 37.96condition/s]
-
-Apply fixed evidence magnitude: test5_cnn_sdxl:   0%|          | 0/3 [00:00<?, ?condition/s][AApply fixed evidence magnitude: test5_cnn_sdxl: 100%|██████████| 3/3 [00:00<00:00, 1499.75condition/s]
-
-Profile DGO budgets:   0%|          | 0/6 [00:00<?, ?budget/s][A
-Profile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 18.01budget/s][AProfile DGO budgets: 100%|██████████| 6/6 [00:00<00:00, 17.96budget/s]
-
-Serialize discriminative evidence:   0%|          | 0/10 [00:00<?, ?file/s][A
-
-utility.csv:   0%|          | 0/38 [00:00<?, ?row/s][A[Autility.csv: 100%|██████████| 38/38 [00:00<?, ?row/s]
-
-
-predictions.csv:   0%|          | 0/76 [00:00<?, ?row/s][A[Apredictions.csv: 100%|██████████| 76/76 [00:00<?, ?row/s]
-
-
-geometry.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Ageometry.csv: 100%|██████████| 2/2 [00:00<00:00, 2024.77row/s]
-
-
-solver_reference.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Asolver_reference.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-correctness.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-evidence_matching.csv:   0%|          | 0/3 [00:00<?, ?row/s][A[Aevidence_matching.csv: 100%|██████████| 3/3 [00:00<?, ?row/s]
-
-
-solver_traces.csv:   0%|          | 0/404 [00:00<?, ?row/s][A[Asolver_traces.csv: 100%|██████████| 404/404 [00:00<?, ?row/s]
-
-Serialize discriminative evidence:  70%|███████   | 7/10 [00:00<00:00, 31.27file/s][A
-
-correctness_probabilities.csv:   0%|          | 0/4 [00:00<?, ?row/s][A[Acorrectness_probabilities.csv: 100%|██████████| 4/4 [00:00<?, ?row/s]
-
-
-correctness_estimators.csv:   0%|          | 0/2 [00:00<?, ?row/s][A[Acorrectness_estimators.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-
-solver_profile.csv:   0%|          | 0/6 [00:00<?, ?row/s][A[Asolver_profile.csv: 100%|██████████| 6/6 [00:00<?, ?row/s]
-Serialize discriminative evidence: 100%|██████████| 10/10 [00:00<00:00, 35.86file/s]
-2026-12-04 01:27:35,288 | INFO | TEST test5_cnn_sdxl | samples=2 | loss=3.620559 | macro F1=0.333333
-Compute test metrics/reports: 100%|██████████| 5/5 [00:09<00:00,  1.93s/split]Compute test metrics/reports: 100%|██████████| 5/5 [00:09<00:00,  1.93s/split]
-Serialize test predictions/confusion:   0%|          | 0/10 [00:00<?, ?file/s]
-Write predictions_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write confusion_matrix_test1_nyt_mj.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test1_nyt_mj.csv: 100%|██████████| 2/2 [00:00<00:00, 1998.24row/s]
-
-Write predictions_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write confusion_matrix_test2_bbc_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test2_bbc_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write predictions_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write confusion_matrix_test3_cnn_dalle.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test3_cnn_dalle.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write predictions_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write confusion_matrix_test4_bbc_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test4_bbc_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write predictions_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite predictions_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-
-Write confusion_matrix_test5_cnn_sdxl.csv:   0%|          | 0/2 [00:00<?, ?row/s][AWrite confusion_matrix_test5_cnn_sdxl.csv: 100%|██████████| 2/2 [00:00<?, ?row/s]
-Serialize test predictions/confusion: 100%|██████████| 10/10 [00:00<00:00, 588.00file/s]
-Serialize summary.csv:   0%|          | 0/5 [00:00<?, ?split/s]Serialize summary.csv: 100%|██████████| 5/5 [00:00<?, ?split/s]
-2026-12-04 01:27:35,352 | INFO | Completed exclusive evaluation artifacts: D:\task-November\BMRGA-Net\outputs\.diverge-integration-ce0uwyde\runs\full__seed_42\evaluation
-Synthetic reference coverage (unconverged cases remain pending): [{"check": "independent_FP64_reference_coverage", "status": "pending_unqualified_or_missing_reference", "requested_samples": 2, "reference_samples": 2, "qualified_samples": 1, "residual_step": 1.0, "convergence_tolerance": 1e-06, "run_id": "full__seed_42", "split": "test1_nyt_mj"}, {"check": "independent_FP64_reference_coverage", "status": "pass", "requested_samples": 2, "reference_samples": 2, "qualified_samples": 2, "residual_step": 1.0, "convergence_tolerance": 1e-06, "run_id": "full__seed_42", "split": "test2_bbc_dalle"}, {"check": "independent_FP64_reference_coverage", "status": "pass", "requested_samples": 2, "reference_samples": 2, "qualified_samples": 2, "residual_step": 1.0, "convergence_tolerance": 1e-06, "run_id": "full__seed_42", "split": "test3_cnn_dalle"}, {"check": "independent_FP64_reference_coverage", "status": "pending_unqualified_or_missing_reference", "requested_samples": 2, "reference_samples": 2, "qualified_samples": 0, "residual_step": 1.0, "convergence_tolerance": 1e-06, "run_id": "full__seed_42", "split": "test4_bbc_sdxl"}, {"check": "independent_FP64_reference_coverage", "status": "pass", "requested_samples": 2, "reference_samples": 2, "qualified_samples": 2, "residual_step": 1.0, "convergence_tolerance": 1e-06, "run_id": "full__seed_42", "split": "test5_cnn_sdxl"}]
-2026-12-04 01:27:38,500 | INFO | Discriminative geometry | mode=bmrga | rank=4 | fixed proximal=1 | radius=0.45
-2026-12-04 01:27:38,506 | INFO | Loading and validating test1_nyt_mj manifest
-2026-12-04 01:27:38,509 | INFO | Validating test1_nyt_mj: 2 records, labels, identities and full image decode
-Validate test1_nyt_mj:   0%|          | 0/2 [00:00<?, ?row/s]Validate test1_nyt_mj: 100%|██████████| 2/2 [00:00<00:00, 400.05row/s]
-2026-12-04 01:27:38,514 | INFO | DataLoader test1_nyt_mj | samples=2 | workers=0 | pin=False | prefetch=None | persistent=False
-ok
-test_twelve_pending_schemas_and_immutable_export (test_diverge_integration.DivergeIntegrationTests) ... INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
-Verify mirage_news scientific evidence:   0%|          | 0/45 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 45/45 [00:00<00:00, 22498.95run/s]
-INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
-Verify mm_health scientific evidence:   0%|          | 0/45 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 45/45 [00:00<00:00, 22482.87run/s]
-Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]
-Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]
-Export DIVERGE 12-table suite:   0%|          | 0/12 [00:00<?, ?table/s]Export DIVERGE 12-table suite: 100%|██████████| 12/12 [00:00<00:00, 363.63table/s]
-INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
-Verify mirage_news scientific evidence:   0%|          | 0/45 [00:00<?, ?run/s]Verify mirage_news scientific evidence: 100%|██████████| 45/45 [00:00<00:00, 22296.95run/s]
-INFO:root:Discriminative geometry | mode=bmrga | rank=16 | fixed proximal=1 | radius=0.45
-Verify mm_health scientific evidence:   0%|          | 0/45 [00:00<?, ?run/s]Verify mm_health scientific evidence: 100%|██████████| 45/45 [00:00<00:00, 22517.74run/s]
-Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]Per-seed diagnostics: mirage_news: 0run [00:00, ?run/s]
-Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]Per-seed diagnostics: mm_health: 0run [00:00, ?run/s]
-ok
-
-----------------------------------------------------------------------
-Ran 2 tests in 22.844s
-
-OK

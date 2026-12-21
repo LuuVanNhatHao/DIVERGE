@@ -1,19 +1,32 @@
+# Data, checkpoints and run outputs
+/data/
+/outputs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.log
+
+# Generated verification exports
+/docs/verification/*_report_example/
+/docs/verification/*_local.json
+/docs/verification/*.txt
+
+# Python build and test artifacts
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.idea/
-.vscode/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+/build/
+/dist/
+
+# Local environment and editor settings
 .venv/
 .env
-*.log
-*.pt
-*.pth
-*.safetensors
-outputs/*
-!outputs/.gitkeep
-data/*/raw/*
-data/*/prepared/*
-!data/*/raw/.gitkeep
-!data/*/prepared/.gitkeep
+.idea/
+.vscode/
 .DS_Store
-data/*
+Thumbs.db
