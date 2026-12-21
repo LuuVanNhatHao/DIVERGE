@@ -108,6 +108,8 @@ python -B tools/diverge.py config/mami.yaml external prepare
 
 The acquisition command reuses existing MAMI files or selects `MAMI.zip` from the external bundle in `config/mami.yaml`. The bundle is cached under `outputs/downloads/meme_external/`. The preparation output identifies the training approval and the test answer source. Review `membership.json` and `registration.json` in `outputs/DIVERGE/mami_task_a`. Set `accept: true` in the generated `approve_training.yaml` to approve the cohort.
 
+After a preflight code repair on an unstarted cohort, rerun `external prepare`. It validates the existing audit and training roles, archives the previous registration and approval, and issues a source-bound approval template for the repaired checkout.
+
 ```bash
 mami_run=outputs/DIVERGE/mami_task_a
 python -B tools/diverge.py "$mami_run/approve_training.yaml" &&

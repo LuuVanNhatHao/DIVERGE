@@ -8,9 +8,10 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from diverge import external
+from diverge import external, protocol
+from diverge.core.provenance import config_identity, numerical_environment
 from diverge.datasets import mami
-from diverge.records import ROOT, read_sealed, sealed, write_immutable
+from diverge.records import ROOT, digest, read_sealed, read_yaml, sealed, write_immutable
 
 
 class MamiExternalTests(unittest.TestCase):
@@ -113,6 +114,50 @@ class MamiExternalTests(unittest.TestCase):
                 'registration_sha256': reg['sha256'], 'request_sha256': reg['sha256'], 'approved': True}))
             with self.assertRaisesRegex(FileNotFoundError, 'access_approval.json'):
                 external.run_evaluation(spec, cfg, base)
+
+    def test_preflight_repair_reuses_the_registered_audit(self):
+        spec, cfg, base = external.load('config/mami.yaml')
+        spec['output_root'] = str(self.root)
+        root = protocol.root(spec)
+        source = protocol.source_identity()
+        old_files = {**source['parent_files'], 'src/diverge/environment.py': 'prior preflight fixture'}
+        previous = {**source, 'parent_files': old_files, 'parent_training_sha256': digest(old_files),
+                    'sha256': digest([source['files'], old_files])}
+        tables = {'train': 'fixture', 'test': 'fixture'}
+        membership, roles = sealed({'records': []}), sealed({'roles': {}})
+        write_immutable(root/'membership.json', membership)
+        write_immutable(root/'train_roles.json', roles)
+        reg = sealed({**external.plan(spec, cfg, base), 'source': previous, 'annotations': tables,
+            'specification_sha256': digest(spec), 'model_context_sha256': config_identity(cfg, base),
+            'numerical_environment': numerical_environment(), 'test_answers': {'source': 'fixture'},
+            'cross_split_matches': {'id': 5, 'pair': 0}, 'excluded_training_pairs': 0,
+            'membership_sha256': membership['sha256'], 'datasets': {'mami': {'roles_sha256': roles['sha256']}}})
+        write_immutable(root/'registration.json', reg)
+        old_job = {'request_sha256': reg['sha256'], 'accept': True,
+                   'researcher': 'fixture', 'rationale': 'Approve the paired study'}
+        with patch.object(external, '_inputs', return_value=tables), \
+                patch.object(external, '_source_inventory', side_effect=AssertionError('Audit already complete')):
+            with patch.object(protocol, 'source_identity', return_value=previous):
+                external._training_template(spec, reg)
+                external.approve(spec, cfg, base, old_job, 'training')
+            started = root/'mami'/'runs'
+            started.mkdir(parents=True)
+            with self.assertRaisesRegex(ValueError, 'requires its registered source'):
+                external.prepare(spec, cfg, base)
+            started.rmdir()
+            renewed = external.prepare(spec, cfg, base)
+            self.assertEqual(external.prepare(spec, cfg, base), renewed)
+            with self.assertRaisesRegex(ValueError, 'current approval YAML'):
+                external.approve(spec, cfg, base, old_job, 'training')
+        self.assertEqual(renewed['previous_registration_sha256'], reg['sha256'])
+        self.assertNotEqual(renewed['registration_sha256'], reg['sha256'])
+        self.assertFalse(read_yaml(root/'approve_training.yaml')['accept'])
+        self.assertFalse((root/'training_approval.json').exists())
+        self.assertEqual(read_sealed(root/'membership.json'), membership)
+        self.assertEqual(read_sealed(root/'train_roles.json'), roles)
+        archived = root/'registration_history'/reg['sha256']
+        self.assertEqual(read_sealed(archived/'registration.json'), reg)
+        self.assertTrue(read_sealed(archived/'training_approval.json')['approved'])
 
     def test_results_export_excludes_model_state(self):
         from diverge.artifacts import save_receipt

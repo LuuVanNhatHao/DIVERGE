@@ -5,10 +5,34 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch, call
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class DependencyImportTests(unittest.TestCase):
+    def test_preflight_uses_distribution_import_names(self):
+        from diverge import environment
+
+        folder = ROOT/'outputs/verification'
+        folder.mkdir(parents=True, exist_ok=True)
+        packages = {'Pillow': '11.0', 'protobuf': '5.29', 'PyYAML': '6.0',
+                    'scikit-learn': '1.6', 'huggingface-hub': '0.33'}
+        with TemporaryDirectory(dir=folder) as temporary:
+            requirements = Path(temporary)/'requirements.txt'
+            requirements.write_text('Pillow>=10\nprotobuf>=4.25\nPyYAML>=6\n'
+                                    'scikit-learn>=1.4\nhuggingface-hub>=0.27\n', encoding='utf-8')
+            cfg = {'environment': {'requirements_file': str(requirements), 'check_imports': True},
+                   'logging': {'tqdm': False, 'tqdm_mininterval': .2}}
+            with patch.object(environment.importlib.metadata, 'version', side_effect=packages.__getitem__), \
+                    patch.object(environment.importlib, 'import_module') as imported, \
+                    patch.object(environment, 'verify_tokenizer_dependencies', return_value=[]):
+                self.assertEqual(environment.verify_requirements(cfg), [])
+            self.assertEqual(imported.call_args_list, [call('PIL'), call('google.protobuf'),
+                call('yaml'), call('sklearn'), call('huggingface_hub'), call('transformers')])
 
 
 class VastRuntimeTests(unittest.TestCase):

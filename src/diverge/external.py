@@ -99,11 +99,49 @@ def _training_template(spec, reg):
         rationale='Approve the paired MAMI Task A models and the reviewed exact-pair exclusions from official train.')
 
 
+def _renew_preflight_registration(root, reg, source):
+    """Register a preflight repair before training produces any run artifacts."""
+    previous = reg['source']
+    old_files, new_files = previous['parent_files'], source['parent_files']
+    changed = {name for name in old_files.keys() | new_files.keys()
+               if old_files.get(name) != new_files.get(name)}
+    preflight_files = {'src/diverge/environment.py', 'src/diverge/external.py'}
+    if (previous['files'] != source['files'] or 'src/diverge/environment.py' not in changed
+            or not changed <= preflight_files):
+        raise ValueError('Source changes exceed the MAMI preflight repair scope')
+    if any((root/name).exists() for name in (DATASET+'/runs', DATASET+'/seeds',
+            'access_request.json', 'access_approval.json', 'approve_evaluation.yaml', 'exports')):
+        raise ValueError('An existing MAMI run requires its registered source revision')
+
+    archive = root/'registration_history'/reg['sha256']
+    archived_reg = regular_path(archive/'registration.json', root, exists=False)
+    write_immutable(archived_reg, reg)
+    for name in ('approve_training.yaml', 'training_approval.json', 'preflight.json'):
+        active = regular_path(root/name, root, exists=False)
+        if not active.exists():
+            continue
+        saved = regular_path(archive/name, root, exists=False)
+        if saved.exists():
+            if file_hash(saved) != file_hash(active):
+                raise ValueError(f'Archived MAMI record differs: {saved}')
+            active.unlink()
+        else:
+            active.rename(saved)
+    renewed = sealed({**{key: value for key, value in reg.items() if key != 'sha256'},
+        'source': source, 'previous_registration_sha256': reg['sha256']})
+    write_json(root/'registration.json', renewed)
+    return renewed
+
+
 def prepare(spec, cfg, base):
     from diverge.core.provenance import config_identity, numerical_environment
     root = protocol.root(spec)
     if (root/'registration.json').exists():
-        reg = _registered(spec, cfg, base)
+        reg = read_sealed(root/'registration.json')
+        _verify_registered_inputs(spec, cfg, base, reg)
+        source = protocol.source_identity()
+        if reg['source'] != source:
+            reg = _renew_preflight_registration(root, reg, source)
     else:
         tables = _inputs(base)
         rows, signatures = _source_inventory(cfg, base)
@@ -126,21 +164,26 @@ def prepare(spec, cfg, base):
             'test_labels_used_for_registration': False})
         write_immutable(root/'registration.json', reg)
     return {'registration_sha256': reg['sha256'], 'models': reg['final_models'],
+            'previous_registration_sha256': reg.get('previous_registration_sha256'),
             'cross_split_matches': reg['cross_split_matches'],
             'excluded_training_pairs': reg['excluded_training_pairs'], 'test_answers': reg['test_answers']['source'],
             'approval_yaml': _training_template(spec, reg), 'official_test_opened': False}
 
 
-def _registered(spec, cfg, base):
+def _verify_registered_inputs(spec, cfg, base, reg):
     from diverge.core.provenance import config_identity, numerical_environment
     root = protocol.root(spec)
-    reg = read_sealed(root/'registration.json')
-    protocol.require_execution_source(reg['source'])
     if (reg['specification_sha256'] != digest(spec) or reg['model_context_sha256'] != config_identity(cfg, base)
             or reg['numerical_environment'] != numerical_environment() or reg['annotations'] != _inputs(base)
             or reg['membership_sha256'] != read_sealed(root/'membership.json')['sha256']
             or reg['datasets'][DATASET]['roles_sha256'] != read_sealed(root/'train_roles.json')['sha256']):
         raise ValueError('MAMI registration, environment, membership or training roles changed')
+
+
+def _registered(spec, cfg, base):
+    reg = read_sealed(protocol.root(spec)/'registration.json')
+    protocol.require_execution_source(reg['source'])
+    _verify_registered_inputs(spec, cfg, base, reg)
     return reg
 
 

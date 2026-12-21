@@ -15,6 +15,15 @@ from diverge.config import path_of
 
 from diverge.execution import progress, resolve_device, resolve_precision, validate_hardware
 
+
+IMPORT_NAMES = {
+    'pillow': 'PIL',
+    'protobuf': 'google.protobuf',
+    'pyyaml': 'yaml',
+    'scikit-learn': 'sklearn',
+}
+
+
 def verify_tokenizer_dependencies(cfg: dict) -> list[str]:
     """Exercise generated protobuf code used by DeBERTa's fast conversion.
 

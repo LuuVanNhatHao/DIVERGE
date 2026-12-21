@@ -38,6 +38,7 @@ def main(argv=None):
         'test_study_panels',
         'test_cache_pretrained',
         'test_mami_external',
+        'test_study_runtime.DependencyImportTests',
         'test_study_stages.StageRepairTests.test_registration_requires_the_exact_execution_source',
     ])
     updates = {'total': 0}

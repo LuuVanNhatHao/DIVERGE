@@ -15,12 +15,20 @@
     "tiny_fp64_cases": 2
   },
   "optimizer_step_budget_enforced_before_update": true,
+  "recheck": {
+    "extra_optimizer_steps": 0,
+    "fixture_change": "Supply the normal progress refresh interval in the dependency test.",
+    "passed": true,
+    "previous_run_sha256": "64047e0ea0c5f005df95ba0b8a4869bf2dc5f28da24a83a05cd52105681ffe8c",
+    "production_sources_identical": true,
+    "test": "test_study_runtime.DependencyImportTests.test_preflight_uses_distribution_import_names"
+  },
   "scope": "synthetic fixtures, checkpoint and policy reuse, configuration and artifact validation",
-  "sha256": "b1c80efea531cb371c6edf2c882065df7ef00c156f9ec36c24441fd1eaf88788",
+  "sha256": "08ecae78f155947a3f68f50ca5f54adf7eac6de108308f7c6aa2de19a4dd6ba3",
   "sources": {
-    "correction": "78327190c2d8c9e749d202cad2f829e5fab6b591f245b22a983f8d619e645821",
-    "mechanistic": "af7faa2f1022ce21d90c407abd5036a9a627b07a4cd281cbca87c30f532cbaaa"
+    "correction": "0819e00f78fe755f1881a9a1a1af597bb93afc4688d01e05ea3adc0d768d98a6",
+    "mechanistic": "4442f05c157b9f89b2140adfa413016e1757745ca4596a4d6f6fef52a67caa85"
   },
   "status": "passed",
-  "tests_run": 44
+  "tests_run": 46
 }
