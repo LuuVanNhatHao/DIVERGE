@@ -55,3 +55,11 @@
 /docs/verification/v25_local* -text
 /docs/verification/v25_local.txt -whitespace
 /DIVERGE_V25_HANDOFF.json -text
+# V3 locks and local evidence identify the same source bytes on Windows and Vast.
+/src/diverge_v3/** -text
+/tools/diverge_v3.py -text
+/config/v3/** -text
+/config/v3_jobs/** -text
+/tests/test_diverge_v3.py -text
+/docs/DIVERGE_V3_MASTER_SPECIFICATION.md -text
+/docs/verification/v3_pilot_local.json -text
