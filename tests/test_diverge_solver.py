@@ -8,10 +8,10 @@ import unittest
 
 import numpy as np
 import torch
-import yaml
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 from bmrga.models.discriminative import DiscriminativeGeometry
+from bmrga.utils.config import read_config
 from bmrga.utils.discriminative_config import validate_discriminative_geometry
 from bmrga.utils.optimization import solve_discriminative_reference
 from bmrga.engine.diverge_diagnostics import trace_records
@@ -19,7 +19,7 @@ from bmrga.reporting.diverge_validation import verify_numerical_store
 
 
 def settings():
-    return yaml.safe_load((ROOT/'config/diverge_mirage_news.yaml').read_text(encoding='utf8'))['geometry']
+    return read_config(ROOT/'config/diverge_mirage_news.yaml')['geometry']
 
 
 def stiff_problem(dtype=torch.float64,aligned=False):

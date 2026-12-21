@@ -1,0 +1,3 @@
+# Plotting and runtime dependencies for registered study runs.
+-r requirements.txt
+matplotlib>=3.9,<4

@@ -541,8 +541,21 @@ def validate_data_paths(cfg: dict) -> None:
         raise ValueError('Source inputs must not be located inside data.prepared_dir')
 
 
-def read_config(path: str) -> dict:
-    filename = path_of(path)
+def merge_config(base: dict, override: dict) -> dict:
+    """Apply nested mapping overrides without modifying the input profiles."""
+    result = copy.deepcopy(base)
+    for name, value in override.items():
+        if isinstance(value, dict) and isinstance(result.get(name), dict):
+            result[name] = merge_config(result[name], value)
+        else:
+            result[name] = copy.deepcopy(value)
+    return result
+
+
+def _read_config_yaml(filename: Path, ancestors: tuple[Path, ...] = ()) -> dict:
+    filename = filename.resolve()
+    if filename in ancestors:
+        raise ValueError(f'Cyclic YAML inheritance: {filename}')
     if not filename.is_file():
         raise FileNotFoundError(f"Missing YAML config: {filename}")
     with filename.open(encoding="utf8") as handle:
@@ -552,7 +565,19 @@ def read_config(path: str) -> dict:
         loader=getattr(yaml,'CSafeLoader',yaml.SafeLoader)
         logging.debug('Read configuration %s with %s',filename,loader.__name__)
         config = yaml.load(handle,Loader=loader)
-    return validate_config(config,source=str(filename))
+    if not isinstance(config, dict):
+        raise ValueError(f"YAML must be a mapping: {filename}")
+    if 'extends' not in config:
+        return config
+    parent = config.pop('extends')
+    if not isinstance(parent, str) or not parent.strip():
+        raise ValueError(f'Expected a parent YAML path: {filename}')
+    return merge_config(_read_config_yaml(path_of(parent), (*ancestors, filename)), config)
+
+
+def read_config(path: str | Path) -> dict:
+    filename = path_of(path)
+    return validate_config(_read_config_yaml(filename), source=str(filename))
 
 
 def validate_config(config:dict,*,purpose='general',source='configuration')->dict:

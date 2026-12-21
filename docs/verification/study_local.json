@@ -1,0 +1,26 @@
+{
+  "LOCAL_IMPLEMENTATION_READY": true,
+  "REMOTE_EXPERIMENT_VERIFIED": false,
+  "actual_optimizer_steps": 2,
+  "actual_tiny_fp64_cases": 2,
+  "errors": 0,
+  "failures": 0,
+  "local_budget": {
+    "maximum_batch_size": 2,
+    "maximum_fixture_records": 8,
+    "maximum_optimizer_steps": 2,
+    "pretrained_weights_loaded": false,
+    "real_dataset_samples": 0,
+    "synthetic_pairs": 2,
+    "tiny_fp64_cases": 2
+  },
+  "optimizer_step_budget_enforced_before_update": true,
+  "scope": "synthetic fixtures, checkpoint and policy reuse, configuration and artifact validation",
+  "sha256": "eb72c27856e1943a2e8a691210a917ff94c53afda56cd01f357888d0fd690906",
+  "sources": {
+    "correction": "72bfdbb06bd0fdbd4c64e157ddb73bda313ecbdb7168ab80aa5c9c8554b718f1",
+    "mechanistic": "ac386f4fdb189975dcfd884da91ed2d5bfc7cd1b768a323e60e67b3d9c8e852a"
+  },
+  "status": "passed",
+  "tests_run": 33
+}

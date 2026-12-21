@@ -1,0 +1,169 @@
+# Mechanistic study and selective correction on its retained PR checkpoints.
+schema_version: 1
+output_root: outputs/DIVERGE
+mechanistic:
+  protocol_id: mechanistic_study_1
+  parent_model_config: config/diverge_v2_phase_b_compact_mirage_news.yaml
+  datasets:
+    mirage_news:
+      reference_config: config/diverge_mirage_news.yaml
+      test_splits:
+      - test1_nyt_mj
+      - test2_bbc_dalle
+      - test3_cnn_dalle
+      - test4_bbc_sdxl
+      - test5_cnn_sdxl
+      ood_splits:
+      - test2_bbc_dalle
+      - test3_cnn_dalle
+      - test4_bbc_sdxl
+      - test5_cnn_sdxl
+      membership_resolution: reject_material_overlap
+    mm_health:
+      reference_config: config/diverge_mm_health.yaml
+      test_splits:
+      - test
+      ood_splits:
+      - test
+      membership_resolution: reviewed_lower_priority_exclusion
+  seeds:
+  - 7
+  - 13
+  - 42
+  - 44
+  - 46
+  - 57
+  - 73
+  - 89
+  - 101
+  - 137
+  arms:
+  - PR
+  - PR_TEXT
+  - AFFINE
+  - EVIDENCE_ONLY
+  - SCALAR
+  - GATE
+  panel_seed: 20261220
+  role_seed: 20261220
+  development_fractions:
+    development: 0.5
+    policy_selection: 0.25
+    validation_audit: 0.25
+  shift:
+    text_fractions:
+    - 0.1
+    - 0.2
+    - 0.35
+    image_blur_radii:
+    - 0.5
+    - 1.0
+    - 2.0
+    protected_words:
+    - 'no'
+    - not
+    - never
+    - neither
+    - nor
+    - without
+    - cannot
+    - 'true'
+    - 'false'
+    - fake
+    - real
+    - reliable
+    - unreliable
+    semantic_status: assumed_label_preserving_requires_training_panel_review
+    principal_selection: closest_unimodal_degradation_pair_then_lower_severity
+    minimum_degradation: 0.01
+    strength_gap_tolerance: 0.02
+  dose:
+    solver_steps:
+    - 0
+    - 1
+    - 5
+    - 10
+    - 20
+    - 50
+    - 100
+    amplitudes:
+    - 0.0
+    - 0.1
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1.0
+    trajectory_amplitudes_at_steps:
+    - 10
+    - 20
+    preservation_targets:
+    - 0.95
+    - 0.98
+    - 0.99
+    primary_preservation: 0.98
+    relative_tolerance: 0.1
+    absolute_floor: 1.0e-08
+    quantiles:
+    - 0.1
+    - 0.25
+    - 0.5
+    - 0.75
+    - 0.9
+    root_iterations: 48
+  controls:
+    head_epochs: 6
+    head_batch_size: 32
+    head_learning_rate: 0.0003
+    head_weight_decay: 0.01
+    hidden: 64
+    donor_permutations: 3
+  statistics:
+    primary_family:
+    - C1
+    - C2
+    - C3
+    - C4
+    - C5
+    - C6
+    confidence: 0.95
+    alpha: 0.05
+    test: exact_two_sided_sign_flip
+    multiplicity: holm
+    bootstrap_iterations: 2000
+    bootstrap_seed: 20261220
+    sesoi_mf1: 0.01
+    sesoi_ecr: 0.02
+    target_power: 0.8
+    calibration_bins: 15
+  execution:
+    require_cuda: true
+    seed_streaming: true
+    minimum_free_gib: 24
+    raw_artifact_budget_gib: 12
+    max_workers: 6
+    max_cpu_threads: 8
+    numerical_samples: 16
+    test_exposure: retrospective_previously_inspected_benchmarks
+    phase_c_authorized: false
+  retention:
+    delete_completed_resume_states: true
+    preserve_pr_bundles: true
+    retire_controls_after_seed_report: true
+    keep_warmup_until_all_forks_complete: true
+correction:
+  protocol_id: selective_correction_1
+  recipient: vision
+  solver_steps: 10
+  amplitudes:
+  - 0.5
+  - 1.0
+  comparators:
+  - affine
+  - scalar
+  - gate
+  split_seed: 20261221
+  ridge_alpha: 1.0
+  harm_weight: 1.0
+  audit_views:
+  - clean
+  - stress

@@ -1,3 +1,0 @@
-# Install on Vast in the existing environment; parent numerical requirements stay unchanged.
--r requirements.txt
-matplotlib>=3.9,<4

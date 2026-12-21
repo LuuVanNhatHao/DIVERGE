@@ -1,9 +1,0 @@
-# Raw Mirage/MM-Health acquisition on Vast. This leaves the meme default intact.
-download:
-  google_drive_file_id: 1A91f9_Ne2sP7B5f-u7B5uQ5xcUwDdBsy
-  archive_path: outputs/downloads/v25/data.zip
-  extraction_root: .
-  allowed_roots: [data]
-  chunk_bytes: 1048576
-  resume: true
-  progress: true

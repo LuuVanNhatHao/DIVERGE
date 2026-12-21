@@ -1,6 +1,6 @@
 # Experiments and results
 
-The V2.5 mechanistic study uses ten paired seeds per benchmark. For each seed, a shared base/evidence warm-up initializes six joint-training branches. The registration specifies the roles, conditions, calibration budgets and run order. [Study configuration](../config/v25/study.yaml)
+The mechanistic study uses ten paired seeds per benchmark. For each seed, a shared base/evidence warm-up initializes six joint-training branches. The registration specifies the roles, conditions, calibration budgets and run order. [Study configuration](../config/study.yaml)
 
 | Arm | Intervention |
 | --- | --- |
@@ -15,7 +15,7 @@ The procedure locks checkpoint and readout settings on train-derived development
 
 ## Native performance
 
-Macro-F1 mean ± sample standard deviation over ten seeds. Each arm uses its registered decision threshold.
+Recorded V2.5 Macro-F1 mean ± sample standard deviation over ten seeds. Each arm uses its registered decision threshold.
 
 | Arm | MiRAGeNews clean OOD | MiRAGeNews stress OOD | MM-Health clean | MM-Health stress |
 | --- | ---: | ---: | ---: | ---: |
@@ -41,10 +41,10 @@ The V2.5 report covers 120 completed model runs across 20 seed evaluation units.
 | Output dose | Norm of the centered logit change |
 | Readout quality | AUROC, negative log-likelihood, Brier score and expected calibration error |
 
-Controlled comparisons record shift strength and output-dose support on policy-selection data. The V2.5 primary dose criterion uses 98.00% preservation and 10.00% relative tolerance on the mean and five quantiles of output displacement. Inference uses paired seed effects and the registered Holm-adjusted contrast family. [Statistics](../src/diverge_v25/statistics.py) · [Operating points](../src/diverge_v25/dose.py)
+Controlled comparisons record shift strength and output-dose support on policy-selection data. The primary dose criterion uses 98.00% preservation and 10.00% relative tolerance on the mean and five quantiles of output displacement. Inference uses paired seed effects and the registered Holm-adjusted contrast family. [Statistics](../src/diverge/statistics.py) · [Operating points](../src/diverge/dose.py)
 
-## V3 development pilot
+## Selective correction on development
 
-The pilot reuses all 20 retained PR checkpoints. Evidence, fixed PR and confidence selection provide references for the utility policy. The affine, scalar and metric-gate comparisons share its action levels and fitting procedure. The audit reports Macro-F1, repair, harm, preservation, coverage and observed dose support on held-out train-derived panels. An independent evaluation requires its own locked protocol and dataset. [Pilot configuration](../config/v3/study.yaml)
+The pilot reuses all 20 retained PR checkpoints. Evidence, fixed PR and confidence selection provide references for the utility policy. The affine, scalar and metric-gate comparisons share its action levels and fitting procedure. The audit reports Macro-F1, repair, harm, preservation, coverage and observed dose support on held-out train-derived panels. An independent evaluation requires its own locked protocol and dataset. [Study configuration](../config/study.yaml)
 
 The [reproduction guide](ENCODER_COMPATIBILITY.md) lists the commands for running the studies and locating their result archives.

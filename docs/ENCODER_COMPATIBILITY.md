@@ -3,7 +3,7 @@
 Run the commands from the repository root. The supported environment uses Python 3.10–3.12, the declared Transformers 4.x range and a CUDA-enabled PyTorch build appropriate for the device. The completed V2.5 Vast run used PyTorch 2.16.0 with CUDA 13.2 and Transformers 4.57.6. Use the registered numerical environment to resume an existing cohort.
 
 ```bash
-python -m pip install -r requirements-v25.txt
+python -m pip install -r requirements-study.txt
 python -B tools/diverge.py --help
 ```
 
@@ -14,87 +14,105 @@ python -B tools/diverge.py --help
 | Text | [microsoft/deberta-v3-base](https://huggingface.co/microsoft/deberta-v3-base) | `8ccc9b6f36199bec6961081d44eb72fb3f7353f3` |
 | Vision | [google/siglip2-base-patch16-224](https://huggingface.co/google/siglip2-base-patch16-224) | `75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2` |
 
-The [benchmark YAML](../config/diverge_mirage_news.yaml) is the source of truth for encoder revisions and preprocessing. Populate the pinned cache on the execution host when needed.
+The [shared benchmark settings](../config/benchmark_defaults.yaml) define the encoder revisions and preprocessing. Populate the pinned cache on the execution host when needed.
 
 ```bash
-python -B tools/diverge.py cache-encoders config/diverge_mirage_news.yaml
+python -B tools/diverge.py config/diverge_mirage_news.yaml cache-encoders
 ```
 
-The mechanistic and pilot workflows use the Vast launcher for the DeBERTa TorchScript import. Its compatibility routine binds the installed compiler during import and validates position bucketing on a small tensor. [Compatibility code](../tools/diverge_v25_vast.py)
+Both workflows use the same DeBERTa runtime check. It binds the installed TorchScript compiler during import and validates position bucketing on a small tensor. [Runtime code](../src/diverge/runtime.py)
 
-## V2.5 mechanistic study
+## Mechanistic study
 
-Place the source files described in the [data guide](DATA.md) on the execution host. The optional [bundle configuration](../config/data_download_v25.yaml) can acquire them in one step.
+Place the source files described in the [data guide](DATA.md) on the execution host. The optional [bundle configuration](../config/data_download_study.yaml) can acquire them in one step.
 
 ```bash
-python -B tools/diverge.py acquire-data config/data_download_v25.yaml
+python -B tools/diverge.py config/data_download_study.yaml acquire-data
 ```
 
-Register the study and prepare its dataset membership views.
+Use [study.yaml](../config/study.yaml) for every action. Prepare the dataset membership views for the mechanistic cohort.
 
 ```bash
 export DIVERGE_REMOTE_EXECUTION=vast
-python -B tools/diverge.py mechanistic config/v25_jobs/plan.yaml
-python -B tools/diverge.py mechanistic config/v25_jobs/prepare_data.yaml
+python -B tools/diverge.py config/study.yaml mechanistic plan
+python -B tools/diverge.py config/study.yaml mechanistic prepare_data
 ```
 
 Review the membership request and set `accept: true` in the generated `approve_data.yaml`. Approve the registered views, populate the pinned cache if necessary, and create the execution registry.
 
 ```bash
-v25_run=outputs/DIVERGE_V25/mechanistic_final_v25_1
-python -B tools/diverge.py mechanistic "$v25_run/approve_data.yaml" &&
-python -B tools/diverge.py mechanistic config/v25_jobs/bootstrap.yaml &&
-python -B tools/diverge.py mechanistic config/v25_jobs/prepare.yaml
+mechanistic_run=outputs/DIVERGE/mechanistic_study_1
+python -B tools/diverge.py "$mechanistic_run/approve_data.yaml" &&
+python -B tools/diverge.py config/study.yaml mechanistic bootstrap &&
+python -B tools/diverge.py config/study.yaml mechanistic prepare
 ```
 
 Review `registration.json`, `access_request.json` and the perturbation previews. Set `accept: true` in the generated training and evaluation approval files for the scopes you approve.
 
 ```bash
-v25_run=outputs/DIVERGE_V25/mechanistic_final_v25_1
-python -B tools/diverge.py mechanistic "$v25_run/approve_training.yaml" &&
-python -B tools/diverge.py mechanistic "$v25_run/approve_access.yaml" &&
-python -B tools/diverge.py mechanistic config/v25_jobs/preflight.yaml &&
-python -B tools/diverge.py mechanistic config/v25_jobs/run_all.yaml
+mechanistic_run=outputs/DIVERGE/mechanistic_study_1
+python -B tools/diverge.py "$mechanistic_run/approve_training.yaml" &&
+python -B tools/diverge.py "$mechanistic_run/approve_access.yaml" &&
+python -B tools/diverge.py config/study.yaml mechanistic preflight &&
+python -B tools/diverge.py config/study.yaml mechanistic run_all
 ```
 
 The controller runs MiRAGeNews before MM-Health. Each seed proceeds through a shared warm-up, six joint branches, policy selection, numerical verification and evaluation. The conditional evaluation approval is checked again against each seed's completion and policy records. The controller retains PR bundles for the pilot and retires eligible control weights after their dependents and export finish.
 
 ```bash
-python -B tools/diverge.py mechanistic config/v25_jobs/status.yaml
-python -B tools/diverge.py mechanistic config/v25_jobs/verify.yaml
+python -B tools/diverge.py config/study.yaml mechanistic status
+python -B tools/diverge.py config/study.yaml mechanistic verify
 ```
 
-The completed export is `outputs/DIVERGE_V25/mechanistic_final_v25_1/exports/DIVERGE_V25_results_only.zip`.
+The results archive is `outputs/DIVERGE/mechanistic_study_1/exports/mechanistic_results_only.zip`. The `report` and `export` actions rebuild the full-cohort report and export from verified receipts.
 
-## V3 selective correction pilot
+## Selective correction
 
-Use the execution directory with the completed V2.5 study, its prepared data, pinned encoder cache, PR bundles and common control heads. The pilot reuses the parent artifact identities.
+Run this phase in the completed mechanistic study's execution directory. It uses the same benchmark roster, prepared data, encoders, PR bundles and common control heads.
 
 ```bash
 export DIVERGE_REMOTE_EXECUTION=vast
-python -B tools/diverge.py pilot config/v3_jobs/plan.yaml
-python -B tools/diverge.py pilot config/v3_jobs/prepare.yaml
+python -B tools/diverge.py config/study.yaml correction plan
+python -B tools/diverge.py config/study.yaml correction prepare
 ```
 
 Review the generated pilot registry and set `accept: true` in its approval YAML.
 
 ```bash
-v3_run=outputs/DIVERGE_V3/evidence_correction_pilot_v3_1
-python -B tools/diverge.py pilot "$v3_run/approve_pilot.yaml" &&
-python -B tools/diverge.py pilot config/v3_jobs/run_all.yaml
+correction_run=outputs/DIVERGE/selective_correction_1
+python -B tools/diverge.py "$correction_run/approve_pilot.yaml" &&
+python -B tools/diverge.py config/study.yaml correction run_all
 ```
 
 The pilot evaluates the held-out development audit once the per-seed policy is locked. The controller measures results for both clean and stress inputs and exports policy locks, predictions, metrics and dose comparisons.
 
 ```bash
-python -B tools/diverge.py pilot config/v3_jobs/status.yaml
-python -B tools/diverge.py pilot config/v3_jobs/verify.yaml
+python -B tools/diverge.py config/study.yaml correction status
+python -B tools/diverge.py config/study.yaml correction verify
 ```
 
-The completed export is `outputs/DIVERGE_V3/evidence_correction_pilot_v3_1/exports/DIVERGE_V3_pilot_results_only.zip`.
+The results archive is `outputs/DIVERGE/selective_correction_1/exports/selective_correction_results_only.zip`.
 
 ## Resume and provenance
 
-Re-enter a study with its `run_all.yaml` action. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. Run records bind source, configuration, data identities and emitted artifacts. The verification action checks the completed receipts. Metric computation happens in the evaluation stages.
+Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.
 
-Use the original registered revision for historical source audits that depend on earlier specifications or reports. The [pre-public revision](https://github.com/LuuVanNhatHao/DIVERGE/tree/215ca91ba1210208fdd25d9994393d64d303b532) retains the earlier interfaces and development records. Current V2.5 and V3 jobs retain their registered paths.
+For the earlier V2.5 and V3 cohorts, use the previous checkout in the existing Vast working directory. It resolves the original registrations, data paths and checkpoints. [Registered implementation](https://github.com/LuuVanNhatHao/DIVERGE/tree/dec8e233d852010ef2fc47217785e8cd53928693)
+
+```bash
+git fetch origin dec8e233d852010ef2fc47217785e8cd53928693
+git switch --detach dec8e233d852010ef2fc47217785e8cd53928693
+export DIVERGE_REMOTE_EXECUTION=vast
+python -B tools/diverge_v3.py config/v3_jobs/status.yaml
+python -B tools/diverge_v3.py config/v3_jobs/run_all.yaml
+```
+
+Phase B source audits use the [original specification and code](https://github.com/LuuVanNhatHao/DIVERGE/tree/215ca91ba1210208fdd25d9994393d64d303b532).
+
+## Local checks
+
+```bash
+python -B tools/verify_study_local.py config/study_local.yaml
+```
+
+The test runner uses synthetic pairs and limits optimizer updates to two. A passing check writes evidence to `docs/verification/study_local.json`. The remote verification actions validate results on the registered cohort.

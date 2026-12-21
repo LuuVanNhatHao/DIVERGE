@@ -1,12 +1,11 @@
 """Strict v2 schema layered over unchanged, validated v1 data/runtime adapters."""
 from __future__ import annotations
 
-import copy
 import math
 from pathlib import Path
 import re
 
-from bmrga.utils.config import read_config
+from bmrga.utils.config import merge_config as merge, read_config
 from tools.diverge_core.common import ROOT, read_yaml, project_path
 
 SEEDS = [7, 13, 42, 44, 46]
@@ -28,13 +27,6 @@ SCHEMA = {
  'statistics': 'confidence alpha primary_core_controls primary_external_controls bootstrap_iterations bootstrap_seed',
  'retention': 'enabled keep_best_arms require_diagnostics_before_retirement keep_stage_parents_until_handoff',
 }
-
-
-def merge(base, override):
-    result = copy.deepcopy(base)
-    for name, value in override.items():
-        result[name] = merge(result[name], value) if isinstance(value, dict) and isinstance(result.get(name), dict) else copy.deepcopy(value)
-    return result
 
 
 def _load(path, seen):

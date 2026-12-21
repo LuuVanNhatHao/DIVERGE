@@ -29,20 +29,15 @@
 /tools/verify_meme_local.py -text
 /tests/test_diverge_meme.py -text
 /docs/verification/diverge_meme_local* -text
-# Paired mechanistic study source and configuration.
-/src/diverge_v25/** -text
-/config/v25/** -text
-/config/v25_jobs/** -text
-/config/data_download_v25.yaml -text
-/tools/diverge_v25.py -text
-/tools/verify_v25_local.py -text
-/tests/test_diverge_v25.py -text
-/requirements-v25.txt -text
-/docs/verification/v25_local* -text
-# Selective correction pilot source and configuration.
-/src/diverge_v3/** -text
-/tools/diverge_v3.py -text
-/config/v3/** -text
-/config/v3_jobs/** -text
-/tests/test_diverge_v3.py -text
-/docs/verification/v3_pilot_local.json -text
+# Study source and benchmark configuration.
+/src/diverge/** -text
+/src/bmrga/utils/config.py -text
+/config/study.yaml -text
+/config/study_local.yaml -text
+/config/benchmark_defaults.yaml -text
+/config/diverge_mirage_news.yaml -text
+/config/diverge_mm_health.yaml -text
+/config/data_download_study.yaml -text
+/tools/diverge.py -text
+/requirements-study.txt -text
+/docs/verification/study_local.json -text
