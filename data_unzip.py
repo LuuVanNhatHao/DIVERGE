@@ -1,4 +1,4 @@
-"""Acquire the configured MiRAGeNews and MM-Health bundle."""
+"""Acquire the configured source data."""
 import argparse
 
 from tools.diverge import main

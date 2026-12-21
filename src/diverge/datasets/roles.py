@@ -15,7 +15,7 @@ from diverge.datasets.partition import TrainingRole
 from diverge.datasets.schema import fingerprint
 from diverge.config import path_of
 from diverge.execution import progress
-from diverge.records import digest, sealed, write_immutable
+from diverge.records import digest, read_sealed, sealed, write_immutable
 
 
 def sample_seed(seed, epoch, role, identity, view):
@@ -130,6 +130,50 @@ def build_roles(dataset, cfg, base_cfg, path):
     result={name:TrainingRole(dataset,indices,name) for name,indices in roles.items()}
     for role in result.values():role.group_by_id={rows[i]['id']:group_ids[i] for i in role.indices}
     return result,record
+
+
+def cached_roles(dataset, cfg, base, path):
+    """Validate and restore the official-train groups without regrouping."""
+    record = read_sealed(path)
+    if (record['schema_version'] != 2 or record['mechanism'] != 'diverge'
+            or record['dataset'] != base['data']['dataset'] or record['official_split'] != 'train'
+            or dataset.split != 'train' or record['settings'] != cfg['roles']):
+        raise ValueError('Cached train role settings differ from the registered split')
+    indices = {r['id']: i for i, r in enumerate(dataset.rows)}
+    identities = [r['id'] for r in record['samples']]
+    if list(indices) != identities or len(indices) != len(dataset.rows):
+        raise ValueError('Cached train membership or order changed')
+    for row, saved in progress(zip(dataset.rows, record['samples']), base, total=len(dataset.rows),
+                               desc='Verify train role cache', unit='sample'):
+        if row['label'] != saved['label'] or fingerprint(row) != saved['pair_sha256']:
+            raise ValueError('Cached train input or label changed')
+    samples = {r['id']: r for r in record['samples']}
+    members = defaultdict(list)
+    for row in samples.values():
+        members[row['group_id']].append(row['id'])
+    if any(digest(sorted(ids)) != group for group, ids in members.items()):
+        raise ValueError('Cached group identities differ')
+    roster = (set(cfg['roles']['fractions'])-{'calibration'}) | {'calibration_A', 'calibration_B'}
+    all_ids = [identity for ids in record['roles'].values() for identity in ids]
+    if set(record['roles']) != roster or len(all_ids) != len(indices) or set(all_ids) != set(indices):
+        raise ValueError('Cached roles must partition the complete reviewed train split')
+    result = {}
+    claimed = set()
+    for name, ids in record['roles'].items():
+        group_by_id = {i: samples[i]['group_id'] for i in ids}
+        groups = set(group_by_id.values())
+        counts = Counter(samples[i]['label'] for i in ids)
+        if groups & claimed or set(counts) != set(range(cfg['geometry']['classes'])):
+            raise ValueError('Cached roles need separated groups and every configured class')
+        expected = {'samples': len(ids), 'groups': len(groups),
+                    'labels': {str(k): v for k, v in counts.items()}}
+        if record['counts'][name] != expected:
+            raise ValueError('Cached role counts changed')
+        claimed.update(groups)
+        role = TrainingRole(dataset, [indices[i] for i in ids], name)
+        role.group_by_id = group_by_id
+        result[name] = role
+    return result, record
 
 
 class PairedViews(Dataset):

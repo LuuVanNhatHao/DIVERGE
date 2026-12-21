@@ -34,7 +34,7 @@ def binding(spec, reg, dataset, cfg, base, seed, arm):
         'config_sha256': config_identity(cfg, base), 'numerical_environment': reg['numerical_environment'],
         'roles_sha256': reg['datasets'][dataset]['roles_sha256'], 'seed': seed,
         'run_id': f'{arm}__seed_{seed}', 'variant_sha256': digest(variant),
-        'phase': 'mechanistic_fresh_mechanistic', 'evidence_status': 'measured'}
+        'phase': spec.get('scope', 'mechanistic_fresh_mechanistic'), 'evidence_status': 'measured'}
 
 
 def completed(spec, reg, dataset, cfg, base, seed, arm, *, allow_retired=False):
@@ -145,7 +145,7 @@ def warmup(spec, reg, dataset, cfg, base, roles, seed):
         'auxiliary': selected['auxiliary'], 'aux_optimizers': selected['aux_optimizers'], 'rng': selected['rng']})
     _show_validation(run, base['data']['labels'])
     write_immutable(run/'efficiency.json', sealed({'common_warmup_seconds': time.perf_counter()-started,
-        'shared_by_final_models': len(p.ARMS), 'includes_checkpoint_and_reload_parity': True}))
+        'shared_by_final_models': len(spec['arms']), 'includes_checkpoint_and_reload_parity': True}))
     result = _complete(run, bind, model, selected, records, shared_base_evidence=True,
         official_test_used=False, common_state_sha256=state_hash(common_state(model.state_dict())),
         warmup_selection_recipe='PR_geometry_readout_as_in_warmup_selection')
@@ -215,13 +215,13 @@ def train_branch(spec, reg, dataset, cfg, base, roles, seed, arm):
     return result
 
 
-def qualify(meta, arm):
+def qualify(meta, arm, *, native_only=False):
     aux = meta.get('auxiliary') or {}
     classes = aux.get('local_class', [])
     class_ok = len(classes) == 2 and all(r.get('qualified') is True for r in classes)
     # E/G is an explicit geometry plug-in, so EVIDENCE_ONLY must also supply
     # qualified trained CAR/utility state, even though its native readout does not use it.
-    transfer_required = arm != 'SCALAR'
+    transfer_required = arm != 'SCALAR' and not (native_only and arm == 'EVIDENCE_ONLY')
     if not class_ok or transfer_required and aux.get('qualified_transfer') is not True:
         raise ValueError('Unqualified active auxiliary state; native fallback is not the locked mechanistic study method: '+arm)
     return {'local_class_qualified': class_ok, 'transfer_required': transfer_required,
@@ -229,7 +229,7 @@ def qualify(meta, arm):
 
 
 @contextmanager
-def loaded(spec, reg, dataset, cfg, base, seed, arm, folder):
+def loaded(spec, reg, dataset, cfg, base, seed, arm, folder, *, native_only=False):
     complete = completed(spec, reg, dataset, cfg, base, seed, arm)
     if complete is None:
         raise ValueError('mechanistic study model is not trained: '+arm)
@@ -244,7 +244,7 @@ def loaded(spec, reg, dataset, cfg, base, seed, arm, folder):
         raise RuntimeError('Full mechanistic study inference requires CUDA on Vast')
     model = Model(cfg, runtime, p.variants(cfg)[arm]).to(device)
     load_bundle(run, model, expected_binding=complete['binding'], cfg=cfg, base=base)
-    qualify(meta, arm)
+    qualify(meta, arm, native_only=native_only)
     before = state_hash(model.state_dict())
     try:
         yield model, runtime, device, meta
@@ -260,7 +260,7 @@ def retire_seed(spec, reg, dataset, cfg, base, seed, proof):
     if not proof.get('all_seed_jobs_complete') or not proof.get('results_only_export_verified'):
         raise ValueError('Every dependent inference, reference and export must finish before retirement')
     deleted = []
-    for arm in ['WARMUP', *p.ARMS]:
+    for arm in ['WARMUP', *spec['arms']]:
         if arm == 'PR' and spec['retention']['preserve_pr_bundles']:
             continue
         run = run_root(spec, dataset, seed, arm)

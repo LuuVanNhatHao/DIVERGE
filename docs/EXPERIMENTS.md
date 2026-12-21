@@ -50,3 +50,7 @@ The pilot reuses all 20 retained PR checkpoints. Evidence, fixed PR and confiden
 In the completed pilot, the learned utility policy and the confidence policy selected the evidence action on every audit observation. The PR utility coverage was **0.00%** across 20 checkpoints. Positive output-displacement matching qualified in **0/60** selection comparisons and **0/120** audit comparisons. The pilot characterizes policy behavior on the registered development panels.
 
 The [reproduction guide](REPRODUCTION.md) lists the commands for running both stages and locating their result archives.
+
+## MAMI Task A
+
+The supplementary MAMI protocol registers PR, AFFINE and EVIDENCE_ONLY over five paired seeds. The endpoint is clean official-test Macro-F1. PR uses two additional readouts from its own checkpoint for a shared-threshold comparison. The report records paired effects descriptively and identifies the answer source. [Runbook](REPRODUCTION.md#mami-task-a)

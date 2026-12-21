@@ -6,6 +6,7 @@ The public experiments use the original text and image for each released example
 | --- | --- | ---: | ---: | ---: |
 | MiRAGeNews | Primary | 10,000 | 2,500 | Five splits of 500 |
 | MM-Health | Supplementary | 3,765 | 420 | 1,159 |
+| MAMI Task A | Supplementary | 10,000 before membership review | Derived from train | 1,000 |
 
 Counts describe the registered membership. The model-selection, policy-selection and validation-audit panels are partitions of the retained training data.
 
@@ -30,3 +31,8 @@ python -B tools/diverge.py config/mm_health.yaml prepare-data
 The membership audit records exact text/image overlap, supplied source IDs and bounded near-duplicate candidates. MiRAGeNews has partial source-ID coverage. The registration records the retained population and group assignments for each benchmark. Its three development roles support checkpoint selection, policy selection and held-out audit separately from training and auxiliary fitting.
 
 Selective correction assigns groups from `policy_selection` to readout calibration, utility fitting and cutoff selection. Clean and stress `validation_audit` views reuse the mechanistic role identities. The mechanistic evaluation uses the original test splits under its per-seed approval and verification gates. [Study settings](../config/study.yaml)
+## MAMI Task A
+
+MAMI uses the original meme image and provided transcription for binary misogyny classification. The benchmark has 10,000 official training examples and 1,000 official test examples. Training, checkpoint selection and calibration use disjoint groups from official train. The test membership audit reports image and text reuse separately and proposes exclusions from train for exact image–transcription pairs shared with test. The training approval covers that reviewed manifest. [MAMI task paper](https://aclanthology.org/2022.semeval-1.74/)
+
+The adapter preserves the original test order and records the checksum and source of its answers. It uses a supplied Task A answer key when present, or the pinned community mirror with verified test IDs and transcriptions. The approved access step joins the binary answers. Exports contain scores, predictions and provenance.

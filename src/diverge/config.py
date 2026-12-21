@@ -14,6 +14,7 @@ OFFICIAL_SPLITS = {
     'mirage_news': ['train', 'validation', 'test1_nyt_mj', 'test2_bbc_dalle',
                     'test3_cnn_dalle', 'test4_bbc_sdxl', 'test5_cnn_sdxl'],
     'mm_health': ['train', 'validation', 'test'],
+    'mami': ['train', 'test'],
 }
 
 
@@ -210,8 +211,11 @@ def validate_data_paths(cfg: dict) -> None:
     data = cfg['data']
     validate_split_protocol(cfg)
     official = OFFICIAL_SPLITS.get(data['dataset'])
-    if official is None or data['required_splits'] != official or data['test_splits'] != official[2:]:
+    if official is None or data['required_splits'] != official or data['test_splits'] != [s for s in official if s.startswith('test')]:
         raise ValueError('Dataset adapters require the exact official split lists and order')
+    if data['dataset'] == 'mami':
+        dataset_path(cfg, data['raw_dir'], 'data.raw_dir')
+        return
     keys = ['root', 'raw_dir', 'prepared_dir', 'image_dir', 'prepare_log']
     if data['dataset'] == 'mirage_news':
         keys.append('parquet_dir')
@@ -301,10 +305,8 @@ def _validate_config_fields(config):
         if not isinstance(values,list) or not values or any(not isinstance(s,str) or not s or Path(s).name!=s or '/' in s or '\\' in s or s in ('.','..') for s in values):
             raise ValueError(f'data.{key} must be a nonempty list of safe split names')
         if len(set(values))!=len(values):raise ValueError(f'data.{key} has duplicate split names')
-    if not {'train','validation'}.issubset(required) or not set(tests).issubset(required) or {'train','validation'}.intersection(tests):
-        raise ValueError('Required splits must include train/validation and disjoint configured tests')
     official=OFFICIAL_SPLITS.get(data['dataset'])
-    if official is None or required!=official or tests!=official[2:]:
+    if official is None or required!=official or tests!=[s for s in official if s.startswith('test')]:
         raise ValueError('Dataset adapters require the exact official split lists and order; no benchmark splits may be omitted')
     allowed=data['allowed_test_pair_overlaps']
     canonical={frozenset(('test2_bbc_dalle','test4_bbc_sdxl')),frozenset(('test3_cnn_dalle','test5_cnn_sdxl'))}
@@ -349,7 +351,11 @@ def _validate_config_fields(config):
         mapping=data['raw_label_mapping']
         if mapping is not None and (not isinstance(mapping,dict) or not mapping or any(type(k) is not str or v not in labels for k,v in mapping.items())):
             raise ValueError('data.raw_label_mapping must be null or a mapping of quoted source labels to configured class names')
-    else:raise ValueError(f'Unsupported data.dataset: {data["dataset"]}')
+    elif data['dataset']=='mami':
+        if labels!=['not_misogynous','misogynous'] or data['positive_label']!=1:
+            raise ValueError('MAMI Sub-task A requires labels: [not_misogynous, misogynous]')
+        if maximum is not None or data['reject_cross_split_duplicates'] is not True:
+            raise ValueError('MAMI requires complete splits and an exact-pair membership audit')
     if config['training']['threshold']['enabled'] and config['model']['num_classes'] != 2:
         raise ValueError('Threshold tuning is binary-only; disable for multiclass')
     if config['training']['device'] not in ('auto','cpu','cuda'):

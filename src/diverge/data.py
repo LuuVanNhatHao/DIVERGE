@@ -223,7 +223,7 @@ def roles(spec, dataset, cfg, base, *, processors=False):
     folder = p.root(spec)/dataset
     target = folder/'role_allocation.json'
     if target.exists():
-        from diverge.datasets.audit import cached_roles
+        from diverge.datasets.roles import cached_roles
         allocated, allocation = cached_roles(ds, cfg, base, target)
     else:
         allocated, allocation = build_roles(ds, cfg, base, target)

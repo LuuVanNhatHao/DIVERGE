@@ -31,7 +31,7 @@ def required_policies():
     return result
 
 
-def check_seed(spec, reg, dataset, cfg, base, roles, seed, folder):
+def check_seed(spec, reg, dataset, cfg, base, roles, seed, folder, *, policies=None):
     if (folder/'receipt.json').exists():
         return receipt(folder, reg)
     panel = roles['development']; amount = spec['execution']['numerical_samples']
@@ -39,7 +39,8 @@ def check_seed(spec, reg, dataset, cfg, base, roles, seed, folder):
     if len(indices) != amount:
         raise ValueError('Insufficient label-blind development numerical coverage')
     subset = TrainingRole(panel, indices, 'numerical_development')
-    policies = required_policies(); all_rows = []; spectra = []; required = sum(map(len, policies.values()))*amount
+    policies = required_policies() if policies is None else policies
+    all_rows = []; spectra = []; required = sum(map(len, policies.values()))*amount
     for arm, variants in policies.items():
         target = folder/arm
         if (target/'receipt.json').exists():

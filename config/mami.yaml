@@ -1,0 +1,19 @@
+# SemEval-2022 Task 5, Sub-task A.
+extends: config/runtime.yaml
+data:
+  dataset: mami
+  root: data/MAMI
+  raw_dir: data/MAMI
+  labels: [not_misogynous, misogynous]
+  required_splits: [train, test]
+  test_splits: [test]
+  allowed_test_pair_overlaps: []
+  reject_cross_split_source_ids: false
+external:
+  protocol_id: mami_task_a
+  study_config: config/study.yaml
+  bundle:
+    google_drive_file_id: 1YGP0LQXVG4TG5RM4W76tEW2bOo7DjbPC
+    archive_path: outputs/downloads/meme_external/data_diverge.zip
+  arms: [PR, AFFINE, EVIDENCE_ONLY]
+  seeds: [7, 13, 42, 44, 46]

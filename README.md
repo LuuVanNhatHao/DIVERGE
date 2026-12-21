@@ -6,6 +6,8 @@ DIVERGE classifies image-text pairs with learned prototypes. For each pair, cros
 
 The study uses **MiRAGeNews** as the primary benchmark and **MM-Health** as the supplementary benchmark. The mechanistic experiments compare prototype-resolved optimization with evidence-only, affine, scalar and metric-gate alternatives. The selective correction experiment fits a policy on the retained vision-recipient checkpoints.
 
+The MAMI Task A profile adds a supplementary evaluation with three paired arms. The [reproduction guide](docs/REPRODUCTION.md#mami-task-a) lists the execution stages.
+
 ## Setup
 
 Use Python 3.10–3.12 and a CUDA-enabled PyTorch build for model runs. DIVERGE uses pinned DeBERTa-v3-base and SigLIP2-base-patch16-224 encoders. The [reproduction guide](docs/REPRODUCTION.md) describes the runtime and encoder cache.

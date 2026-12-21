@@ -75,7 +75,7 @@ def validate(cfg, base):
     if roles['calibration_A_fraction']==1:raise ValueError('Calibration B must be separate and nonempty')
     if cfg['selection']['views'] != ['clean', 'stress']:
         raise ValueError('Development uses the registered clean and stress views')
-    if base['data']['dataset'] not in ('mirage_news','mm_health'):raise ValueError('Unsupported benchmark')
+    if base['data']['dataset'] not in ('mirage_news','mm_health','mami'):raise ValueError('Unsupported benchmark')
     if base['data']['dataset']=='mm_health' and (base['data']['split_protocol']!='clean_exact_pairs_v1' or
             base['data']['labels']!=['reliable','unreliable'] or base['data']['raw_label_mapping']!={'0':'unreliable','1':'reliable'}):
         raise ValueError('MM-Health clean original-pair label contract changed')

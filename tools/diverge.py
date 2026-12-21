@@ -12,12 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_COMMANDS = ('acquire-data', 'prepare-data', 'cache-encoders')
 READ_ACTIONS = ('plan', 'status')
 APPROVALS = {'approve_data': 'mechanistic', 'approve_training': 'mechanistic',
-             'approve_access': 'mechanistic', 'approve': 'correction'}
+             'approve_access': 'mechanistic', 'approve': 'correction',
+             'approve_external_training': 'external', 'approve_external_access': 'external'}
 MECHANISTIC_REPORTS = ('verify', 'report', 'export')
 STUDY_ACTIONS = {
     'mechanistic': (*READ_ACTIONS, 'prepare_data', 'bootstrap', 'prepare', 'preflight',
                     'run_all', *MECHANISTIC_REPORTS, 'release_download'),
     'correction': (*READ_ACTIONS, 'prepare', 'run_all', 'verify'),
+    'external': (*READ_ACTIONS, 'prepare', 'preflight', 'run_training', 'run_evaluation', 'verify', 'report'),
 }
 
 
@@ -60,7 +62,10 @@ def run_study(study, action, path, job):
     from diverge.runtime import remote_only
     from diverge.records import writer_lock
 
-    if study == 'correction':
+    if study == 'external':
+        from diverge import external
+        spec, cfg, base = external.load(path)
+    elif study == 'correction':
         from diverge import correction_protocol
         spec, parent = correction_protocol.load(path)
     else:
@@ -71,6 +76,10 @@ def run_study(study, action, path, job):
         lock = writer_lock(protocol.root(spec))
     print(f'DIVERGE {study} | {action}', flush=True)
     with lock:
+        if study == 'external':
+            if action.startswith('approve_external_'):
+                return external.approve(spec, cfg, base, job, action.removeprefix('approve_external_'))
+            return getattr(external, action)(spec, cfg, base)
         if study == 'correction':
             return correction_action(action, path, job, spec, parent)
         return mechanistic_action(action, path, job)
@@ -83,13 +92,24 @@ def data_action(action, path):
         from diverge.runtime import remote_only
 
         remote_only()
-        return acquire_bundle(read_yaml(project_path(path)))
+        profile = read_yaml(project_path(path))
+        if profile.get('data', {}).get('dataset') == 'mami':
+            from diverge import external, protocol
+            from diverge.datasets import mami
+            from diverge.records import writer_lock
+            spec, _, base = external.load(path)
+            with writer_lock(protocol.root(spec)):
+                return mami.acquire(base)
+        return acquire_bundle(profile)
     if action == 'cache-encoders':
         from diverge.cache import cache_benchmark
         return cache_benchmark(path)
     from diverge.config import read_config
     from diverge.datasets.prepare import prepare_benchmark
-    return prepare_benchmark(read_config(path))
+    base = read_config(path)
+    if base['data']['dataset'] == 'mami':
+        return run_study('external', 'prepare', path, None)
+    return prepare_benchmark(base)
 
 
 def main(argv: list[str] | None = None) -> int:

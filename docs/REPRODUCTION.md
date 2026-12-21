@@ -95,6 +95,38 @@ python -B tools/diverge.py config/study.yaml correction verify
 
 The results archive is `outputs/DIVERGE/selective_correction/exports/selective_correction_results_only.zip`.
 
+## MAMI Task A
+
+The supplementary evaluation uses PR, AFFINE and EVIDENCE_ONLY over five paired seeds. Each seed shares a base/evidence warm-up and trains three joint branches. Checkpoint selection uses train-derived roles. The official test uses the original inputs and the locked thresholds. The report includes the PR checkpoint's base and evidence readouts.
+
+```bash
+export DIVERGE_REMOTE_EXECUTION=vast
+python -B tools/diverge.py config/mami.yaml external plan
+python -B data_unzip.py config/mami.yaml &&
+python -B tools/diverge.py config/mami.yaml external prepare
+```
+
+The acquisition command reuses existing MAMI files or selects `MAMI.zip` from the external bundle in `config/mami.yaml`. The bundle is cached under `outputs/downloads/meme_external/`. The preparation output identifies the training approval and the test answer source. Review `membership.json` and `registration.json` in `outputs/DIVERGE/mami_task_a`. Set `accept: true` in the generated `approve_training.yaml` to approve the cohort.
+
+```bash
+mami_run=outputs/DIVERGE/mami_task_a
+python -B tools/diverge.py "$mami_run/approve_training.yaml" &&
+python -B tools/diverge.py config/mami.yaml cache-encoders &&
+python -B tools/diverge.py config/mami.yaml external preflight &&
+python -B tools/diverge.py config/mami.yaml external run_training
+```
+
+The training action verifies the geometry references and writes `access_request.json` with the trained checkpoints and thresholds. Review the request and set `accept: true` in the generated `approve_evaluation.yaml`.
+
+```bash
+mami_run=outputs/DIVERGE/mami_task_a
+python -B tools/diverge.py "$mami_run/approve_evaluation.yaml" &&
+python -B tools/diverge.py config/mami.yaml external run_evaluation &&
+python -B tools/diverge.py config/mami.yaml external verify
+```
+
+Use `python -B tools/diverge.py config/mami.yaml external status` to check progress. The same training and evaluation actions resume from verified stage and seed receipts. The results archive is `outputs/DIVERGE/mami_task_a/exports/mami_task_a_results_only.zip`.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.

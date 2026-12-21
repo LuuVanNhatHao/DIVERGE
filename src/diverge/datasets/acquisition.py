@@ -15,7 +15,7 @@ from tqdm.auto import tqdm
 ROOT=Path(__file__).resolve().parents[3]
 
 
-def acquire_bundle(cfg,*,repo_root=ROOT):
+def bundle_settings(cfg):
     settings=cfg.get('download')
     fields={'google_drive_file_id','archive_path','extraction_root','allowed_roots',
             'chunk_bytes','resume','progress'}
@@ -28,13 +28,42 @@ def acquire_bundle(cfg,*,repo_root=ROOT):
         raise ValueError('download.chunk_bytes must be a positive integer')
     if any(type(settings[key]) is not bool for key in ('resume','progress')):
         raise ValueError('Download resume/progress settings must be boolean')
+    return settings
+
+
+def download_archive(settings, *, repo_root=ROOT):
+    repo_root = Path(repo_root).resolve()
+    archive = (repo_root/settings['archive_path']).resolve()
+    if not archive.is_relative_to(repo_root):
+        raise ValueError('Download archive must remain under the repository root')
+    if not archive.exists():
+        print(f'Downloading raw-data bundle to {archive}', flush=True)
+        try:
+            downloader = importlib.import_module('gdown')
+        except ImportError as exc:
+            raise RuntimeError('Install gdown from requirements.txt before downloading data.') from exc
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        result = downloader.download(id=settings['google_drive_file_id'], output=str(archive),
+            quiet=not settings['progress'], resume=settings['resume'])
+        if not result or not archive.is_file():
+            raise RuntimeError('Google Drive download did not produce the configured archive')
+    else:
+        print(f'Reusing existing archive: {archive}', flush=True)
+    if not zipfile.is_zipfile(archive):
+        raise ValueError(f'Archive is not a complete ZIP: {archive}')
+    return archive
+
+
+def acquire_bundle(cfg,*,repo_root=ROOT):
+    settings=bundle_settings(cfg)
     repo_root=Path(repo_root).resolve()
     def configured_path(value):
         if not isinstance(value,str) or not value.strip():raise ValueError('Download paths must be nonempty strings')
         path=(repo_root/value).resolve()
         if not path.is_relative_to(repo_root):raise ValueError('Download paths must remain under the repository root')
         return path
-    archive=configured_path(settings['archive_path']);destination=configured_path(settings['extraction_root'])
+    configured_path(settings['archive_path'])
+    destination=configured_path(settings['extraction_root'])
     roots=settings['allowed_roots']
     if (not isinstance(roots,list) or not roots or
             any(not isinstance(value,str) or not value.strip() for value in roots)):
@@ -42,18 +71,7 @@ def acquire_bundle(cfg,*,repo_root=ROOT):
     allowed=[configured_path(str(Path(settings['extraction_root'])/root)) for root in roots]
     if any(path==destination or not path.is_relative_to(destination) for path in allowed):
         raise ValueError('Allowed archive roots must be strict children of extraction_root')
-    if not archive.exists():
-        print(f'Downloading raw-data bundle to {archive}',flush=True)
-        try:downloader=importlib.import_module('gdown')
-        except ImportError as exc:
-            raise RuntimeError('The data downloader requires gdown. Install requirements.txt once in the existing Python environment.') from exc
-        archive.parent.mkdir(parents=True,exist_ok=True)
-        result=downloader.download(id=identifier,output=str(archive),
-            quiet=not settings['progress'],resume=settings['resume'])
-        if not result or not archive.is_file():raise RuntimeError('Google Drive download did not produce the configured archive')
-    else:print(f'Reusing existing archive; no download: {archive}',flush=True)
-    if not zipfile.is_zipfile(archive):
-        raise ValueError(f'Archive is not a complete ZIP: {archive}; preserved for inspection')
+    archive=download_archive(settings,repo_root=repo_root)
     def progress(values,description):
         print(description,flush=True)
         return tqdm(values,desc=description,unit='file',disable=not settings['progress'])

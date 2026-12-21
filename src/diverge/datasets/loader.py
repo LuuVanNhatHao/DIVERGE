@@ -24,6 +24,17 @@ class ImageTextDataset(Dataset):
             from diverge.datasets.cleaning import validate_clean_preparation
             validate_clean_preparation(cfg,rows=self.rows,split=split)
 
+    @classmethod
+    def from_reviewed_rows(cls, cfg, split, rows, tokenizer, image_processor):
+        """Use an adapter's audited rows with the shared image/text preprocessing."""
+        validate_data_paths(cfg)
+        if split not in cfg['data']['required_splits'] or not rows:
+            raise ValueError(f'Unsupported or empty reviewed split: {split}')
+        dataset = cls.__new__(cls)
+        dataset.cfg, dataset.split, dataset.rows = cfg, split, rows
+        dataset.tokenizer, dataset.processor = tokenizer, image_processor
+        return dataset
+
     def __len__(self):return len(self.rows)
 
     def __getitem__(self,index):

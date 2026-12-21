@@ -297,6 +297,7 @@ class StudyTests(unittest.TestCase):
 
     def test_20_retirement_resumes_after_crash_without_touching_PR(self):
         root = self.folder/'retirement'; dataset = 'mirage_news'; seed = 7
+        spec = {**self.spec, 'arms': ['PR', 'AFFINE']}
         reg = {'sha256': 'synthetic'}; bind = {'synthetic': True}
         folder = seed_directory(root, dataset, seed)
         folder.mkdir(parents=True)
@@ -315,10 +316,10 @@ class StudyTests(unittest.TestCase):
             'reason': 'all registered seed dependencies exported'})
         write_immutable(warm/'retirement_intent.json', intent)
         (warm/'evaluation_bundle.pt').unlink()  # Simulated crash after the first unlink.
-        with patch.object(protocol, 'root', return_value=root), patch.object(protocol, 'ARMS', ['PR', 'AFFINE']), \
+        with patch.object(protocol, 'root', return_value=root), \
              patch.object(training, 'binding', return_value=bind):
-            training.retire_seed(self.spec, reg, dataset, {}, {}, seed, proof)
-            training.retire_seed(self.spec, reg, dataset, {}, {}, seed, proof)
+            training.retire_seed(spec, reg, dataset, {}, {}, seed, proof)
+            training.retire_seed(spec, reg, dataset, {}, {}, seed, proof)
             self.assertTrue((root/dataset/'runs/PR__seed_7/evaluation_bundle.pt').exists())
             self.assertFalse((root/dataset/'runs/AFFINE__seed_7/evaluation_bundle.pt').exists())
             self.assertTrue((warm/'bundle_retirement.json').exists())
