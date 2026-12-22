@@ -15,6 +15,7 @@ OFFICIAL_SPLITS = {
                     'test3_cnn_dalle', 'test4_bbc_sdxl', 'test5_cnn_sdxl'],
     'mm_health': ['train', 'validation', 'test'],
     'mami': ['train', 'test'],
+    'dgm4': ['test'],
 }
 
 
@@ -213,7 +214,7 @@ def validate_data_paths(cfg: dict) -> None:
     official = OFFICIAL_SPLITS.get(data['dataset'])
     if official is None or data['required_splits'] != official or data['test_splits'] != [s for s in official if s.startswith('test')]:
         raise ValueError('Dataset adapters require the exact official split lists and order')
-    if data['dataset'] == 'mami':
+    if data['dataset'] in ('mami', 'dgm4'):
         dataset_path(cfg, data['raw_dir'], 'data.raw_dir')
         return
     keys = ['root', 'raw_dir', 'prepared_dir', 'image_dir', 'prepare_log']
@@ -356,6 +357,9 @@ def _validate_config_fields(config):
             raise ValueError('MAMI Sub-task A requires labels: [not_misogynous, misogynous]')
         if maximum is not None or data['reject_cross_split_duplicates'] is not True:
             raise ValueError('MAMI requires complete splits and an exact-pair membership audit')
+    elif data['dataset']=='dgm4' and (labels != ['real', 'fake'] or data['positive_label'] != 1
+                                   or maximum is not None or data['reject_cross_split_duplicates'] is not True):
+        raise ValueError('DGM4 requires the complete official binary detection test')
     if config['training']['threshold']['enabled'] and config['model']['num_classes'] != 2:
         raise ValueError('Threshold tuning is binary-only; disable for multiclass')
     if config['training']['device'] not in ('auto','cpu','cuda'):

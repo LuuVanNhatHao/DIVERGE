@@ -161,6 +161,92 @@ python -B tools/mami_official_test.py config/mami.yaml verify
 
 These commands use the existing checkpoints, thresholds and numerical receipts. The export includes the original registration and the new answer-key approval. Download `outputs/DIVERGE/mami_task_a/exports/mami_task_a_results_only.zip` after verification.
 
+## Final validation on MiRAGeNews and DGM4
+
+E1 evaluates the geometry readout on PR checkpoints trained on MiRAGeNews with ten paired seeds. It compares PR, affine geometry, scalar-margin correction and a feed-forward metric gate on the same inputs, base scores and threshold. The operating points are selected on `policy_selection`, checked on `validation_audit` and measured on the four official OOD splits. The comparison uses positive output doses, a 98% preservation floor and the registered 10% mean and quantile matching tolerance. E1 uses the previously inspected MiRAGeNews test domains.
+
+E2 evaluates PR, AFFINE and EVIDENCE_ONLY on the publisher's DGM4 binary detection test. It reuses the ten PR checkpoints and trains two source-only joint branches per seed from the retained MiRAGeNews warm-ups. Model selection, thresholds and auxiliary fits use MiRAGeNews. The DGM4 test approval binds the audited membership and attests that these test results did not inform the recipe.
+
+### Vast.ai setup
+
+Run this block in a new Vast.ai working directory. Use the existing repository root and `git pull --ff-only origin main` when updating a checkout before registration.
+
+```bash
+cd /workspace &&
+git clone https://github.com/LuuVanNhatHao/DIVERGE.git &&
+cd DIVERGE &&
+python -m pip install -r requirements.txt
+
+export DIVERGE_REMOTE_EXECUTION=vast
+final_run=outputs/DIVERGE/final_validation
+
+# Set this to the supplied DGM4 Drive ZIP file ID when using that source.
+# The publisher's pinned release supplies the images when the variable is unset.
+export DIVERGE_DGM4_DRIVE_FILE_ID='<drive-file-id>'
+
+python tools/diverge.py config/study.yaml e1 plan &&
+python tools/diverge.py config/study.yaml e2 plan &&
+python data_unzip.py config/mirage_news.yaml &&
+python data_unzip.py config/dgm4.yaml &&
+python tools/diverge.py config/study.yaml e1 prepare_data
+```
+
+### Data review and registration
+
+Review `data_request.json` and `mirage_news/membership/original_overlap.csv` under `$final_run`. Set `accept: true` in `approve_data.yaml` after reviewing the membership.
+
+```bash
+python tools/diverge.py "$final_run/approve_data.yaml" &&
+python tools/diverge.py config/mirage_news.yaml cache-encoders &&
+python tools/diverge.py config/study.yaml e1 prepare &&
+python tools/diverge.py config/study.yaml e2 audit
+```
+
+The DGM4 membership audit measures image and text overlap from label-blind signatures and reports bounded near-duplicate coverage. Observed shared multimodal pairs block E2. E1 can proceed independently using its registered MiRAGeNews membership.
+
+### E1 geometry comparison
+
+Review `registration.json` and `mirage_news/perturbation_review.json`. Set `accept: true` in `approve_training.yaml` to authorize the roster. Preflight checks the pinned encoder cache, CUDA runtime and peak storage before training.
+
+```bash
+python tools/diverge.py "$final_run/approve_training.yaml" &&
+python tools/diverge.py config/study.yaml e1 preflight &&
+python tools/diverge.py config/study.yaml e1 run_training
+```
+
+Review `e1_request.json` and the printed development matching counts, then set `accept: true` in `approve_e1.yaml` to authorize the locked evaluation.
+
+```bash
+python tools/diverge.py "$final_run/approve_e1.yaml" &&
+python tools/diverge.py config/study.yaml e1 run_evaluation &&
+python tools/diverge.py config/study.yaml e1 verify
+```
+
+### E2 frozen transfer
+
+```bash
+python tools/diverge.py config/study.yaml e2 prepare_evaluation
+```
+
+Review `e2_request.json` and the independent benchmark attestation in `approve_e2.yaml`. Set `accept: true` after confirming the attestation. Each seed completes its source-only branches and locks their selected checkpoints before the DGM4 inference for that seed.
+
+```bash
+python tools/diverge.py "$final_run/approve_e2.yaml" &&
+python tools/diverge.py config/study.yaml e2 run_evaluation &&
+python tools/diverge.py config/study.yaml e2 verify
+```
+
+### Progress and results
+
+```bash
+python tools/diverge.py config/study.yaml e1 status
+python tools/diverge.py config/study.yaml e2 status
+```
+
+The `verify` actions return the absolute archive paths and checksums. The results live in `$final_run/exports/e1_results_only.zip` and `$final_run/exports/e2_results_only.zip`. The archives contain per-seed scores, predictions and provenance. The E1 `matching.csv` identifies failed criteria by seed and control. Only the full ten-seed matched contrast enters the primary test. Both reports provide the outcome, paired statistics and verification status.
+
+Resume an interrupted job with the same action and registered revision. Verified completions preserve the selected inference bundles and release their `best.pt` and `last.pt` resume states. Each E2 seed retires the control and warm-up bundles after its verified results export. PR bundles remain available for reproduction.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.

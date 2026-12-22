@@ -232,3 +232,6 @@ correction:
   ridge_alpha: 1.0
   harm_weight: 1.0
   audit_views: [clean, stress]
+final_validation:
+  protocol_id: final_validation
+  independent_benchmark: config/dgm4.yaml

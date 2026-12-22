@@ -43,7 +43,7 @@ class Cell:
     group_names: list
 
 
-def cell(rows, threshold, metric, coefficient):
+def cell(rows, threshold, metric, coefficient, *, shared_group_scope=None):
     if not rows:
         raise ValueError('Empty primary contrast cell')
     keys = [(r['role'], r['id'], r['view']) for r in rows]
@@ -52,7 +52,7 @@ def cell(rows, threshold, metric, coefficient):
     return Cell(metric, coefficient, np.array([int(r['target']) for r in rows]),
         np.array([r['prob_1'] >= threshold for r in rows]),
         np.array([r['base_prob_1'] >= threshold for r in rows]),
-        [r['role']+':'+r['group_id'] for r in rows])
+        [(shared_group_scope or r['role'])+':'+r['group_id'] for r in rows])
 
 
 def _score(part, weights):

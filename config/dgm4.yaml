@@ -1,0 +1,11 @@
+# Official DGM4 detection test for frozen transfer from MiRAGeNews.
+extends: config/runtime.yaml
+data:
+  dataset: dgm4
+  root: data/DGM4
+  raw_dir: data/DGM4
+  labels: [real, fake]
+  required_splits: [test]
+  test_splits: [test]
+  allowed_test_pair_overlaps: []
+  reject_cross_split_source_ids: false

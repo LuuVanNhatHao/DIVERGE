@@ -92,6 +92,23 @@ def choose_operating_pair(left_policy, right_policy, evaluate, settings, labels,
         'selection_left': selected['left'][1], 'selection_right': selected['right'][1]}
 
 
+def search_operating_pair(left, right, evaluate, settings, labels, threshold):
+    """Search the predeclared positive dose range on policy_selection only."""
+    target = settings['primary_preservation']
+    initial = choose_operating_pair(left, right, evaluate, settings, labels, threshold, target)
+    cap = initial.get('target_output_dose')
+    attempts = [{'dose': cap, 'qualified': initial['qualified'], 'reason': initial['reason']}]
+    if initial['qualified'] or cap is None:
+        return {**initial, 'attempted_budgets': attempts}
+    for fraction in (0.75, 0.5, 0.25):
+        candidate = choose_operating_pair(left, right, evaluate, settings, labels, threshold, target,
+                                          target_output_dose=cap*fraction)
+        attempts.append({'dose': cap*fraction, 'qualified': candidate['qualified'], 'reason': candidate['reason']})
+        if candidate['qualified']:
+            return {**candidate, 'attempted_budgets': attempts}
+    return {**initial, 'attempted_budgets': attempts}
+
+
 def choose_principal_shift(unimodal, settings):
     """Select solely by unimodal degradation, never by the recipient contrast."""
     clean_t, clean_v = unimodal['clean']['text'], unimodal['clean']['vision']

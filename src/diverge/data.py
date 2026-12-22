@@ -59,10 +59,10 @@ def resolve_membership(records, findings, dataset):
     return original, retained, [{'split': s, 'id': i, 'witnesses': w} for (s, i), w in sorted(removed.items())]
 
 
-def prepare_raw(path):
+def prepare_raw(path, *, spec=None, approval_action='approve_data'):
     """Remote CPU work only; never load an encoder or dispatch training."""
     remote_only()
-    spec = p.load(path)
+    spec = p.load(path) if spec is None else spec
     from diverge.datasets.membership import input_records
     from diverge.datasets.prepare import prepare_benchmark
     results = {}
@@ -99,14 +99,14 @@ def prepare_raw(path):
         'source_sha256': p.source_identity()['sha256'], 'datasets': results, 'training_authorized': False,
         'test_inference_authorized': False})
     write_immutable(p.root(spec)/'data_request.json', request)
-    target = write_approval_yaml(p.root(spec)/'approve_data.yaml', action='approve_data',
+    target = write_approval_yaml(p.root(spec)/'approve_data.yaml', action=approval_action,
         specification=path, request_sha256=request['sha256'],
         rationale='Approve the reviewed membership views, original test order and membership audit.')
     return {'datasets': results, 'approval_yaml': target, 'official_test_opened': False}
 
 
-def approve_data(path, job):
-    spec = p.load(path)
+def approve_data(path, job, *, spec=None):
+    spec = p.load(path) if spec is None else spec
     request = read_sealed(p.root(spec)/'data_request.json')
     if request['specification'] != spec or request['source_sha256'] != p.source_identity()['sha256']:
         raise ValueError('The data proposal must match the study configuration and source')

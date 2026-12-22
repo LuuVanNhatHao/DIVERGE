@@ -24,7 +24,8 @@ FAMILY = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']
 
 def study_settings(path, section):
     study = read_yaml(regular_path(project_path(path), ROOT))
-    if (set(study) != {'schema_version', 'output_root', 'model', 'mechanistic', 'correction'}
+    required = {'schema_version', 'output_root', 'model', 'mechanistic', 'correction'}
+    if (not required <= set(study) <= required | {'final_validation'}
             or type(study['schema_version']) is not int or study['schema_version'] != 1):
         raise ValueError('Expected the DIVERGE study schema')
     settings = study[section]
@@ -207,7 +208,7 @@ def seed_units(spec):
 def roster(spec):
     return [{**unit, 'arm': arm, 'run_id': f'{arm}__seed_{unit["seed"]}',
         'warmup_id': f'WARMUP__seed_{unit["seed"]}', 'kind': 'joint_continuation'}
-        for unit in seed_units(spec) for arm in ARMS]
+        for unit in seed_units(spec) for arm in spec['arms']]
 
 
 def plan(path):

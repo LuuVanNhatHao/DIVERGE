@@ -106,6 +106,8 @@ def warmup(spec, reg, dataset, cfg, base, roles, seed):
     run = run_root(spec, dataset, seed, 'WARMUP')
     existing = completed(spec, reg, dataset, cfg, base, seed, 'WARMUP')
     if existing is not None:
+        if any(run.rglob('best.pt')) or any(run.rglob('last.pt')):
+            stages.retire_resume_states(run, existing['binding'])
         return existing
     started = time.perf_counter()
     runtime, device = _runtime(base, run, seed)
@@ -158,6 +160,8 @@ def train_branch(spec, reg, dataset, cfg, base, roles, seed, arm):
     run = run_root(spec, dataset, seed, arm)
     existing = completed(spec, reg, dataset, cfg, base, seed, arm)
     if existing is not None:
+        if any(run.rglob('best.pt')) or any(run.rglob('last.pt')):
+            stages.retire_resume_states(run, existing['binding'])
         return existing
     if shutil.disk_usage(p.root(spec)).free < spec['execution']['minimum_free_gib']*2**30:
         raise RuntimeError('mechanistic study reached the registered disk reserve; no next branch dispatched')

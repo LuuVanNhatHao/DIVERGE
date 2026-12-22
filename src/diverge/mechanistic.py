@@ -63,55 +63,13 @@ def prepare(path):
     remote_only()
     from diverge import data
     from diverge.core.provenance import numerical_environment, source_manifest
-    from diverge.core.provenance import config_identity
     from diverge.statistics import power_sensitivity
     spec = p.load(path); root = p.root(spec)
-    request = read_sealed(root/'data_request.json'); approval = read_sealed(root/'data_approval.json')
-    if (request['specification'] != spec or request['source_sha256'] != p.source_identity()['sha256']
-            or approval['request_sha256'] != request['sha256'] or approval['approved'] is not True):
-        raise ValueError('Current reviewed data views are required before mechanistic study registration')
-    inputs = {}; datasets = {}
+    request, approval, inputs, datasets = registration_inputs(spec)
     for dataset in spec['datasets']:
         cfg, base = p.model_context(spec, dataset)
-        roles, allocation = data.roles(spec, dataset, cfg, base)
-        audit = data.audit_reviewed(spec, dataset, cfg, base, allocation)
-        view = read_sealed(root/dataset/'membership/proposal.json')
-        inputs.update(view['input_files'])
-        for file in ('membership/proposal.json', 'membership/audit.json', 'role_allocation.json', 'data_roles.json'):
-            target = root/dataset/file
-            inputs[str(target.relative_to(ROOT))] = file_hash(target)
-        datasets[dataset] = {'roles_sha256': allocation['sha256'], 'membership_audit_sha256': audit['sha256'],
-            'membership_view_sha256': view['sha256'], 'role_counts': allocation['counts'],
-            'retained_counts': view['retained_counts'], 'variants': p.variants(cfg),
-            'source_grouping_status': allocation['source_grouping_status'],
-            'model_context_sha256': config_identity(cfg, base), 'expanded_model_config': cfg,
-            'reference_data_config': base['data'], 'reference_model_config': base['model'],
-            'reference_training_config': base['training']}
-        preview = []
-        from diverge.encoders import load_processors
-        tokenizer, _ = load_processors(base)
-        cue_ids = set(tokenizer.all_special_ids)
-        for word in spec['shift']['protected_words']:
-            for text in (word, ' '+word, word.upper(), word.capitalize()):
-                cue_ids.update(tokenizer.encode(text, add_special_tokens=False))
-        # Training examples only. These support human review of the masking
-        # assumption; a small review never proves global semantic preservation.
-        for row in sorted(roles['fit'].rows, key=lambda r: p.digest([spec['panel_seed'], r['id']]))[:8]:
-            tokenized = tokenizer(row['text'], max_length=base['model']['text_max_length'],
-                truncation=True, padding='max_length', return_tensors='pt')
-            ids = tokenized['input_ids'][0]; mask = tokenized['attention_mask'][0]
-            protected = data.protected_positions(tokenizer, row['text'], ids, base['model']['text_max_length'])
-            masked = []
-            for index, fraction in enumerate(spec['shift']['text_fractions']):
-                seed = data.sample_seed(spec['panel_seed'], 0, 'fit', row['id'], 'text_shift_'+str(index))
-                attention = data.mask_attention(ids, mask, seed, fraction, cue_ids, protected)
-                masked.append({'fraction': fraction, 'visible_tokens': tokenizer.decode(ids[attention.bool()], skip_special_tokens=True)})
-            preview.append({'id': row['id'], 'text': row['text'], 'image_path': row['image_path'],
-                'masked_observation_previews': masked,
-                'role': 'fit', 'label': row['label'], 'review_question': 'Would the declared text masking/image blur preserve the task label?'})
-        write_immutable(root/dataset/'perturbation_review.json', sealed({'examples': preview,
-            'shift': spec['shift'], 'selection_uses_test_labels': False,
-            'semantic_preservation_is_an_assumption': True}))
+        roles, _ = data.roles(spec, dataset, cfg, base)
+        review_perturbations(spec, dataset, cfg, base, roles)
     reg = sealed({'kind': 'mechanistic_fresh_mechanistic_registry', 'specification': spec,
         'registration_git_revision': source_manifest()['git_revision'],
         'source': p.source_identity(), 'numerical_environment': numerical_environment(),
@@ -146,6 +104,63 @@ def prepare(path):
         'official_test_opened': False, 'independent_test_authorized': False}
 
 
+def registration_inputs(spec):
+    from diverge import data
+    from diverge.core.provenance import config_identity
+
+    root = p.root(spec)
+    request = read_sealed(root/'data_request.json'); approval = read_sealed(root/'data_approval.json')
+    if (request['specification'] != spec or request['source_sha256'] != p.source_identity()['sha256']
+            or approval['request_sha256'] != request['sha256'] or approval['approved'] is not True):
+        raise ValueError('Current reviewed data views are required before mechanistic study registration')
+    inputs = {}; datasets = {}
+    for dataset in spec['datasets']:
+        cfg, base = p.model_context(spec, dataset)
+        _, allocation = data.roles(spec, dataset, cfg, base)
+        audit = data.audit_reviewed(spec, dataset, cfg, base, allocation)
+        view = read_sealed(root/dataset/'membership/proposal.json')
+        inputs.update(view['input_files'])
+        for file in ('membership/proposal.json', 'membership/audit.json', 'role_allocation.json', 'data_roles.json'):
+            target = root/dataset/file
+            inputs[str(target.relative_to(ROOT))] = file_hash(target)
+        datasets[dataset] = {'roles_sha256': allocation['sha256'], 'membership_audit_sha256': audit['sha256'],
+            'membership_view_sha256': view['sha256'], 'role_counts': allocation['counts'],
+            'retained_counts': view['retained_counts'], 'variants': p.variants(cfg),
+            'source_grouping_status': allocation['source_grouping_status'],
+            'model_context_sha256': config_identity(cfg, base), 'expanded_model_config': cfg,
+            'reference_data_config': base['data'], 'reference_model_config': base['model'],
+            'reference_training_config': base['training']}
+    return request, approval, inputs, datasets
+
+
+def review_perturbations(spec, dataset, cfg, base, roles):
+    from diverge import data
+    from diverge.encoders import load_processors
+
+    preview = []
+    tokenizer, _ = load_processors(base)
+    cue_ids = set(tokenizer.all_special_ids)
+    for word in spec['shift']['protected_words']:
+        for text in (word, ' '+word, word.upper(), word.capitalize()):
+            cue_ids.update(tokenizer.encode(text, add_special_tokens=False))
+    for row in sorted(roles['fit'].rows, key=lambda r: p.digest([spec['panel_seed'], r['id']]))[:8]:
+        tokenized = tokenizer(row['text'], max_length=base['model']['text_max_length'],
+            truncation=True, padding='max_length', return_tensors='pt')
+        ids = tokenized['input_ids'][0]; mask = tokenized['attention_mask'][0]
+        protected = data.protected_positions(tokenizer, row['text'], ids, base['model']['text_max_length'])
+        masked = []
+        for index, fraction in enumerate(spec['shift']['text_fractions']):
+            seed = data.sample_seed(spec['panel_seed'], 0, 'fit', row['id'], 'text_shift_'+str(index))
+            attention = data.mask_attention(ids, mask, seed, fraction, cue_ids, protected)
+            masked.append({'fraction': fraction, 'visible_tokens': tokenizer.decode(ids[attention.bool()], skip_special_tokens=True)})
+        preview.append({'id': row['id'], 'text': row['text'], 'image_path': row['image_path'],
+            'masked_observation_previews': masked,
+            'role': 'fit', 'label': row['label'], 'review_question': 'Would the declared text masking/image blur preserve the task label?'})
+    write_immutable(p.root(spec)/dataset/'perturbation_review.json', sealed({'examples': preview,
+        'shift': spec['shift'], 'selection_uses_test_labels': False,
+        'semantic_preservation_is_an_assumption': True}))
+
+
 def release_download(path):
     remote_only()
     spec = p.load(path)
@@ -171,6 +186,11 @@ def release_download(path):
 def preflight(path):
     remote_only()
     spec, reg = p.registered(path, training=True)
+    return preflight_registered(spec, reg)
+
+
+def preflight_registered(spec, reg, *, warmups_span_phases=False):
+    remote_only()
     import_deberta()
     from diverge.execution import init_runtime, resolve_device
     from diverge.cache import cached_encoders
@@ -194,7 +214,7 @@ def preflight(path):
             if environment['problems']:
                 raise RuntimeError('Resolve dependency/CUDA problems before mechanistic study: '+str(environment['problems']))
             cache = cached_encoders(base)
-        plan = {'arms': p.variants(cfg)}
+        plan = {'arms': {arm: p.variants(cfg)[arm] for arm in spec['arms']}}
         layout = estimate_storage_layout(cfg, base, plan)
         if layout['status'] != 'estimated_from_cached_meta_shapes':
             raise RuntimeError('Cannot make a reliable storage estimate from the pinned cache: '+str(layout))
@@ -206,13 +226,15 @@ def preflight(path):
     # Resume best/last plus atomic write reserve; warmup/controls only live for
     # one seed. Final PR inference states remain available for paper replay.
     working = max(2*stage['base']+2*stage['evidence']+max(stage.values()), 3*stage['joint'])
-    required = (remaining_pr+len(p.ARMS)+1)*bundle+working+int(
+    pending_warmups = sum(not (root/d/'runs'/f'WARMUP__seed_{s}'/'evaluation_bundle.pt').exists()
+        for d in spec['datasets'] for s in spec['seeds']) if warmups_span_phases else 0
+    required = (remaining_pr+pending_warmups+len(spec['arms'])+1)*bundle+working+int(
         (spec['execution']['minimum_free_gib']+spec['execution']['raw_artifact_budget_gib'])*2**30)
     free = shutil.disk_usage(root).free
     value = sealed({'registration_sha256': reg['sha256'], 'status': 'passed' if free >= required else 'blocked_storage',
         'free_bytes': free, 'required_free_bytes': required, 'shortfall_bytes': max(0, required-free),
         'per_bundle_bytes': bundle, 'working_set_bytes': working, 'layouts': layouts,
-        'future_retained_PR_bundles': remaining_pr, 'seed_streaming': True,
+        'future_retained_PR_bundles': remaining_pr, 'future_retained_warmup_bundles': pending_warmups, 'seed_streaming': True,
         'atomic_write_reserve_included': True, 'cached_encoders': cache,
         'environment': environment, 'matplotlib_version': plot_version,
         'pretrained_forward_pending_first_researcher_run': True, 'automatic_deletion': False})
