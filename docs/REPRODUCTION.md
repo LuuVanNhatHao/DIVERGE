@@ -102,11 +102,16 @@ The supplementary evaluation uses PR, AFFINE and EVIDENCE_ONLY over five paired 
 ```bash
 export DIVERGE_REMOTE_EXECUTION=vast
 python -B tools/diverge.py config/mami.yaml external plan
-python -B data_unzip.py config/mami.yaml &&
+python -B data_unzip.py config/mami.yaml
+```
+
+The acquisition command reuses existing MAMI files or selects `MAMI.zip` from the external bundle in `config/mami.yaml`. The bundle is cached under `outputs/downloads/meme_external/`. For a fresh cohort, place the organizers' `ref/truth.txt` at `data/MAMI/test/test_labels.txt` before preparing the cohort.
+
+```bash
 python -B tools/diverge.py config/mami.yaml external prepare
 ```
 
-The acquisition command reuses existing MAMI files or selects `MAMI.zip` from the external bundle in `config/mami.yaml`. The bundle is cached under `outputs/downloads/meme_external/`. The preparation output identifies the training approval and the test answer source. Review `membership.json` and `registration.json` in `outputs/DIVERGE/mami_task_a`. Set `accept: true` in the generated `approve_training.yaml` to approve the cohort.
+The preparation output identifies the training approval and the test answer source. Review `membership.json` and `registration.json` in `outputs/DIVERGE/mami_task_a`. Set `accept: true` in the generated `approve_training.yaml` to approve the cohort.
 
 After a preflight code repair on an unstarted cohort, rerun `external prepare`. It validates the existing audit and training roles, archives the previous registration and approval, and issues a source-bound approval template for the repaired checkout.
 
@@ -136,6 +141,25 @@ python -B tools/watch_validation.py config/mami.yaml
 ```
 
 The monitor displays the latest completed clean development epoch, followed by each newly recorded epoch. It reads the saved class metrics and the epoch's threshold. Use `--once` for a snapshot or `config/study.yaml` for the mechanistic cohort.
+
+### Organizer answers for an existing MAMI cohort
+
+The pinned community mirror has placeholder test labels. If training finished with that mirror registered and stopped at the answer-key check, obtain `ref/truth.txt` from the organizers and copy it to `data/MAMI/test/test_labels.txt`. Register the organizer key against the existing seed locks. [Organizer release](https://github.com/MIND-Lab/SemEval2022-Task-5-Multimedia-Automatic-Misogyny-Identification-MAMI-#dataset)
+
+```bash
+export DIVERGE_REMOTE_EXECUTION=vast
+python -B tools/mami_official_test.py config/mami.yaml prepare
+```
+
+Confirm the answer file comes from the organizers and review `official_test_request.json`. Set `accept: true` in the generated approval YAML, then run the official test.
+
+```bash
+python -B tools/mami_official_test.py outputs/DIVERGE/mami_task_a/approve_official_test.yaml &&
+python -B tools/mami_official_test.py config/mami.yaml evaluate &&
+python -B tools/mami_official_test.py config/mami.yaml verify
+```
+
+These commands use the existing checkpoints, thresholds and numerical receipts. The export includes the original registration and the new answer-key approval. Download `outputs/DIVERGE/mami_task_a/exports/mami_task_a_results_only.zip` after verification.
 
 ## Resume and provenance
 
