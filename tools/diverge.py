@@ -15,7 +15,8 @@ APPROVALS = {'approve_data': 'mechanistic', 'approve_training': 'mechanistic',
              'approve_access': 'mechanistic', 'approve': 'correction',
              'approve_external_training': 'external', 'approve_external_access': 'external',
              'approve_validation_data': 'e1', 'approve_validation_training': 'e1',
-             'approve_validation_e1': 'e1', 'approve_validation_e2': 'e2'}
+             'approve_validation_e1': 'e1', 'approve_validation_e2': 'e2', 'approve_rank_evaluation': 'e3',
+             'approve_rank_recovery_data': 'e3', 'approve_rank_recovery': 'e3'}
 MECHANISTIC_REPORTS = ('verify', 'report', 'export')
 STUDY_ACTIONS = {
     'mechanistic': (*READ_ACTIONS, 'prepare_data', 'bootstrap', 'prepare', 'preflight',
@@ -24,6 +25,8 @@ STUDY_ACTIONS = {
     'external': (*READ_ACTIONS, 'prepare', 'preflight', 'run_training', 'run_evaluation', 'verify', 'report'),
     'e1': (*READ_ACTIONS, 'prepare_data', 'prepare', 'preflight', 'run_training', 'run_evaluation', 'verify', 'report'),
     'e2': (*READ_ACTIONS, 'audit', 'prepare_evaluation', 'run_evaluation', 'verify', 'report'),
+    'e3': (*READ_ACTIONS, 'prepare', 'prepare_evaluation', 'run_evaluation', 'verify', 'report',
+           'prepare_recovery_data', 'prepare_recovery', 'run_recovery'),
 }
 
 
@@ -109,6 +112,9 @@ def run_study(study, action, path, job):
     elif study in ('e1', 'e2'):
         from diverge import validation_protocol
         spec = validation_protocol.load(path)
+    elif study == 'e3':
+        from diverge import rank_validation
+        spec, parent = rank_validation.load(path)
     else:
         spec = protocol.load(path)
     lock = nullcontext()
@@ -125,6 +131,8 @@ def run_study(study, action, path, job):
             return correction_action(action, path, job, spec, parent)
         if study in ('e1', 'e2'):
             return final_validation_action(study, action, path, job, spec)
+        if study == 'e3':
+            return rank_validation.dispatch(spec, parent, path, action, job)
         return mechanistic_action(action, path, job)
 
 

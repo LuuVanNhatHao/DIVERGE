@@ -25,7 +25,7 @@ def main(argv=None):
         'maximum_optimizer_steps': 2, 'tiny_fp64_cases': 2, 'real_dataset_samples': 0,
         'pretrained_weights_loaded': False}
     sources = {'mechanistic': protocol.source_identity()['sha256'],
-               'final_validation': protocol.source_identity()['sha256'],
+               'final_validation': protocol.source_identity()['sha256'], 'e3': protocol.source_identity()['sha256'],
                'correction': correction_protocol.source_identity()['sha256']}
     folder = ROOT/'outputs/verification'
     folder.mkdir(parents=True, exist_ok=True)
@@ -37,6 +37,7 @@ def main(argv=None):
         'test_diverge_study',
         'test_diverge_correction',
         'test_final_validation',
+        'test_rank_validation',
         'test_study_panels',
         'test_cache_pretrained',
         'test_mami_external',
@@ -61,6 +62,7 @@ def main(argv=None):
              and test_diverge_study.TINY_FP64_CASES == 2 and sources == {
                  'mechanistic': protocol.source_identity()['sha256'],
                  'final_validation': protocol.source_identity()['sha256'],
+                 'e3': protocol.source_identity()['sha256'],
                  'correction': correction_protocol.source_identity()['sha256'],
              })
     record = sealed({'status': 'passed' if ready else 'failed', 'LOCAL_IMPLEMENTATION_READY': ready,

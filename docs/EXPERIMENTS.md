@@ -51,6 +51,12 @@ In the completed pilot, the learned utility policy and the confidence policy sel
 
 The [reproduction guide](REPRODUCTION.md) lists the commands for running both stages and locating their result archives.
 
+## Rank-conditioned efficacy
+
+E3 measures the FP64 task Hessian at the uncorrected vision-recipient metric weights, using the original absolute/relative tolerance and the free coordinates of the trust box. Every readout shares the PR-defined rank stratum and decision threshold. The rank-one control optimizes the anchor objective along the leading eigenvector within the original trust box. The full, affine and rank-one readouts use ten solver steps on the same inputs.
+
+Native scores cover rank zero, rank one and rank greater than one. On MiRAGeNews, E3 pools each rank stratum across the four clean OOD domains within each seed. The primary matched contrasts compare PR Full with PR Rank-1 in each positive-rank stratum and compare their differences across strata. Pair-specific output doses are locked on `policy_selection`, audited and measured again on the held-out test inputs. The supplementary affine comparison uses its own matched operating point. Complete seed pairs enter the shared-group bootstrap and Holm-adjusted sign-flip family for Macro-F1 and error correction rate. Reports retain unsuccessful matching attempts and reference cases. [E3 runbook](REPRODUCTION.md#e3-rank-conditioned-geometry)
+
 ## MAMI Task A
 
 The supplementary MAMI protocol registers PR, AFFINE and EVIDENCE_ONLY over five paired seeds. The endpoint is clean official-test Macro-F1. PR uses two additional readouts from its own checkpoint for a shared-threshold comparison. The report records paired effects descriptively and identifies the answer source. [Runbook](REPRODUCTION.md#mami-task-a)

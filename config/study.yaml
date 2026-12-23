@@ -235,3 +235,5 @@ correction:
 final_validation:
   protocol_id: final_validation
   independent_benchmark: config/dgm4.yaml
+rank_validation:
+  protocol_id: rank_validation

@@ -25,7 +25,7 @@ FAMILY = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']
 def study_settings(path, section):
     study = read_yaml(regular_path(project_path(path), ROOT))
     required = {'schema_version', 'output_root', 'model', 'mechanistic', 'correction'}
-    if (not required <= set(study) <= required | {'final_validation'}
+    if (not required <= set(study) <= required | {'final_validation', 'rank_validation'}
             or type(study['schema_version']) is not int or study['schema_version'] != 1):
         raise ValueError('Expected the DIVERGE study schema')
     settings = study[section]

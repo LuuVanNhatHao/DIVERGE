@@ -16,12 +16,13 @@
   },
   "optimizer_step_budget_enforced_before_update": true,
   "scope": "synthetic fixtures, checkpoint and policy reuse, configuration and artifact validation",
-  "sha256": "cf87dbd6909be6f095109c7753f709168854a5846a1ee31ff125fce5d4df3753",
+  "sha256": "77cf668145acbeb051255eadc5f54f629a202a2ad7f0ffcd7893dae008d4de7b",
   "sources": {
-    "correction": "af600ecc386f73771d49b5a3e92296360b7ab98eea485976624ede4845d2344c",
-    "final_validation": "a8133662ab6040471a63ff341b3bb579a6bce00bf8ffdd069fa5f35eed012340",
-    "mechanistic": "a8133662ab6040471a63ff341b3bb579a6bce00bf8ffdd069fa5f35eed012340"
+    "correction": "c40a05c8fa7998f600611585939bad6d33103f079d5477f9d2e02eabf2297d23",
+    "e3": "3bb4b75504d93c5848f8d0fbb60424b9818147891956b83f96527d84e440218e",
+    "final_validation": "3bb4b75504d93c5848f8d0fbb60424b9818147891956b83f96527d84e440218e",
+    "mechanistic": "3bb4b75504d93c5848f8d0fbb60424b9818147891956b83f96527d84e440218e"
   },
   "status": "passed",
-  "tests_run": 53
+  "tests_run": 59
 }

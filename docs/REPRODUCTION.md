@@ -247,6 +247,71 @@ The `verify` actions return the absolute archive paths and checksums. The result
 
 Resume an interrupted job with the same action and registered revision. Verified completions preserve the selected inference bundles and release their `best.pt` and `last.pt` resume states. Each E2 seed retires the control and warm-up bundles after its verified results export. PR bundles remain available for reproduction.
 
+## E3 rank-conditioned geometry
+
+E3 uses 20 assembled PR snapshots from the verified two-benchmark mechanistic cohort. It evaluates Base, Affine, PR Rank-1 and PR Full on each snapshot. The clean test panel comprises the four MiRAGeNews OOD splits and the registered MM-Health test split. E3 records these benchmarks as previously inspected.
+
+### Check snapshots and register
+
+Run from the updated repository on Vast.ai with the parent numerical environment and prepared data. The default source is `outputs/DIVERGE/mechanistic`. When the completed cohort is in another directory under `outputs`, set `DIVERGE_E3_CHECKPOINT_ROOT` to that directory. Use the live cohort root that contains the registration, verification, reports, per-seed receipts and `runs/PR__seed_*/evaluation_bundle.pt` files.
+
+```bash
+export DIVERGE_REMOTE_EXECUTION=vast
+python tools/diverge.py config/study.yaml e3 plan &&
+python tools/diverge.py config/study.yaml e3 prepare &&
+python tools/diverge.py config/study.yaml e3 prepare_evaluation
+```
+
+`plan` enumerates every missing snapshot. Restore missing original bundles and their completion records when available. The results-only export supplies evidence and predictions. E3 uses the assembled state to evaluate the new one-dimensional subspace. If the pinned cache is missing, populate it on Vast with `python tools/diverge.py config/mirage_news.yaml cache-encoders`.
+
+### Recover PR snapshots when the original bundles are gone
+
+Recovery creates a separate cohort at `outputs/DIVERGE/rank_reference` using the same benchmark roles, paired seeds and PR training recipe. It runs 20 shared warm-ups and 20 PR joint branches. Completed recovery units resume from their original receipts. The recovery registry identifies the newly trained checkpoints.
+
+```bash
+# Acquire the two raw benchmarks if they are absent.
+python data_unzip.py
+
+python tools/diverge.py config/mirage_news.yaml cache-encoders &&
+python tools/diverge.py config/study.yaml e3 prepare_recovery_data
+```
+
+Review the membership proposals, then set `accept: true` in `outputs/DIVERGE/rank_reference/approve_data.yaml`.
+
+```bash
+python tools/diverge.py outputs/DIVERGE/rank_reference/approve_data.yaml &&
+python tools/diverge.py config/study.yaml e3 prepare_recovery
+```
+
+Review the PR-only roster, then set `accept: true` in `outputs/DIVERGE/rank_reference/approve_training.yaml`.
+
+```bash
+python tools/diverge.py outputs/DIVERGE/rank_reference/approve_training.yaml &&
+python tools/diverge.py config/study.yaml e3 run_recovery
+```
+
+After `recovery_complete.json` is written, use the recovered cohort for the E3 plan, registration and evaluation commands.
+
+```bash
+export DIVERGE_E3_CHECKPOINT_ROOT=outputs/DIVERGE/rank_reference
+```
+
+### Review and evaluate
+
+Review `evaluation_request.json` and the selection and audit matching counts printed by `prepare_evaluation`. Set `accept: true` in `outputs/DIVERGE/rank_validation/approve_evaluation.yaml` after review.
+
+```bash
+python tools/diverge.py outputs/DIVERGE/rank_validation/approve_evaluation.yaml &&
+python tools/diverge.py config/study.yaml e3 run_evaluation &&
+python tools/diverge.py config/study.yaml e3 verify
+```
+
+`prepare_evaluation` fits positive output doses on `policy_selection`, checks the frozen points on `validation_audit`, and verifies 16 label-blind cases per solver readout and seed. `run_evaluation` binds the approved selection receipts before loading any test panel. Resume with the same action and configuration. `python tools/diverge.py config/study.yaml e3 status` counts sealed selection and test receipts.
+
+### Results
+
+Download `outputs/DIVERGE/rank_validation/exports/e3_results_only.zip`. The archive contains E3A native summaries, E3B matched-dose summaries and per-seed decisions, E3C paired contrasts, frozen policy locks, numerical diagnostics and the SHA-256 inventory. The run retains the source checkpoints in their cohort directory. `REMOTE_EXECUTION_COMPLETE` records evaluated and exported coverage. `REMOTE_EXPERIMENT_VERIFIED` also requires qualified primary matching, numerical references and paired inference.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.
