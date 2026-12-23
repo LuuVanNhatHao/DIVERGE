@@ -1,4 +1,4 @@
-"""Test-only tiny deterministic encoders and bounded v2 configurations."""
+"""Tiny deterministic encoders and bounded configurations for tests."""
 from __future__ import annotations
 import copy
 from pathlib import Path

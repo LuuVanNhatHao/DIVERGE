@@ -6,37 +6,37 @@
   "digest_definitions": {
     "file_sha256": "SHA-256 over the exact file bytes. Registered input file digests are transcribed from the sealed registries.",
     "record_sha256": "SHA-256 over UTF-8 JSON with sorted keys and default Python separators, ensure_ascii=False and allow_nan=False, omitting the top-level sha256 field.",
-    "git_blob_sha256": "SHA-256 over the configuration file blob at the registered Git commit.",
-    "paths": "Registered input paths are relative to the execution repository. Archive member paths are relative to the named results export."
+    "git_blob_sha256": "SHA-256 of the exact configuration blob identified by registered_git_blob_id in the registered commit.",
+    "paths": "Configuration paths refer to the current DIVERGE repository. Input and split record names are grouped by benchmark. The sealed registration input_files map resolves their original paths. Archive member paths are relative to the results export identified by the registration digest."
   },
   "registered_preparation_inputs_file_sha256": {
     "mirage_news": {
-      "data/Mirage-news/prepared/preparation_config.yaml": "a88eb154db08e4043c57fb1d507ecb7cd93c0d5f1c2f9cc38a63a0ec02d6169e",
-      "data/Mirage-news/prepared/test1_nyt_mj.jsonl": "ffe5b2c8c5d76e054455bc2c846e3b19e160165dc192778e8d97d9676a22e5ad",
-      "data/Mirage-news/prepared/test2_bbc_dalle.jsonl": "9b3c2c3c067cdd11a5559dfe21cbafae033ba1acd623d06a63d405523c69c47b",
-      "data/Mirage-news/prepared/test3_cnn_dalle.jsonl": "52a3fc12e35c0a5ceba5f4787d4064a5cbd34ecdfa98da24be5984d36c5f1e52",
-      "data/Mirage-news/prepared/test4_bbc_sdxl.jsonl": "8335f47f9a984de336978e51b48dabad47590130c9b65258ca8dde7e6cf85e9d",
-      "data/Mirage-news/prepared/test5_cnn_sdxl.jsonl": "431b3688237f8b7af31fadc9fbcbfdf7b3287fef477a7f5faafa1891338ee084",
-      "data/Mirage-news/prepared/train.jsonl": "11f7ed29af5753231e53d81f499ba15c523f12ed5a02dea1faeaff5107f21273",
-      "data/Mirage-news/prepared/validation.jsonl": "8de417699f6eb84881be4a0ad798902d26daa94d136d44a958843f457f8b7375"
+      "preparation_config.yaml": "a88eb154db08e4043c57fb1d507ecb7cd93c0d5f1c2f9cc38a63a0ec02d6169e",
+      "test1_nyt_mj.jsonl": "ffe5b2c8c5d76e054455bc2c846e3b19e160165dc192778e8d97d9676a22e5ad",
+      "test2_bbc_dalle.jsonl": "9b3c2c3c067cdd11a5559dfe21cbafae033ba1acd623d06a63d405523c69c47b",
+      "test3_cnn_dalle.jsonl": "52a3fc12e35c0a5ceba5f4787d4064a5cbd34ecdfa98da24be5984d36c5f1e52",
+      "test4_bbc_sdxl.jsonl": "8335f47f9a984de336978e51b48dabad47590130c9b65258ca8dde7e6cf85e9d",
+      "test5_cnn_sdxl.jsonl": "431b3688237f8b7af31fadc9fbcbfdf7b3287fef477a7f5faafa1891338ee084",
+      "train.jsonl": "11f7ed29af5753231e53d81f499ba15c523f12ed5a02dea1faeaff5107f21273",
+      "validation.jsonl": "8de417699f6eb84881be4a0ad798902d26daa94d136d44a958843f457f8b7375"
     },
     "mm_health": {
-      "data/MM-Health/prepared_clean_original_v1/cleaning_report.yaml": "64aa87fb5022906fba8ab8d4be009f769e99e497e8e0dd3490d33bb2eced575e",
-      "data/MM-Health/prepared_clean_original_v1/preparation_config.yaml": "9f5ff1731cd22e43590860cbb2559a1a6c07719091579944d75d1bc2a5ba3cd9",
-      "data/MM-Health/prepared_clean_original_v1/test.jsonl": "b6e5595ded2502f16e942b3cb1ff61346a5f7828c9db25e884558f86ff923682",
-      "data/MM-Health/prepared_clean_original_v1/train.jsonl": "ea32ee08494f2c7041bbb556ea3e69d8e38195c7d42d2cc2d98495855d36c9aa",
-      "data/MM-Health/prepared_clean_original_v1/validation.jsonl": "56f502adc874f190918c8bf4b7322e6474fd23bfd7157682777792f666bd0331",
-      "data/MM-Health/train_test_splited_data.json": "d6fcd336057f9fefa90107dbe17cd9091d456472b0e90a718209c871e944536a"
+      "cleaning_report.yaml": "64aa87fb5022906fba8ab8d4be009f769e99e497e8e0dd3490d33bb2eced575e",
+      "preparation_config.yaml": "9f5ff1731cd22e43590860cbb2559a1a6c07719091579944d75d1bc2a5ba3cd9",
+      "test.jsonl": "b6e5595ded2502f16e942b3cb1ff61346a5f7828c9db25e884558f86ff923682",
+      "train.jsonl": "ea32ee08494f2c7041bbb556ea3e69d8e38195c7d42d2cc2d98495855d36c9aa",
+      "validation.jsonl": "56f502adc874f190918c8bf4b7322e6474fd23bfd7157682777792f666bd0331",
+      "train_test_splited_data.json": "d6fcd336057f9fefa90107dbe17cd9091d456472b0e90a718209c871e944536a"
     }
   },
   "cohorts": [
     {
-      "protocol_id": "mechanistic_final_v25_1",
-      "evidence_export": "V25_results_only",
+      "study": "mechanistic",
       "registered_git_commit": "ef992ed4d613aee17363be8c8e68aee2f433fe3e",
       "code_snapshot": "https://github.com/LuuVanNhatHao/DIVERGE/tree/ef992ed4d613aee17363be8c8e68aee2f433fe3e",
       "study_configuration": {
-        "path": "config/v25/study.yaml",
+        "current_path": "config/study.yaml",
+        "registered_git_blob_id": "b34ef8948364fcd783eeb679d0e33e8850dd772a",
         "git_blob_sha256": "9f92fb991eb0772621867163c7de366456129f59db7cee02c9df4212c2758309"
       },
       "training_seeds": [
@@ -79,7 +79,8 @@
         "mirage_news": {
           "dataset_release": "https://huggingface.co/datasets/anson-huang/mirage-news",
           "dataset_configuration": {
-            "path": "config/diverge_mirage_news.yaml",
+            "current_path": "config/mirage_news.yaml",
+            "registered_git_blob_id": "5446f8b82428fecd6c274d40551133714057cbaf",
             "git_blob_sha256": "3f7863b64bf09ee6220bb9f964649ae27564fd89de73ffb17d95135cf0b3233e"
           },
           "split_protocol": "official",
@@ -161,10 +162,10 @@
             "role_allocation": "55ccb1b4b789d92514f7914702618644bc7e479fcb2a57f8b127053e08ac2a5f"
           },
           "registered_split_record_file_sha256": {
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mirage_news/data_roles.json": "08046cf5923f213e32bc7ebc72061e11b73fdadfe9d96b61a8f1a16b45fbfbe8",
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mirage_news/membership/audit.json": "fe573d50296a5f9df8dbf0788546b6be8a91885edbd292d49cc62d5ba39facd5",
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mirage_news/membership/proposal.json": "11fc53ebddd476bcee4707e2d37825f001cabd8829397a5a2dd068f9494c4d63",
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mirage_news/role_allocation.json": "ab051054adf2e5130bd224df73bb33435a65f169b1c3261ab07d5a7d84e0fc5b"
+            "data_roles.json": "08046cf5923f213e32bc7ebc72061e11b73fdadfe9d96b61a8f1a16b45fbfbe8",
+            "membership/audit.json": "fe573d50296a5f9df8dbf0788546b6be8a91885edbd292d49cc62d5ba39facd5",
+            "membership/proposal.json": "11fc53ebddd476bcee4707e2d37825f001cabd8829397a5a2dd068f9494c4d63",
+            "role_allocation.json": "ab051054adf2e5130bd224df73bb33435a65f169b1c3261ab07d5a7d84e0fc5b"
           },
           "verified_archived_split_file_sha256": {
             "mirage_news/provenance/data_roles.json": "08046cf5923f213e32bc7ebc72061e11b73fdadfe9d96b61a8f1a16b45fbfbe8",
@@ -175,10 +176,11 @@
         "mm_health": {
           "dataset_release": "https://huggingface.co/datasets/zzha6204/MM-Health",
           "dataset_configuration": {
-            "path": "config/diverge_mm_health.yaml",
+            "current_path": "config/mm_health.yaml",
+            "registered_git_blob_id": "a57acb11894bb5fab2440641b86bf071aaa1ae21",
             "git_blob_sha256": "61dc1d19b74298ca589af3b9f8ead18644848a7befc5078e48e6d0c8e85077d8"
           },
-          "split_protocol": "clean_exact_pairs_v1",
+          "split_protocol": "clean_exact_pairs",
           "membership_resolution": "reviewed_lower_priority_exclusion",
           "before_membership_review": {
             "test": 1159,
@@ -238,10 +240,10 @@
             "role_allocation": "6de99ddf8b369c1be2b8dbda27314f658b234e39e027253b6dd3bae6d7f41499"
           },
           "registered_split_record_file_sha256": {
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mm_health/data_roles.json": "d1da1882a07c2bca9e6104b45ae0c3f5c82ce426555cb4ec1e71f340113a8207",
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mm_health/membership/audit.json": "d56186f16e5ad925a825e2215ecfa72bbfb3276c3dfaec14a83e30b06cac2b6d",
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mm_health/membership/proposal.json": "a7aaa6b9cbe71c2d6eb6ed73dc5054d19033994aeedd6a0227d0252fb85e96bd",
-            "outputs/DIVERGE_V25/mechanistic_final_v25_1/mm_health/role_allocation.json": "aa7adf7848d30105a26a55ef41143e406b081e40698538c7f18af669f6529da3"
+            "data_roles.json": "d1da1882a07c2bca9e6104b45ae0c3f5c82ce426555cb4ec1e71f340113a8207",
+            "membership/audit.json": "d56186f16e5ad925a825e2215ecfa72bbfb3276c3dfaec14a83e30b06cac2b6d",
+            "membership/proposal.json": "a7aaa6b9cbe71c2d6eb6ed73dc5054d19033994aeedd6a0227d0252fb85e96bd",
+            "role_allocation.json": "aa7adf7848d30105a26a55ef41143e406b081e40698538c7f18af669f6529da3"
           },
           "clean_split_priority": [
             "test",
@@ -257,12 +259,13 @@
       }
     },
     {
-      "protocol_id": "final_validation",
+      "study": "final_validation",
       "evidence_export": "e1_results_only",
       "registered_git_commit": "a589a508f64fb5a26892efef97993ab782e33cb4",
       "code_snapshot": "https://github.com/LuuVanNhatHao/DIVERGE/tree/a589a508f64fb5a26892efef97993ab782e33cb4",
       "study_configuration": {
-        "path": "config/study.yaml",
+        "current_path": "config/study.yaml",
+        "registered_git_blob_id": "a0381bdc15c37774202f8893708d40bdc5ea1590",
         "git_blob_sha256": "cd9450513e9eb0c41e1a8671d9714bb6db854b9fd121b319b6095db4e2656cf6"
       },
       "training_seeds": [
@@ -305,7 +308,8 @@
         "mirage_news": {
           "dataset_release": "https://huggingface.co/datasets/anson-huang/mirage-news",
           "dataset_configuration": {
-            "path": "config/mirage_news.yaml",
+            "current_path": "config/mirage_news.yaml",
+            "registered_git_blob_id": "e687934c6339cf560295de6fbe971b3fe42ea2d7",
             "git_blob_sha256": "1bc7cb6260e94421ee42ae547995a6308fe69d27b9549ae5d25ee6338ba16eeb"
           },
           "split_protocol": "official",
@@ -387,10 +391,10 @@
             "role_allocation": "694dc93642c1bbbdcae651479c6afc6ac1991f34f177d974f29dd21e239cb27e"
           },
           "registered_split_record_file_sha256": {
-            "outputs/DIVERGE/final_validation/mirage_news/data_roles.json": "3652e0a4800f1a9ba3e1e288b1ce04f7d305cfb90face94edd1eaf164e9c3bad",
-            "outputs/DIVERGE/final_validation/mirage_news/membership/audit.json": "fe573d50296a5f9df8dbf0788546b6be8a91885edbd292d49cc62d5ba39facd5",
-            "outputs/DIVERGE/final_validation/mirage_news/membership/proposal.json": "f15e527a1f1ea7a8c73c4fdd527cab096613b8d2158a27dea10eca638d5b56ac",
-            "outputs/DIVERGE/final_validation/mirage_news/role_allocation.json": "d1bf59a0e5fc8eedbed363561fad9e8a8140239505ec37b4f093f82b8d21cf7e"
+            "data_roles.json": "3652e0a4800f1a9ba3e1e288b1ce04f7d305cfb90face94edd1eaf164e9c3bad",
+            "membership/audit.json": "fe573d50296a5f9df8dbf0788546b6be8a91885edbd292d49cc62d5ba39facd5",
+            "membership/proposal.json": "f15e527a1f1ea7a8c73c4fdd527cab096613b8d2158a27dea10eca638d5b56ac",
+            "role_allocation.json": "d1bf59a0e5fc8eedbed363561fad9e8a8140239505ec37b4f093f82b8d21cf7e"
           }
         }
       },

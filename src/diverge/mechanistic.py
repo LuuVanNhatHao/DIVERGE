@@ -79,7 +79,6 @@ def prepare(path):
         'same_snapshot_controls_require_additional_small_head_fits': True,
         'warmup_selection_recipe': 'PR_geometry_readout_as_in_warmup_selection',
         'training_readout_design': 'paired_common_warmup_then_joint_policy_factorial',
-        'independently_selected_V2_warmup_claimed': False,
         'power_sensitivity': power_sensitivity(len(spec['seeds']), spec['statistics']),
         'primary_family': p.FAMILY, 'test_fitting': False, 'independent_test_authorized': False,
         'new_hypotheses_on_observed_test_data_are_retrospective': True,

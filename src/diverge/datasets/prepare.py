@@ -13,7 +13,7 @@ from collections import deque
 from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile
 from PIL import Image, ImageOps
-from diverge.config import dataset_path, validate_data_paths, CLEAN_MM_PROTOCOL
+from diverge.config import dataset_path, is_clean_mm_protocol, validate_data_paths
 from diverge.datasets.io import write_jsonl, dump_yaml
 from diverge.execution import progress
 from diverge.datasets.schema import label_index, validate_records, cross_split_check, mm_article_identity
@@ -308,7 +308,7 @@ def prepare_mm_health(cfg:dict)->dict[str,list[dict]]:
         # and exclusions are constructed; all ordinary validation stays active.
         validate_records(rows,cfg,split,require_protocol=False)
         logging.info('Prepared MM-Health %s: %d samples',split,len(rows))
-    if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+    if is_clean_mm_protocol(cfg['data'].get('split_protocol')):
         from diverge.datasets.cleaning import clean_mm_splits
         out,audit=clean_mm_splits(out,cfg)
         audit['source_metadata']={'path':str(source),'sha256':metadata_sha256,
@@ -352,11 +352,11 @@ def prepare_dataset(cfg:dict)->dict[str,list[dict]]:
         write_jsonl(prepared/f'{split}.jsonl',progress(rows,cfg,desc=f'Write manifest {split}',unit='row',leave=False))
     dump_yaml(prepared/'integrity_report.yaml',integrity)
     logging.info('Saved paired-content integrity audit: %s',prepared/'integrity_report.yaml')
-    if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+    if is_clean_mm_protocol(cfg['data'].get('split_protocol')):
         report=prepared/'cleaning_report.yaml'
         audit=yaml.safe_load(report.read_text(encoding='utf8'))
         if (not isinstance(audit,dict) or audit.get('status')!='selection_complete'
-                or audit.get('data_protocol')!=CLEAN_MM_PROTOCOL
+                or not is_clean_mm_protocol(audit.get('data_protocol'))
                 or audit.get('retained_counts')!={split:len(rows) for split,rows in result.items()}):
             raise ValueError('Clean selection report does not match the validated manifests')
         audit['status']='complete'

@@ -6,7 +6,7 @@ from collections import Counter
 import re
 import yaml
 
-from diverge.config import CLEAN_MM_PROTOCOL, dataset_path, validate_split_protocol
+from diverge.config import CLEAN_MM_PROTOCOL, dataset_path, is_clean_mm_protocol, validate_split_protocol
 from diverge.execution import progress
 from diverge.datasets.schema import fingerprint, mm_article_identity
 
@@ -21,7 +21,7 @@ def clean_mm_splits(manifests:dict[str,list[dict]],cfg:dict)->tuple[dict,dict]:
     """
     validate_split_protocol(cfg)
     data=cfg['data']
-    if data.get('split_protocol','official')!=CLEAN_MM_PROTOCOL:
+    if not is_clean_mm_protocol(data.get('split_protocol')):
         raise ValueError('clean_mm_splits requires the explicit MM clean protocol')
     splits=data['required_splits']
     if set(manifests)!=set(splits):
@@ -200,7 +200,7 @@ def _validate_clean_inventory(audit,cfg):
 def validate_clean_preparation(cfg:dict,*,rows:list[dict]|None=None,split:str|None=None)->dict:
     """Require the completed clean audit and matching published memberships."""
     validate_split_protocol(cfg)
-    if cfg['data'].get('split_protocol','official')!=CLEAN_MM_PROTOCOL:
+    if not is_clean_mm_protocol(cfg['data'].get('split_protocol')):
         raise ValueError('Clean preparation validation requires the explicit clean protocol')
     prepared=dataset_path(cfg,cfg['data']['prepared_dir'])
     snapshot=prepared/'preparation_config.yaml'
@@ -209,10 +209,12 @@ def validate_clean_preparation(cfg:dict,*,rows:list[dict]|None=None,split:str|No
         raise ValueError('Clean preparation requires its completed exclusion audit and configuration snapshot')
     saved=yaml.safe_load(snapshot.read_text(encoding='utf8'))
     audit=yaml.safe_load(report.read_text(encoding='utf8'))
-    if not isinstance(saved,dict) or saved.get('data')!=cfg['data']:
+    saved_data = saved.get('data') if isinstance(saved, dict) else None
+    if (not isinstance(saved_data, dict) or not is_clean_mm_protocol(saved_data.get('split_protocol'))
+            or {**saved_data, 'split_protocol': CLEAN_MM_PROTOCOL} != {**cfg['data'], 'split_protocol': CLEAN_MM_PROTOCOL}):
         raise ValueError('Clean preparation configuration differs from this run')
     if (not isinstance(audit,dict) or audit.get('status')!='complete'
-            or audit.get('data_protocol')!=CLEAN_MM_PROTOCOL
+            or not is_clean_mm_protocol(audit.get('data_protocol'))
             or audit.get('priority')!=cfg['data']['clean_split_priority']):
         raise ValueError('Clean preparation has no completed matching exclusion audit')
     _validate_clean_inventory(audit,cfg)

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import math
 
+from diverge.config import is_clean_mm_protocol
+
 MODEL_FIELDS = {
     'geometry': 'dim classes prototypes rank temperature metric_epsilon base_weight_init base_weight_offset prototype_init_std proximal radius omega anchor_mix coupling_maximum screening_coupling coupling_normalization_floor',
     'evidence': 'hidden car_hidden utility_hidden control_hidden anchor_temperature teacher_temperature minimum_class_support',
@@ -76,7 +78,7 @@ def validate(cfg, base):
     if cfg['selection']['views'] != ['clean', 'stress']:
         raise ValueError('Development uses the registered clean and stress views')
     if base['data']['dataset'] not in ('mirage_news','mm_health','mami'):raise ValueError('Unsupported benchmark')
-    if base['data']['dataset']=='mm_health' and (base['data']['split_protocol']!='clean_exact_pairs_v1' or
+    if base['data']['dataset']=='mm_health' and (not is_clean_mm_protocol(base['data']['split_protocol']) or
             base['data']['labels']!=['reliable','unreliable'] or base['data']['raw_label_mapping']!={'0':'unreliable','1':'reliable'}):
         raise ValueError('MM-Health clean original-pair label contract changed')
     if base['data']['max_samples_per_split'] is not None:raise ValueError('Production cannot select a smoke subset')

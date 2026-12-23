@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import torch
 
 from study_fixtures import configuration, encoders
+from diverge.config import CLEAN_MM_PROTOCOL, validate_config
 from diverge.core.canonical import state_hash
 from diverge.core import checkpoint
 from diverge.core.canonical import capture
@@ -96,6 +97,16 @@ class StudyTests(unittest.TestCase):
             for call in (workflow.run_all, workflow.prepare, workflow.preflight, data.prepare_raw):
                 with self.assertRaisesRegex(RuntimeError, 'remote only'):
                     call('config/study.yaml')
+
+    def test_mm_health_clean_split_accepts_archived_protocol_identifier(self):
+        _, current = protocol.model_context(self.spec, 'mm_health')
+        self.assertEqual(current['data']['split_protocol'], CLEAN_MM_PROTOCOL)
+        archived = copy.deepcopy(current)
+        archived['data']['split_protocol'] = 'clean_exact_pairs_v1'
+        self.assertEqual(validate_config(archived), current)
+        archived['data']['clean_split_priority'] = ['train', 'validation', 'test']
+        with self.assertRaisesRegex(ValueError, 'split priority'):
+            validate_config(archived)
 
     def test_03_membership_priority_does_not_alter_test(self):
         records = [{'id': 'a', 'split': 'train'}, {'id': 'b', 'split': 'validation'},

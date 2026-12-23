@@ -213,7 +213,7 @@ def train_branch(spec, reg, dataset, cfg, base, roles, seed, arm):
         'matched_batch_plan_sha256': digest(selected['resolved_runtime'])}))
     result = _complete(run, bind, model, selected, {'joint': stage}, shared_warmup_completion_sha256=origin['sha256'],
         common_state_sha256=shared_hash, registered_joint_schedule_and_loss=True,
-        shared_warmup_selection_recipe='PR', independently_selected_V2_warmup_claimed=False, official_test_used=False)
+        shared_warmup_selection_recipe='PR', official_test_used=False)
     del model, selected, opts, fork
     gc.collect(); torch.cuda.empty_cache()
     return result

@@ -21,21 +21,21 @@ python -B tools/diverge.py --help
 
 ## Data and study plans
 
-The two dataset profiles inherit encoder and training defaults from [runtime.yaml](config/runtime.yaml).
+The benchmark profiles share the DIVERGE implementation and inherit encoder and training defaults from [runtime.yaml](config/runtime.yaml).
 
 ```bash
 python -B tools/diverge.py config/mirage_news.yaml prepare-data
 python -B tools/diverge.py config/mm_health.yaml prepare-data
 ```
 
-Both phases read [study.yaml](config/study.yaml). The plan actions list models, seeds and evaluation roles without initializing the encoders.
+The mechanistic study, selective correction study, and E1 and E2 evaluations read [study.yaml](config/study.yaml). The plan actions list models, seeds and evaluation roles without initializing the encoders.
 
 ```bash
 python -B tools/diverge.py config/study.yaml mechanistic plan
 python -B tools/diverge.py config/study.yaml correction plan
 ```
 
-The [reproduction guide](docs/REPRODUCTION.md) covers registration, execution, resume and export. The [experiment guide](docs/EXPERIMENTS.md) presents the controls, measures and recorded results.
+The [reproduction guide](docs/REPRODUCTION.md) covers registration, execution, resume and export. The [experiment guide](docs/EXPERIMENTS.md) presents the controls, measures and recorded results. The [split protocol manifest](data/DIVERGE_split_protocol_sha256.json) records the split counts and checksums for each study cohort.
 
 ## Repository layout
 

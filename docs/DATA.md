@@ -22,7 +22,7 @@ python -B tools/diverge.py config/mirage_news.yaml prepare-data
 
 ## MM-Health
 
-Place `train_test_splited_data.json` and the extracted image directories under `data/MM-Health/`. The adapter resolves the original text-image pair and maps the release labels to `reliable` and `unreliable`. Preparation records exact-pair exclusions with priority test, validation, then train. The membership proposal records reviewed train/validation exclusions for shared content or source identities. Test membership and order follow the registered protocol. [Dataset release](https://huggingface.co/datasets/zzha6204/MM-Health) · [Benchmark paper](https://aclanthology.org/2025.findings-emnlp.1316/)
+Place `train_test_splited_data.json` and the extracted image directories under `data/MM-Health/`. The adapter resolves the original text-image pair and maps the release labels to `reliable` and `unreliable`. Preparation writes the clean split to `data/MM-Health/prepared_clean/` and records exact-pair exclusions with priority test, validation, then train. The membership proposal records reviewed train/validation exclusions for shared content or source identities. Test membership and order follow the registered protocol. [Dataset release](https://huggingface.co/datasets/zzha6204/MM-Health) · [Benchmark paper](https://aclanthology.org/2025.findings-emnlp.1316/)
 
 ```bash
 python -B tools/diverge.py config/mm_health.yaml prepare-data

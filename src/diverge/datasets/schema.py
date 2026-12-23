@@ -12,7 +12,7 @@ from collections import Counter
 
 from PIL import Image
 
-from diverge.config import path_of, dataset_path, CLEAN_MM_PROTOCOL
+from diverge.config import CLEAN_MM_PROTOCOL, dataset_path, is_clean_mm_protocol, path_of
 
 from diverge.execution import progress
 
@@ -49,7 +49,7 @@ def allow_article_duplicate(previous:dict,row:dict,cfg:dict,split:str)->bool:
             or type(previous.get('label')) is not int or type(row.get('label')) is not int
             or previous['label']!=row['label']):
         return False
-    clean=data.get('split_protocol','official')==CLEAN_MM_PROTOCOL
+    clean=is_clean_mm_protocol(data.get('split_protocol'))
     if not clean and previous.get('source_group')!=row.get('source_group'):
         return False
     for item in (previous,row):
@@ -77,8 +77,8 @@ def validate_records(records:list[dict],cfg:dict,split:str,*,require_protocol:bo
         if row['id'] in seen:raise ValueError(f'{split}: duplicate record ID {row["id"]}')
         seen.add(row['id'])
         if row['split']!=split:raise ValueError(f'{split}: mismatched split at {row["id"]}: {row["split"]!r}')
-        if require_protocol and cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
-            if row.get('data_protocol')!=CLEAN_MM_PROTOCOL or row.get('official_split')!=split:
+        if require_protocol and is_clean_mm_protocol(cfg['data'].get('split_protocol')):
+            if not is_clean_mm_protocol(row.get('data_protocol')) or row.get('official_split')!=split:
                 raise ValueError(f'{split}: clean manifest provenance missing or changed at {row["id"]}')
             if 'source_group' not in row or 'original_id' not in row:
                 raise ValueError(f'{split}: clean manifest requires original source/article identity at {row["id"]}')
@@ -110,7 +110,7 @@ def validate_records(records:list[dict],cfg:dict,split:str,*,require_protocol:bo
                 raise ValueError(f'{split}: image cannot fully decode at {row["id"]}: {row["image_path"]}') from exc
             decoded_images.add(image_path)
         key=fingerprint(row)
-        if require_protocol and cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+        if require_protocol and is_clean_mm_protocol(cfg['data'].get('split_protocol')):
             if row.get('pair_sha256')!=key:
                 raise ValueError(f'{split}: clean manifest pair fingerprint changed at {row["id"]}')
         if key in seen_pairs:
@@ -142,7 +142,7 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->dict:
     retained={}
     strict_mm=(cfg['data']['dataset']=='mm_health' and
         (cfg['data'].get('within_split_duplicates','error')=='retain_same_label_articles'
-         or cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL))
+         or is_clean_mm_protocol(cfg['data'].get('split_protocol'))))
     reject_sources=cfg['data']['reject_cross_split_source_ids'] or strict_mm
     allowed={frozenset(pair) for pair in cfg['data'].get('allowed_test_pair_overlaps',[])}
     tests=set(cfg['data']['test_splits'])
@@ -194,8 +194,9 @@ def cross_split_check(manifests:dict[str,list[dict]],cfg:dict)->dict:
     retained_count=sum(len(group['duplicate_ids']) for group in duplicate_groups)
     logging.info('Paired-content audit complete: %d retained same-split MM groups, %d additional article records',
                  len(duplicate_groups),retained_count)
+    protocol = cfg['data'].get('split_protocol', 'official')
     report={'dataset':cfg['data']['dataset'],
-            'data_protocol':cfg['data'].get('split_protocol','official'),
+            'data_protocol':CLEAN_MM_PROTOCOL if is_clean_mm_protocol(protocol) else protocol,
             'within_split_duplicates_policy':cfg['data'].get('within_split_duplicates','error'),
             'split_samples':{split:len(rows) for split,rows in manifests.items()},
             'within_split_duplicates':duplicate_groups,'retained_duplicate_records':retained_count,

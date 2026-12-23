@@ -1,5 +1,6 @@
 # Data, checkpoints and run outputs
-/data/
+/data/*
+!/data/DIVERGE_split_protocol_sha256.json
 /outputs/
 *.pt
 *.pth

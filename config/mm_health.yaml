@@ -7,15 +7,15 @@ data:
   dataset: mm_health
   root: data/MM-Health
   raw_dir: data/MM-Health
-  prepared_dir: data/MM-Health/prepared_clean_original_v1
-  image_dir: data/MM-Health/prepared_clean_original_v1/images
-  prepare_log: data/MM-Health/prepared_clean_original_v1/preparation.log
+  prepared_dir: data/MM-Health/prepared_clean
+  image_dir: data/MM-Health/prepared_clean/images
+  prepare_log: data/MM-Health/prepared_clean/preparation.log
   labels: [reliable, unreliable]
   required_splits: [train, validation, test]
   test_splits: [test]
   allowed_test_pair_overlaps: []
   reject_cross_split_source_ids: true
-  split_protocol: clean_exact_pairs_v1
+  split_protocol: clean_exact_pairs
   clean_split_priority: [test, validation, train]
   within_split_duplicates: retain_same_label_articles
   pairing_protocol: single_variant

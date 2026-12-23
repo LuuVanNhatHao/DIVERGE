@@ -5,7 +5,7 @@ from PIL import Image, ImageOps
 import torch
 from torch.utils.data import Dataset, DataLoader
 from diverge.datasets.io import read_jsonl
-from diverge.config import dataset_path, num_workers, validate_data_paths, CLEAN_MM_PROTOCOL
+from diverge.config import dataset_path, is_clean_mm_protocol, num_workers, validate_data_paths
 from diverge.execution import worker_seed, resolve_device
 from diverge.datasets.schema import label_index, validate_records
 
@@ -20,7 +20,7 @@ class ImageTextDataset(Dataset):
         manifest=dataset_path(cfg,str(dataset_path(cfg,cfg['data']['prepared_dir'])/f'{split}.jsonl'),f'{split} manifest')
         self.rows=read_jsonl(manifest)
         validate_records(self.rows,cfg,split)
-        if cfg['data'].get('split_protocol','official')==CLEAN_MM_PROTOCOL:
+        if is_clean_mm_protocol(cfg['data'].get('split_protocol')):
             from diverge.datasets.cleaning import validate_clean_preparation
             validate_clean_preparation(cfg,rows=self.rows,split=split)
 

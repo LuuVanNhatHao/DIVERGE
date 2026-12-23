@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .records import ROOT, read_yaml
 
-CLEAN_MM_PROTOCOL = 'clean_exact_pairs_v1'
+CLEAN_MM_PROTOCOL = 'clean_exact_pairs'
 OFFICIAL_SPLITS = {
     'mirage_news': ['train', 'validation', 'test1_nyt_mj', 'test2_bbc_dalle',
                     'test3_cnn_dalle', 'test4_bbc_sdxl', 'test5_cnn_sdxl'],
@@ -187,14 +187,19 @@ def dataset_path(cfg: dict, value: str, description: str = 'path') -> Path:
     return resolved
 
 
+def is_clean_mm_protocol(value):
+    """Recognize the clean split in current settings and archived records."""
+    return value in (CLEAN_MM_PROTOCOL, 'clean_exact_pairs_v1')
+
+
 def validate_split_protocol(cfg:dict)->None:
     """The clean protocol is explicit, MM-only and keeps test membership fixed."""
     data=cfg['data']
     protocol=data.get('split_protocol','official')
-    if protocol not in ('official',CLEAN_MM_PROTOCOL):
-        raise ValueError('data.split_protocol must be official or clean_exact_pairs_v1')
     if protocol=='official':
         return
+    if not is_clean_mm_protocol(protocol):
+        raise ValueError(f'data.split_protocol must be official or {CLEAN_MM_PROTOCOL}')
     if data['dataset']!='mm_health':
         raise ValueError('The clean split protocol is supported for MM-Health only')
     if data.get('clean_split_priority')!=['test','validation','train']:
@@ -298,6 +303,9 @@ def _validate_config_fields(config):
     if config['model']['num_classes'] != 2:
         raise ValueError('The study uses two labels per benchmark')
     data=config['data']
+    if is_clean_mm_protocol(data.get('split_protocol')):
+        data = {**data, 'split_protocol': CLEAN_MM_PROTOCOL}
+        config = {**config, 'data': data}
     labels=data['labels']
     if any(not isinstance(label,str) or not label.strip() for label in labels) or len({s.lower() for s in labels})!=len(labels):
         raise ValueError('data.labels must contain unique nonempty class names')
