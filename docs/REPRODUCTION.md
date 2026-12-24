@@ -332,6 +332,18 @@ The stress registry binds the clean checkpoint and selection receipts, the fixed
 
 Run `run_stress` again to resume from verified seed receipts. Download `outputs/DIVERGE/rank_validation_stress/exports/e3_stress_development.zip` for the coverage, matching, native and FP64 tables. `eligible_to_register_test_evaluation` records development eligibility for a separately scoped evaluation. This workflow's test access flag remains false.
 
+### Native rank table for the paper
+
+Use the formatter on the aggregate files from a completed panel. It reads the sealed aggregate and writes Markdown, CSV and a source manifest to `outputs/DIVERGE/rank_validation/paper_tables/<scope>`.
+
+```bash
+python tools/e3_native_table.py config/study.yaml clean_audit
+python tools/e3_native_table.py config/study.yaml stress_audit
+python tools/e3_native_table.py config/study.yaml clean_test
+```
+
+Select `clean_audit` after `export_clean`, `stress_audit` after the stress export, or `clean_test` after the approved E3 evaluation and export. The formatter uses the same nonempty seed–rank cells for all four readouts. It computes Full minus Rank-1 within each seed and records the paired mean and sample standard deviation in percentage points. The table includes paired seed counts, seed–sample cases and base errors for each rank group. These are native results. The registered matching report carries the controlled comparison.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.
