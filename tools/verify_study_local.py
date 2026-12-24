@@ -19,13 +19,14 @@ for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
 
 def main(argv=None):
     argparse.ArgumentParser(description=__doc__).parse_args(argv)
-    from diverge.records import sealed, write_json
+    from diverge.records import file_hash, sealed, write_json
     from diverge import correction_protocol, protocol
     expected = {'synthetic_pairs': 2, 'maximum_fixture_records': 8, 'maximum_batch_size': 2,
         'maximum_optimizer_steps': 2, 'tiny_fp64_cases': 2, 'real_dataset_samples': 0,
         'pretrained_weights_loaded': False}
     sources = {'mechanistic': protocol.source_identity()['sha256'],
                'final_validation': protocol.source_identity()['sha256'], 'e3': protocol.source_identity()['sha256'],
+               'e3_development': file_hash(ROOT/'tools/e3_development.py'),
                'correction': correction_protocol.source_identity()['sha256']}
     folder = ROOT/'outputs/verification'
     folder.mkdir(parents=True, exist_ok=True)
@@ -38,6 +39,7 @@ def main(argv=None):
         'test_diverge_correction',
         'test_final_validation',
         'test_rank_validation',
+        'test_e3_development',
         'test_study_panels',
         'test_cache_pretrained',
         'test_mami_external',
@@ -63,6 +65,7 @@ def main(argv=None):
                  'mechanistic': protocol.source_identity()['sha256'],
                  'final_validation': protocol.source_identity()['sha256'],
                  'e3': protocol.source_identity()['sha256'],
+                 'e3_development': file_hash(ROOT/'tools/e3_development.py'),
                  'correction': correction_protocol.source_identity()['sha256'],
              })
     record = sealed({'status': 'passed' if ready else 'failed', 'LOCAL_IMPLEMENTATION_READY': ready,

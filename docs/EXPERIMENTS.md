@@ -57,6 +57,10 @@ E3 measures the FP64 task Hessian at the uncorrected vision-recipient metric wei
 
 Native scores cover rank zero, rank one and rank greater than one. On MiRAGeNews, E3 pools each rank stratum across the four clean OOD domains within each seed. The primary matched contrasts compare PR Full with PR Rank-1 in each positive-rank stratum and compare their differences across strata. Pair-specific output doses are locked on `policy_selection`, audited and measured again on the held-out test inputs. The supplementary affine comparison uses its own matched operating point. Complete seed pairs enter the shared-group bootstrap and Holm-adjusted sign-flip family for Macro-F1 and error correction rate. Reports retain unsuccessful matching attempts and reference cases. [E3 runbook](REPRODUCTION.md#e3-rank-conditioned-geometry)
 
+In the archived development spectra at the solver endpoint, the PR anchor objective exceeded rank one in 25 of 160 MiRAGeNews cases and 44 of 160 MM-Health cases. The same-checkpoint affine objective had rank at most one on both panels. These spectra measure task curvature in the numerical diagnostic subset. The clean E3 development matched Full–Rank-1 comparison qualified in zero of ten seeds in both positive-rank strata on both benchmarks.
+
+The stress follow-up uses the registered image transform and the same PR checkpoints. It reports original errors and correct predictions by rank and role, fits positive dose pairs on `policy_selection`, and scores those locked pairs on `validation_audit`. Development eligibility requires complete rank-one matching and qualified FP64 references. [Stress runbook](REPRODUCTION.md#e3-stress-development-follow-up)
+
 ## MAMI Task A
 
 The supplementary MAMI protocol registers PR, AFFINE and EVIDENCE_ONLY over five paired seeds. The endpoint is clean official-test Macro-F1. PR uses two additional readouts from its own checkpoint for a shared-threshold comparison. The report records paired effects descriptively and identifies the answer source. [Runbook](REPRODUCTION.md#mami-task-a)

@@ -314,6 +314,24 @@ The amplitude-export repair records its exact source transition in `source_repai
 
 Download `outputs/DIVERGE/rank_validation/exports/e3_results_only.zip`. The archive contains E3A native summaries, E3B matched-dose summaries and per-seed decisions, E3C paired contrasts, frozen policy locks, numerical diagnostics and the SHA-256 inventory. The run retains the source checkpoints in their cohort directory. `REMOTE_EXECUTION_COMPLETE` records evaluated and exported coverage. `REMOTE_EXPERIMENT_VERIFIED` also requires qualified primary matching, numerical references and paired inference.
 
+## E3 stress development follow-up
+
+Use the completed clean development request and the same 20 PR checkpoints. Export a paper table from the locked clean audit if desired, then register the stress development protocol before its first inference.
+
+```bash
+export DIVERGE_REMOTE_EXECUTION=vast
+python tools/e3_development.py config/study.yaml export_clean &&
+python tools/e3_development.py config/study.yaml prepare_stress &&
+python tools/e3_development.py config/study.yaml run_stress &&
+python tools/e3_development.py config/study.yaml verify_stress
+```
+
+`export_clean` reads only the clean `validation_audit` predictions and writes `paper_clean_audit/native_summary.csv`, `native_by_seed.csv` and their manifest under `outputs/DIVERGE/rank_validation`. Sample and error counts are summed across seed–sample observations. For the retrospective clean OOD native E3A, use the separate clean E3 evaluation approval and commands above.
+
+The stress registry binds the clean checkpoint and selection receipts, the fixed canonical brightness and blur transform, panel seed, epoch, rank tolerance and original dose settings. The evaluator checks that the image transform changes model inputs while retaining sample identity, label and group. It checks class support and base errors on the selection panel, locks its operating points, and then measures coverage, preservation and dose matching on the stress audit. The readiness flag requires both positive-rank strata on both development roles, all primary matched seed pairs, and numerical qualification. A previously unsuccessful clean FP64 case is replayed against its saved predictions. An unqualified reference can receive one FP64 restart on the same objective and original trust box. Reports retain the original case and apply the original residual, bound, derivative and gap criteria to the restart.
+
+Run `run_stress` again to resume from verified seed receipts. Download `outputs/DIVERGE/rank_validation_stress/exports/e3_stress_development.zip` for the coverage, matching, native and FP64 tables. `eligible_to_register_test_evaluation` records development eligibility for a separately scoped evaluation. This workflow's test access flag remains false.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.

@@ -3,6 +3,15 @@
   "REMOTE_EXPERIMENT_VERIFIED": false,
   "actual_optimizer_steps": 2,
   "actual_tiny_fp64_cases": 2,
+  "e3_development_checks": {
+    "fixture_samples_per_panel": 2,
+    "optimizer_steps": 0,
+    "pretrained_weights_loaded": false,
+    "real_dataset_samples": 0,
+    "status": "passed",
+    "test_file_sha256": "a9dfcee6bf56dd315d3e231531c1d7c9a10731b6bea1b1a00bd0d6d015ed0b21",
+    "tests_run": 4
+  },
   "errors": 0,
   "failures": 0,
   "local_budget": {
@@ -16,10 +25,11 @@
   },
   "optimizer_step_budget_enforced_before_update": true,
   "scope": "synthetic fixtures, checkpoint and policy reuse, configuration and artifact validation",
-  "sha256": "34d781d6606fd087f3cc37bdb08d8f00c356d4f3ed9349c30e6f507c3e9a2a7c",
+  "sha256": "b743ff5f7604b534bcaca94e4583ba8bacbdd6220fdb5a40d0b6b3065cf95783",
   "sources": {
     "correction": "a3c38c03d0976768725262829d1a08dfdbad7de3791ca5f3326f7687b0a76696",
     "e3": "4379925b1089804e766199d7dc6ca3714af81cc94ad38c2768ed6c6b13761b1f",
+    "e3_development": "6e50e2a9b6321974e93d04d513931982511e7042b93360b2c1e86cc791e4313b",
     "final_validation": "4379925b1089804e766199d7dc6ca3714af81cc94ad38c2768ed6c6b13761b1f",
     "mechanistic": "4379925b1089804e766199d7dc6ca3714af81cc94ad38c2768ed6c6b13761b1f"
   },
