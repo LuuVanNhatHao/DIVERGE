@@ -385,6 +385,40 @@ The OOD request includes matched Full–Rank-1 only when both rank strata qualif
 
 Download `outputs/DIVERGE/rank_validation_followup/development/e3_development_results_only.zip` and `outputs/DIVERGE/rank_validation_followup/ood/e3_ood_results_only.zip`. Both contain the reports and protocol records.
 
+### E3 training and readout attribution
+
+Run this study in the Vast workspace that holds the E3 registration and its reviewed MiRAGeNews roles. Use the original numerical environment. Restore the registered data and encoder cache if they are absent.
+
+```bash
+export DIVERGE_REMOTE_EXECUTION=vast
+python tools/e3_attribution.py config/study.yaml plan &&
+python tools/e3_attribution.py config/study.yaml prepare
+```
+
+The registry fixes the ten MiRAGeNews E3 seeds and a paired block with one common base/evidence warm-up per seed. It reuses archived PR and Affine snapshots when their warm-up, configuration, recipe and original batch plan qualify. If the warm-up or PR snapshot is unavailable, it builds all branches from a fresh common warm-up for that seed. The plan lists the exact newly trained branches before approval.
+
+| Joint training arm | Geometry during joint training | Readouts |
+| --- | --- | --- |
+| PR | Learned, with the prototype-resolved objective | Base, PR Full, PR Rank-1, Affine |
+| AFFINE | Learned, with the affine-class objective | Base, PR Full, PR Rank-1, Affine |
+| FROZEN_PR | Prototypes, bases and base metric weights fixed at the common warm-up | Base, PR Full, PR Rank-1, Affine |
+
+The frozen branch keeps encoder/projector and evidence learning active. Hashes verify that its geometry remains identical to the warm-up. Each seed uses the warm-up development threshold for all comparisons. Rank strata come from the same warm-up vision-side task Hessian on the same decoded inputs. Each branch still computes its own Rank-1 direction for the restricted readout. Checkpoint selection follows the registered native development rule for each training recipe. The training contrasts therefore describe the selected checkpoints under those recipes.
+
+Review `outputs/DIVERGE/training_readout_attribution/registration.json` and `ood_request.json`. Set `accept: true` in both generated approvals after reviewing training, retirement and the retrospective evaluation scope.
+
+```bash
+attribution_run=outputs/DIVERGE/training_readout_attribution
+python tools/e3_attribution.py "$attribution_run/approve_training.yaml" &&
+python tools/e3_attribution.py "$attribution_run/approve_ood.yaml" &&
+python tools/e3_attribution.py config/study.yaml run_all &&
+python tools/e3_attribution.py config/study.yaml verify
+```
+
+Each block completes training, locks its clean and stress development results, and verifies its FP64 reference cases before the approved historical OOD inference. Development dose matching uses the original preservation, support and tolerance criteria. The four-domain retrospective OOD analysis uses the native amplitudes. The predeclared pooled Macro-F1 family covers training effects at fixed readouts, the training-by-readout interaction, and learned-versus-frozen geometry with its Base-adjusted gain. Inference uses paired seeds, the registered sign-flip test, shared-group bootstrap and Holm adjustment. Rank-stratified effects and Full–Rank-1 interactions remain descriptive.
+
+`run_all` resumes from sealed seed receipts and saved stage states. It retires completed resume states and the new study's assembled bundles after their verified dependencies. Parent E3 snapshots stay in their original cohort. Download `outputs/DIVERGE/training_readout_attribution/exports/training_readout_attribution_results_only.zip` for the crossed readout table, per-seed contrasts, geometry freeze proofs, development matching, FP64 references summary and provenance manifest. The report records native export verification separately from qualified retrospective inference.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.
