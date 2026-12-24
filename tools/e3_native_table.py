@@ -72,13 +72,13 @@ def source_table(root, mode, clean):
     return path, data, signature, proof['sha256']
 
 
-def paired_table(rows, units):
+def paired_table(rows, units, *, groups=GROUPS):
     roster = defaultdict(set)
     for unit in units:
         roster[unit['dataset']].add(unit['seed'])
     records = {}
     for row in rows:
-        if row['rank_group'] not in GROUPS:
+        if row['rank_group'] not in groups:
             continue
         dataset, group, seed, arm = row['dataset'], row['rank_group'], int(row['seed']), row['arm']
         key = dataset, group, seed, arm
@@ -86,7 +86,7 @@ def paired_table(rows, units):
             raise ValueError(f'Unexpected or duplicate native result {key}')
         samples = int(row['samples'])
         errors = int(row['base_wrong']) if samples or row['base_wrong'] else 0
-        mf1 = float(row['macro_f1']) if row['macro_f1'] else None
+        mf1 = float(row['macro_f1']) if row['macro_f1'] not in (None, '') else None
         if not 0 <= errors <= samples or (samples and (mf1 is None or not 0. <= mf1 <= 1.)) or (not samples and mf1 is not None):
             raise ValueError(f'Invalid native counts or Macro-F1 at {key}')
         records[key] = samples, errors, mf1
@@ -95,7 +95,7 @@ def paired_table(rows, units):
     for dataset in BENCHMARKS:
         if dataset not in roster:
             continue
-        for group in GROUPS:
+        for group in groups:
             paired, samples, errors = {}, 0, 0
             for seed in sorted(roster[dataset]):
                 quartet = [records.get((dataset, group, seed, arm)) for arm in ARMS]
@@ -108,7 +108,7 @@ def paired_table(rows, units):
                     paired[seed] = {arm: item[2] for arm, item in zip(ARMS, quartet, strict=True)}
                     samples += count
                     errors += wrong
-            value = {'benchmark': BENCHMARKS[dataset], 'group': GROUPS[group], 'paired_seeds': len(paired),
+            value = {'benchmark': BENCHMARKS[dataset], 'group': groups[group], 'paired_seeds': len(paired),
                      'registered_seeds': len(roster[dataset]), 'paired_seed_ids': list(paired),
                      'seed_sample_cases': samples, 'base_errors': errors}
             for arm in ARMS:

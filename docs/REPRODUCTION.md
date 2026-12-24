@@ -344,6 +344,47 @@ python tools/e3_native_table.py config/study.yaml clean_test
 
 Select `clean_audit` after `export_clean`, `stress_audit` after the stress export, or `clean_test` after the approved E3 evaluation and export. The formatter uses the same nonempty seed–rank cells for all four readouts. It computes Full minus Rank-1 within each seed and records the paired mean and sample standard deviation in percentage points. The table includes paired seed counts, seed–sample cases and base errors for each rank group. These are native results. The registered matching report carries the controlled comparison.
 
+### E3 rank coverage and retrospective MiRAGeNews evaluation
+
+Use the completed clean and stress development receipts and their source PR snapshots. Restore the original prepared files and pinned encoder cache when moving the cohort to another host. On a host that needs the data, acquire and prepare the benchmark files below, then verify them against the original E3 inputs. Use the registered Python and numerical package versions.
+
+```bash
+export DIVERGE_REMOTE_EXECUTION=vast
+python data_unzip.py &&
+python tools/diverge.py config/mirage_news.yaml prepare-data &&
+python tools/diverge.py config/mm_health.yaml prepare-data
+```
+
+On the completed E3 workspace, start with the development report and OOD request. This reads the sealed predictions from both validation views and reuses the original matching decisions and numerical rechecks. For a workspace with a pending stress audit, finish the stress workflow above first.
+
+```bash
+export DIVERGE_REMOTE_EXECUTION=vast
+python tools/e3_followup.py config/study.yaml prepare &&
+python tools/e3_followup.py config/study.yaml verify_development
+```
+
+Review `outputs/DIVERGE/rank_validation_followup/ood_request.json` and its development export. The request fixes the four historical MiRAGeNews OOD domains, ten seed checkpoints, initial FP64 rank, original threshold and scope before inference. Set `accept: true` in the generated YAML after reviewing the request.
+
+```bash
+e3_followup=outputs/DIVERGE/rank_validation_followup
+python tools/e3_followup.py "$e3_followup/approve_ood.yaml" &&
+python tools/e3_followup.py config/study.yaml run_ood &&
+python tools/e3_followup.py config/study.yaml verify_ood
+```
+
+`run_ood` resumes from verified seed and domain receipts. The OOD report includes the four individual domains and their pooled sample panel. The development report covers both benchmarks and includes the label counts for `policy_selection` and `validation_audit`. Each archive includes SHA-256 provenance for its aggregate tables. The OOD report also inventories the saved seed prediction partitions.
+
+| Output | Quantity |
+| --- | --- |
+| `coverage_by_seed.csv`, `coverage_summary.csv` | Rank 0, 1 and > 1 counts, per-class support, Base errors and pooled Base accuracy. Counts refer to seed–sample observations. |
+| `e3a_native_by_seed.csv`, `e3a_native_summary.csv` | Macro-F1 for all four native readouts in the same seed–rank cells. Macro-F1 averages the same two labels even in a one-class cell. |
+| `e3b_matching.csv` | Selection and audit qualifications, frozen amplitudes, preservation and dose diagnostics. The preservation floor is 98% and the relative dose tolerance is 10%. |
+| `e3c_paired_by_seed.csv`, `e3c_paired_summary.csv` | Within-seed difference of Full minus Rank-1 between ranks > 1 and = 1. The native estimates are descriptive. Matched inference requires all declared seeds, qualified FP64 references, both rank strata for the interaction, and the registered sign-flip, Holm and shared-group bootstrap checks. |
+
+The OOD request includes matched Full–Rank-1 only when both rank strata qualify on clean selection and audit for every MiRAGeNews seed and the clean FP64 cases qualify under the registered tolerances. A native-only request evaluates all four readouts and exports descriptive interactions. `NATIVE_OOD_VERIFIED` records completed and verified OOD predictions and reports. `REMOTE_EXPERIMENT_VERIFIED` requires the matched scientific checks. The OOD scope is retrospective on previously inspected benchmarks.
+
+Download `outputs/DIVERGE/rank_validation_followup/development/e3_development_results_only.zip` and `outputs/DIVERGE/rank_validation_followup/ood/e3_ood_results_only.zip`. Both contain the reports and protocol records.
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.
