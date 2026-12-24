@@ -11,6 +11,10 @@ from diverge.artifacts import approval_details, receipt, save_receipt, seed_dire
 from diverge.records import ROOT, digest, file_hash, project_path, read_sealed, regular_path, sealed, write_immutable
 
 
+EXPORT_REPAIR_MANIFEST = ROOT/'docs/verification/e3_source_repair.json'
+EXPORT_REPAIR_FILES = {'src/diverge/rank_reporting.py', 'src/diverge/rank_validation.py'}
+
+
 def load(path):
     spec = protocol.study_settings(path, 'rank_validation')
     parent = protocol.load(path)
@@ -191,6 +195,10 @@ def prepare(spec, parent):
     if result['missing_pr_bundles']:
         raise FileNotFoundError(f'Restore the original PR bundles or point DIVERGE_E3_CHECKPOINT_ROOT at the retained cohort: '
                                 f'{result["missing_pr_bundles"]}')
+    if (protocol.root(spec)/'registration.json').is_file():
+        reg, source, original = registered(spec, parent)
+        verify_inputs(source, original)
+        return {**result, 'registration_sha256': reg['sha256'], 'official_test_opened': False}
     original, verification = source_proof(source, parent)
     verify_inputs(source, original)
     for dataset in parent['datasets']:
@@ -218,6 +226,25 @@ def prepare(spec, parent):
     return {**result, 'registration_sha256': reg['sha256'], 'official_test_opened': False}
 
 
+def require_execution_source(root, reg):
+    current = protocol.source_identity()
+    original = reg['source']
+    if current == original:
+        return
+    before, after = original['parent_files'], current['parent_files']
+    changed = {name: {'registered': before.get(name), 'execution': after.get(name)}
+               for name in sorted(before.keys() | after.keys()) if before.get(name) != after.get(name)}
+    transition = {'kind': 'e3_missing_amplitude_export_repair', 'registered_source_sha256': original['sha256'],
+                  'execution_source_sha256': current['sha256'], 'changed_files': changed}
+    if (set(changed) != EXPORT_REPAIR_FILES or original['files'] != current['files'] or before.keys() != after.keys()
+            or original['parent_training_sha256'] != digest(before)
+            or original['sha256'] != digest([original['files'], before])
+            or not EXPORT_REPAIR_MANIFEST.is_file()
+            or read_sealed(EXPORT_REPAIR_MANIFEST) != sealed(transition)):
+        raise ValueError('E3 execution source differs from the registration and its verified export repair')
+    write_immutable(root/'source_repair.json', sealed({**transition, 'registration_sha256': reg['sha256']}))
+
+
 def registered(spec, parent):
     reg = read_sealed(protocol.root(spec)/'registration.json')
     source = project_path(reg['parent_root'])
@@ -226,7 +253,7 @@ def registered(spec, parent):
     if (reg['specification'] != spec or reg['parent_registration_sha256'] != original['sha256']
             or reg['parent_verification_sha256'] != verification['sha256'] or reg['test_splits'] != test_splits(parent)):
         raise ValueError('E3 registration or parent proofs changed')
-    protocol.require_execution_source(reg['source'])
+    require_execution_source(protocol.root(spec), reg)
     return reg, source, original
 
 

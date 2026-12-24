@@ -1,0 +1,16 @@
+{
+  "changed_files": {
+    "src/diverge/rank_reporting.py": {
+      "execution": "3206dd8cc790a6c131c77a94f1bcd115a6f676a8b1b4e86a11958f548343f30d",
+      "registered": "1b655a1eca0db0d2aabe79d34af464698279f418b804a96b1592c7637155e826"
+    },
+    "src/diverge/rank_validation.py": {
+      "execution": "769dd0f59cefaf298fc08d4590ff150a20143adf5ac79be01c7ab76ed26549f0",
+      "registered": "7ef5f72d46ebae19aae79e5a312d55c5fffa3ef94de4e761629d151bea90ad3b"
+    }
+  },
+  "execution_source_sha256": "4379925b1089804e766199d7dc6ca3714af81cc94ad38c2768ed6c6b13761b1f",
+  "kind": "e3_missing_amplitude_export_repair",
+  "registered_source_sha256": "3bb4b75504d93c5848f8d0fbb60424b9818147891956b83f96527d84e440218e",
+  "sha256": "919d2c3f7c3735c5fffa2b6ac68f2e9713e80e786c4899cb9f78601efbaa7729"
+}

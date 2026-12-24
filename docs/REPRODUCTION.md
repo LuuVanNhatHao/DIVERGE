@@ -308,6 +308,8 @@ python tools/diverge.py config/study.yaml e3 verify
 
 `prepare_evaluation` fits positive output doses on `policy_selection`, checks the frozen points on `validation_audit`, and verifies 16 label-blind cases per solver readout and seed. `run_evaluation` binds the approved selection receipts before loading any test panel. Resume with the same action and configuration. `python tools/diverge.py config/study.yaml e3 status` counts sealed selection and test receipts.
 
+The amplitude-export repair records its exact source transition in `source_repair.json` for cohorts registered before the fix. Rerun `prepare_evaluation` after updating the checkout. Sealed seeds resume from their verified receipts, and strata without a fitted dose retain their native results and matching failure reason.
+
 ### Results
 
 Download `outputs/DIVERGE/rank_validation/exports/e3_results_only.zip`. The archive contains E3A native summaries, E3B matched-dose summaries and per-seed decisions, E3C paired contrasts, frozen policy locks, numerical diagnostics and the SHA-256 inventory. The run retains the source checkpoints in their cohort directory. `REMOTE_EXECUTION_COMPLETE` records evaluated and exported coverage. `REMOTE_EXPERIMENT_VERIFIED` also requires qualified primary matching, numerical references and paired inference.

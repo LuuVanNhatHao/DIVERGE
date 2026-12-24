@@ -9,11 +9,12 @@ import torch
 
 from study_fixtures import configuration
 from diverge import panels, protocol, rank_recovery, rank_reporting, rank_validation, statistics
+from diverge.artifacts import receipt, save_receipt
 from diverge.core.geometry import objective_gradient, solve
 from diverge.rank_geometry import readouts, restrict_to_axis, spectrum
-from diverge.records import ROOT, sealed, write_immutable
+from diverge.records import ROOT, digest, read_sealed, sealed, write_immutable
 from tools.diverge import main
-from test_diverge_study import tiny_model, tiny_panel
+from test_diverge_study import fake_rows, tiny_model, tiny_panel
 
 
 def problem():
@@ -85,6 +86,72 @@ class RankValidationTests(unittest.TestCase):
                     rows[-1][f'matched_rank1_{arm}_{name}'] = value
         self.assertEqual(statistics.effect(rank_reporting.effect_cells(rows, .5, 'ECR')), 1.)
         self.assertEqual(statistics.effect(rank_reporting.effect_cells(rows, .5, 'ECR', -1.)), -1.)
+
+    def test_export_retains_native_rows_when_search_cannot_fit_amplitudes(self):
+        class Readout:
+            rows = [{**r, 'rank_group': 'G1'} for r in fake_rows()[:2]]
+
+            def group_indices(self, group):
+                return [i for i, row in enumerate(self.rows) if row['rank_group'] == group]
+
+            def render(self, name, scale=1., indices=None):
+                values = fake_rows(alpha=scale)[:2]
+                return values if indices is None else [values[i] for i in indices]
+
+        settings = protocol.load('config/study.yaml')['dose']
+        readout = Readout()
+        points = rank_reporting.fit_points(readout, ['real', 'fake'], .5, settings)
+        point = points['G1']['rank1']
+        self.assertEqual(point['reason'], 'no_positive_preserving_common_dose')
+        self.assertEqual(point['left_policy'], {'name': 'full'})
+        self.assertEqual(point['right_policy'], {'name': 'rank1'})
+        packed = rank_reporting.wide_rows(readout, points)
+        self.assertEqual(len(packed), 2)
+        self.assertTrue(all(row['native_full_prob_1'] is not None for row in packed))
+        self.assertTrue(all(row['matched_rank1_full_prob_1'] is None for row in packed))
+        self.assertTrue(all(row['matched_rank1_rank1_prob_1'] is None for row in packed))
+        self.assertFalse(rank_reporting.matched_cell(packed, 'rank1', ['real', 'fake'], .5, settings)['qualified'])
+
+        # An attempted pair with real amplitudes remains available for descriptive scoring.
+        point.update(left_policy={'name': 'full', 'alpha': .4}, right_policy={'name': 'rank1', 'alpha': .5},
+                     reason='output_distribution_matching_failed')
+        packed = rank_reporting.wide_rows(readout, points)
+        self.assertTrue(all(row['matched_rank1_full_prob_1'] is not None for row in packed))
+        self.assertTrue(all(row['matched_rank1_rank1_prob_1'] is not None for row in packed))
+        self.assertFalse(point['qualified'])
+        point['right_policy'] = {'name': 'rank1'}
+        with self.assertRaisesRegex(ValueError, 'Invalid E3 fitted amplitudes'):
+            rank_reporting.wide_rows(readout, points)
+
+    def test_export_repair_preserves_existing_receipt_and_rejects_other_sources(self):
+        files = {'config/study.yaml': 'config'}
+        changes = {p: {'registered': 'before', 'execution': 'after'} for p in rank_validation.EXPORT_REPAIR_FILES}
+
+        def source(side):
+            parents = {'src/diverge/model.py': 'model', **{p: v[side] for p, v in changes.items()}}
+            return {'files': files, 'parent_files': parents, 'parent_training_sha256': digest(parents),
+                    'sha256': digest([files, parents])}
+
+        old, current = source('registered'), source('execution')
+        reg = sealed({'source': old})
+        repair = {'kind': 'e3_missing_amplitude_export_repair', 'registered_source_sha256': old['sha256'],
+                  'execution_source_sha256': current['sha256'], 'changed_files': changes}
+        with TemporaryDirectory(dir=ROOT/'outputs') as path:
+            root = Path(path)
+            manifest = root/'manifest.json'
+            write_immutable(manifest, sealed(repair))
+            selection = root/'seeds/7/selection'
+            selection.mkdir(parents=True)
+            seed_proof = save_receipt(selection, reg, checkpoint_sha256='pr7')
+            with patch.object(rank_validation, 'EXPORT_REPAIR_MANIFEST', manifest), patch.object(protocol, 'source_identity') as identity:
+                identity.return_value = current
+                rank_validation.require_execution_source(root, reg)
+                rank_validation.require_execution_source(root, reg)
+                self.assertEqual(read_sealed(root/'source_repair.json'), sealed({**repair, 'registration_sha256': reg['sha256']}))
+                self.assertEqual(receipt(selection, reg), seed_proof)
+                identity.return_value = {**current, 'sha256': 'another-source'}
+                with self.assertRaisesRegex(ValueError, 'verified export repair'):
+                    rank_validation.require_execution_source(root, reg)
 
     def test_selection_and_access_gates_do_not_open_test(self):
         class AuditOnly:

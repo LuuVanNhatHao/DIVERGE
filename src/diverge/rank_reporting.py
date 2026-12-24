@@ -76,11 +76,15 @@ def wide_rows(readout, points):
                 row.update({f'{prefix(arm, comparator)}_{metric}': None for metric in SCORES})
         for group, variants in points.items():
             point = variants[comparator]
-            if point.get('left_policy') is None or point.get('right_policy') is None:
+            alphas = [(point.get(name) or {}).get('alpha') for name in ('left_policy', 'right_policy')]
+            # Early dose-search exits keep the input policies without fitted amplitudes.
+            if alphas == [None, None] and not point['qualified']:
                 continue
+            if any(type(alpha) not in (int, float) or not 0. < alpha <= 1. for alpha in alphas):
+                raise ValueError(f'Invalid E3 fitted amplitudes for {group} vs {comparator}')
             indices = readout.group_indices(group)
-            for arm, name in (('full', 'left_policy'), (comparator, 'right_policy')):
-                add(readout.render(arm, point[name]['alpha'], indices), prefix(arm, comparator), indices)
+            for arm, alpha in zip(('full', comparator), alphas, strict=True):
+                add(readout.render(arm, alpha, indices), prefix(arm, comparator), indices)
     return rows
 
 
@@ -371,19 +375,22 @@ def publish(spec, parent, reg, request, consent):
                          and index[dataset, 'macro_f1', 'G2_minus_G1']['positive_supported'])
                for dataset in reg['test_splits']}
     primary_matching = all(row['qualified'] for row in matching if row['comparator'] == 'rank1')
+    repair = root/'source_repair.json'
+    execution_source = read_sealed(repair)['execution_source_sha256'] if repair.is_file() else reg['source']['sha256']
     summary = sealed({'kind': 'E3_rank_conditioned_results', 'registration_sha256': reg['sha256'],
         'evaluation_request_sha256': request['sha256'], 'approval_sha256': consent['sha256'],
         'test_receipts': tests, 'test_scope': reg['test_scope'], 'paired_seeds': parent['seeds'],
         'effect_support_by_benchmark': support, 'multidirectional_gain_supported_on_both_benchmarks': all(support.values()),
         'primary_matching_complete': primary_matching, 'unqualified_references_preserved': unqualified,
         'power_sensitivity': power, 'contrasts': contrasts, 'test_fitting': False, 'INDEPENDENT_CONFIRMATORY_VERIFIED': False,
-        'LOCAL_IMPLEMENTATION_READY': implementation_ready('e3', reg['source']['sha256']),
+        'LOCAL_IMPLEMENTATION_READY': implementation_ready('e3', execution_source),
         'REMOTE_EXECUTION_COMPLETE': True,
         'REMOTE_EXPERIMENT_VERIFIED': primary_matching and not any(unqualified.values()) and all(r['qualified'] for r in contrasts)})
     write_immutable(target/'summary.json', summary)
     archive = root/'exports/e3_results_only.zip'
     files = {path: path.relative_to(root).as_posix() for path in sorted(root.rglob('*')) if path.is_file()
-             and (path.parent == target or path.name in ('registration.json', 'evaluation_request.json', 'evaluation_approval.json')
+             and (path.parent == target or path.name in ('registration.json', 'evaluation_request.json', 'evaluation_approval.json',
+                                                        'source_repair.json')
                   or (path.relative_to(root).parts[1:2] == ('seeds',) and 'runtime' not in path.relative_to(root).parts
                       and path.suffix in ('.json', '.csv', '.parquet')))}
     write_results_zip(archive, files, root)
