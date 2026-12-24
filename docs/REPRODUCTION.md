@@ -419,6 +419,90 @@ Each block completes training, locks its clean and stress development results, a
 
 `run_all` resumes from sealed seed receipts and saved stage states. It retires completed resume states and the new study's assembled bundles after their verified dependencies. Parent E3 snapshots stay in their original cohort. Download `outputs/DIVERGE/training_readout_attribution/exports/training_readout_attribution_results_only.zip` for the crossed readout table, per-seed contrasts, geometry freeze proofs, development matching, FP64 references summary and provenance manifest. The report records native export verification separately from qualified retrospective inference.
 
+## Unified native and rank-conditioned evaluation
+
+The unified evaluator produces the overall geometry comparison and rank-conditioned tables from one canonical prediction export per checkpoint and domain. It uses the selected PR checkpoint's native threshold. The initial vision task-Hessian spectrum, rank tolerance, ten-step solver and restricted Rank-1 definition follow E3. The source PR snapshots, learned geometry and evidence-transfer mechanism come from the selected registered cohort.
+
+Historical E1 registered its own `final_validation` cohort. E3 can refer to `rank_reference` after an explicitly approved recovery. Matching seeds and recipes across those cohorts does not establish identical checkpoint state. Attribution additionally fixes a warm-up threshold and warm-up rank strata. Record those as separate estimands when comparing historical results. The unified registry binds one checkpoint fingerprint, native threshold, prepared sample membership and numerical configuration per seed for both reports.
+
+### Inspect and register the shared cohort
+
+Use the existing Vast checkout, its pinned encoder cache, reviewed data-role files and original numerical package environment. Update it before creating the new registry.
+
+```bash
+cd /workspace/DIVERGE
+git pull --ff-only origin main
+export DIVERGE_REMOTE_EXECUTION=vast
+python tools/unified_geometry.py config/study.yaml plan
+```
+
+The default cohort comes from the existing E3 `registration.json` and its recorded `parent_root`. When registering another verified original cohort, set `DIVERGE_UNIFIED_CHECKPOINT_ROOT` to that cohort's root before `plan`. Both the E1 `final_validation` registry and verified mechanistic/E3 recovery registries are supported. The plan lists missing PR bundles and metadata. Restore missing registered artifacts before proceeding. This workflow has zero PR training runs. Scalar-margin and metric-gate heads are small fits on the frozen PR representation, using the original control settings.
+
+Required artifacts for each seed are `runs/PR__seed_*/evaluation_bundle.pt`, `evaluation_bundle.json`, `completion.json` and `prediction_parity.json`, together with the parent registration and original approval/verification records. Each benchmark also needs `membership/proposal.json`, `role_allocation.json`, `data_roles.json`, prepared manifests and their original images. If the data must be restored on Vast, use the existing acquisition and preparation entry points.
+
+```bash
+python data_unzip.py config/mirage_news.yaml &&
+python tools/diverge.py config/mirage_news.yaml prepare-data
+```
+
+The unified registry verifies the original membership and text/image signatures before encoding. For MM-Health, use `--dataset mm_health` on each study action with its existing prepared benchmark and registered cohort. Its native test split and full paired seed roster come from that benchmark profile.
+
+```bash
+python tools/unified_geometry.py config/study.yaml prepare &&
+UNIFIED_RUN="$(python tools/unified_geometry.py config/study.yaml output)"
+```
+
+The printed output directory is `outputs/DIVERGE/unified_geometry/<dataset>/<protocol-hash>`. The hash versions the selected cohort, benchmark, settings and implementation. Historical outputs remain in their original directories. `registration.json` is the authoritative checkpoint registry for both new reports.
+
+### Review development and historical test access
+
+Review `$UNIFIED_RUN/registration.json` and the generated development approval. This scope covers frozen-snapshot control-head fitting on `fit`, head selection on `development`, dose fitting on `policy_selection`, and validation on `validation_audit`. Set `accept: true` in `approve_development.yaml` after review.
+
+```bash
+python tools/unified_geometry.py "$UNIFIED_RUN/approve_development.yaml" &&
+python tools/unified_geometry.py config/study.yaml prepare_evaluation
+```
+
+`prepare_evaluation` verifies the original 16 label-blind numerical cases per seed for Full, Rank-1, Affine, fixed transfer and no transfer. Derivative failures and negative objective gaps stop test access. Unqualified reference residuals remain recorded and prevent qualified primary inference. The numerical-rank audit also exports initial, intermediate and endpoint spectra, transverse gradients and projected steps, active box coordinates, solver residuals, and production-versus-FP64 differences. Frozen problems are included for replay under the original acceptance criteria.
+
+Review `$UNIFIED_RUN/evaluation_request.json`, including its numerical qualification counts. Set `accept: true` in `approve_evaluation.yaml` after reviewing the retrospective test scope.
+
+```bash
+python tools/unified_geometry.py "$UNIFIED_RUN/approve_evaluation.yaml" &&
+python tools/unified_geometry.py config/study.yaml run_evaluation &&
+python tools/unified_geometry.py config/study.yaml verify
+```
+
+Resume with the same configuration and action. Checkpoint hashes, native thresholds and selection receipts are verified again. Saved seed/domain receipts reuse completed canonical exports.
+
+### Output tables and consistency checks
+
+Download `$UNIFIED_RUN/exports/unified_geometry_results_only.zip`. Its source manifest includes checkpoints by fingerprint, canonical prediction partitions, policy locks, controls metadata, numerical archives and reports.
+
+| Artifact | Schema and interpretation |
+| --- | --- |
+| `registration.json` | One source cohort, seed/checkpoint fingerprints, native thresholds, split counts, policies, rank definition and predeclared statistical families. |
+| `*/predictions.parquet` | Dataset, seed, sample ID, domain/view, target, input hash, checkpoint and bundle hashes, threshold, Base scores/decisions, readout scores/decisions, readout configuration, initial rank, solver budget, amplitude and centered-logit output dose. |
+| `report/overall_by_seed.csv`, `overall_summary.csv` | Native Full, Affine, scalar-margin, metric gate, fixed transfer and no transfer. Per-domain metrics, equal-domain means and metrics computed directly on pooled observations are identified explicitly. |
+| `report/native_metrics_by_seed.csv`, `rank_summary.csv`, `rank_coverage.csv` | Base, Affine, Rank-1 and Full in G0, G1 and G2, including sample/class counts and Base errors. |
+| `report/matching_diagnostics.csv` | Selection, audit and test qualification, frozen amplitudes, output-dose support, ECR and preservation for each matched pair. |
+| `report/paired_effects.csv` | Actual within-seed Full-minus-control differences and rank interactions, with the inclusion decision and qualification reasons for every registered seed. |
+| `report/paired_statistics.csv`, `matched_effect_summary.csv` | Paired means, sample SD, shared-group and hierarchical seed/group bootstrap CIs, exact sign-flip p-values and Holm adjustment. Matched summaries use exactly the same qualified seed intersection as their statistical rows. |
+| `*/rank_audit.csv`, `frozen_problems.npz` | Same-objective numerical spectrum, transverse-gradient, trust-box and solver-precision diagnostics for label-blind cases. |
+| `report/manifest.json`, `summary.json` | SHA-256 inventory, aggregation definitions, seed receipts, evaluation scope and completion/qualification flags. |
+
+Overall Macro-F1 is calculated from the sample predictions within each domain or their pooled panel. Rank partitions are disjoint and exhaustive, with numerical rank zero retained. The domain-averaged endpoint averages the complete domain metrics within each seed. Rank-conditioned Macro-F1 uses each seed's own subgroup. These endpoints remain separately named throughout the report.
+
+Native rank contrasts cover Full minus Rank-1 and Full minus Affine within G0/G1/G2, plus G2 minus G1 and G2 minus G0 interactions. The registered statistical settings retain their confidence level, exact sign-flip procedure, Holm correction, bootstrap budget, SESOI and power sensitivity. The unified registry declares the complete native and matched families before test access. An incomplete seed intersection stays inconclusive. Matched G0 and interactions involving G0 are exported with their unavailable qualification because the existing dose protocol registers G1/G2.
+
+Automated verification rejects changed checkpoint fingerprints, thresholds, membership, duplicate observations, incomplete shared readouts, inconsistent Base scores, mismatched rank partitions, probabilities or doses that disagree with logits, and statistical values that differ from their paired observations. The overall and rank reports share the Full/Affine records. A controlled synthetic exact-rank test checks equivalence with inactive constraints and the divergence produced by an asymmetric active box. Numerical rank at most one alone is insufficient to establish Full–Rank-1 equality.
+
+Local tests use synthetic records and small tensors, with two control-head optimizer updates. Full checkpoint inference, head fitting on the complete roles, reference verification and bootstrap reporting run on Vast. `LOCAL_IMPLEMENTATION_READY` is recorded by the local verification receipt. `REMOTE_EXECUTION_COMPLETE` identifies exported remote coverage. `REMOTE_EXPERIMENT_VERIFIED` also requires the registered matched scientific checks. All official benchmark evaluations in this workflow retain their retrospective scope.
+
+```bash
+python -B tests/test_unified_geometry.py
+```
+
 ## Resume and provenance
 
 Resume a study with its `run_all` action and registered source revision. The controller verifies completed seed receipts and reuses valid checkpoints and policy locks. The verification action checks the completed receipts and emitted artifacts.
