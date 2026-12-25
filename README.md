@@ -2,6 +2,8 @@
 
 **Recipient-Constrained Discriminative Geometry Optimization for Multimodal Fusion**
 
+This repository provides the implementation and experiment configurations for the DIVERGE paper.
+
 DIVERGE classifies image-text pairs with learned prototypes. For each pair, cross-modal class evidence guides a bounded update to the metric of a designated recipient modality. The resulting distances determine the fused prediction.
 
 The study uses **MiRAGeNews** as the primary benchmark and **MM-Health** as the supplementary benchmark. The mechanistic experiments compare prototype-resolved optimization with evidence-only, affine, scalar and metric-gate alternatives. The selective correction experiment fits a policy on the retained vision-recipient checkpoints.
@@ -35,7 +37,7 @@ python -B tools/diverge.py config/study.yaml mechanistic plan
 python -B tools/diverge.py config/study.yaml correction plan
 ```
 
-The [reproduction guide](docs/REPRODUCTION.md) covers registration, execution, resume and export. The [experiment guide](docs/EXPERIMENTS.md) presents the controls, measures and recorded results. The [split protocol manifest](data/DIVERGE_split_protocol_sha256.json) records the split counts and checksums for each study cohort.
+The [reproduction guide](docs/REPRODUCTION.md) covers registration, execution, resume and export. The [experiment guide](docs/EXPERIMENTS.md) describes the controls, metrics and evaluation protocols. The [split protocol manifest](data/DIVERGE_split_protocol_sha256.json) records the split counts and checksums for each study cohort.
 
 ## Repository layout
 
@@ -54,5 +56,5 @@ Prepared data, model weights and run outputs are stored locally under the config
 
 - [Method](docs/METHOD.md)
 - [Data protocols](docs/DATA.md)
-- [Experiments and results](docs/EXPERIMENTS.md)
+- [Experimental protocols](docs/EXPERIMENTS.md)
 - [Reproduction](docs/REPRODUCTION.md)
